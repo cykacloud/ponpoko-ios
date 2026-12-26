@@ -1,0 +1,2 @@
+"NSFaceIDUsageDescription" = "Ponpoko opens with Face ID when you turn that on, so that nobody else sees your work.";
+"NSLocalNetworkUsageDescription" = "Only for a GitLab in your own network.";

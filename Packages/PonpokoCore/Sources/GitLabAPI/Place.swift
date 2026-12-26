@@ -1,0 +1,94 @@
+import Foundation
+
+/// Somewhere in GitLab that a link can lead to. A screen opens another only by naming its place, and a web address turns
+/// into the same thing, so links in comments, to-dos and messages open inside the app.
+public enum Place: Sendable, Hashable, Codable {
+    case project(ProjectID)
+    /// One word after the host: a person or a group, the address doesn't say which.
+    case owner(String)
+    case group(String)
+    case user(String)
+    case mergeRequest(ProjectID, Int)
+    case mergeRequests(ProjectID)
+    case issue(ProjectID, Int)
+    case issues(ProjectID)
+    case pipeline(ProjectID, Int)
+    case pipelines(ProjectID)
+    case job(ProjectID, Int)
+    case commit(ProjectID, String)
+    case commits(ProjectID, ref: String?)
+    case branches(ProjectID)
+    case tree(ProjectID, ref: String?, path: String)
+    case file(ProjectID, ref: String, path: String, line: Int?)
+
+    /// nil for another host and for pages the app has no screen for: those open in the browser.
+    public init?(url: URL, on instance: Instance) {
+        guard url.host()?.lowercased() == instance.url.host()?.lowercased(), url.port == instance.url.port else { return nil }
+        var parts = url.pathComponents.filter { $0 != "/" }
+        let base = instance.url.pathComponents.filter { $0 != "/" }
+        guard parts.starts(with: base) else { return nil }
+        parts.removeFirst(base.count)
+        guard let first = parts.first else { return nil }
+        if first == "groups", parts.count > 1 {
+            if let i = parts.firstIndex(of: "-") { guard i == parts.count - 1 else { return nil } }
+            self = .group(parts.dropFirst().filter { $0 != "-" }.joined(separator: "/"))
+            return
+        }
+        if first == "users", parts.count == 2 { self = .user(parts[1]); return }
+        guard !Self.pages.contains(first) else { return nil }
+
+        guard let dash = parts.firstIndex(of: "-") else {
+            self = parts.count == 1 ? .owner(first) : .project(ProjectID(path: parts.joined(separator: "/")))
+            return
+        }
+        let project = ProjectID(path: parts[..<dash].joined(separator: "/"))
+        let rest = Array(parts[(dash + 1)...])
+        guard dash > 1, let what = rest.first else { return nil }
+        let number = rest.count > 1 ? Int(rest[1]) : nil
+        switch what {
+        case "merge_requests" where rest.count == 1: self = .mergeRequests(project)
+        case "issues" where rest.count == 1: self = .issues(project)
+        case "pipelines" where rest.count == 1: self = .pipelines(project)
+        case "branches": self = .branches(project)
+        case "commits": self = .commits(project, ref: rest.count > 1 ? rest.dropFirst().joined(separator: "/") : nil)
+        case "commit" where rest.count > 1: self = .commit(project, rest[1])
+        case "tree" where rest.count > 1: self = .tree(project, ref: rest[1], path: rest.dropFirst(2).joined(separator: "/"))
+        case "blob" where rest.count > 2, "raw" where rest.count > 2, "blame" where rest.count > 2:
+            let line = url.fragment()?.wholeMatch(of: /L(\d+)(-\d+)?/).flatMap { Int($0.1) }
+            self = .file(project, ref: rest[1], path: rest.dropFirst(2).joined(separator: "/"), line: line)
+        case "merge_requests": guard let number else { return nil }; self = .mergeRequest(project, number)
+        case "issues", "work_items": guard let number else { return nil }; self = .issue(project, number)
+        case "pipelines": guard let number else { return nil }; self = .pipeline(project, number)
+        case "jobs": guard let number else { return nil }; self = .job(project, number)
+        default: return nil
+        }
+    }
+
+    private static let pages: Set<String> = ["-", "admin", "api", "assets", "dashboard", "explore", "help", "import", "oauth", "profile", "projects", "public", "search", "uploads", "users", "groups", "v2", "robots.txt"]
+
+    /// A branch may have slashes in its name, and an address doesn't say where it ends: the readings after the first one.
+    public var otherReadings: [Place] {
+        func splits(_ ref: String, _ path: String) -> [(String, String)] {
+            let words = path.split(separator: "/").map(String.init)
+            return (1..<max(2, min(words.count + 1, 6))).compactMap { n in
+                n <= words.count ? (([ref] + words.prefix(n)).joined(separator: "/"), words.dropFirst(n).joined(separator: "/")) : nil
+            }
+        }
+        return switch self {
+        case let .file(p, ref, path, line): splits(ref, path).filter { !$0.1.isEmpty }.map { .file(p, ref: $0.0, path: $0.1, line: line) }
+        case let .tree(p, ref?, path): splits(ref, path).map { .tree(p, ref: $0.0, path: $0.1) }
+        default: []
+        }
+    }
+}
+
+public extension Instance {
+    /// GraphQL gives addresses of pictures from the root of the host, REST whole ones.
+    func resolve(_ address: String?) -> URL? {
+        guard let address, !address.isEmpty else { return nil }
+        return URL(string: address, relativeTo: url)?.absoluteURL
+    }
+
+    /// The page of a project or anything under it.
+    func page(_ project: ProjectID, _ rest: String = "") -> URL { url.appending(path: project.raw).appending(path: rest) }
+}

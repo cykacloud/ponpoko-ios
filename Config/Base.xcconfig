@@ -1,0 +1,4 @@
+// The application on gitlab.com that signs people in. Its number is public; there is no secret.
+PONPOKO_CLIENT =
+// Your own team, for running on a device: put DEVELOPMENT_TEAM = … into Config/Local.xcconfig, which git doesn't see.
+#include? "Local.xcconfig"

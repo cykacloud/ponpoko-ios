@@ -1,0 +1,62 @@
+{
+  "talk.comment": {
+    "about": "Button and title"
+  },
+  "talk.reply": {
+    "about": "Button and title"
+  },
+  "talk.edit": {
+    "about": "Title"
+  },
+  "talk.send": {
+    "about": "Button"
+  },
+  "talk.preview": {
+    "about": "Button: see the Markdown drawn"
+  },
+  "talk.placeholder": {
+    "about": "Empty field for a comment"
+  },
+  "talk.deleteAsk": {
+    "about": "Question"
+  },
+  "talk.resolve": {
+    "about": "Button on a thread"
+  },
+  "talk.reopen": {
+    "about": "Button on a resolved thread"
+  },
+  "talk.resolved": {
+    "about": "VoiceOver: a folded resolved thread"
+  },
+  "talk.internal": {
+    "about": "Mark on a note only the team sees"
+  },
+  "talk.suggestion": {
+    "about": "A proposed change, also a button"
+  },
+  "talk.apply": {
+    "about": "Button on a suggestion"
+  },
+  "talk.applied": {
+    "about": "State of a suggestion"
+  },
+  "talk.bold": {
+    "about": "Button over the keyboard"
+  },
+  "talk.italic": {
+    "about": "Button over the keyboard"
+  },
+  "talk.link": {
+    "about": "Button over the keyboard"
+  },
+  "talk.list": {
+    "about": "Button over the keyboard"
+  },
+  "talk.quote": {
+    "about": "Button over the keyboard"
+  },
+  "talk.mention": {
+    "about": "Button over the keyboard"
+  }
+}

@@ -1,0 +1,24 @@
+[
+  {
+    "version": "0.1.0",
+    "date": "2026-12-31",
+    "notes": {
+      "en": [
+        "Sign in to gitlab.com and to your own GitLab, with several accounts at once.",
+        "Merge requests: read the changes, comment on lines, collect a review and send it whole, approve and merge.",
+        "Pipelines and jobs with a live log that jumps to the first error.",
+        "Inbox, issues, projects, files, commits and search.",
+        "Tabs, cards, colours, code themes and swipes as you like them.",
+        "Everything you have opened stays readable without a connection."
+      ],
+      "ru": [
+        "Вход на gitlab.com и на свой GitLab, несколько аккаунтов сразу.",
+        "Мердж-реквесты: чтение изменений, комментарии к строкам, ревью одной отправкой, одобрение и слияние.",
+        "Пайплайны и задания с живым логом, который сам находит первую ошибку.",
+        "Входящие, задачи, проекты, файлы, коммиты и поиск.",
+        "Вкладки, карточки, цвета, темы кода и свайпы настраиваются под себя.",
+        "Всё, что вы открывали, читается и без связи."
+      ]
+    }
+  }
+]

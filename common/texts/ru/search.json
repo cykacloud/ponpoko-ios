@@ -1,0 +1,12 @@
+{
+  "search.title": "Поиск",
+  "search.prompt": "Слово, ссылка или group/project!12",
+  "search.nothing": "Ничего не нашлось",
+  "search.hint": "Поиск по всему GitLab",
+  "search.hintText": "Проекты, мердж-реквесты, задачи, код и люди. Вставленная ссылка откроется сразу.",
+  "search.recent": "Недавнее",
+  "search.people": "Люди",
+  "search.open": "Открыть {what}",
+  "search.codeOff": "Здесь нет поиска по коду",
+  "search.codeOffText": "Для поиска по коду всех проектов на сервере нужен Advanced Search или Exact code search."
+}

@@ -1,0 +1,22 @@
+{
+  "error.offline": "No connection",
+  "error.offlineText": "The server doesn't answer. Check the internet or the VPN.",
+  "error.signedOut": "You need to sign in again",
+  "error.signedOutText": "The server no longer accepts this sign-in: it has expired or was revoked.",
+  "error.forbidden": "Not allowed",
+  "error.forbiddenText": "Your role here doesn't allow this.",
+  "error.scopeText": "This token can only read. Sign in with one that has the api scope.",
+  "error.notFound": "Nothing here",
+  "error.notFoundText": "It was deleted or moved, or you have no access to it.",
+  "error.conflict": "Something changed",
+  "error.conflictText": "It was changed while you were looking. Have a look at the new state.",
+  "error.invalid": "The server refused",
+  "error.busy": "Too many requests",
+  "error.busyText": "The server asks to wait a little.",
+  "error.busyUntil": "The server asks to try again {time}.",
+  "error.server": "The server has a problem",
+  "error.serverText": "The server answered with error {code}.",
+  "error.unreadable": "Unexpected answer",
+  "error.unreadableText": "This GitLab answers in a way the app doesn't know yet. An update may help.",
+  "error.notGitLab": "There is no GitLab at this address, or a sign-in page stands in front of it."
+}

@@ -1,0 +1,10 @@
+.DS_Store
+build/
+DerivedData/
+.build/
+*.xcodeproj
+xcuserdata/
+Config/Local.xcconfig
+Package.resolved
+!Packages/*/Package.resolved
+App/Info.plist

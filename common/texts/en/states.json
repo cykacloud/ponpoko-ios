@@ -1,0 +1,19 @@
+{
+  "status.success": "Passed",
+  "status.failed": "Failed",
+  "status.running": "Running",
+  "status.preparing": "Preparing",
+  "status.pending": "Pending",
+  "status.waiting": "Waiting",
+  "status.created": "Created",
+  "status.manual": "Manual",
+  "status.scheduled": "Scheduled",
+  "status.skipped": "Skipped",
+  "status.canceling": "Canceling",
+  "status.canceled": "Canceled",
+  "state.open": "Open",
+  "state.closed": "Closed",
+  "state.merged": "Merged",
+  "state.draft": "Draft",
+  "state.locked": "Locked"
+}

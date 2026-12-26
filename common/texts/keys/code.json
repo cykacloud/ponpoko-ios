@@ -1,0 +1,65 @@
+{
+  "diff.new": {
+    "about": "A mark on a file"
+  },
+  "diff.tooLarge": {
+    "about": "Instead of a diff"
+  },
+  "diff.onlyRenamed": {
+    "about": "Instead of a diff"
+  },
+  "diff.noText": {
+    "about": "Instead of a diff"
+  },
+  "diff.line": {
+    "about": "VoiceOver: an unchanged line"
+  },
+  "diff.lineAdded": {
+    "about": "VoiceOver: an added line"
+  },
+  "diff.lineRemoved": {
+    "about": "VoiceOver: a removed line"
+  },
+  "tree.empty": {
+    "about": "An empty folder"
+  },
+  "tree.search": {
+    "about": "Search field"
+  },
+  "file.binary": {
+    "about": "Instead of a file"
+  },
+  "file.page": {
+    "about": "Menu: Markdown drawn"
+  },
+  "file.source": {
+    "about": "Menu: Markdown as it is written"
+  },
+  "file.wrap": {
+    "about": "Menu"
+  },
+  "file.noWrap": {
+    "about": "Menu"
+  },
+  "file.copy": {
+    "about": "Menu"
+  },
+  "file.share": {
+    "about": "Menu"
+  },
+  "file.history": {
+    "about": "Menu"
+  },
+  "commits.empty": {
+    "about": "An empty list"
+  },
+  "commit.copy": {
+    "about": "VoiceOver: copies the whole number of a commit"
+  },
+  "branch.default": {
+    "about": "A mark"
+  },
+  "branch.protected": {
+    "about": "VoiceOver: a shield on a branch"
+  }
+}

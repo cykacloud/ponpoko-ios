@@ -1,0 +1,77 @@
+{
+  "pipelines.title": {
+    "about": "Title and a way in a project"
+  },
+  "pipelines.tab": {
+    "about": "The tab's short name"
+  },
+  "pipelines.empty": {
+    "about": "An empty list"
+  },
+  "pipelines.none": {
+    "about": "Nothing under the chosen filter"
+  },
+  "pipeline.run": {
+    "about": "Button and title"
+  },
+  "pipeline.started": {
+    "about": "Said after starting"
+  },
+  "pipeline.branch": {
+    "about": "Field: what to run on"
+  },
+  "pipeline.variables": {
+    "about": "Heading"
+  },
+  "pipeline.value": {
+    "about": "Field"
+  },
+  "pipeline.addVariable": {
+    "about": "Button"
+  },
+  "pipeline.retry": {
+    "about": "Button"
+  },
+  "pipeline.retried": {
+    "about": "Said after retrying"
+  },
+  "pipeline.downstream": {
+    "about": "Card: pipelines started by this one"
+  },
+  "job.title": {
+    "about": "Title while the name isn't known"
+  },
+  "job.play": {
+    "about": "Button: run a manual job"
+  },
+  "job.mayFail": {
+    "about": "A mark: its failure doesn't fail the pipeline"
+  },
+  "job.search": {
+    "about": "Search field and menu"
+  },
+  "job.manual": {
+    "about": "Instead of a log"
+  },
+  "job.noLog": {
+    "about": "Instead of a log"
+  },
+  "job.noLogYet": {
+    "about": "Instead of a log while the job waits"
+  },
+  "job.firstError": {
+    "about": "Button that jumps to the first error"
+  },
+  "job.toEnd": {
+    "about": "Button"
+  },
+  "job.coverage": {
+    "about": "Test coverage"
+  },
+  "job.copyLog": {
+    "about": "Menu"
+  },
+  "job.shareLog": {
+    "about": "Menu"
+  }
+}

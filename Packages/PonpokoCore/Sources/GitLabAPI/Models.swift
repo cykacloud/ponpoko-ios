@@ -1,0 +1,460 @@
+import Foundation
+
+// The shapes of GitLab's answers, as far as the app reads them. What a server may leave out, because of its version, its
+// tier or the person's rights, is optional: a missing field never fails a whole answer.
+
+public struct User: Codable, Sendable, Hashable, Identifiable {
+    public var id: Int
+    public var username: String
+    public var name: String
+    public var avatarUrl: String?
+    public var webUrl: String?
+    public var bio: String?
+    public var isAdmin: Bool?
+    public var bot: Bool?
+    public var state: String?
+    public var location: String?
+    public var jobTitle: String?
+    public var createdAt: Date?
+}
+
+public struct Metadata: Codable, Sendable, Hashable {
+    public var version: String
+    public var revision: String?
+    public var enterprise: Bool?
+}
+
+public struct TokenInfo: Codable, Sendable, Hashable {
+    public var id: Int?
+    public var name: String?
+    public var scopes: [String]?
+    public var expiresAt: String?
+    public var active: Bool?
+}
+
+public struct Project: Codable, Sendable, Hashable, Identifiable {
+    public var id: Int
+    public var name: String
+    public var path: String?
+    public var pathWithNamespace: String
+    public var nameWithNamespace: String?
+    public var description: String?
+    public var avatarUrl: String?
+    public var webUrl: String
+    public var defaultBranch: String?
+    public var visibility: String?
+    public var starCount: Int?
+    public var forksCount: Int?
+    public var openIssuesCount: Int?
+    public var lastActivityAt: Date?
+    public var archived: Bool?
+    public var topics: [String]?
+    public var readmeUrl: String?
+    public var httpUrlToRepo: String?
+    public var sshUrlToRepo: String?
+    public var issuesEnabled: Bool?
+    public var mergeRequestsEnabled: Bool?
+    public var jobsEnabled: Bool?
+    public var wikiEnabled: Bool?
+    public var emptyRepo: Bool?
+    public var namespace: Namespace?
+    public var forkedFromProject: Parent?
+    public var permissions: Permissions?
+    public var statistics: Statistics?
+
+    public struct Parent: Codable, Sendable, Hashable { public var id: Int; public var pathWithNamespace: String }
+    public struct Statistics: Codable, Sendable, Hashable { public var commitCount: Int?; public var repositorySize: Int? }
+    public struct Permissions: Codable, Sendable, Hashable {
+        public var projectAccess: Access?
+        public var groupAccess: Access?
+        public struct Access: Codable, Sendable, Hashable { public var accessLevel: Int }
+        /// 30 is a developer, 40 a maintainer, 50 an owner.
+        public var level: Int { max(projectAccess?.accessLevel ?? 0, groupAccess?.accessLevel ?? 0) }
+    }
+
+    public var readmePath: String? {
+        guard let readmeUrl, let branch = defaultBranch, let found = readmeUrl.range(of: "/-/blob/\(branch)/") else { return nil }
+        return String(readmeUrl[found.upperBound...]).removingPercentEncoding
+    }
+}
+
+public struct Namespace: Codable, Sendable, Hashable, Identifiable {
+    public var id: Int
+    public var name: String
+    public var path: String?
+    public var kind: String?
+    public var fullPath: String?
+    public var avatarUrl: String?
+}
+
+public struct Group: Codable, Sendable, Hashable, Identifiable {
+    public var id: Int
+    public var name: String
+    public var fullPath: String
+    public var fullName: String?
+    public var description: String?
+    public var avatarUrl: String?
+    public var webUrl: String
+    public var visibility: String?
+    public var parentId: Int?
+}
+
+public struct Label: Codable, Sendable, Hashable, Identifiable {
+    public var id: Int?
+    public var name: String
+    public var color: String
+    public var textColor: String?
+    public var description: String?
+
+    public init(name: String, color: String = "#8E8A9A", id: Int? = nil, description: String? = nil) {
+        self.id = id
+        self.name = name
+        self.color = color
+        self.description = description
+    }
+
+    enum CodingKeys: String, CodingKey { case id, name, color, textColor, description }
+
+    /// Lists bring whole labels, and the answer about one thing only their names.
+    public init(from decoder: any Decoder) throws {
+        if let name = try? decoder.singleValueContainer().decode(String.self) { self.init(name: name); return }
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(name: try c.decode(String.self, forKey: .name), color: try c.decodeIfPresent(String.self, forKey: .color) ?? "#8E8A9A",
+                  id: try c.decodeIfPresent(Int.self, forKey: .id), description: try c.decodeIfPresent(String.self, forKey: .description))
+        textColor = try c.decodeIfPresent(String.self, forKey: .textColor)
+    }
+}
+
+public struct Milestone: Codable, Sendable, Hashable, Identifiable {
+    public var id: Int
+    public var iid: Int?
+    public var title: String
+    public var state: String?
+    public var dueDate: String?
+    public var webUrl: String?
+}
+
+public struct References: Codable, Sendable, Hashable { public var short: String?; public var relative: String?; public var full: String? }
+
+public struct Todo: Codable, Sendable, Hashable, Identifiable {
+    public var id: Int
+    public var actionName: String
+    public var targetType: String
+    public var targetUrl: String
+    public var body: String?
+    public var state: String
+    public var createdAt: Date
+    public var author: User?
+    public var project: ProjectName?
+    public var group: ProjectName?
+    public var target: Target?
+
+    public struct ProjectName: Codable, Sendable, Hashable {
+        public var id: Int
+        public var name: String
+        public var pathWithNamespace: String?
+    }
+    /// A merge request, an issue, an alert, a commit: only what a row needs.
+    public struct Target: Codable, Sendable, Hashable {
+        public var iid: Int?
+        public var title: String?
+        public var state: String?
+        public var references: References?
+    }
+}
+
+public struct Event: Codable, Sendable, Hashable, Identifiable {
+    public var id: Int
+    public var projectId: Int?
+    public var actionName: String
+    public var targetType: String?
+    public var targetTitle: String?
+    public var targetIid: Int?
+    public var createdAt: Date
+    public var author: User?
+    public var pushData: Push?
+    public var note: Remark?
+
+    public struct Push: Codable, Sendable, Hashable {
+        public var commitCount: Int?
+        public var refType: String?
+        public var ref: String?
+        public var commitTitle: String?
+        public var commitTo: String?
+    }
+    public struct Remark: Codable, Sendable, Hashable { public var body: String?; public var noteableType: String?; public var noteableIid: Int? }
+}
+
+public struct Issue: Codable, Sendable, Hashable, Identifiable {
+    public var id: Int
+    public var iid: Int
+    public var projectId: Int
+    public var title: String
+    public var description: String?
+    public var state: String
+    public var createdAt: Date
+    public var updatedAt: Date?
+    public var closedAt: Date?
+    public var author: User?
+    public var assignees: [User]?
+    public var labels: [Label]?
+    public var milestone: Milestone?
+    public var dueDate: String?
+    public var userNotesCount: Int?
+    public var upvotes: Int?
+    public var confidential: Bool?
+    public var webUrl: String
+    public var references: References?
+    public var issueType: String?
+    public var weight: Int?
+}
+
+public struct MergeRequest: Codable, Sendable, Hashable, Identifiable {
+    public var id: Int
+    public var iid: Int
+    public var projectId: Int
+    public var title: String
+    public var description: String?
+    /// opened, closed, merged, locked
+    public var state: String
+    public var draft: Bool?
+    public var createdAt: Date
+    public var updatedAt: Date?
+    public var mergedAt: Date?
+    public var author: User?
+    public var assignees: [User]?
+    public var reviewers: [User]?
+    public var labels: [Label]?
+    public var milestone: Milestone?
+    public var sourceBranch: String
+    public var targetBranch: String
+    public var userNotesCount: Int?
+    public var hasConflicts: Bool?
+    public var detailedMergeStatus: String?
+    public var blockingDiscussionsResolved: Bool?
+    public var mergeWhenPipelineSucceeds: Bool?
+    public var squash: Bool?
+    public var forceRemoveSourceBranch: Bool?
+    public var shouldRemoveSourceBranch: Bool?
+    public var changesCount: String?
+    public var sha: String?
+    public var webUrl: String
+    public var references: References?
+    public var headPipeline: Pipeline?
+    public var diffRefs: DiffRefs?
+    public var divergedCommitsCount: Int?
+    public var rebaseInProgress: Bool?
+    public var mergeError: String?
+    public var user: Rights?
+
+    public struct Rights: Codable, Sendable, Hashable { public var canMerge: Bool? }
+
+    /// `group/project!12`
+    public var reference: String { references?.full ?? "!\(iid)" }
+}
+
+public struct DiffRefs: Codable, Sendable, Hashable {
+    public var baseSha: String?
+    public var headSha: String?
+    public var startSha: String?
+}
+
+public struct DiffFile: Codable, Sendable, Hashable, Identifiable {
+    public var oldPath: String
+    public var newPath: String
+    public var diff: String
+    public var newFile: Bool
+    public var renamedFile: Bool
+    public var deletedFile: Bool
+    public var generatedFile: Bool?
+    public var tooLarge: Bool?
+    public var collapsed: Bool?
+    public var id: String { oldPath + "\u{0}" + newPath }
+}
+
+public struct Approvals: Codable, Sendable, Hashable {
+    public var approvalsRequired: Int?
+    public var approvalsLeft: Int?
+    public var approved: Bool?
+    public var userHasApproved: Bool?
+    public var userCanApprove: Bool?
+    public var approvedBy: [Who]?
+    public struct Who: Codable, Sendable, Hashable { public var user: User }
+}
+
+public struct Discussion: Codable, Sendable, Hashable, Identifiable {
+    public var id: String
+    public var individualNote: Bool
+    public var notes: [Note]
+
+    public var isThread: Bool { !individualNote }
+    public var resolvable: Bool { notes.first?.resolvable ?? false }
+    public var resolved: Bool { resolvable && notes.allSatisfy { $0.resolvable != true || $0.resolved == true } }
+}
+
+public struct Note: Codable, Sendable, Hashable, Identifiable {
+    public var id: Int
+    public var body: String
+    public var author: User
+    public var createdAt: Date
+    public var updatedAt: Date?
+    public var system: Bool
+    public var resolvable: Bool?
+    public var resolved: Bool?
+    public var position: Position?
+    public var `internal`: Bool?
+    public var suggestions: [Suggestion]?
+}
+
+public struct Suggestion: Codable, Sendable, Hashable, Identifiable {
+    public var id: Int
+    public var fromLine: Int?
+    public var toLine: Int?
+    public var appliable: Bool?
+    public var applied: Bool?
+    public var fromContent: String?
+    public var toContent: String?
+}
+
+/// The line of a diff a comment hangs on.
+public struct Position: Codable, Sendable, Hashable {
+    public var baseSha: String?
+    public var startSha: String?
+    public var headSha: String?
+    public var oldPath: String?
+    public var newPath: String?
+    public var oldLine: Int?
+    public var newLine: Int?
+
+    public init(refs: DiffRefs, oldPath: String, newPath: String, oldLine: Int?, newLine: Int?) {
+        baseSha = refs.baseSha
+        startSha = refs.startSha
+        headSha = refs.headSha
+        self.oldPath = oldPath
+        self.newPath = newPath
+        self.oldLine = oldLine
+        self.newLine = newLine
+    }
+
+    var json: JSON {
+        func s(_ v: String?) -> JSON { v.map(JSON.string) ?? .null }
+        var map: [String: JSON] = ["position_type": "text", "base_sha": s(baseSha), "start_sha": s(startSha), "head_sha": s(headSha),
+                                   "old_path": s(oldPath), "new_path": s(newPath)]
+        if let oldLine { map["old_line"] = .int(oldLine) }
+        if let newLine { map["new_line"] = .int(newLine) }
+        return .map(map)
+    }
+}
+
+/// A comment of a review that nobody else sees yet.
+public struct DraftNote: Codable, Sendable, Hashable, Identifiable {
+    public var id: Int
+    public var note: String
+    public var discussionId: String?
+    public var position: Position?
+}
+
+public struct Pipeline: Codable, Sendable, Hashable, Identifiable {
+    public var id: Int
+    public var iid: Int?
+    public var projectId: Int?
+    public var status: String
+    public var source: String?
+    public var ref: String?
+    public var sha: String
+    public var name: String?
+    public var webUrl: String?
+    public var createdAt: Date?
+    public var updatedAt: Date?
+    public var startedAt: Date?
+    public var finishedAt: Date?
+    public var duration: Double?
+    public var user: User?
+}
+
+public struct Job: Codable, Sendable, Hashable, Identifiable {
+    public var id: Int
+    public var name: String
+    public var stage: String
+    public var status: String
+    public var ref: String?
+    public var allowFailure: Bool?
+    public var createdAt: Date?
+    public var startedAt: Date?
+    public var finishedAt: Date?
+    public var duration: Double?
+    public var queuedDuration: Double?
+    public var failureReason: String?
+    public var webUrl: String?
+    public var coverage: Double?
+    public var tagList: [String]?
+    public var artifactsFile: File?
+    public var pipeline: Short?
+    public var user: User?
+    public var runner: Runner?
+    public var commit: Commit?
+
+    public struct File: Codable, Sendable, Hashable { public var filename: String?; public var size: Int? }
+    public struct Short: Codable, Sendable, Hashable { public var id: Int; public var projectId: Int?; public var ref: String?; public var status: String? }
+    public struct Runner: Codable, Sendable, Hashable { public var id: Int; public var description: String? }
+}
+
+public struct Commit: Codable, Sendable, Hashable, Identifiable {
+    public var id: String
+    public var shortId: String?
+    public var title: String?
+    public var message: String?
+    public var authorName: String?
+    public var authorEmail: String?
+    public var authoredDate: Date?
+    public var createdAt: Date?
+    public var webUrl: String?
+    public var parentIds: [String]?
+    public var stats: Stats?
+    public struct Stats: Codable, Sendable, Hashable { public var additions: Int; public var deletions: Int; public var total: Int }
+}
+
+public struct Branch: Codable, Sendable, Hashable, Identifiable {
+    public var name: String
+    public var merged: Bool?
+    public var protected: Bool?
+    public var `default`: Bool?
+    public var canPush: Bool?
+    public var commit: Commit?
+    public var id: String { name }
+}
+
+public struct TreeItem: Codable, Sendable, Hashable, Identifiable {
+    public var id: String
+    public var name: String
+    /// tree, blob, commit (a submodule)
+    public var type: String
+    public var path: String
+    public var mode: String?
+    public var isFolder: Bool { type == "tree" }
+}
+
+public struct RepositoryFile: Codable, Sendable, Hashable {
+    public var fileName: String
+    public var filePath: String
+    public var size: Int
+    public var encoding: String
+    public var content: String
+    public var ref: String
+    public var blobId: String
+    public var commitId: String
+    public var lastCommitId: String
+    public var executeFilemode: Bool?
+
+    public var data: Data? { Data(base64Encoded: content, options: .ignoreUnknownCharacters) }
+}
+
+public struct FoundCode: Codable, Sendable, Hashable, Identifiable {
+    public var basename: String?
+    public var data: String
+    public var path: String
+    public var ref: String?
+    public var startline: Int?
+    public var projectId: Int?
+    public var id: String { "\(projectId ?? 0)/\(path):\(startline ?? 0)" }
+}

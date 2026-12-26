@@ -1,0 +1,23 @@
+{
+  "diff.new": "новый",
+  "diff.tooLarge": "Сервер не прислал изменение: оно слишком большое.",
+  "diff.onlyRenamed": "Файл переименован, текст прежний.",
+  "diff.noText": "Показать нечего: файл двоичный или пустой.",
+  "diff.line": "Строка {line}: {text}",
+  "diff.lineAdded": "Добавлено, строка {line}: {text}",
+  "diff.lineRemoved": "Удалено, строка {line}: {text}",
+  "tree.empty": "Папка пуста",
+  "tree.search": "В этой папке",
+  "file.binary": "Это не текст",
+  "file.page": "Показать страницей",
+  "file.source": "Показать исходник",
+  "file.wrap": "Переносить строки",
+  "file.noWrap": "Не переносить строки",
+  "file.copy": "Скопировать содержимое",
+  "file.share": "Поделиться файлом",
+  "file.history": "История",
+  "commits.empty": "Коммитов нет",
+  "commit.copy": "Скопировать SHA коммита",
+  "branch.default": "основная",
+  "branch.protected": "Защищена"
+}

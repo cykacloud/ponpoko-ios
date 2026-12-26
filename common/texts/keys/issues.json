@@ -1,0 +1,38 @@
+{
+  "issues.title": {
+    "about": "Tab, title and a way in a project"
+  },
+  "issues.search": {
+    "about": "Search field"
+  },
+  "issues.emptyAssigned": {
+    "about": "Nothing assigned"
+  },
+  "issues.emptyCreated": {
+    "about": "None created"
+  },
+  "issues.emptyProject": {
+    "about": "A project's empty list"
+  },
+  "issue.confidential": {
+    "about": "A mark"
+  },
+  "issue.new": {
+    "about": "Button and title"
+  },
+  "issue.title": {
+    "about": "Field"
+  },
+  "issue.description": {
+    "about": "Field"
+  },
+  "issue.created": {
+    "about": "Said after creating"
+  },
+  "issue.close": {
+    "about": "Button"
+  },
+  "issue.reopen": {
+    "about": "Button"
+  }
+}

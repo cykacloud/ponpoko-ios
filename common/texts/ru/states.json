@@ -1,0 +1,19 @@
+{
+  "status.success": "Успешно",
+  "status.failed": "Ошибка",
+  "status.running": "Выполняется",
+  "status.preparing": "Готовится",
+  "status.pending": "В очереди",
+  "status.waiting": "Ждёт",
+  "status.created": "Создано",
+  "status.manual": "Вручную",
+  "status.scheduled": "Отложено",
+  "status.skipped": "Пропущено",
+  "status.canceling": "Отменяется",
+  "status.canceled": "Отменено",
+  "state.open": "Открыто",
+  "state.closed": "Закрыто",
+  "state.merged": "Влито",
+  "state.draft": "Черновик",
+  "state.locked": "Заблокировано"
+}

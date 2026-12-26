@@ -1,0 +1,22 @@
+{
+  "talk.comment": "Написать",
+  "talk.reply": "Ответить",
+  "talk.edit": "Изменить комментарий",
+  "talk.send": "Отправить",
+  "talk.preview": "Как получится",
+  "talk.placeholder": "Можно писать в Markdown",
+  "talk.deleteAsk": "Удалить комментарий?",
+  "talk.resolve": "Решено",
+  "talk.reopen": "Открыть снова",
+  "talk.resolved": "Решено. Откроет обсуждение.",
+  "talk.internal": "Для своих",
+  "talk.suggestion": "Предложенная правка",
+  "talk.apply": "Применить",
+  "talk.applied": "Применено",
+  "talk.bold": "Жирный",
+  "talk.italic": "Курсив",
+  "talk.link": "Ссылка",
+  "talk.list": "Список",
+  "talk.quote": "Цитата",
+  "talk.mention": "Упомянуть"
+}

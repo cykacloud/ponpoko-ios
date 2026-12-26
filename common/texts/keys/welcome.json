@@ -1,0 +1,71 @@
+{
+  "welcome.tagline": {
+    "about": "Under the app's name on the first screen"
+  },
+  "welcome.cloud": {
+    "about": "Under \"gitlab.com\""
+  },
+  "welcome.own": {
+    "about": "Empty field for an address"
+  },
+  "welcome.demo": {
+    "about": "Button"
+  },
+  "welcome.privacy": {
+    "about": "At the foot of the first screen"
+  },
+  "welcome.addressEmpty": {
+    "about": "Under the field"
+  },
+  "welcome.addressInsecure": {
+    "about": "Under the field"
+  },
+  "welcome.addressWrong": {
+    "about": "Under the field"
+  },
+  "signIn.browser": {
+    "about": "Heading"
+  },
+  "signIn.browserText": {
+    "about": "Under the heading"
+  },
+  "signIn.continue": {
+    "about": "Button"
+  },
+  "signIn.token": {
+    "about": "Heading"
+  },
+  "signIn.tokenText": {
+    "about": "Under the heading"
+  },
+  "signIn.readOnly": {
+    "about": "Switch"
+  },
+  "signIn.readOnlyText": {
+    "about": "Under the switch"
+  },
+  "signIn.create": {
+    "about": "Button that opens GitLab's page"
+  },
+  "signIn.enter": {
+    "about": "Button"
+  },
+  "signIn.wrongToken": {
+    "about": "After a failure"
+  },
+  "signIn.setClient": {
+    "about": "Button and title: for sign-in in the browser on an own server"
+  },
+  "signIn.changeClient": {
+    "about": "Button"
+  },
+  "signIn.clientID": {
+    "about": "Field"
+  },
+  "signIn.clientText": {
+    "about": "Explains how to make an application on the server"
+  },
+  "signIn.keychain": {
+    "about": "the Keychain refused to keep a token, usually because of how the app was signed; {code} is the system's number"
+  }
+}

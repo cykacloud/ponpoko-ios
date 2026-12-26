@@ -1,0 +1,88 @@
+import Foundation
+
+/// Where a GitLab lives. Read from what a person types or pastes: `gitlab.example.com`, a link to a project on it, or
+/// an instance under a path (`https://example.com/gitlab`).
+public struct Instance: Hashable, Codable, Sendable {
+    /// Without a slash at the end: `https://gitlab.com`, `https://example.com/gitlab`.
+    public let url: URL
+
+    public static let gitlabCom = Instance(url: URL(string: "https://gitlab.com")!)
+
+    public init(url: URL) { self.url = url }
+
+    public enum Problem: Error, Hashable, Sendable {
+        case empty
+        case invalid
+        /// Plain http to anything but this device or the local network: a token would travel in the open.
+        case insecure
+    }
+
+    /// `path` keeps a path the person typed, for an instance that isn't at the root of its host.
+    public init(typed: String) throws(Problem) {
+        let text = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { throw .empty }
+        guard var parts = URLComponents(string: text.contains("://") ? text : "https://" + text),
+              let scheme = parts.scheme?.lowercased(), scheme == "https" || scheme == "http",
+              let host = parts.host?.lowercased(), !host.isEmpty, parts.user == nil, parts.password == nil
+        else { throw .invalid }
+        guard host.contains(".") || host == "localhost" || host.contains(":") else { throw .invalid }
+        guard scheme == "https" || Self.isLocal(host) else { throw .insecure }
+        parts.scheme = scheme
+        parts.host = host
+        parts.query = nil
+        parts.fragment = nil
+        // a pasted link to a page: what is before `/-/` is a project, so only the host is the instance
+        var path = parts.path
+        if path.contains("/-/") || path.contains("/users/") || path.contains("/dashboard") { path = "" }
+        while path.hasSuffix("/") { path.removeLast() }
+        parts.path = path
+        guard let url = parts.url else { throw .invalid }
+        self.url = url
+    }
+
+    /// The same address at the root of its host: tried when a path turns out to be a project and not an instance.
+    public var root: Instance {
+        var parts = URLComponents(url: url, resolvingAgainstBaseURL: false)!
+        parts.path = ""
+        return Instance(url: parts.url!)
+    }
+
+    static func isLocal(_ host: String) -> Bool {
+        if host == "localhost" || host.hasSuffix(".local") || host == "::1" || host == "[::1]" { return true }
+        let numbers = host.split(separator: ".").compactMap { UInt8($0) }
+        guard numbers.count == 4, host.split(separator: ".").count == 4 else { return false }
+        return switch (numbers[0], numbers[1]) {
+        case (127, _), (10, _), (192, 168): true
+        case (172, 16...31): true
+        default: false
+        }
+    }
+
+    /// `gitlab.example.com`, or with a path when there is one.
+    public var name: String {
+        let host = url.host(percentEncoded: false) ?? url.absoluteString
+        let port = url.port.map { ":\($0)" } ?? ""
+        return host + port + url.path(percentEncoded: false)
+    }
+
+    public var isGitLabCom: Bool { url.host() == "gitlab.com" }
+
+    /// The page that makes a token, filled in: the person only has to press "Create".
+    public func tokenPage(name: String, scopes: [String]) -> URL {
+        url.appending(path: "-/user_settings/personal_access_tokens").appending(queryItems: [
+            URLQueryItem(name: "name", value: name), URLQueryItem(name: "scopes", value: scopes.joined(separator: ",")),
+        ])
+    }
+
+    /// Websocket for live updates.
+    var cable: URL {
+        var parts = URLComponents(url: url.appending(path: "-/cable"), resolvingAgainstBaseURL: false)!
+        parts.scheme = parts.scheme == "http" ? "ws" : "wss"
+        return parts.url!
+    }
+
+    /// What a browser would send as its origin; the websocket refuses a connection without it.
+    public var origin: String {
+        "\(url.scheme ?? "https")://\(url.host() ?? "")" + (url.port.map { ":\($0)" } ?? "")
+    }
+}

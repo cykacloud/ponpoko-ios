@@ -1,0 +1,158 @@
+import Foundation
+@testable import Markup
+import Testing
+
+struct Diffs {
+    @Test func readsAPatch() {
+        let d = Diff(patch: "@@ -1,3 +1,4 @@ func body()\n import SwiftUI\n-let a = 1\n+let a = 2\n+let b = 3\n end\n\\ No newline at end of file\n@@ -10 +11 @@\n-x\n+y\n")
+        #expect(d.hunks.count == 2 && d.added == 3 && d.removed == 2)
+        #expect(d.hunks[0].title == "func body()")
+        #expect(d.hunks[0].lines.map(\.new) == [1, nil, 2, 3, 4])
+        #expect(d.hunks[0].lines.last?.noNewline == true)
+        #expect(d.hunks[1].oldStart == 10 && d.hunks[1].newStart == 11)
+    }
+
+    @Test func marksTheWordThatChanged() {
+        let d = Diff(patch: "@@ -1 +1 @@\n-let name = \"Мира\" // 🦝 a\n+let name = \"Ника\" // 🦝 a\n")
+        #expect(d.hunks[0].lines[0].changed == [12..<16])
+        #expect(d.hunks[0].lines[1].changed == [12..<16])
+    }
+
+    @Test func ofTwoTexts() {
+        let old = (1...30).map { "line \($0)" }.joined(separator: "\n") + "\n"
+        let d = Diff(from: old, to: old.replacingOccurrences(of: "line 5\n", with: "line five\n").replacingOccurrences(of: "line 25\n", with: ""))
+        #expect(d.hunks.count == 2 && d.added == 1 && d.removed == 2)
+        #expect(d.hunks[0].oldStart == 2 && d.hunks[0].lines.count == 8)
+        #expect(Diff(from: old, to: old).hunks.isEmpty)
+        #expect(Diff(from: "", to: "a\n").added == 1)
+    }
+}
+
+struct Merges {
+    let base = "a\nb\nc\nd\ne\n"
+
+    @Test func changesInDifferentPlacesMeet() {
+        #expect(Merge(base: base, mine: "a\nB\nc\nd\ne\n", theirs: "a\nb\nc\nd\nE\nf\n").clean == "a\nB\nc\nd\nE\nf\n")
+        #expect(Merge(base: base, mine: base, theirs: "x\n").clean == "x\n")
+        #expect(Merge(base: base, mine: "x\n", theirs: base).clean == "x\n")
+        #expect(Merge(base: base, mine: "a\nZ\nc\nd\ne\n", theirs: "a\nZ\nc\nd\ne\n").conflicts == 0)
+        #expect(Merge(base: "", mine: "a\n", theirs: "").clean == "a\n")
+    }
+
+    @Test func theSamePlaceIsAskedAbout() {
+        let m = Merge(base: base, mine: "a\nmine\nc\nd\ne\n", theirs: "a\ntheirs\nc\nd\nE\n")
+        #expect(m.conflicts == 1 && m.clean == nil && m.text([nil]) == nil)
+        #expect(m.text([.mine]) == "a\nmine\nc\nd\nE\n")
+        #expect(m.text([.theirs]) == "a\ntheirs\nc\nd\nE\n")
+        #expect(m.text([.both]) == "a\nmine\ntheirs\nc\nd\nE\n")
+    }
+
+    /// Whatever the texts are, choosing mine everywhere keeps every line I added.
+    @Test func mineIsNeverLost() {
+        var random = Seeded(state: 7)
+        for _ in 0..<400 {
+            let o = (0..<Int.random(in: 0...12, using: &random)).map { _ in String(Int.random(in: 0...5, using: &random)) }
+            func edit(_ tag: String) -> [String] {
+                var x = o
+                for n in 0..<Int.random(in: 0...4, using: &random) {
+                    let at = Int.random(in: 0...x.count, using: &random)
+                    if at < x.count, Bool.random(using: &random) { x.remove(at: at) } else { x.insert("\(tag)\(n)", at: at) }
+                }
+                return x
+            }
+            let a = edit("mine"), b = edit("theirs")
+            let m = Merge(base: o.joined(separator: "\n"), mine: a.joined(separator: "\n"), theirs: b.joined(separator: "\n"))
+            let text = m.text(Array(repeating: .mine, count: m.conflicts)) ?? ""
+            let lines = Set(text.split(separator: "\n").map(String.init))
+            #expect(a.filter { $0.hasPrefix("mine") }.allSatisfy(lines.contains))
+        }
+    }
+
+    struct Seeded: RandomNumberGenerator {
+        var state: UInt64
+        mutating func next() -> UInt64 { state = state &* 6364136223846793005 &+ 1442695040888963407; return state ^ (state >> 29) }
+    }
+}
+
+struct Logs {
+    @Test func coloursAndSections() {
+        var log = JobLog()
+        log.feed("section_start:1700000000:build[collapsed=true]\r\u{1B}[0K\u{1B}[32;1mBuilding\u{1B}[0;m\n one\nsection_end:1700000012:build\r\u{1B}[0K\nafter \u{1B}[38;5;208mx\u{1B}[0m\n")
+        #expect(log.lines.map(\.text) == ["Building", " one", "after x"])
+        #expect(log.sections.first?.name == "build" && log.sections.first?.collapsed == true && log.sections.first?.duration == 12)
+        #expect(log.lines[0].opens == 0 && log.lines[1].inside == [0] && log.lines[2].inside.isEmpty)
+        #expect(log.lines[0].spans[0].style.bold && log.lines[0].spans[0].style.ink == 2)
+        #expect(log.lines[2].spans[1].style.ink == 208)
+    }
+
+    @Test func fedInPiecesIsTheSame() {
+        let text = "2026-12-26T10:00:00.123456Z 00O hello \u{1B}[31mred\u{1B}[0m\r\n2026-12-26T10:00:01.000000Z 00O+ and more\n10%\r50%\r100%\nsection_start:1:a\r\u{1B}[0Ktitle\nend"
+        var whole = JobLog()
+        whole.feed(text)
+        for size in [1, 3, 7] {
+            var parts = JobLog()
+            let u = Array(text.unicodeScalars)
+            for i in stride(from: 0, to: u.count, by: size) {
+                var s = ""
+                s.unicodeScalars.append(contentsOf: u[i..<min(i + size, u.count)])
+                parts.feed(s)
+            }
+            #expect(parts.lines == whole.lines)
+            #expect(parts.bytes == text.utf8.count)
+        }
+        #expect(whole.lines.map(\.text) == ["hello red and more", "100%", "title", "end"])
+        #expect(whole.lines[0].time != nil)
+    }
+
+    @Test func findsTheError() {
+        var log = JobLog()
+        log.feed("ok\n0 errors\nsrc/a.swift:3: error: no such thing\nERROR: Job failed: exit code 1\n")
+        #expect(log.firstError == 2)
+    }
+}
+
+struct Texts {
+    @Test func blocks() {
+        let p = Prose("# Title\n\nHello **bold** `code`\n\n- [ ] one\n- [x] two\n  1. in\n\n| a | b |\n|:-:|--:|\n| 1 | 2 |\n\n```swift title=x\nlet a = 1\n```\n\n---\n")
+        #expect(p.blocks.count == 6 && p.tasks == 2)
+        #expect(p.blocks[0] == .heading(1, [.init("Title")]))
+        #expect(p.blocks[1] == .paragraph([.init("Hello "), .init("bold", .bold), .init(" "), .init("code", .code)]))
+        guard case let .list(items) = p.blocks[2] else { Issue.record("no list"); return }
+        #expect(items.map(\.marker) == [.box(false), .box(true)] && items.map(\.task) == [1, 2])
+        #expect(items[1].blocks.count == 2)
+        #expect(p.blocks[3] == .table(columns: [.center, .trailing], head: [[.init("a")], [.init("b")]], rows: [[[.init("1")], [.init("2")]]]))
+        #expect(p.blocks[4] == .code(language: "swift", text: "let a = 1"))
+    }
+
+    @Test func references() {
+        guard case let .paragraph(i)? = Prose("See #12, team/app!34 and @mira.k, mail a@b.co, ~\"in review\" &5 https://x.dev/a#1.").blocks.first else { Issue.record("no text"); return }
+        #expect(i.compactMap(\.reference).map { "\($0.kind.rawValue)\($0.project ?? "")|\($0.name)" } == ["#|12", "!team/app|34", "@|mira.k", "~|in review", "&|5"])
+        #expect(i.first { $0.link != nil }?.link == "https://x.dev/a#1")
+        #expect(i.last?.text == ".")
+        guard case let .paragraph(j)? = Prose("`#1` and [#2](https://a.b) cost $5 and $6, C# 100%").blocks.first else { Issue.record("no text"); return }
+        #expect(j.allSatisfy { $0.reference == nil && !$0.marks.contains(.formula) })
+        guard case let .paragraph(k)? = Prose("so $a^2 + b$ holds").blocks.first else { Issue.record("no text"); return }
+        #expect(k.map(\.text) == ["so ", "a^2 + b", " holds"] && k[1].marks == .formula)
+    }
+
+    @Test func alertsFoldsAndPictures() {
+        let p = Prose("> [!WARNING] Mind\n> the **gap**\n\n<details><summary>More <b>x</b></summary>\n\n- a\n\n</details>\n\n![shot](/uploads/1/a.png)\n\n<div align=\"center\"><img src=\"b.svg\" alt=\"logo\"></div>")
+        #expect(p.blocks.first == .alert(.warning, title: "Mind", [.paragraph([.init("the "), .init("gap", .bold)])]))
+        #expect(p.blocks.contains(.details(summary: "More x", [.list([.init(marker: .dot, blocks: [.paragraph([.init("a")])])])])))
+        #expect(p.blocks.contains(.picture(source: "/uploads/1/a.png", about: "shot", link: nil)) && p.blocks.contains(.picture(source: "b.svg", about: "logo", link: nil)))
+    }
+
+    @Test func ticking() {
+        let s = "- [ ] a\n```\n- [ ] not this\n```\n> 1. [x] b\n"
+        #expect(Prose.tick(s, task: 1, true) == "- [x] a\n```\n- [ ] not this\n```\n> 1. [x] b\n")
+        #expect(Prose.tick(s, task: 2, false) == "- [ ] a\n```\n- [ ] not this\n```\n> 1. [ ] b\n")
+        #expect(["- [x] b", "1. [x] b", "> - [x] b", "> 1. [x] b", "- a\n  - [ ] b", "- - [ ] b"].map { Prose($0).tasks } == [1, 1, 1, 1, 1, 1])
+        #expect(Prose(s).tasks == 2)
+        #expect(Prose.summary("# A\n\nb **c**\n\n```\nx\n```") == "A b c")
+    }
+}
+
+@Test func emojiByName() {
+    #expect(Prose.summary("Shipped :tada: at 10:30:45, `:tada:` :no_such_thing: :white_check_mark:") == "Shipped 🎉 at 10:30:45, :tada: :no_such_thing: ✅")
+    #expect(Emoji.named("thumbsup") == "👍")
+}

@@ -1,0 +1,28 @@
+{
+  "home.title": "Home",
+  "home.attention": "At a glance",
+  "home.mine": "My merge requests",
+  "home.failed": "Failed pipelines",
+  "home.activity": "Activity",
+  "home.arrange": "Arrange cards",
+  "home.shown": "On the home screen",
+  "home.hidden": "Hidden",
+  "home.open": "Open {name}",
+  "home.signInAgain": "Sign in again",
+  "activity.mine": "Mine",
+  "activity.all": "Everyone",
+  "activity.empty": "Nothing here yet",
+  "event.pushed": {
+    "one": "Pushed {count} commit to {branch}",
+    "other": "Pushed {count} commits to {branch}"
+  },
+  "event.createdBranch": "Created {branch}",
+  "event.deleted": "Deleted {branch}",
+  "event.commented": "Commented",
+  "event.opened": "Opened",
+  "event.closed": "Closed",
+  "event.merged": "Merged",
+  "event.approved": "Approved",
+  "event.reopened": "Reopened",
+  "event.joined": "Joined the project"
+}

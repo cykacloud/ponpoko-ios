@@ -1,0 +1,219 @@
+import Foundation
+
+// What takes one GraphQL query instead of many calls. Only fields of the free edition since GitLab 17.0 are asked for: one
+// unknown field would fail the whole answer.
+
+/// A part of a list, and where the next part starts.
+public struct Slice<Item: Codable & Sendable>: Codable, Sendable {
+    public var items: [Item]
+    public var next: String?
+    public init(_ items: [Item], next: String? = nil) { self.items = items; self.next = next }
+    public init(_ page: Page<Item>) { self.init(page.items, next: page.next.map(String.init)) }
+}
+
+/// A merge request as a row shows it.
+public struct Brief: Codable, Sendable, Hashable, Identifiable {
+    public var project: String
+    public var iid: Int
+    public var title: String
+    public var draft: Bool
+    /// opened, closed, merged, locked
+    public var state: String
+    public var webUrl: String
+    public var author: User?
+    public var reviewers: [User]
+    public var createdAt: Date
+    public var updatedAt: Date?
+    public var source: String
+    public var target: String
+    public var comments: Int
+    public var conflicts: Bool
+    public var approved: Bool
+    public var pipeline: String?
+    public var labels: [Label]
+    public var added: Int?
+    public var removed: Int?
+
+    public var id: String { "\(project)!\(iid)" }
+    public var place: Place { .mergeRequest(ProjectID(path: project), iid) }
+
+    public init(_ m: MergeRequest) {
+        project = m.reference.split(separator: "!").first.map(String.init) ?? String(m.projectId)
+        iid = m.iid
+        title = m.title
+        draft = m.draft ?? false
+        state = m.state
+        webUrl = m.webUrl
+        author = m.author
+        reviewers = m.reviewers ?? []
+        createdAt = m.createdAt
+        updatedAt = m.updatedAt
+        source = m.sourceBranch
+        target = m.targetBranch
+        comments = m.userNotesCount ?? 0
+        conflicts = m.hasConflicts ?? false
+        approved = m.detailedMergeStatus == "mergeable"
+        pipeline = m.headPipeline?.status
+        labels = m.labels ?? []
+    }
+
+    init(_ g: Graph.MR) {
+        project = g.project.fullPath
+        iid = Int(g.iid) ?? 0
+        title = g.title
+        draft = g.draft
+        state = g.state.lowercased()
+        webUrl = g.webUrl ?? ""
+        author = g.author?.user
+        reviewers = g.reviewers?.nodes.map(\.user) ?? []
+        createdAt = g.createdAt
+        updatedAt = g.updatedAt
+        source = g.sourceBranch
+        target = g.targetBranch
+        comments = g.userNotesCount ?? 0
+        conflicts = g.conflicts
+        approved = g.approved
+        pipeline = g.headPipeline?.status.lowercased()
+        labels = g.labels?.nodes.map { Label(name: $0.title, color: $0.color) } ?? []
+        added = g.diffStatsSummary?.additions
+        removed = g.diffStatsSummary?.deletions
+    }
+}
+
+/// What waits for me and what I wait for.
+public struct Reviews: Codable, Sendable, Hashable {
+    public var toReview: [Brief]
+    public var assigned: [Brief]
+    public var created: [Brief]
+}
+
+/// A project with its newest pipeline.
+public struct Pulse: Codable, Sendable, Hashable, Identifiable {
+    public var project: String
+    public var name: String
+    public var avatar: String?
+    public var pipeline: Pipeline
+    public var id: Int { pipeline.id }
+}
+
+/// A pipeline by stages, in the order they run.
+public struct Flow: Codable, Sendable, Hashable {
+    public var pipeline: Pipeline
+    public var stages: [Stage]
+    public var downstream: [Child]
+    public var cancelable: Bool
+    public var retryable: Bool
+    public var commit: String?
+
+    public struct Stage: Codable, Sendable, Hashable, Identifiable { public var name: String; public var status: String; public var jobs: [Step]; public var id: String { name } }
+    public struct Step: Codable, Sendable, Hashable, Identifiable {
+        public var id: Int
+        public var name: String
+        public var status: String
+        public var allowFailure: Bool
+        public var playable: Bool
+        public var retryable: Bool
+        public var cancelable: Bool
+        public var duration: Double?
+        public var startedAt: Date?
+    }
+    public struct Child: Codable, Sendable, Hashable, Identifiable { public var id: Int; public var status: String; public var project: String; public var name: String }
+
+    /// Still going, so worth asking about again.
+    public var going: Bool { ["created", "waiting_for_resource", "preparing", "waiting_for_callback", "pending", "running", "canceling"].contains(pipeline.status) }
+}
+
+enum Graph {
+    struct Nodes<N: Decodable & Sendable>: Decodable, Sendable { var nodes: [N]; var pageInfo: PageInfo? }
+    struct PageInfo: Decodable, Sendable { var hasNextPage: Bool; var endCursor: String? }
+    struct Path: Decodable, Sendable { var fullPath: String; var name: String? }
+    struct Tag: Decodable, Sendable { var title: String; var color: String }
+    struct Status: Decodable, Sendable { var status: String }
+    struct Stats: Decodable, Sendable { var additions: Int; var deletions: Int }
+    struct Person: Decodable, Sendable {
+        var id: String, username: String, name: String, avatarUrl: String?
+        var user: User { User(id: Graph.number(id), username: username, name: name, avatarUrl: avatarUrl) }
+    }
+    struct MR: Decodable, Sendable {
+        var iid: String, title: String, draft: Bool, state: String, webUrl: String?, project: Path, author: Person?, reviewers: Nodes<Person>?
+        var createdAt: Date, updatedAt: Date?, sourceBranch: String, targetBranch: String, userNotesCount: Int?, conflicts: Bool, approved: Bool
+        var headPipeline: Status?, labels: Nodes<Tag>?, diffStatsSummary: Stats?
+    }
+    struct Run: Decodable, Sendable {
+        var id: String, iid: String, status: String, ref: String?, sha: String?, name: String?, source: String?, createdAt: Date, startedAt: Date?, finishedAt: Date?, duration: Double?, user: Person?
+        var pipeline: Pipeline {
+            Pipeline(id: Graph.number(id), iid: Int(iid), status: status.lowercased(), source: source, ref: ref, sha: sha ?? "", name: name,
+                     createdAt: createdAt, startedAt: startedAt, finishedAt: finishedAt, duration: duration, user: user?.user)
+        }
+    }
+
+    /// The number at the end of `gid://gitlab/User/12`.
+    static func number(_ gid: String) -> Int { Int(gid.split(separator: "/").last ?? "") ?? 0 }
+
+    static let person = "id username name avatarUrl"
+    static let row = """
+    fragment Row on MergeRequest { iid title draft state webUrl project { fullPath } author { \(person) } reviewers(first: 5) { nodes { \(person) } } \
+    createdAt updatedAt sourceBranch targetBranch userNotesCount conflicts approved headPipeline { status } labels(first: 6) { nodes { title color } } diffStatsSummary { additions deletions } }
+    """
+    static let run = "id iid status ref sha name source createdAt startedAt finishedAt duration user { \(person) }"
+}
+
+public extension GitLab {
+    @concurrent func reviews() async throws -> Reviews {
+        struct Answer: Decodable, Sendable { var currentUser: Me?; struct Me: Decodable, Sendable { var review, assigned, created: Graph.Nodes<Graph.MR> } }
+        let list = "(state: opened, sort: UPDATED_DESC, first: 40) { nodes { ...Row } }"
+        let a = try await graphQL("query Reviews { currentUser { review: reviewRequestedMergeRequests\(list) assigned: assignedMergeRequests\(list) created: authoredMergeRequests\(list) } } \(Graph.row)", as: Answer.self)
+        guard let me = a.currentUser else { throw Failure.signedOut }
+        return Reviews(toReview: me.review.nodes.map(Brief.init), assigned: me.assigned.nodes.map(Brief.init), created: me.created.nodes.map(Brief.init))
+    }
+
+    /// `state`: opened, merged, closed, all.
+    @concurrent func mergeRequests(in project: String, state: String, search: String? = nil, after: String? = nil) async throws -> Slice<Brief> {
+        // a project's list in GraphQL can't be searched by words
+        if let search, !search.isEmpty {
+            let found = try await Slice(page(Calls.mergeRequests(in: ProjectID(path: project), state: state, search: search), after.flatMap(Int.init) ?? 1))
+            return Slice(found.items.map(Brief.init), next: found.next)
+        }
+        struct Answer: Decodable, Sendable { var project: P?; struct P: Decodable, Sendable { var mergeRequests: Graph.Nodes<Graph.MR> } }
+        let a = try await graphQL("""
+        query ProjectReviews($path: ID!, $state: MergeRequestState, $after: String) { project(fullPath: $path) { \
+        mergeRequests(state: $state, sort: UPDATED_DESC, first: 30, after: $after) { nodes { ...Row } pageInfo { hasNextPage endCursor } } } } \(Graph.row)
+        """, ["path": .string(project), "state": state == "all" ? .null : .string(state), "after": after.map(JSON.string) ?? .null], as: Answer.self)
+        guard let list = a.project?.mergeRequests else { throw Failure.notFound }
+        return Slice(list.nodes.map(Brief.init), next: list.pageInfo.flatMap { $0.hasNextPage ? $0.endCursor : nil })
+    }
+
+    /// The newest pipeline of each project the person has been active in.
+    @concurrent func pulses(_ count: Int = 12) async throws -> [Pulse] {
+        struct Answer: Decodable, Sendable { var projects: Graph.Nodes<P>?; struct P: Decodable, Sendable { var fullPath, name: String; var avatarUrl: String?; var pipelines: Graph.Nodes<Graph.Run>? } }
+        let a = try await graphQL("query Pulses($n: Int) { projects(membership: true, sort: \"latest_activity_desc\", first: $n) { nodes { fullPath name avatarUrl pipelines(first: 1) { nodes { \(Graph.run) } } } } }",
+                                  ["n": .int(count)], as: Answer.self)
+        return (a.projects?.nodes ?? []).compactMap { p in p.pipelines?.nodes.first.map { Pulse(project: p.fullPath, name: p.name, avatar: p.avatarUrl, pipeline: $0.pipeline) } }
+            .sorted { ($0.pipeline.createdAt ?? .distantPast) > ($1.pipeline.createdAt ?? .distantPast) }
+    }
+
+    @concurrent func flow(_ project: String, pipeline id: Int) async throws -> Flow {
+        struct Answer: Decodable, Sendable { var project: P?; struct P: Decodable, Sendable { var pipeline: Whole? } }
+        struct Title: Decodable, Sendable { var title: String? }
+        struct Whole: Decodable, Sendable {
+            var id: String, iid: String, status: String, ref: String?, sha: String?, name: String?, source: String?, createdAt: Date, startedAt: Date?, finishedAt: Date?, duration: Double?, user: Graph.Person?
+            var cancelable: Bool, retryable: Bool, commit: Title?, stages: Graph.Nodes<Stage>?, downstream: Graph.Nodes<Child>?
+        }
+        struct Stage: Decodable, Sendable { var name: String?; var status: String?; var jobs: Graph.Nodes<Step>? }
+        struct Step: Decodable, Sendable { var id: String?; var name: String?; var status: String?; var allowFailure, playable, retryable, cancelable: Bool; var duration: Double?; var startedAt: Date? }
+        struct Child: Decodable, Sendable { var id: String; var status: String; var project: Graph.Path? }
+        let a = try await graphQL("""
+        query Flow($path: ID!, $id: CiPipelineID!) { project(fullPath: $path) { pipeline(id: $id) { \(Graph.run) cancelable retryable commit { title } \
+        stages { nodes { name status jobs(first: 100) { nodes { id name status allowFailure playable retryable cancelable duration startedAt } } } } \
+        downstream { nodes { id status project { fullPath name } } } } } }
+        """, ["path": .string(project), "id": .string("gid://gitlab/Ci::Pipeline/\(id)")], as: Answer.self)
+        guard let p = a.project?.pipeline else { throw Failure.notFound }
+        let run = Graph.Run(id: p.id, iid: p.iid, status: p.status, ref: p.ref, sha: p.sha, name: p.name, source: p.source, createdAt: p.createdAt, startedAt: p.startedAt, finishedAt: p.finishedAt, duration: p.duration, user: p.user)
+        return Flow(pipeline: run.pipeline, stages: (p.stages?.nodes ?? []).map { s in
+            Flow.Stage(name: s.name ?? "", status: (s.status ?? "created").lowercased(), jobs: (s.jobs?.nodes ?? []).compactMap { j in
+                j.id.map { Flow.Step(id: Graph.number($0), name: j.name ?? "", status: (j.status ?? "created").lowercased(), allowFailure: j.allowFailure, playable: j.playable, retryable: j.retryable, cancelable: j.cancelable, duration: j.duration, startedAt: j.startedAt) }
+            })
+        }, downstream: (p.downstream?.nodes ?? []).map { Flow.Child(id: Graph.number($0.id), status: $0.status.lowercased(), project: $0.project?.fullPath ?? "", name: $0.project?.name ?? "") },
+        cancelable: p.cancelable, retryable: p.retryable, commit: p.commit?.title)
+    }
+}

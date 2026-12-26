@@ -1,0 +1,64 @@
+#!/bin/bash
+# Pictures of every screen on made-up data.
+#   scripts/shots.sh [-d "Ponpoko iPhone"] [-t light|dark] [-l en|ru] [-s text size] [-o folder] [names…]
+# The app has to be built first: scripts/build.sh
+set -euo pipefail
+cd "$(dirname "$0")/.."
+device="Ponpoko iPhone" theme=light lang=en size=large out=build/shots
+while getopts d:t:l:s:o: o; do case $o in d) device=$OPTARG;; t) theme=$OPTARG;; l) lang=$OPTARG;; s) size=$OPTARG;; o) out=$OPTARG;; *) exit 2;; esac; done
+shift $((OPTIND - 1))
+app=build/derived/Build/Products/Debug-iphonesimulator/Ponpoko.app id=cloud.cyka.ponpoko
+web=https://gitlab.example/hoshi/planetarium/-
+
+screens=(
+  "welcome|-fresh"
+  "sign-in|-add ponpoko://add?url=https://gitlab.example.org"
+  "sign-in-browser|-add ponpoko://add?url=https://gitlab.example.org&client=1"
+  "home|"
+  "inbox|-section inbox"
+  "reviews|-section reviews"
+  "issues|-section issues"
+  "projects|-section projects"
+  "pipelines|-section pipelines"
+  "activity|-section activity"
+  "settings|-section settings"
+  "search|-section search"
+  "set-appearance|-section settings -page appearance"
+  "set-tabs|-section settings -page tabs"
+  "set-code|-section settings -page code"
+  "set-swipes|-section settings -page swipes"
+  "set-storage|-section settings -page storage"
+  "set-news|-section settings -page news"
+  "set-about|-section settings -page about"
+  "mr|-open $web/merge_requests/214"
+  "mr-changes|-open $web/merge_requests/214 -tab changes"
+  "mr-merge|-open $web/merge_requests/214 -sheet merge"
+  "mr-finish|-open $web/merge_requests/214 -sheet finish"
+  "mr-comment|-open $web/merge_requests/214 -sheet comment"
+  "issue|-open $web/issues/31"
+  "pipeline|-open $web/pipelines/9215"
+  "job|-open $web/jobs/612"
+  "project|-open https://gitlab.example/hoshi/planetarium"
+  "tree|-open $web/tree/main/Sources"
+  "file|-open $web/blob/main/Sources/Sky/SkyRenderer.swift"
+  "commit|-open $web/commit/9b7e51d0"
+  "commits|-open $web/commits/main"
+)
+xcrun simctl boot "$device" 2>/dev/null || true
+xcrun simctl bootstatus "$device" > /dev/null
+xcrun simctl ui "$device" appearance "$theme"
+xcrun simctl ui "$device" content_size "$size"
+xcrun simctl status_bar "$device" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 > /dev/null 2>&1 || true
+xcrun simctl install "$device" "$app"
+mkdir -p "$out"
+for s in "${screens[@]}"; do
+  name=${s%%|*} args=${s#*|}
+  if [ $# -gt 0 ] && ! printf '%s\n' "$@" | grep -qx "$name"; then continue; fi
+  [[ $name = welcome ]] || args="-demo $args"
+  # shellcheck disable=SC2086
+  pid=$(xcrun simctl launch --terminate-running-process "$device" "$id" $args -AppleLanguages "($lang)" -AppleLocale "$lang" | awk '{print $NF}')
+  sleep "${WAIT:-3.2}"
+  kill -0 "$pid" 2>/dev/null || { echo "$name: the app is not running, see ~/Library/Logs/DiagnosticReports"; exit 1; }
+  xcrun simctl io "$device" screenshot "$out/$name.png" > /dev/null 2>&1
+done
+echo "$out: $(ls "$out" | wc -l | tr -d ' ') pictures"

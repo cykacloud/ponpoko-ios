@@ -1,0 +1,377 @@
+#!/usr/bin/env python3
+"""The made-up GitLab of the demo mode, of the screenshots and of the tests: writes Sources/Demo/Resources/world.json.
+
+People, projects and code here are invented. A time is written as "~-90m" (minutes), "~-5h" or "~-3d" from now and becomes
+a real one when the app starts, so the demo is always fresh. `tools/demo.py --check` fails when the file is out of date.
+"""
+import base64, difflib, json, pathlib, sys
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+OUT = ROOT / "Packages/PonpokoCore/Sources/Demo/Resources/world.json"
+HOST = "https://gitlab.example"
+
+people = {}
+def person(i, username, name, **more):
+    people[username] = {"id": i, "username": username, "name": name, "avatar_url": None, "web_url": f"{HOST}/{username}", "state": "active", **more}
+person(1, "sora", "Sora Lindqvist", bio="Maps of the night sky and the people who look at it.", job_title="iOS engineer", location="Reykjavík", created_at="2019-04-02T10:00:00Z")
+person(2, "mika", "Mika Oyelaran", bio="Backends, telescopes, bad puns.", job_title="Backend engineer", location="Lagos", created_at="2019-06-11T10:00:00Z")
+person(3, "juno", "Juno Castellan", bio="Design systems that survive contact with reality.", job_title="Designer", location="Lisbon", created_at="2020-01-20T10:00:00Z")
+person(4, "taro", "Taro Whitfield", bio="If it isn't in the pipeline it didn't happen.", job_title="Platform", location="Wellington", created_at="2018-09-01T10:00:00Z")
+person(5, "ines", "Ines Kowalczyk", job_title="QA", location="Gdańsk", created_at="2021-03-15T10:00:00Z")
+P = lambda u: people[u]
+ME = "sora"
+
+LABELS = {n: {"id": i + 1, "name": n, "color": c, "text_color": "#FFFFFF", "description": d} for i, (n, c, d) in enumerate([
+    ("type::feature", "#6D2FDB", "Something new"), ("type::bug", "#D92D2D", "Something broken"), ("sky map", "#1D5FD1", "The map itself"),
+    ("performance", "#C2410C", ""), ("accessibility", "#0B7285", ""), ("good first issue", "#15803D", "A place to begin"), ("priority::high", "#BE185D", "")])}
+L = lambda *n: [LABELS[x] for x in n]
+
+GROUP = {"id": 10, "name": "Hoshi", "full_path": "hoshi", "full_name": "Hoshi", "description": "A planetarium for every pocket", "avatar_url": None, "web_url": f"{HOST}/groups/hoshi", "visibility": "public", "parent_id": None}
+projects = {}
+def project(i, slug, name, about, stars, issues, ago, topics=(), **more):
+    path = f"hoshi/{slug}"
+    projects[path] = {"id": i, "name": name, "path": slug, "path_with_namespace": path, "name_with_namespace": f"Hoshi / {name}", "description": about, "avatar_url": None, "web_url": f"{HOST}/{path}",
+        "default_branch": "main", "visibility": "public", "star_count": stars, "forks_count": stars // 9, "open_issues_count": issues, "last_activity_at": ago, "archived": False, "topics": list(topics),
+        "readme_url": f"{HOST}/{path}/-/blob/main/README.md", "http_url_to_repo": f"{HOST}/{path}.git", "ssh_url_to_repo": f"git@gitlab.example:{path}.git", "issues_enabled": True, "merge_requests_enabled": True, "jobs_enabled": True,
+        "wiki_enabled": True, "empty_repo": False, "namespace": {"id": 10, "name": "Hoshi", "path": "hoshi", "kind": "group", "full_path": "hoshi"}, "permissions": {"project_access": None, "group_access": {"access_level": 40}}, **more}
+project(101, "planetarium", "Planetarium", "The night sky over your head, on a phone. Works without a connection.", 1284, 6, "~-9m", ["swift", "swiftui", "astronomy", "metal"])
+project(102, "ephemeris", "Ephemeris", "Where everything in the sky is, and when. The API behind the app.", 342, 3, "~-47m", ["rust", "astronomy", "api"])
+project(103, "star-catalog", "Star Catalog", "118 218 stars, packed and versioned.", 88, 1, "~-6h", ["data"])
+project(104, "infrastructure", "Infrastructure", "Everything that runs, as code.", 12, 2, "~-1d", ["terraform"], visibility="private")
+project(105, "website", "Website", "hoshi.example", 23, 0, "~-3d", ["astro"])
+
+# ---- the code of the main merge request: real files, so the diffs are real too
+SKY_OLD = '''import MetalKit
+import simd
+
+/// Draws the stars that are above the horizon.
+final class SkyRenderer: NSObject, MTKViewDelegate {
+    private let device: MTLDevice
+    private let queue: MTLCommandQueue
+    private var stars: [Star] = []
+    private var buffer: MTLBuffer?
+
+    init(device: MTLDevice) {
+        self.device = device
+        self.queue = device.makeCommandQueue()!
+        super.init()
+    }
+
+    func load(_ catalog: StarCatalog) {
+        stars = catalog.stars
+        buffer = device.makeBuffer(bytes: stars, length: stars.count * MemoryLayout<Star>.stride)
+    }
+
+    func draw(in view: MTKView) {
+        guard let buffer, let pass = view.currentRenderPassDescriptor else { return }
+        let commands = queue.makeCommandBuffer()!
+        let encoder = commands.makeRenderCommandEncoder(descriptor: pass)!
+        encoder.setVertexBuffer(buffer, offset: 0, index: 0)
+        encoder.drawPrimitives(type: .point, vertexStart: 0, vertexCount: stars.count)
+        encoder.endEncoding()
+        commands.present(view.currentDrawable!)
+        commands.commit()
+    }
+}
+'''
+SKY_NEW = '''import MetalKit
+import simd
+
+/// Draws the stars that are above the horizon and bright enough to be seen at the current zoom.
+final class SkyRenderer: NSObject, MTKViewDelegate {
+    private let device: MTLDevice
+    private let queue: MTLCommandQueue
+    private var tiles: [SkyTile] = []
+    private var limit: Float = 6.5
+
+    init?(device: MTLDevice) {
+        guard let queue = device.makeCommandQueue() else { return nil }
+        self.device = device
+        self.queue = queue
+        super.init()
+    }
+
+    /// Splits the catalog into tiles once, so a frame only touches the part of the sky that is on screen.
+    func load(_ catalog: StarCatalog) {
+        tiles = SkyTile.split(catalog.stars.sorted { $0.magnitude < $1.magnitude }, on: device)
+    }
+
+    func zoom(to degrees: Float) {
+        limit = 6.5 + log2(60 / max(degrees, 1))
+    }
+
+    func draw(in view: MTKView) {
+        guard let pass = view.currentRenderPassDescriptor, let drawable = view.currentDrawable,
+              let commands = queue.makeCommandBuffer(), let encoder = commands.makeRenderCommandEncoder(descriptor: pass) else { return }
+        for tile in tiles where tile.isVisible(from: view.camera) {
+            encoder.setVertexBuffer(tile.buffer, offset: 0, index: 0)
+            encoder.drawPrimitives(type: .point, vertexStart: 0, vertexCount: tile.count(brighterThan: limit))
+        }
+        encoder.endEncoding()
+        commands.present(drawable)
+        commands.commit()
+    }
+}
+'''
+TILE_NEW = '''import Metal
+
+/// A square of the sky with its stars, the brightest first.
+struct SkyTile {
+    let bounds: SkyRect
+    let buffer: MTLBuffer
+    private let magnitudes: [Float]
+
+    static let side = 15.0
+
+    func isVisible(from camera: Camera) -> Bool {
+        camera.frustum.intersects(bounds)
+    }
+
+    /// The stars are sorted, so the answer is a binary search and not a filter.
+    func count(brighterThan limit: Float) -> Int {
+        magnitudes.partitioningIndex { $0 > limit }
+    }
+}
+'''
+TEST_OLD = '''import Testing
+@testable import Planetarium
+
+@Suite struct RendererTests {
+    @Test func loadsTheCatalog() throws {
+        let renderer = SkyRenderer(device: .test)
+        renderer.load(.small)
+        #expect(renderer.starCount == 300)
+    }
+}
+'''
+TEST_NEW = '''import Testing
+@testable import Planetarium
+
+@Suite struct RendererTests {
+    @Test func splitsTheCatalogIntoTiles() throws {
+        let renderer = try #require(SkyRenderer(device: .test))
+        renderer.load(.small)
+        #expect(renderer.tileCount == 288)
+    }
+
+    @Test(arguments: [(60, 6.5), (30, 7.5), (15, 8.5)])
+    func showsFainterStarsWhenZoomedIn(degrees: Float, limit: Float) throws {
+        let renderer = try #require(SkyRenderer(device: .test))
+        renderer.zoom(to: degrees)
+        #expect(renderer.limit == limit)
+    }
+}
+'''
+CHANGE_OLD = "# Changelog\n\n## Unreleased\n\n- Constellation names in twelve languages.\n\n## 3.1.0\n\n- The Moon has phases.\n"
+CHANGE_NEW = "# Changelog\n\n## Unreleased\n\n- Constellation names in twelve languages.\n- The sky is drawn in tiles: 118 000 stars at 120 frames a second.\n\n## 3.1.0\n\n- The Moon has phases.\n"
+README = '''# Planetarium
+
+The night sky over your head, on a phone. **Works without a connection.**
+
+Point the phone at the sky and see what you are looking at: 118 218 stars, the planets where they really are, and the names people gave them.
+
+> [!tip]
+> On a dark night turn on *Red light* in the settings: your eyes keep their night vision.
+
+## Building
+
+```bash
+git clone git@gitlab.example:hoshi/planetarium.git
+cd planetarium
+make catalog   # packs the stars, once
+open Planetarium.xcodeproj
+```
+
+You need Xcode 27 and an iPhone with iOS 26.
+
+| Part | What it does |
+| --- | --- |
+| `Sky` | draws the stars with Metal |
+| `Catalog` | reads the packed star catalog |
+| `Compass` | knows where the phone is pointed |
+
+## Taking part
+
+- [x] Constellations of twelve cultures
+- [x] The Moon with its phases
+- [ ] Satellites, see #31
+- [ ] Deep sky objects
+
+Start with something labelled ~"good first issue" and ask @sora when you are stuck.
+'''
+CI = '''stages: [build, test, deliver]
+
+build:
+  stage: build
+  tags: [macos]
+  script:
+    - make catalog
+    - xcodebuild build -scheme Planetarium
+
+test:
+  stage: test
+  tags: [macos]
+  script:
+    - xcodebuild test -scheme Planetarium
+  coverage: '/Coverage: (\\d+\\.\\d+)%/'
+
+testflight:
+  stage: deliver
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+      when: manual
+  script:
+    - make deliver
+'''
+def patch(a, b):
+    lines = list(difflib.unified_diff(a.splitlines(True), b.splitlines(True), n=3))[2:]
+    return "".join(lines)
+def diff(old, new, a, b, **k):
+    d = {"old_path": old, "new_path": new, "diff": patch(a, b), "new_file": not a, "renamed_file": old != new, "deleted_file": not b, "generated_file": False, "too_large": False, "collapsed": False, **k}
+    return d
+DIFFS = [diff("Sources/Sky/SkyRenderer.swift", "Sources/Sky/SkyRenderer.swift", SKY_OLD, SKY_NEW), diff("Sources/Sky/SkyTile.swift", "Sources/Sky/SkyTile.swift", "", TILE_NEW),
+         diff("Tests/RendererTests.swift", "Tests/RendererTests.swift", TEST_OLD, TEST_NEW), diff("CHANGELOG.md", "CHANGELOG.md", CHANGE_OLD, CHANGE_NEW)]
+def line_of(text, piece): return next(i + 1 for i, l in enumerate(text.splitlines()) if piece in l)
+
+BASE, HEAD, START = "4f1c2a90b7d3e8", "9b7e51d03c6f2a", "4f1c2a90b7d3e8"
+SHA = lambda s: (s * 5)[:40]
+REFS = {"base_sha": SHA(BASE), "head_sha": SHA(HEAD), "start_sha": SHA(START)}
+FILES = {"README.md": README, ".gitlab-ci.yml": CI, "CHANGELOG.md": CHANGE_OLD, "Sources/Sky/SkyRenderer.swift": SKY_OLD, "Tests/RendererTests.swift": TEST_OLD,
+         "Makefile": "catalog:\n\tswift run pack-catalog data/hipparcos.csv\n\ndeliver:\n\txcrun altool --upload-app\n", "LICENSE": "MIT License\n"}
+
+mrs = []
+def mr(path, iid, title, author, source, updated, *, state="opened", draft=False, reviewers=(), assignees=(), labels=(), pipeline="success", status="mergeable", approved=False, conflicts=False, notes=0, added=0, removed=0, description="", created="~-3d"):
+    p = projects[path]
+    mrs.append({"id": 5000 + iid + p["id"] * 10, "iid": iid, "project_id": p["id"], "title": title, "description": description, "state": state, "draft": draft, "created_at": created, "updated_at": updated,
+        "merged_at": updated if state == "merged" else None, "author": P(author), "assignees": [P(a) for a in assignees], "reviewers": [P(r) for r in reviewers], "labels": L(*labels), "milestone": {"id": 1, "iid": 4, "title": "3.2 Tiles", "state": "active"} if iid == 214 else None,
+        "source_branch": source, "target_branch": "main", "user_notes_count": notes, "has_conflicts": conflicts, "detailed_merge_status": status, "blocking_discussions_resolved": True, "merge_when_pipeline_succeeds": False,
+        "squash": True, "force_remove_source_branch": True, "changes_count": str(len(DIFFS) if iid == 214 else 2), "sha": SHA(HEAD), "web_url": f"{HOST}/{path}/-/merge_requests/{iid}",
+        "references": {"short": f"!{iid}", "relative": f"!{iid}", "full": f"{path}!{iid}"}, "head_pipeline": None if pipeline is None else {"id": 9000 + iid, "iid": iid, "project_id": p["id"], "status": pipeline, "ref": source, "sha": SHA(HEAD), "created_at": updated, "duration": 412.0},
+        "diff_refs": REFS, "diverged_commits_count": 0, "rebase_in_progress": False, "merge_error": None, "user": {"can_merge": True}, "_approved": approved, "_added": added, "_removed": removed})
+mr("hoshi/planetarium", 214, "Draw the sky in tiles", "mika", "sky-tiles", "~-9m", reviewers=["sora", "juno"], assignees=["mika"], labels=["type::feature", "sky map", "performance"], status="not_approved", notes=5, added=52, removed=17, created="~-26h",
+   description='''Drawing all 118 218 stars every frame costs 14 ms on an iPhone 15. This splits the sky into **288 tiles** and draws only those in view.
+
+| | before | after |
+| --- | ---: | ---: |
+| Frame, whole sky | 14.1 ms | 3.2 ms |
+| Frame, zoomed in | 13.8 ms | 0.9 ms |
+
+- [x] Split the catalog once, on load
+- [x] Fainter stars appear while zooming in
+- [ ] Try it on an iPad mini, it has the slowest GPU we support
+
+Closes #87''')
+mr("hoshi/ephemeris", 76, "Answer with Saturn's rings seen edge-on", "taro", "saturn-rings", "~-2h", reviewers=["sora"], labels=["type::bug"], pipeline="running", status="ci_still_running", notes=2, added=34, removed=8, created="~-5h", description="In 2025 the rings all but vanished and the API kept saying `0.42`. Fixes #12.")
+mr("hoshi/planetarium", 211, "Larger text on the constellation card", "juno", "larger-text", "~-7h", reviewers=["sora", "ines"], labels=["accessibility"], approved=True, notes=3, added=21, removed=19, created="~-2d", description="The card now grows with Dynamic Type up to AX5.")
+mr("hoshi/planetarium", 215, "Follow the space station across the sky", ME, "iss-pass", "~-38m", reviewers=["mika"], assignees=["sora"], labels=["type::feature", "sky map"], pipeline="failed", status="ci_must_pass", notes=1, added=318, removed=4, created="~-8h", description="Shows the next pass and draws its path. Part of #31.")
+mr("hoshi/planetarium", 209, "Red light mode for the whole app", ME, "red-light", "~-1d", reviewers=["juno"], labels=["type::feature"], draft=True, status="draft_status", pipeline="success", added=140, removed=62, created="~-6d", description="So that your eyes keep their night vision.")
+mr("hoshi/website", 41, "Screenshots of 3.1 on the front page", ME, "shots-3.1", "~-2d", reviewers=["juno"], conflicts=True, status="conflict", added=12, removed=12, created="~-9d")
+mr("hoshi/planetarium", 208, "Names of constellations in twelve languages", "ines", "names", "~-2d", state="merged", labels=["type::feature"], status="not_open", added=1204, removed=40, created="~-11d")
+mr("hoshi/planetarium", 201, "Try drawing with RealityKit", "mika", "realitykit", "~-14d", state="closed", status="not_open", added=890, removed=310, created="~-30d")
+
+issues = []
+def issue(path, iid, title, author, updated, *, state="opened", assignees=(), labels=(), due=None, notes=0, description="", confidential=False, created="~-6d"):
+    p = projects[path]
+    issues.append({"id": 7000 + iid + p["id"] * 10, "iid": iid, "project_id": p["id"], "title": title, "description": description, "state": state, "created_at": created, "updated_at": updated, "closed_at": None, "author": P(author), "assignees": [P(a) for a in assignees], "labels": L(*labels),
+        "milestone": {"id": 1, "iid": 4, "title": "3.2 Tiles", "state": "active"} if iid in (87, 31) else None, "due_date": due, "user_notes_count": notes, "upvotes": 3, "confidential": confidential, "web_url": f"{HOST}/{path}/-/issues/{iid}", "references": {"short": f"#{iid}", "relative": f"#{iid}", "full": f"{path}#{iid}"}, "issue_type": "issue"})
+issue("hoshi/planetarium", 31, "Show satellites and the space station", "ines", "~-3h", assignees=["sora"], labels=["type::feature", "sky map"], notes=8, due="~d+9", created="~-40d", description="People keep asking what that bright moving thing is.\n\n- [x] Where the orbits come from\n- [x] Predict the next pass\n- [ ] Draw the path, see !215\n- [ ] Remind five minutes before")
+issue("hoshi/planetarium", 92, "The compass drifts next to a magnetic case", "juno", "~-5h", assignees=["sora"], labels=["type::bug", "priority::high"], notes=4, due="~d-1", description="With a MagSafe wallet on, north is off by up to 20°.\n\nSteps:\n\n1. Put on the wallet\n2. Point at Polaris\n3. Watch it wander")
+issue("hoshi/planetarium", 87, "The sky stutters on older phones", "ines", "~-1d", assignees=["mika"], labels=["performance", "sky map"], notes=11, description="Below 40 frames a second on an iPhone 15.")
+issue("hoshi/ephemeris", 12, "Rings of Saturn are wrong in 2025", "sora", "~-6h", assignees=["taro"], labels=["type::bug"], notes=3)
+issue("hoshi/planetarium", 95, "Explain what the colours of stars mean", "sora", "~-2d", assignees=["sora"], labels=["good first issue"], notes=0, description="A small card: blue is hot, red is cool.")
+
+# ---- pipelines
+def job(i, name, stage, status, mins=None, dur=None, allow=False):
+    return {"id": i, "name": name, "stage": stage, "status": status, "allow_failure": allow, "started_at": None if mins is None else f"~-{mins}m", "duration": dur}
+FLOWS = {}
+def flow(i, path, iid, status, ref, title, user, created, dur, stages, source="merge_request_event"):
+    FLOWS[i] = {"id": i, "project": path, "iid": iid, "status": status, "ref": ref, "sha": SHA(HEAD), "title": title, "user": user, "created_at": created, "duration": dur, "stages": stages, "source": source}
+S = lambda name, status, *jobs: {"name": name, "status": status, "jobs": list(jobs)}
+flow(9214, "hoshi/planetarium", 1841, "success", "refs/merge-requests/214/head", "Draw the sky in tiles", "mika", "~-9m", 412.0, [
+    S("build", "success", job(601, "build", "build", "success", 9, 168.0)), S("test", "success", job(602, "test: iPhone", "test", "success", 6, 201.0), job(603, "test: iPad", "test", "success", 6, 214.0), job(604, "lint", "test", "success", 6, 12.0)),
+    S("deliver", "manual", job(605, "testflight", "deliver", "manual"))])
+flow(9215, "hoshi/planetarium", 1842, "failed", "refs/merge-requests/215/head", "Follow the space station across the sky", ME, "~-6m", 305.0, [
+    S("build", "success", job(611, "build", "build", "success", 38, 171.0)), S("test", "failed", job(612, "test: iPhone", "test", "failed", 35, 134.0), job(613, "test: iPad", "test", "success", 35, 220.0), job(614, "lint", "test", "failed", 35, 11.0, True)),
+    S("deliver", "skipped", job(615, "testflight", "deliver", "skipped"))])
+flow(9076, "hoshi/ephemeris", 902, "running", "refs/merge-requests/76/head", "Answer with Saturn's rings seen edge-on", "taro", "~-3m", None, [
+    S("check", "success", job(621, "clippy", "check", "success", 3, 34.0), job(622, "fmt", "check", "success", 3, 6.0)), S("test", "running", job(623, "test", "test", "running", 2), job(624, "bench", "test", "running", 2, None, True)),
+    S("deploy", "created", job(625, "staging", "deploy", "created"))])
+flow(9103, "hoshi/star-catalog", 77, "success", "main", "Rebuild from Hipparcos", "mika", "~-6h", 96.0, [S("pack", "success", job(631, "pack", "pack", "success", 360, 96.0))], "schedule")
+flow(9104, "hoshi/infrastructure", 310, "success", "main", "Move the API to three regions", "taro", "~-1d", 731.0, [S("plan", "success", job(641, "plan", "plan", "success", 1440, 90.0)), S("apply", "success", job(642, "apply", "apply", "success", 1430, 600.0))], "push")
+flow(9209, "hoshi/planetarium", 1830, "success", "red-light", "Red light on the settings screen", ME, "~-1d", 398.0, FLOWS[9214]["stages"], "push")
+
+E_ = "\x1b"
+def section(name, title, body, start, dur, collapsed=False):
+    return f"{E_}[0Ksection_start:{start}:{name}{'[collapsed=true]' if collapsed else ''}\r{E_}[0K{E_}[36;1m{title}{E_}[0;m\n{body}{E_}[0Ksection_end:{start + dur}:{name}\r{E_}[0K\n"
+LOG_FAIL = "".join([
+    f"{E_}[0KRunning with gitlab-runner 19.7.0{E_}[0;m\n{E_}[0K  on mac-mini-2 (Apple M4){E_}[0;m\n",
+    section("prepare_script", "Preparing environment", "Running on mac-mini-2...\n", 1766700000, 2, True),
+    section("get_sources", "Getting source from Git repository", f"{E_}[32;1mFetching changes with git depth set to 20...{E_}[0;m\nChecking out 9b7e51d0 as detached HEAD (ref is refs/merge-requests/215/head)...\n", 1766700002, 4, True),
+    section("step_script", "Executing \"step_script\" stage of the job script", "".join([
+        f"{E_}[32;1m$ xcodebuild test -scheme Planetarium -destination 'name=iPhone 17'{E_}[0;m\n", "Testing started\n",
+        *[f"{E_}[32m✔{E_}[0m {n} ({t} seconds)\n" for n, t in [("CatalogTests.readsEveryStar()", "0.412"), ("CatalogTests.keepsTheBrightestFirst()", "0.038"), ("CompassTests.pointsNorth()", "0.004"), ("MoonTests.phasesOf2026()", "0.021"), ("RendererTests.splitsTheCatalogIntoTiles()", "0.187")]],
+        f"{E_}[31m✘{E_}[0m StationTests.predictsTheNextPass() recorded an issue at StationTests.swift:42:9\n", f"{E_}[31;1merror: Expectation failed: (pass.start → 21:14:08) == (expected → 21:14:07){E_}[0m\n",
+        "    The pass begins a second late: the leap second of the epoch is counted twice.\n", f"{E_}[32m✔{E_}[0m StationTests.drawsThePath() (0.009 seconds)\n", "Test run with 41 tests in 9 suites failed after 131.6 seconds with 1 issue.\n", f"{E_}[33mCoverage: 81.4%{E_}[0m\n"]), 1766700006, 132),
+    f"{E_}[31;1mERROR: Job failed: exit status 65{E_}[0;m\n"])
+LOG_OK = f"{E_}[0KRunning with gitlab-runner 19.7.0{E_}[0;m\n" + section("step_script", "Executing \"step_script\" stage of the job script", f"{E_}[32;1m$ make{E_}[0;m\n" + "".join(f"[{i}/24] Compiling Sky {n}\n" for i, n in enumerate(["Star.swift", "SkyTile.swift", "SkyRenderer.swift", "Camera.swift", "Compass.swift", "Moon.swift"], 1)) + "Build complete! (42.10s)\n", 1766700006, 44) + f"{E_}[32;1mJob succeeded{E_}[0;m\n"
+
+# ---- talk
+note_id = [30000]
+def note(author, body, ago, system=False, **more):
+    note_id[0] += 1
+    return {"id": note_id[0], "body": body, "author": P(author), "created_at": ago, "updated_at": ago, "system": system, "resolvable": False, "resolved": None, **more}
+def thread(i, *notes, single=False): return {"id": f"d{i}", "individual_note": single, "notes": list(notes)}
+def at(path, text, piece): return {"base_sha": REFS["base_sha"], "start_sha": REFS["start_sha"], "head_sha": REFS["head_sha"], "old_path": path, "new_path": path, "position_type": "text", "old_line": None, "new_line": line_of(text, piece)}
+sky = "Sources/Sky/SkyRenderer.swift"
+TALK = {"hoshi/planetarium!214": [
+    thread(1, note("mika", "added 3 commits", "~-26h", True), single=True),
+    thread(2, note("mika", "requested review from @sora and @juno", "~-25h", True), single=True),
+    thread(3, note("juno", "I tried it on my old phone and it *glides*. Panning over the Milky Way used to be a slideshow :sparkles:", "~-4h"), single=True),
+    thread(4, note("sora", "Sorting on every load is 60 ms on the main thread. The catalog could come sorted from `pack-catalog`.", "~-3h", resolvable=True, resolved=False, position=at(sky, SKY_NEW, "tiles = SkyTile.split")),
+              note("mika", "Good point, I'll move it to hoshi/star-catalog and drop the sort here.", "~-2h", resolvable=True, resolved=False)),
+    thread(5, note("sora", "A name for this number?\n\n```suggestion:-0+0\n        limit = Star.nakedEye + log2(60 / max(degrees, 1))\n```", "~-3h", resolvable=True, resolved=False, position=at(sky, SKY_NEW, "limit = 6.5 + log2"),
+                   suggestions=[{"id": 1, "from_line": 27, "to_line": 27, "appliable": True, "applied": False, "from_content": "        limit = 6.5 + log2(60 / max(degrees, 1))\n", "to_content": "        limit = Star.nakedEye + log2(60 / max(degrees, 1))\n"}])),
+    thread(6, note("juno", "Should the test say why 288?", "~-5h", resolvable=True, resolved=True), note("mika", "360 / 15 × 180 / 15. Added to the doc comment.", "~-4h", resolvable=True, resolved=True))],
+  "hoshi/planetarium!215": [thread(7, note("mika", "The path looks wonderful. The test is off by one second, I think the leap second is counted twice.", "~-30m"), single=True)],
+  "hoshi/planetarium#31": [thread(8, note("ines", "NORAD publishes fresh orbits every day, and they are free to use.", "~-8d"), single=True), thread(9, note("sora", "Then a pass can be predicted on the phone, without our server. I'll try it in !215.", "~-3d"), note("taro", "Even better: nothing for me to run :smile:", "~-3d"))],
+  "hoshi/planetarium#92": [thread(10, note("taro", "iOS tells how sure the compass is. We could ask to take the case off when it isn't.", "~-6h"), single=True)]}
+
+commits = [{"id": SHA(h), "short_id": h[:8], "title": t, "message": t + "\n" + (b and "\n" + b), "author_name": P(a)["name"], "author_email": f"{a}@hoshi.example", "authored_date": d, "created_at": d, "web_url": f"{HOST}/hoshi/planetarium/-/commit/{SHA(h)}", "parent_ids": [SHA(BASE)], "stats": {"additions": 52, "deletions": 17, "total": 69}}
+    for h, t, a, d, b in [("9b7e51d03c6f2a", "draw only the tiles in view", "mika", "~-9m", "A frame of the whole sky goes from 14 ms to 3."), ("c03aa1f94e7b52", "split the catalog into tiles", "mika", "~-5h", ""), ("71d9e0b85a2c46", "test the zoom limit", "mika", "~-25h", ""), ("4f1c2a90b7d3e8", "names of constellations in twelve languages", "ines", "~-2d", ""), ("e88b0d6c91f3a7", "the moon has phases", "sora", "~-9d", "")]]
+
+def todo(i, action, author, target, ttype, body, ago):
+    path = target["references"]["full"].split("!")[0].split("#")[0]
+    return {"id": i, "action_name": action, "target_type": ttype, "target_url": target["web_url"], "body": body, "state": "pending", "created_at": ago, "author": P(author), "project": {"id": projects[path]["id"], "name": projects[path]["name"], "path_with_namespace": path}, "target": {k: target[k] for k in ("iid", "title", "state", "references")}}
+find = lambda items, path, iid: next(x for x in items if x["references"]["full"] in (f"{path}!{iid}", f"{path}#{iid}"))
+M, I = lambda i, p="hoshi/planetarium": find(mrs, p, i), lambda i, p="hoshi/planetarium": find(issues, p, i)
+TODOS = [todo(1, "review_requested", "mika", M(214), "MergeRequest", "Draw the sky in tiles", "~-25m"), todo(2, "build_failed", ME, M(215), "MergeRequest", "Follow the space station across the sky", "~-35m"),
+         todo(3, "directly_addressed", "mika", M(215), "MergeRequest", "@sora the path looks wonderful. The test is off by one second.", "~-30m"), todo(4, "review_requested", "taro", M(76, "hoshi/ephemeris"), "MergeRequest", "", "~-2h"),
+         todo(5, "assigned", "juno", I(92), "Issue", "The compass drifts next to a magnetic case", "~-5h"), todo(6, "mentioned", "ines", I(31), "Issue", "NORAD publishes fresh orbits every day, @sora", "~-8h"), todo(7, "unmergeable", ME, M(41, "hoshi/website"), "MergeRequest", "", "~-2d")]
+def event(i, action, ago, ttype=None, title=None, iid=None, push=None, pid=101):
+    return {"id": i, "project_id": pid, "action_name": action, "target_type": ttype, "target_title": title, "target_iid": iid, "created_at": ago, "author": P(ME), "push_data": push}
+EVENTS = [event(1, "pushed to", "~-38m", push={"commit_count": 2, "ref_type": "branch", "ref": "iss-pass", "commit_title": "predict the next pass", "commit_to": SHA(HEAD)}), event(2, "commented on", "~-3h", "MergeRequest", "Draw the sky in tiles", 214), event(3, "opened", "~-8h", "MergeRequest", "Follow the space station across the sky", 215),
+          event(4, "approved", "~-9h", "MergeRequest", "Larger text on the constellation card", 211), event(5, "accepted", "~-2d", "MergeRequest", "Names of constellations in twelve languages", 208), event(6, "opened", "~-2d", "Issue", "Explain what the colours of stars mean", 95)]
+
+def tree(path):
+    seen, out = set(), []
+    for f in sorted(FILES):
+        if not f.startswith(path + "/" if path else ""): continue
+        rest = f[len(path) + 1 if path else 0:]
+        head = rest.split("/")[0]
+        if head in seen: continue
+        seen.add(head)
+        full = f"{path}/{head}" if path else head
+        out.append({"id": full, "name": head, "type": "tree" if "/" in rest else "blob", "path": full, "mode": "100644"})
+    return out
+branches = [{"name": n, "merged": m, "protected": p, "default": p, "can_push": True, "commit": commits[c]} for n, m, p, c in [("main", False, True, 3), ("sky-tiles", False, False, 0), ("iss-pass", False, False, 1), ("red-light", False, False, 2), ("names", True, False, 3)]]
+
+world = {"me": ME, "people": list(people.values()), "projects": list(projects.values()), "group": GROUP, "mrs": mrs, "issues": issues, "diffs": DIFFS, "talk": TALK, "commits": commits, "branches": branches, "todos": TODOS, "events": EVENTS, "labels": list(LABELS.values()),
+         "flows": list(FLOWS.values()), "logs": {"612": LOG_FAIL, "": LOG_OK}, "trees": {p: tree(p) for p in ["", "Sources", "Sources/Sky", "Tests"]},
+         "files": {k: {"file_name": k.split("/")[-1], "file_path": k, "size": len(v.encode()), "encoding": "base64", "content": base64.b64encode(v.encode()).decode(), "ref": "main", "blob_id": "b", "commit_id": SHA(BASE), "last_commit_id": SHA(BASE), "execute_filemode": False} for k, v in FILES.items()}}
+text = json.dumps(world, ensure_ascii=False, separators=(",", ":"), sort_keys=True) + "\n"
+if "--check" in sys.argv:
+    if not OUT.exists() or OUT.read_text() != text: sys.exit("out of date, run tools/demo.py")
+else:
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    OUT.write_text(text)
+print(f"{len(text) // 1024} KB")

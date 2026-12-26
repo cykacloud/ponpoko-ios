@@ -1,0 +1,71 @@
+{
+  "projects.title": {
+    "about": "Tab, title and card"
+  },
+  "projects.mine": {
+    "about": "Filter"
+  },
+  "projects.starred": {
+    "about": "Filter"
+  },
+  "projects.groups": {
+    "about": "Filter"
+  },
+  "projects.all": {
+    "about": "Filter: everything the instance shows"
+  },
+  "projects.search": {
+    "about": "Search field"
+  },
+  "projects.empty": {
+    "about": "An empty list"
+  },
+  "projects.emptyStarred": {
+    "about": "An empty list"
+  },
+  "projects.emptyGroups": {
+    "about": "An empty list"
+  },
+  "group.subgroups": {
+    "about": "Heading"
+  },
+  "project.archived": {
+    "about": "A mark"
+  },
+  "project.files": {
+    "about": "A way and a title"
+  },
+  "project.commits": {
+    "about": "A way and a title"
+  },
+  "project.branches": {
+    "about": "A way and a title"
+  },
+  "project.private": {
+    "about": "Visibility"
+  },
+  "project.internal": {
+    "about": "Visibility: everybody signed in"
+  },
+  "project.public": {
+    "about": "Visibility"
+  },
+  "project.forkOf": {
+    "about": "What it was forked from"
+  },
+  "project.star": {
+    "about": "Menu"
+  },
+  "project.unstar": {
+    "about": "Menu"
+  },
+  "project.starredDone": {
+    "about": "Said after starring"
+  },
+  "project.copySSH": {
+    "about": "Menu"
+  },
+  "project.copyHTTP": {
+    "about": "Menu"
+  }
+}

@@ -1,0 +1,188 @@
+{
+  "settings.title": {
+    "about": "Tab and title"
+  },
+  "settings.accounts": {
+    "about": "Heading"
+  },
+  "settings.add": {
+    "about": "Button"
+  },
+  "settings.leave": {
+    "about": "Button"
+  },
+  "settings.leaveAsk": {
+    "about": "Question"
+  },
+  "settings.leaveText": {
+    "about": "Under the question"
+  },
+  "settings.demo": {
+    "about": "Under the demo account"
+  },
+  "settings.tokenUntil": {
+    "about": "Under an account"
+  },
+  "settings.readOnly": {
+    "about": "Under an account"
+  },
+  "settings.look": {
+    "about": "Heading"
+  },
+  "settings.appearance": {
+    "about": "A page"
+  },
+  "settings.tabs": {
+    "about": "A page"
+  },
+  "settings.code": {
+    "about": "A page"
+  },
+  "settings.swipes": {
+    "about": "A page"
+  },
+  "settings.language": {
+    "about": "A page"
+  },
+  "settings.safety": {
+    "about": "Heading"
+  },
+  "settings.lock": {
+    "about": "Switch"
+  },
+  "settings.storage": {
+    "about": "A page"
+  },
+  "settings.about": {
+    "about": "Heading"
+  },
+  "settings.whatsNew": {
+    "about": "A page"
+  },
+  "settings.aboutApp": {
+    "about": "A page"
+  },
+  "settings.theme": {
+    "about": "Choice of light or dark"
+  },
+  "settings.system": {
+    "about": "As the system has it: theme or language"
+  },
+  "settings.light": {
+    "about": "Theme"
+  },
+  "settings.dark": {
+    "about": "Theme"
+  },
+  "settings.accent": {
+    "about": "Heading"
+  },
+  "settings.backdrop": {
+    "about": "Switch"
+  },
+  "settings.compact": {
+    "about": "Switch"
+  },
+  "settings.haptics": {
+    "about": "Switch"
+  },
+  "settings.codeTheme": {
+    "about": "Heading"
+  },
+  "settings.codeSize": {
+    "about": "Stepper"
+  },
+  "settings.codeWraps": {
+    "about": "Switch"
+  },
+  "settings.ligatures": {
+    "about": "Switch: -> drawn as an arrow"
+  },
+  "accent.sunset": {
+    "about": "Name of a colour"
+  },
+  "accent.ember": {
+    "about": "Name of a colour"
+  },
+  "accent.rose": {
+    "about": "Name of a colour"
+  },
+  "accent.violet": {
+    "about": "Name of a colour"
+  },
+  "accent.ocean": {
+    "about": "Name of a colour"
+  },
+  "accent.lagoon": {
+    "about": "Name of a colour"
+  },
+  "accent.moss": {
+    "about": "Name of a colour"
+  },
+  "accent.graphite": {
+    "about": "Name of a colour"
+  },
+  "tabs.shown": {
+    "about": "Heading"
+  },
+  "tabs.hidden": {
+    "about": "Heading"
+  },
+  "tabs.text": {
+    "about": "Under the list"
+  },
+  "swipes.right": {
+    "about": "What a swipe to the right does"
+  },
+  "swipes.left": {
+    "about": "What a swipe to the left does"
+  },
+  "swipes.nothing": {
+    "about": "A swipe does nothing"
+  },
+  "swipes.text": {
+    "about": "Under the choices"
+  },
+  "storage.kept": {
+    "about": "How much is kept"
+  },
+  "storage.clear": {
+    "about": "Button"
+  },
+  "storage.text": {
+    "about": "Explains the storage"
+  },
+  "update.new": {
+    "about": "A row about a newer version"
+  },
+  "update.how": {
+    "about": "Under it"
+  },
+  "update.check": {
+    "about": "Button"
+  },
+  "update.yours": {
+    "about": "A mark on the installed version"
+  },
+  "about.text": {
+    "about": "Under the name"
+  },
+  "about.version": {
+    "about": "A row"
+  },
+  "about.source": {
+    "about": "A link"
+  },
+  "about.issues": {
+    "about": "A link"
+  },
+  "about.licences": {
+    "about": "A page"
+  },
+  "lock.open": {
+    "about": "Button"
+  },
+  "lock.reason": {
+    "about": "The system shows it when asking for Face ID"
+  }
+}

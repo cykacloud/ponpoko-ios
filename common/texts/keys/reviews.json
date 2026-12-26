@@ -1,0 +1,239 @@
+{
+  "reviews.title": {
+    "about": "Title and a way in a project"
+  },
+  "reviews.tab": {
+    "about": "The tab's short name"
+  },
+  "reviews.toReview": {
+    "about": "Filter, card and counter: waiting for my review"
+  },
+  "reviews.assigned": {
+    "about": "Filter: assigned to me"
+  },
+  "reviews.created": {
+    "about": "Filter: opened by me"
+  },
+  "reviews.search": {
+    "about": "Search field"
+  },
+  "reviews.emptyReview": {
+    "about": "Nothing to review"
+  },
+  "reviews.emptyReviewText": {
+    "about": "Nothing to review, second line"
+  },
+  "reviews.emptyAssigned": {
+    "about": "Nothing assigned"
+  },
+  "reviews.emptyCreated": {
+    "about": "No open merge requests of mine"
+  },
+  "reviews.emptyProject": {
+    "about": "A project's empty list"
+  },
+  "mr.talk": {
+    "about": "Tab: description and discussion"
+  },
+  "mr.changesTab": {
+    "about": "Tab: the diff"
+  },
+  "mr.commits": {
+    "about": "Tab"
+  },
+  "mr.pipelines": {
+    "about": "Tab"
+  },
+  "mr.pipeline": {
+    "about": "A row and a menu item"
+  },
+  "mr.conflicts": {
+    "about": "A mark in a list"
+  },
+  "mr.approved": {
+    "about": "A mark in a list and a state"
+  },
+  "mr.comments": {
+    "about": "VoiceOver: how many comments"
+  },
+  "mr.changes": {
+    "about": "VoiceOver: how many lines"
+  },
+  "mr.reviewers": {
+    "about": "Before the reviewers' faces"
+  },
+  "mr.assignees": {
+    "about": "Before the assignees' faces"
+  },
+  "mr.activity": {
+    "about": "Heading over the discussion"
+  },
+  "mr.showQuiet": {
+    "about": "Button: show system notes too"
+  },
+  "mr.hideQuiet": {
+    "about": "Button: hide system notes"
+  },
+  "mr.openThreads": {
+    "about": "How many threads aren't resolved"
+  },
+  "mr.approve": {
+    "about": "Button"
+  },
+  "mr.unapprove": {
+    "about": "Button: take the approval back"
+  },
+  "mr.approvedByMe": {
+    "about": "Said after approving"
+  },
+  "mr.approvalTaken": {
+    "about": "Said after taking the approval back"
+  },
+  "mr.approvalsLeft": {
+    "about": "How many approvals are missing"
+  },
+  "mr.behind": {
+    "about": "How far behind the target branch"
+  },
+  "mr.merge": {
+    "about": "Button and title"
+  },
+  "mr.mergeLater": {
+    "about": "Button: merge by itself after the pipeline"
+  },
+  "mr.mergeLaterText": {
+    "about": "Under the button"
+  },
+  "mr.mergedDone": {
+    "about": "Said after merging"
+  },
+  "mr.willMerge": {
+    "about": "State: auto-merge is on"
+  },
+  "mr.cancelAuto": {
+    "about": "Button"
+  },
+  "mr.rebase": {
+    "about": "Button"
+  },
+  "mr.rebasing": {
+    "about": "State"
+  },
+  "mr.squash": {
+    "about": "Switch before merging"
+  },
+  "mr.removeBranch": {
+    "about": "Switch before merging"
+  },
+  "mr.canMerge": {
+    "about": "State"
+  },
+  "mr.cannotMerge": {
+    "about": "State"
+  },
+  "mr.checking": {
+    "about": "State"
+  },
+  "mr.waitPipeline": {
+    "about": "State"
+  },
+  "mr.needPipeline": {
+    "about": "State"
+  },
+  "mr.hasConflicts": {
+    "about": "State"
+  },
+  "mr.hasConflictsText": {
+    "about": "State, second line"
+  },
+  "mr.needRebase": {
+    "about": "State"
+  },
+  "mr.needRebaseText": {
+    "about": "State, second line"
+  },
+  "mr.needApproval": {
+    "about": "State"
+  },
+  "mr.needThreads": {
+    "about": "State"
+  },
+  "mr.isDraft": {
+    "about": "State"
+  },
+  "mr.changesRequested": {
+    "about": "State"
+  },
+  "mr.noRight": {
+    "about": "State, second line"
+  },
+  "mr.blocked": {
+    "about": "State, second line"
+  },
+  "mr.policy": {
+    "about": "State, second line"
+  },
+  "mr.statusChecks": {
+    "about": "State, second line"
+  },
+  "mr.locked": {
+    "about": "State, second line"
+  },
+  "mr.copyBranch": {
+    "about": "Menu"
+  },
+  "mr.editTitle": {
+    "about": "Menu and title"
+  },
+  "mr.editDescription": {
+    "about": "Menu and title"
+  },
+  "mr.ready": {
+    "about": "Menu and button: no longer a draft"
+  },
+  "mr.toDraft": {
+    "about": "Menu"
+  },
+  "mr.close": {
+    "about": "Menu"
+  },
+  "mr.closedDone": {
+    "about": "Said after closing"
+  },
+  "mr.reopen": {
+    "about": "Menu"
+  },
+  "mr.files": {
+    "about": "Button that lists the files"
+  },
+  "mr.filesTitle": {
+    "about": "Title of the list of files"
+  },
+  "mr.seen": {
+    "about": "How many files are ticked off"
+  },
+  "mr.markSeen": {
+    "about": "VoiceOver: a tick on a file"
+  },
+  "mr.addToReview": {
+    "about": "Button: keep the comment until the review is sent"
+  },
+  "mr.finish": {
+    "about": "Button and title: send the whole review"
+  },
+  "mr.reviewSent": {
+    "about": "Said after sending"
+  },
+  "mr.draftNote": {
+    "about": "Mark on a comment nobody else sees yet"
+  },
+  "mr.drafts": {
+    "about": "Heading over the comments that will be sent"
+  },
+  "mr.lastWord": {
+    "about": "Field for a summary of the review"
+  },
+  "mr.andApprove": {
+    "about": "Switch when sending a review"
+  }
+}

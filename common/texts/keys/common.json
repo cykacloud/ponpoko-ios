@@ -1,0 +1,92 @@
+{
+  "common.all": {
+    "about": "A filter or a link to a whole list"
+  },
+  "common.browser": {
+    "about": "Menu: open this page in the browser"
+  },
+  "common.cancel": {
+    "about": "Button"
+  },
+  "common.close": {
+    "about": "Button that closes a sheet"
+  },
+  "common.code": {
+    "about": "A block of code with no language, the code search scope"
+  },
+  "common.copied": {
+    "about": "Said for a moment after copying"
+  },
+  "common.copy": {
+    "about": "Button"
+  },
+  "common.copyLink": {
+    "about": "Menu"
+  },
+  "common.copyRef": {
+    "about": "Menu: copies group/project!12"
+  },
+  "common.create": {
+    "about": "Button"
+  },
+  "common.delete": {
+    "about": "Button"
+  },
+  "common.done": {
+    "about": "State of a ticked task, for VoiceOver"
+  },
+  "common.edit": {
+    "about": "Button"
+  },
+  "common.folded": {
+    "about": "State of a folded section, for VoiceOver"
+  },
+  "common.more": {
+    "about": "Button with three dots"
+  },
+  "common.next": {
+    "about": "Button"
+  },
+  "common.now": {
+    "about": "A moment ago, instead of a time"
+  },
+  "common.old": {
+    "about": "Over a list kept from last time, when the server doesn't answer"
+  },
+  "common.opened": {
+    "about": "State of an unfolded section, for VoiceOver"
+  },
+  "common.picture": {
+    "about": "A picture without a description"
+  },
+  "common.previous": {
+    "about": "Button"
+  },
+  "common.retry": {
+    "about": "Button after a failure"
+  },
+  "common.save": {
+    "about": "Button"
+  },
+  "common.share": {
+    "about": "Menu"
+  },
+  "common.task": {
+    "about": "A checkbox in a text, for VoiceOver"
+  },
+  "alert.note": {
+    "about": "Title of a note in a text"
+  },
+  "alert.tip": {
+    "about": "Title of a tip in a text"
+  },
+  "alert.important": {
+    "about": "Title of an important remark in a text"
+  },
+  "alert.caution": {
+    "about": "Title of a warning of danger in a text"
+  },
+  "alert.warning": {
+    "about": "Title of a warning in a text"
+  }
+}

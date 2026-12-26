@@ -1,0 +1,119 @@
+import Foundation
+import Synchronization
+
+/// The app's words. A text is `T.name`, written by tools/texts.py from common/texts; which language it comes in is
+/// decided once for the whole app and can change while it runs.
+public enum T {
+    private static let state = Mutex(Lexicon(language: Lexicon.preferred()))
+
+    public static var language: String { state.withLock { $0.language } }
+    public static var locale: Locale { state.withLock { $0.locale } }
+
+    /// nil follows the system. The screens have to be drawn again after this.
+    public static func use(_ language: String?) {
+        let new = Lexicon(language: language ?? Lexicon.preferred())
+        state.withLock { $0 = new }
+    }
+
+    /// A language brought by a file or by the translation site, over what is built in.
+    public static func use(pack: [String: Lexicon.Text], as language: String) {
+        let new = Lexicon(language: language, pack: pack)
+        state.withLock { $0 = new }
+    }
+
+    static func say(_ key: String, count: Int? = nil, _ given: [String: String] = [:]) -> String {
+        state.withLock { $0.say(key, count: count, given) }
+    }
+}
+
+public struct Lexicon: Sendable {
+    public enum Text: Sendable, Hashable, Codable {
+        case plain(String)
+        case plural([String: String])
+
+        public init(from decoder: any Decoder) throws {
+            let c = try decoder.singleValueContainer()
+            if let s = try? c.decode(String.self) { self = .plain(s) } else { self = .plural(try c.decode([String: String].self)) }
+        }
+
+        public func encode(to encoder: any Encoder) throws {
+            var c = encoder.singleValueContainer()
+            switch self {
+            case let .plain(s): try c.encode(s)
+            case let .plural(f): try c.encode(f)
+            }
+        }
+    }
+
+    public let language: String
+    public let locale: Locale
+    private let texts: [String: Text]
+    private let english: [String: Text]
+
+    public init(language: String, pack: [String: Text] = [:]) {
+        self.language = language
+        // the region stays the person's own: their dates and separators
+        locale = Locale(languageCode: Locale.LanguageCode(language), languageRegion: Locale.current.region)
+        texts = Self.load(language).merging(pack) { _, new in new }
+        english = language == "en" ? [:] : Self.load("en")
+    }
+
+    public static let builtIn: [String] = (Bundle.module.urls(forResourcesWithExtension: "json", subdirectory: nil) ?? [])
+        .map { $0.deletingPathExtension().lastPathComponent }.filter { $0.hasPrefix("texts-") }.map { String($0.dropFirst(6)) }.sorted()
+
+    /// The first of the person's languages that the app has.
+    static func preferred(_ wanted: [String] = Locale.preferredLanguages) -> String {
+        for w in wanted {
+            let code = Locale(identifier: w).language.languageCode?.identifier ?? w
+            if builtIn.contains(code) { return code }
+        }
+        return "en"
+    }
+
+    static func load(_ language: String) -> [String: Text] {
+        guard let url = Bundle.module.url(forResource: "texts-" + language, withExtension: "json"), let data = try? Data(contentsOf: url) else { return [:] }
+        return (try? JSONDecoder().decode([String: Text].self, from: data)) ?? [:]
+    }
+
+    public func say(_ key: String, count: Int? = nil, _ given: [String: String] = [:]) -> String {
+        let own = texts[key]
+        guard let text = own ?? english[key] else { return key }
+        var out: String
+        switch text {
+        case let .plain(s): out = s
+        case let .plural(forms):
+            let form = Plural.form(count ?? 0, in: own == nil ? "en" : language)
+            out = forms[form] ?? forms["other"] ?? key
+        }
+        guard out.contains("{") else { return out }
+        if let count { out = out.replacing("{count}", with: count.formatted(.number.locale(locale))) }
+        // one pass, so a name with braces in it is never read as a placeholder
+        return given.isEmpty ? out : out.replacing(/\{(\w+)\}/) { given[String($0.1)] ?? String($0.0) }
+    }
+}
+
+/// Which form a whole number takes: the cardinal rules of CLDR for the languages people are likely to bring.
+enum Plural {
+    static func form(_ count: Int, in language: String) -> String {
+        let n = abs(count), ten = n % 10, hundred = n % 100
+        switch language {
+        case "ru", "uk", "be", "sr", "hr", "bs":
+            if ten == 1, hundred != 11 { return "one" }
+            if (2...4).contains(ten), !(12...14).contains(hundred) { return "few" }
+            return ["sr", "hr", "bs"].contains(language) ? "other" : "many"
+        case "pl":
+            if n == 1 { return "one" }
+            return (2...4).contains(ten) && !(12...14).contains(hundred) ? "few" : "many"
+        case "cs", "sk": return n == 1 ? "one" : (2...4).contains(n) ? "few" : "other"
+        case "lt": return ten == 1 && !(11...19).contains(hundred) ? "one" : (2...9).contains(ten) && !(11...19).contains(hundred) ? "few" : "other"
+        case "lv": return ten == 0 || (11...19).contains(hundred) ? "zero" : ten == 1 && hundred != 11 ? "one" : "other"
+        case "ro": return n == 1 ? "one" : n == 0 || (1...19).contains(hundred) ? "few" : "other"
+        case "sl": return hundred == 1 ? "one" : hundred == 2 ? "two" : (3...4).contains(hundred) ? "few" : "other"
+        case "ar": return n < 3 ? ["zero", "one", "two"][n] : (3...10).contains(hundred) ? "few" : (11...99).contains(hundred) ? "many" : "other"
+        case "he": return n == 1 ? "one" : n == 2 ? "two" : "other"
+        case "fr", "pt", "hy", "hi", "fa", "bn": return n < 2 ? "one" : "other"
+        case "ja", "ko", "zh", "vi", "th", "id", "ms", "my", "lo": return "other"
+        default: return n == 1 ? "one" : "other"
+        }
+    }
+}

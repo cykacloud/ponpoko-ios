@@ -1,0 +1,12 @@
+{
+  "search.title": "Search",
+  "search.prompt": "Search, link or group/project!12",
+  "search.nothing": "Nothing found",
+  "search.hint": "Search the whole GitLab",
+  "search.hintText": "Projects, merge requests, issues, code and people. A pasted link opens right away.",
+  "search.recent": "Recent",
+  "search.people": "People",
+  "search.open": "Open {what}",
+  "search.codeOff": "Code search is off here",
+  "search.codeOffText": "Searching code across all projects needs Advanced or Exact code search on the server."
+}

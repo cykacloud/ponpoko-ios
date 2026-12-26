@@ -1,0 +1,62 @@
+{
+  "error.offline": {
+    "about": "Title: no connection"
+  },
+  "error.offlineText": {
+    "about": "No connection, in full"
+  },
+  "error.signedOut": {
+    "about": "Title: the token stopped working"
+  },
+  "error.signedOutText": {
+    "about": "The token stopped working, in full"
+  },
+  "error.forbidden": {
+    "about": "Title: no right to do this"
+  },
+  "error.forbiddenText": {
+    "about": "No right to do this, in full"
+  },
+  "error.scopeText": {
+    "about": "The token itself is too narrow"
+  },
+  "error.notFound": {
+    "about": "Title: 404"
+  },
+  "error.notFoundText": {
+    "about": "404, in full"
+  },
+  "error.conflict": {
+    "about": "Title: changed in the meantime"
+  },
+  "error.conflictText": {
+    "about": "Changed in the meantime, in full"
+  },
+  "error.invalid": {
+    "about": "Title: the server refused what was sent"
+  },
+  "error.busy": {
+    "about": "Title: too many requests"
+  },
+  "error.busyText": {
+    "about": "Too many requests, no time given"
+  },
+  "error.busyUntil": {
+    "about": "Too many requests; time is like \"in 2 min\""
+  },
+  "error.server": {
+    "about": "Title: 5xx"
+  },
+  "error.serverText": {
+    "about": "5xx, in full"
+  },
+  "error.unreadable": {
+    "about": "Title: an answer the app doesn't know"
+  },
+  "error.unreadableText": {
+    "about": "An answer the app doesn't know, in full"
+  },
+  "error.notGitLab": {
+    "about": "The address isn't a GitLab"
+  }
+}

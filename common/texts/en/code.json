@@ -1,0 +1,23 @@
+{
+  "diff.new": "new",
+  "diff.tooLarge": "The server didn't send this change: it is too large.",
+  "diff.onlyRenamed": "Renamed, nothing else changed.",
+  "diff.noText": "Nothing to show: a binary or an empty file.",
+  "diff.line": "Line {line}: {text}",
+  "diff.lineAdded": "Added, line {line}: {text}",
+  "diff.lineRemoved": "Removed, line {line}: {text}",
+  "tree.empty": "The folder is empty",
+  "tree.search": "In this folder",
+  "file.binary": "This isn't text",
+  "file.page": "Show as page",
+  "file.source": "Show source",
+  "file.wrap": "Wrap lines",
+  "file.noWrap": "Don't wrap lines",
+  "file.copy": "Copy contents",
+  "file.share": "Share file",
+  "file.history": "History",
+  "commits.empty": "No commits",
+  "commit.copy": "Copy commit SHA",
+  "branch.default": "default",
+  "branch.protected": "Protected"
+}

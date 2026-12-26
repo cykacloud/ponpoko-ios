@@ -1,0 +1,71 @@
+{
+  "home.title": {
+    "about": "Tab and title"
+  },
+  "home.attention": {
+    "about": "Name of the card with four counters"
+  },
+  "home.mine": {
+    "about": "Card: merge requests I opened"
+  },
+  "home.failed": {
+    "about": "Counter: projects whose last pipeline failed"
+  },
+  "home.activity": {
+    "about": "Card, tab and title: what was done"
+  },
+  "home.arrange": {
+    "about": "Button and title: choose and order the cards"
+  },
+  "home.shown": {
+    "about": "Cards that are on the home screen"
+  },
+  "home.hidden": {
+    "about": "Cards that are not on the home screen"
+  },
+  "home.open": {
+    "about": "VoiceOver: open the whole list of a card"
+  },
+  "home.signInAgain": {
+    "about": "Button"
+  },
+  "activity.mine": {
+    "about": "Filter: my own activity"
+  },
+  "activity.all": {
+    "about": "Filter: everybody's activity in my projects"
+  },
+  "activity.empty": {
+    "about": "An empty list of activity"
+  },
+  "event.pushed": {
+    "about": "An event: commits were pushed to a branch"
+  },
+  "event.createdBranch": {
+    "about": "An event"
+  },
+  "event.deleted": {
+    "about": "An event"
+  },
+  "event.commented": {
+    "about": "An event"
+  },
+  "event.opened": {
+    "about": "An event"
+  },
+  "event.closed": {
+    "about": "An event"
+  },
+  "event.merged": {
+    "about": "An event"
+  },
+  "event.approved": {
+    "about": "An event"
+  },
+  "event.reopened": {
+    "about": "An event"
+  },
+  "event.joined": {
+    "about": "An event"
+  }
+}

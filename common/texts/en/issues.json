@@ -1,0 +1,14 @@
+{
+  "issues.title": "Issues",
+  "issues.search": "Title or description",
+  "issues.emptyAssigned": "No issues are assigned to you",
+  "issues.emptyCreated": "You have no open issues",
+  "issues.emptyProject": "No issues here",
+  "issue.confidential": "Confidential",
+  "issue.new": "New issue",
+  "issue.title": "Title",
+  "issue.description": "Description",
+  "issue.created": "Issue created",
+  "issue.close": "Close",
+  "issue.reopen": "Reopen"
+}

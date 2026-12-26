@@ -1,0 +1,80 @@
+{
+  "inbox.title": {
+    "about": "Tab, title and counter: GitLab's to-do list"
+  },
+  "inbox.done": {
+    "about": "Title when finished to-dos are shown"
+  },
+  "inbox.mentions": {
+    "about": "Filter"
+  },
+  "inbox.reviews": {
+    "about": "Filter"
+  },
+  "inbox.assigned": {
+    "about": "Filter"
+  },
+  "inbox.builds": {
+    "about": "Filter: failed pipelines and merges"
+  },
+  "inbox.markDone": {
+    "about": "Swipe action"
+  },
+  "inbox.showDone": {
+    "about": "Menu"
+  },
+  "inbox.showWaiting": {
+    "about": "Menu"
+  },
+  "inbox.allDone": {
+    "about": "Menu and button"
+  },
+  "inbox.allDoneAsk": {
+    "about": "Question before marking everything"
+  },
+  "inbox.allDoneDone": {
+    "about": "Said after marking everything"
+  },
+  "inbox.empty": {
+    "about": "An empty inbox"
+  },
+  "inbox.emptyText": {
+    "about": "An empty inbox, second line"
+  },
+  "inbox.emptyDone": {
+    "about": "No finished to-dos"
+  },
+  "todo.assigned": {
+    "about": "Why it is in the inbox"
+  },
+  "todo.mentioned": {
+    "about": "Why it is in the inbox"
+  },
+  "todo.addressed": {
+    "about": "Why it is in the inbox: a comment begins with your name"
+  },
+  "todo.review": {
+    "about": "Why it is in the inbox"
+  },
+  "todo.reviewed": {
+    "about": "Why it is in the inbox"
+  },
+  "todo.approval": {
+    "about": "Why it is in the inbox"
+  },
+  "todo.build": {
+    "about": "Why it is in the inbox"
+  },
+  "todo.unmergeable": {
+    "about": "Why it is in the inbox"
+  },
+  "todo.train": {
+    "about": "Why it is in the inbox"
+  },
+  "todo.marked": {
+    "about": "Why it is in the inbox"
+  },
+  "todo.access": {
+    "about": "Why it is in the inbox"
+  }
+}

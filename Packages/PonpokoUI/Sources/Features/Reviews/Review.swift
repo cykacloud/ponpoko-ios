@@ -1,0 +1,178 @@
+import Design
+import Foundation
+import GitLabAPI
+import Kit
+import Observation
+import Texts
+
+/// One merge request while it is open: what it is, what is said and what was looked at.
+@Observable
+final class Review {
+    nonisolated struct Whole: Codable, Sendable { var mr: MergeRequest; var approvals: Approvals?; var pipelines: [Pipeline] }
+
+    let project: ProjectID
+    let iid: Int
+    let talk: Talk
+    let whole = Loaded<Whole>()
+    let files = Loaded<[DiffFile]>()
+    let commits = Loaded<[Commit]>()
+    var painted: [PaintedFile]?
+    private(set) var drafts: [DraftNote] = []
+    /// Files the person has ticked off, by what was in them: a new push to a file takes its tick away.
+    private(set) var seen: Set<String> = []
+    var folded: [String: Bool] = [:]
+    @ObservationIgnored private let session: Session
+    @ObservationIgnored private let work: Workspace
+
+    init(_ project: ProjectID, _ iid: Int, _ session: Session, _ work: Workspace) {
+        self.project = project
+        self.iid = iid
+        self.session = session
+        self.work = work
+        talk = Talk(.mergeRequest(project, iid), session, work)
+        seen = Set(UserDefaults.standard.stringArray(forKey: seenKey) ?? [])
+    }
+
+    var mr: MergeRequest? { whole.value?.mr }
+    var approvals: Approvals? { whole.value?.approvals }
+    /// The path, once the server has said it: links inside texts need it.
+    var path: String { mr?.references?.full?.split(separator: "!").first.map(String.init) ?? project.raw }
+    var place: Whereabouts { Whereabouts(project: path, ref: mr?.sourceBranch) }
+    var topics: [Live.Topic] { mr.map { [.mergeRequest($0.id)] } ?? [] }
+
+    // MARK: loading
+
+    func load() async {
+        async let rest: Void = talk.load()
+        let (project, iid) = (project, iid)
+        await whole.load("mr \(project.raw)!\(iid)", session) { gitlab in
+            async let mr = gitlab.get(Calls.mergeRequest(project, iid))
+            async let approvals = try? gitlab.get(Calls.approvals(project, iid))
+            async let pipelines = try? gitlab.page(Calls.pipelines(project, mr: iid)).items
+            async let labels = try? gitlab.all(Calls.labels(project))
+            var one = try await mr
+            // the answer about one merge request names its labels without their colours
+            if let known = await labels { one.labels = one.labels?.map { l in known.first { $0.name == l.name } ?? l } }
+            return Whole(mr: one, approvals: await approvals, pipelines: await pipelines ?? [])
+        }
+        await rest
+        await loadDrafts()
+    }
+
+    /// GitLab works out whether it can be merged after it is first asked.
+    func settle() async {
+        for _ in 0..<6 {
+            guard let status = mr?.detailedMergeStatus, ["checking", "unchecked", "preparing", "approvals_syncing"].contains(status) || mr?.rebaseInProgress == true,
+                  (try? await Task.sleep(for: .seconds(2))) != nil else { return }
+            await load()
+        }
+    }
+
+    func loadFiles() async {
+        let (project, iid) = (project, iid)
+        await files.load("diffs \(project.raw)!\(iid) \(mr?.sha ?? "")", session) { try await $0.all(Calls.diffs(project, iid)) }
+    }
+
+    func paint(_ theme: CodeTheme) async {
+        guard let list = files.value else { return }
+        let done = await PaintedFile.paint(list, theme: theme)
+        if !Task.isCancelled { painted = done }
+    }
+
+    func loadCommits() async {
+        let (project, iid) = (project, iid)
+        await commits.load("commits \(project.raw)!\(iid)", session) { try await $0.all(Calls.commits(project, mr: iid)) }
+    }
+
+    private func loadDrafts() async {
+        guard session.server.has(.draftReviews), mr?.state == "opened" else { drafts = []; return }
+        if let found = try? await session.gitlab.all(Calls.drafts(project, iid)) { drafts = found }
+    }
+
+    // MARK: what was looked at
+
+    private var seenKey: String { "seen \(session.id) \(project.raw)!\(iid)" }
+    private func mark(_ file: DiffFile) -> String { "\(file.newPath)#\(file.diff.utf8.reduce(UInt64(5381)) { $0 &* 33 &+ UInt64($1) })" }
+    func isSeen(_ file: DiffFile) -> Bool { seen.contains(mark(file)) }
+    func toggleSeen(_ file: DiffFile) {
+        let m = mark(file)
+        if seen.remove(m) == nil { seen.insert(m); folded[file.id] = true } else { folded[file.id] = false }
+        UserDefaults.standard.set(Array(seen), forKey: seenKey)
+    }
+    var seenCount: Int { (files.value ?? []).count { isSeen($0) } }
+
+    // MARK: threads on lines
+
+    func key(_ p: Position) -> LineKey? { (p.newPath ?? p.oldPath).map { LineKey(path: $0, old: p.oldLine, new: p.newLine) } }
+
+    /// Threads and drafts by the line they hang on, only those made on the version that is shown.
+    var hanging: [LineKey: [Discussion]] {
+        var out: [LineKey: [Discussion]] = [:]
+        for d in talk.discussions { if let p = d.notes.first?.position, p.headSha == mr?.diffRefs?.headSha, let k = key(p) { out[k, default: []].append(d) } }
+        return out
+    }
+    var hangingDrafts: [LineKey: [DraftNote]] {
+        var out: [LineKey: [DraftNote]] = [:]
+        for d in drafts { if let p = d.position, let k = key(p) { out[k, default: []].append(d) } }
+        return out
+    }
+
+    func position(_ file: DiffFile, old: Int?, new: Int?) -> Position? {
+        mr?.diffRefs.map { Position(refs: $0, oldPath: file.oldPath, newPath: file.newPath, oldLine: old, newLine: new) }
+    }
+
+    // MARK: changing
+
+    @discardableResult private func change(_ done: String?, _ call: @escaping (GitLab) async throws -> Void) async -> Bool {
+        guard await work.act(done, { [gitlab = session.gitlab] in try await call(gitlab) }) else { await load(); return false }
+        await load()
+        session.changes += 1
+        return true
+    }
+
+    func approve(_ yes: Bool) async {
+        let (project, iid, sha) = (project, iid, mr?.sha)
+        await change(yes ? T.mrApprovedByMe : T.mrApprovalTaken) { _ = try await $0.run(yes ? Calls.approve(project, iid, sha: sha) : Calls.unapprove(project, iid)) }
+    }
+
+    func merge(squash: Bool, removeBranch: Bool, later: Bool) async -> Bool {
+        guard let sha = mr?.sha else { return false }
+        let (project, iid) = (project, iid)
+        return await change(later ? T.mrWillMerge : T.mrMergedDone) { _ = try await $0.run(Calls.merge(project, iid, sha: sha, squash: squash, removeBranch: removeBranch, whenPipelineSucceeds: later)) }
+    }
+
+    func cancelAutoMerge() async { let (project, iid) = (project, iid); await change(nil) { _ = try await $0.run(Calls.cancelAutoMerge(project, iid)) } }
+    func rebase() async { let (project, iid) = (project, iid); if await change(T.mrRebasing, { _ = try await $0.run(Calls.rebase(project, iid)) }) { await settle() } }
+
+    func set(_ fields: [String: JSON], done: String? = nil) async -> Bool {
+        let (project, iid) = (project, iid)
+        return await change(done) { _ = try await $0.get(Calls.update(project, mr: iid, fields)) }
+    }
+    func setDraft(_ yes: Bool) async {
+        guard let mr else { return }
+        let bare = mr.title.replacing(/^(?i)(\[draft\]|\(draft\)|draft:|draft -)\s*/, with: "")
+        _ = await set(["title": .string(yes ? "Draft: " + bare : bare)])
+    }
+
+    func draft(_ text: String, at position: Position?, replyTo thread: String? = nil) async -> Bool {
+        let (project, iid) = (project, iid)
+        guard await work.act(nil, { [gitlab = session.gitlab] in _ = try await gitlab.get(Calls.draft(project, iid, text, at: position, replyTo: thread)) }) else { return false }
+        await loadDrafts()
+        return true
+    }
+    func drop(_ draft: DraftNote) async {
+        let (project, iid) = (project, iid)
+        await work.act(nil) { [gitlab = session.gitlab] in _ = try await gitlab.run(Calls.dropDraft(project, iid, draft.id)) }
+        await loadDrafts()
+    }
+
+    /// Sends every draft at once, with a last word and an approval when asked for.
+    func send(_ words: String, approve: Bool) async -> Bool {
+        let (project, iid, sha, subject, has) = (project, iid, mr?.sha, talk.subject, !drafts.isEmpty)
+        return await change(T.mrReviewSent) { gitlab in
+            if has { _ = try await gitlab.run(Calls.sendDrafts(project, iid)) }
+            if !words.allSatisfy(\.isWhitespace) { _ = try await gitlab.get(Calls.comment(subject, words)) }
+            if approve { _ = try await gitlab.run(Calls.approve(project, iid, sha: sha)) }
+        }
+    }
+}

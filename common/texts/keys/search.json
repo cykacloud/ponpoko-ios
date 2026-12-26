@@ -1,0 +1,32 @@
+{
+  "search.title": {
+    "about": "Tab and title"
+  },
+  "search.prompt": {
+    "about": "Search field"
+  },
+  "search.nothing": {
+    "about": "No results"
+  },
+  "search.hint": {
+    "about": "Before anything is typed"
+  },
+  "search.hintText": {
+    "about": "Before anything is typed, second line"
+  },
+  "search.recent": {
+    "about": "Heading"
+  },
+  "search.people": {
+    "about": "Filter"
+  },
+  "search.open": {
+    "about": "A row that opens what was typed"
+  },
+  "search.codeOff": {
+    "about": "Code search isn't available"
+  },
+  "search.codeOffText": {
+    "about": "Code search isn't available, second line"
+  }
+}

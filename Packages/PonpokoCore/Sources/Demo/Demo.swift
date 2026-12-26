@@ -1,0 +1,438 @@
+import Foundation
+import GitLabAPI
+import Synchronization
+
+/// A GitLab that isn't there: answers the app's requests from made-up data and remembers what is changed until the app is
+/// closed. The app, the screenshots and the tests all stand on it; tools/demo.py writes its data.
+public final class Demo: Transport {
+    public static let shared = Demo()
+    public static let instance = Instance(url: URL(string: "https://gitlab.example")!)
+    public static let server = Server(version: "19.7.0-ee", enterprise: true, scopes: ["api"])
+    public static var me: User { shared.world.withLock { w in try! GitLab.read(User.self, from: JSONSerialization.data(withJSONObject: w.person(w.me))) } }
+
+    private let world: Mutex<World>
+    /// A server is never instant; tests don't wait.
+    private let delay: Duration
+
+    public init(delay: Duration = .milliseconds(180), now: Date = .now) {
+        let data = try! Data(contentsOf: Bundle.module.url(forResource: "world", withExtension: "json")!)
+        world = Mutex(World(try! JSONSerialization.jsonObject(with: data) as! [String: Any], now: now))
+        self.delay = delay
+    }
+
+    public func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        try await Task.sleep(for: delay)
+        let answer = world.withLock { $0.answer(request) }
+        var headers = answer.headers
+        headers["Content-Type"] = answer.plain ? "text/plain" : "application/json"
+        return (answer.body, HTTPURLResponse(url: request.url!, statusCode: answer.status, httpVersion: nil, headerFields: headers)!)
+    }
+
+    public func download(_ request: URLRequest) async throws -> (URL, HTTPURLResponse) {
+        let (data, response) = try await send(request)
+        let file = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        try data.write(to: file)
+        return (file, response)
+    }
+}
+
+private struct Answer: Sendable {
+    var status = 200
+    var body = Data()
+    var headers: [String: String] = [:]
+    var plain = false
+    static let nothing = Answer(status: 404, body: Data(#"{"message":"404 Not found"}"#.utf8))
+}
+
+/// Only ever touched inside the lock.
+private struct World: @unchecked Sendable {
+    typealias Map = [String: Any]
+    var all: Map
+    var drafts: [Map] = []
+    var next = 90000
+    let now: Date
+
+    init(_ raw: Map, now: Date) {
+        self.now = now
+        all = Self.dated(raw, now) as! Map
+    }
+
+    var me: String { all["me"] as! String }
+    func list(_ name: String) -> [Map] { all[name] as? [Map] ?? [] }
+    func person(_ name: String) -> Map { list("people").first { $0["username"] as? String == name }! }
+
+    /// "~-9m" becomes a time, "~d+9" a day.
+    private static func dated(_ value: Any, _ now: Date) -> Any {
+        switch value {
+        case let map as Map: return map.mapValues { dated($0, now) }
+        case let list as [Any]: return list.map { dated($0, now) }
+        case let text as String where text.hasPrefix("~"):
+            if text.hasPrefix("~d"), let days = Double(text.dropFirst(2)) { return now.addingTimeInterval(days * 86400).formatted(.iso8601.year().month().day()) }
+            guard let unit = text.last, let n = Double(text.dropFirst().dropLast()) else { return text }
+            return now.addingTimeInterval(n * (unit == "m" ? 60 : unit == "h" ? 3600 : 86400)).formatted(.iso8601)
+        default: return value
+        }
+    }
+
+    private func json(_ value: Any, headers: [String: String] = [:]) -> Answer { Answer(body: try! JSONSerialization.data(withJSONObject: value, options: .fragmentsAllowed), headers: headers) }
+
+    private func page(_ items: [Map], _ query: [String: String]) -> Answer {
+        let size = Int(query["per_page"] ?? "") ?? 20, n = Int(query["page"] ?? "") ?? 1
+        let part = Array(items.dropFirst((n - 1) * size).prefix(size))
+        return json(part, headers: ["X-Total": String(items.count), "X-Next-Page": n * size < items.count ? String(n + 1) : ""])
+    }
+
+    // MARK: REST
+
+    mutating func answer(_ request: URLRequest) -> Answer {
+        guard let url = request.url, let parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return .nothing }
+        let body = request.httpBody.flatMap { try? JSONSerialization.jsonObject(with: $0) as? Map } ?? [:]
+        if parts.path.hasSuffix("/api/graphql") { return graph(body) }
+        guard let range = parts.percentEncodedPath.range(of: "/api/v4/") else { return .nothing }
+        let path = parts.percentEncodedPath[range.upperBound...].split(separator: "/").map { String($0).removingPercentEncoding ?? String($0) }
+        let query = Dictionary((parts.queryItems ?? []).map { ($0.name, $0.value ?? "") }) { _, b in b }
+        let method = request.httpMethod ?? "GET"
+        switch path.first {
+        case "user": return json(person(me))
+        case "metadata", "version": return json(["version": "19.7.0-ee", "enterprise": true])
+        case "personal_access_tokens": return json(["id": 1, "name": "demo", "scopes": ["api"], "active": true])
+        case "users":
+            if path.count == 1 { return json(list("people").filter { query["username"] == nil || $0["username"] as? String == query["username"] }) }
+            if path.count == 3 { return page(list("events").map { e in var e = e; e["author"] = list("people").first { "\($0["id"]!)" == path[1] }; return e }, query) }
+            return list("people").first { "\($0["id"]!)" == path[1] }.map { json($0) } ?? .nothing
+        case "events": return page(list("events"), query)
+        case "todos": return todos(method, path, query)
+        case "namespaces": return json(["id": 10, "name": path.last!, "kind": path.last == "hoshi" ? "group" : "user", "full_path": path.last!])
+        case "groups": return path.count == 1 ? page([all["group"] as! Map], query) : path.last == "projects" ? page(list("projects"), query) : path.last == "subgroups" ? json([Map]()) : json(all["group"]!)
+        case "merge_requests":
+            let mine = person(me)["id"] as! Int
+            return page(list("mrs").filter { m in
+                guard (m["state"] as? String) == query["state"] else { return false }
+                return query["reviewer_username"] != nil ? holds(m["reviewers"], mine) : query["scope"] == "created_by_me" ? ((m["author"] as? Map)?["id"] as? Int) == mine : holds(m["assignees"], mine)
+            }, query)
+        case "issues":
+            let mine = person(me)["id"] as! Int
+            return page(list("issues").filter { i in
+                (i["state"] as? String) == (query["state"] ?? "opened") && (query["scope"] == "created_by_me" ? ((i["author"] as? Map)?["id"] as? Int) == mine : holds(i["assignees"], mine))
+            }, query)
+        case "search": return found(query)
+        case "projects":
+            if path.count == 1 {
+                let word = query["search"]?.lowercased()
+                return page(list("projects").filter { p in (word == nil || (p["path_with_namespace"] as! String).lowercased().contains(word!)) && (query["starred"] == nil || (p["star_count"] as! Int) > 300) }, query)
+            }
+            return project(method, path, query, body)
+        case "suggestions": return json(["applied": true])
+        default: return .nothing
+        }
+    }
+
+    private func holds(_ people: Any?, _ id: Int) -> Bool { (people as? [Map])?.contains { $0["id"] as? Int == id } ?? false }
+
+    private mutating func todos(_ method: String, _ path: [String], _ query: [String: String]) -> Answer {
+        var todos = list("todos")
+        if method == "POST" {
+            for i in todos.indices where path.count == 2 || "\(todos[i]["id"]!)" == path[1] { todos[i]["state"] = "done" }
+            all["todos"] = todos
+            return json(Map())
+        }
+        return page(todos.filter { $0["state"] as? String == query["state"] }, query)
+    }
+
+    private func found(_ query: [String: String]) -> Answer {
+        let word = (query["search"] ?? "").lowercased()
+        func has(_ m: Map, _ keys: String...) -> Bool { keys.contains { (m[$0] as? String)?.lowercased().contains(word) == true } }
+        switch query["scope"] {
+        case "merge_requests": return page(list("mrs").filter { has($0, "title", "description") }, query)
+        case "issues": return page(list("issues").filter { has($0, "title", "description") }, query)
+        case "users": return page(list("people").filter { has($0, "name", "username") }, query)
+        case "blobs":
+            let files = all["files"] as! [String: Map]
+            return page(files.keys.sorted().compactMap { path in
+                guard let data = Data(base64Encoded: files[path]!["content"] as! String) else { return nil }
+                let lines = String(decoding: data, as: UTF8.self).components(separatedBy: "\n")
+                guard let i = lines.firstIndex(where: { $0.lowercased().contains(word) }) else { return nil }
+                return ["basename": path, "path": path, "ref": "main", "startline": i + 1, "project_id": 101, "data": lines[i..<min(i + 4, lines.count)].joined(separator: "\n")]
+            }, query)
+        default: return page(list("projects").filter { has($0, "path_with_namespace", "description") }, query)
+        }
+    }
+
+    private mutating func project(_ method: String, _ path: [String], _ query: [String: String], _ body: Map) -> Answer {
+        guard let p = list("projects").first(where: { "\($0["id"]!)" == path[1] || $0["path_with_namespace"] as? String == path[1] }) else { return .nothing }
+        let id = p["id"] as! Int, name = p["path_with_namespace"] as! String
+        guard path.count > 2 else { return json(p) }
+        switch path[2] {
+        case "star", "unstar": return json(p)
+        case "labels": return page(list("labels"), query)
+        case "events": return page(list("events"), query)
+        case "merge_requests" where path.count == 3, "issues" where path.count == 3:
+            if method == "POST" { return create(p, body) }
+            let word = query["search"]?.lowercased()
+            return page(list(path[2] == "issues" ? "issues" : "mrs").filter { m in
+                m["project_id"] as? Int == id && (query["iids[]"] == nil || "\(m["iid"]!)" == query["iids[]"]) && (query["state"] == nil || query["state"] == "all" || m["state"] as? String == query["state"])
+                    && (word == nil || (m["title"] as! String).lowercased().contains(word!))
+            }, query)
+        case "merge_requests": return mergeRequest(method, name, path, query, body)
+        case "issues": return issue(method, name, path, query, body)
+        case "pipelines", "pipeline": return pipelines(method, id, name, path, query)
+        case "jobs": return job(method, path)
+        case "repository": return repository(path, query)
+        default: return .nothing
+        }
+    }
+
+    private mutating func create(_ p: Map, _ body: Map) -> Answer {
+        next += 1
+        let iid = (list("issues").compactMap { $0["iid"] as? Int }.max() ?? 0) + 1, name = p["path_with_namespace"] as! String, time = Date.now.formatted(.iso8601)
+        let new: Map = ["id": next, "iid": iid, "project_id": p["id"]!, "title": body["title"] ?? "", "description": body["description"] ?? "", "state": "opened", "created_at": time, "updated_at": time, "author": person(me), "assignees": [Map](), "labels": [Map](),
+                        "user_notes_count": 0, "web_url": "https://gitlab.example/\(name)/-/issues/\(iid)", "references": ["short": "#\(iid)", "relative": "#\(iid)", "full": "\(name)#\(iid)"]]
+        all["issues"] = [new] + list("issues")
+        return json(new)
+    }
+
+    // MARK: merge requests and issues
+
+    private mutating func edit(_ kind: String, _ full: String, _ change: (inout Map) -> Void) -> Answer {
+        var items = list(kind)
+        guard let i = items.firstIndex(where: { ($0["references"] as? Map)?["full"] as? String == full }) else { return .nothing }
+        change(&items[i])
+        all[kind] = items
+        return json(items[i])
+    }
+
+    private mutating func mergeRequest(_ method: String, _ project: String, _ path: [String], _ query: [String: String], _ body: Map) -> Answer {
+        let full = "\(project)!\(path[3])"
+        guard let mr = list("mrs").first(where: { ($0["references"] as? Map)?["full"] as? String == full }) else { return .nothing }
+        let approved = mr["_approved"] as? Bool == true, mine = mr["_mine"] as? Bool == true
+        switch path.count > 4 ? path[4] : "" {
+        case "":
+            if method == "PUT" {
+                return edit("mrs", full) { m in
+                    for key in ["title", "description"] { if let v = body[key] { m[key] = v } }
+                    if let title = body["title"] as? String { m["draft"] = title.lowercased().hasPrefix("draft:"); if m["detailed_merge_status"] as? String == "draft_status" { m["detailed_merge_status"] = "mergeable" } }
+                    if let event = body["state_event"] as? String { m["state"] = event == "close" ? "closed" : "opened" }
+                }
+            }
+            return json(mr)
+        case "merge": return edit("mrs", full) { $0["state"] = "merged"; $0["detailed_merge_status"] = "not_open" }
+        case "rebase", "cancel_merge_when_pipeline_succeeds": return json(Map())
+        case "approve": return edit("mrs", full) { $0["_mine"] = true; $0["_approved"] = true; if $0["detailed_merge_status"] as? String == "not_approved" { $0["detailed_merge_status"] = "mergeable" } }
+        case "unapprove": return edit("mrs", full) { $0["_mine"] = false; $0["_approved"] = false; if $0["detailed_merge_status"] as? String == "mergeable" { $0["detailed_merge_status"] = "not_approved" } }
+        case "approvals":
+            let who: [Map] = mine ? [["user": person(me)]] : approved ? [["user": person("ines")]] : []
+            let own = (mr["author"] as? Map)?["username"] as? String == me
+            return json(["approvals_required": 1, "approvals_left": who.isEmpty ? 1 : 0, "approved": !who.isEmpty, "user_has_approved": mine, "user_can_approve": !own && !mine, "approved_by": who] as Map)
+        case "diffs": return page(list("diffs"), query)
+        case "commits": return page(Array(list("commits").prefix(3)), query)
+        case "pipelines": return page(list("flows").filter { ($0["ref"] as? String) == "refs/merge-requests/\(path[3])/head" }.map(pipeline), query)
+        case "discussions", "notes": return talk(full, method, path, body)
+        case "draft_notes":
+            if method == "GET" { return json(drafts.filter { $0["_of"] as? String == full }) }
+            if method == "DELETE" { drafts.removeAll { "\($0["id"]!)" == path.last }; return json(Map()) }
+            if path.last == "bulk_publish" {
+                for d in drafts where d["_of"] as? String == full { _ = talk(full, "POST", ["", "", "", "", d["in_reply_to_discussion_id"] == nil ? "discussions" : "discussions", d["in_reply_to_discussion_id"] as? String].compactMap(\.self), ["body": d["note"]!, "position": d["position"] ?? NSNull()]) }
+                drafts.removeAll { $0["_of"] as? String == full }
+                return json(Map())
+            }
+            next += 1
+            var draft = body
+            draft["id"] = next
+            draft["_of"] = full
+            drafts.append(draft)
+            return json(draft)
+        default: return .nothing
+        }
+    }
+
+    private mutating func issue(_ method: String, _ project: String, _ path: [String], _ query: [String: String], _ body: Map) -> Answer {
+        let full = "\(project)#\(path[3])"
+        if path.count > 4 { return talk(full, method, path, body) }
+        guard method == "PUT" else { return list("issues").first { ($0["references"] as? Map)?["full"] as? String == full }.map { json($0) } ?? .nothing }
+        return edit("issues", full) { i in
+            if let text = body["description"] { i["description"] = text }
+            if let event = body["state_event"] as? String { i["state"] = event == "close" ? "closed" : "opened" }
+        }
+    }
+
+    private mutating func talk(_ full: String, _ method: String, _ path: [String], _ body: Map) -> Answer {
+        var talks = all["talk"] as! [String: [Map]]
+        var threads = talks[full] ?? []
+        defer { talks[full] = threads; all["talk"] = talks }
+        if method == "GET" { return json(threads) }
+        let time = Date.now.formatted(.iso8601)
+        func note(_ resolvable: Bool) -> Map {
+            var n: Map = ["id": next, "body": body["body"] ?? "", "author": person(me), "created_at": time, "updated_at": time, "system": false, "resolvable": resolvable, "resolved": false]
+            if let position = body["position"], !(position is NSNull) { n["position"] = position }
+            return n
+        }
+        next += 1
+        switch (method, path[4]) {
+        case ("POST", "notes"):
+            let n = note(false)
+            threads.append(["id": "n\(next)", "individual_note": true, "notes": [n]])
+            return json(n)
+        case ("POST", _):
+            if path.count > 5, let i = threads.firstIndex(where: { $0["id"] as? String == path[5] }) {
+                let n = note(true)
+                threads[i]["notes"] = (threads[i]["notes"] as! [Map]) + [n]
+                return json(n)
+            }
+            let new: Map = ["id": "n\(next)", "individual_note": false, "notes": [note(true)]]
+            threads.append(new)
+            return json(new)
+        case ("PUT", "discussions"):
+            guard let i = threads.firstIndex(where: { $0["id"] as? String == path[5] }) else { return .nothing }
+            threads[i]["notes"] = (threads[i]["notes"] as! [Map]).map { n in var n = n; if n["resolvable"] as? Bool == true { n["resolved"] = body["resolved"] }; return n }
+            return json(threads[i])
+        case ("PUT", _), ("DELETE", _):
+            for i in threads.indices {
+                var notes = threads[i]["notes"] as! [Map]
+                guard let k = notes.firstIndex(where: { "\($0["id"]!)" == path[5] }) else { continue }
+                if method == "DELETE" { notes.remove(at: k) } else { notes[k]["body"] = body["body"] }
+                threads[i]["notes"] = notes
+                let changed = method == "DELETE" ? Map() : notes[k]
+                if notes.isEmpty { threads.remove(at: i) }
+                return json(changed)
+            }
+            return .nothing
+        default: return .nothing
+        }
+    }
+
+    // MARK: pipelines
+
+    private func pipeline(_ f: Map) -> Map {
+        ["id": f["id"]!, "iid": f["iid"]!, "status": f["status"]!, "ref": f["ref"]!, "sha": f["sha"]!, "source": f["source"]!, "created_at": f["created_at"]!, "started_at": f["created_at"]!, "duration": f["duration"]!, "user": person(f["user"] as! String)]
+    }
+
+    private mutating func pipelines(_ method: String, _ project: Int, _ name: String, _ path: [String], _ query: [String: String]) -> Answer {
+        if path[2] == "pipeline" || path.last == "retry" || path.last == "cancel" {
+            var flows = list("flows")
+            guard let i = flows.firstIndex(where: { path.count > 3 ? "\($0["id"]!)" == path[3] : $0["project"] as? String == name }) else { return .nothing }
+            flows[i]["status"] = path.last == "cancel" ? "canceled" : "running"
+            flows[i]["stages"] = (flows[i]["stages"] as! [Map]).map { s in
+                var s = s
+                s["jobs"] = (s["jobs"] as! [Map]).map { j in
+                    var j = j
+                    let state = j["status"] as? String
+                    if path.last == "cancel", state == "running" || state == "created" { j["status"] = "canceled" }
+                    if path.last == "retry", state == "failed" { j["status"] = "running"; j["started_at"] = Date.now.formatted(.iso8601); j["duration"] = NSNull() }
+                    return j
+                }
+                return s
+            }
+            all["flows"] = flows
+            return json(pipeline(flows[i]))
+        }
+        let own = list("flows").filter { $0["project"] as? String == name && (query["status"] == nil || $0["status"] as? String == query["status"]) }
+        if path.count == 3 { return page(own.map(pipeline), query) }
+        return own.first { "\($0["id"]!)" == path[3] }.map { json(pipeline($0)) } ?? .nothing
+    }
+
+    private mutating func job(_ method: String, _ path: [String]) -> Answer {
+        var flows = list("flows")
+        for i in flows.indices {
+            var stages = flows[i]["stages"] as! [Map]
+            for s in stages.indices {
+                var jobs = stages[s]["jobs"] as! [Map]
+                guard let k = jobs.firstIndex(where: { "\($0["id"]!)" == path[3] }) else { continue }
+                if path.last == "trace" {
+                    let logs = all["logs"] as! [String: String], state = jobs[k]["status"] as! String
+                    return ["manual", "created", "skipped"].contains(state) ? .nothing : Answer(body: Data((logs[path[3]] ?? logs[""]!).utf8), plain: true)
+                }
+                if method == "POST" {
+                    jobs[k]["status"] = path.last == "cancel" ? "canceled" : "running"
+                    jobs[k]["started_at"] = Date.now.formatted(.iso8601)
+                    jobs[k]["duration"] = NSNull()
+                    stages[s]["jobs"] = jobs
+                    flows[i]["stages"] = stages
+                    all["flows"] = flows
+                }
+                var j = jobs[k]
+                j["ref"] = flows[i]["ref"]
+                j["pipeline"] = ["id": flows[i]["id"]!, "status": flows[i]["status"]!] as Map
+                j["runner"] = ["id": 1, "description": "mac-mini-2"] as Map
+                j["web_url"] = "https://gitlab.example/\(flows[i]["project"]!)/-/jobs/\(path[3])"
+                if path[3] == "612" { j["coverage"] = 81.4; j["failure_reason"] = "script_failure" }
+                return json(j)
+            }
+        }
+        return .nothing
+    }
+
+    // MARK: code
+
+    private func repository(_ path: [String], _ query: [String: String]) -> Answer {
+        switch path.count > 3 ? path[3] : "" {
+        case "tree": return (all["trees"] as! [String: [Map]])[query["path"] ?? ""].map { page($0, query) } ?? .nothing
+        case "files": return (all["files"] as! [String: Map])[path[4]].map { json($0) } ?? .nothing
+        case "branches":
+            let word = query["search"]?.lowercased()
+            if path.count > 4 { return list("branches").first { $0["name"] as? String == path[4] }.map { json($0) } ?? .nothing }
+            return page(list("branches").filter { word == nil || ($0["name"] as! String).contains(word!) }, query)
+        case "commits":
+            if path.count == 4 { return page(list("commits"), query) }
+            if path.last == "diff" { return page(list("diffs"), query) }
+            return list("commits").first { ($0["id"] as! String).hasPrefix(path[4]) }.map { json($0) } ?? .nothing
+        default: return .nothing
+        }
+    }
+
+    // MARK: GraphQL
+
+    private func graphPerson(_ p: Map) -> Map { ["id": "gid://gitlab/User/\(p["id"]!)", "username": p["username"]!, "name": p["name"]!, "avatarUrl": NSNull()] }
+
+    private func row(_ m: Map) -> Map {
+        let full = (m["references"] as! Map)["full"] as! String
+        return ["iid": "\(m["iid"]!)", "title": m["title"]!, "draft": m["draft"]!, "state": m["state"]!, "webUrl": m["web_url"]!, "project": ["fullPath": String(full.split(separator: "!")[0])],
+                "author": graphPerson(m["author"] as! Map), "reviewers": ["nodes": (m["reviewers"] as! [Map]).map(graphPerson)], "createdAt": m["created_at"]!, "updatedAt": m["updated_at"]!, "sourceBranch": m["source_branch"]!, "targetBranch": m["target_branch"]!,
+                "userNotesCount": m["user_notes_count"]!, "conflicts": m["has_conflicts"]!, "approved": m["_approved"]!, "headPipeline": (m["head_pipeline"] as? Map).map { ["status": ($0["status"] as! String).uppercased()] as Any } ?? NSNull(),
+                "labels": ["nodes": (m["labels"] as! [Map]).map { ["title": $0["name"]!, "color": $0["color"]!] }], "diffStatsSummary": ["additions": m["_added"]!, "deletions": m["_removed"]!]]
+    }
+
+    private func run(_ f: Map) -> Map {
+        ["id": "gid://gitlab/Ci::Pipeline/\(f["id"]!)", "iid": "\(f["iid"]!)", "status": (f["status"] as! String).uppercased(), "ref": f["ref"]!, "sha": f["sha"]!, "name": NSNull(), "source": f["source"]!, "createdAt": f["created_at"]!, "startedAt": f["created_at"]!,
+         "finishedAt": NSNull(), "duration": f["duration"]!, "user": graphPerson(person(f["user"] as! String))]
+    }
+
+    private func graph(_ body: Map) -> Answer {
+        let query = body["query"] as? String ?? "", variables = body["variables"] as? Map ?? [:]
+        let name = query.split(whereSeparator: { " ({".contains($0) }).dropFirst().first ?? ""
+        let mrs = list("mrs"), open = mrs.filter { $0["state"] as? String == "opened" }
+        switch name {
+        case "Reviews":
+            func nodes(_ keep: (Map) -> Bool) -> Map { ["nodes": open.filter(keep).map(row)] }
+            let mine = person(me)["id"] as! Int
+            return json(["data": ["currentUser": ["review": nodes { holds($0["reviewers"], mine) }, "assigned": nodes { holds($0["assignees"], mine) }, "created": nodes { ($0["author"] as? Map)?["id"] as? Int == mine }]]])
+        case "ProjectReviews":
+            let path = variables["path"] as? String ?? "", state = variables["state"] as? String, word = (variables["search"] as? String)?.lowercased()
+            let own = mrs.filter { (($0["references"] as! Map)["full"] as! String).hasPrefix(path + "!") && (state == nil || $0["state"] as? String == state) && (word == nil || ($0["title"] as! String).lowercased().contains(word!)) }
+            return json(["data": ["project": ["mergeRequests": ["nodes": own.map(row), "pageInfo": ["hasNextPage": false, "endCursor": NSNull()]]]]])
+        case "Pulses":
+            let flows = list("flows")
+            return json(["data": ["projects": ["nodes": list("projects").map { p -> Map in
+                let path = p["path_with_namespace"] as! String
+                return ["fullPath": path, "name": p["name"]!, "avatarUrl": NSNull(), "pipelines": ["nodes": flows.filter { $0["project"] as? String == path }.sorted { $0["created_at"] as! String > $1["created_at"] as! String }.prefix(1).map(run)]]
+            }]]])
+        case "Flow":
+            let id = (variables["id"] as? String)?.split(separator: "/").last.map(String.init)
+            guard let f = list("flows").first(where: { "\($0["id"]!)" == id }) else { return json(["data": ["project": NSNull()]]) }
+            var p = run(f)
+            let status = f["status"] as! String
+            p["cancelable"] = status == "running"
+            p["retryable"] = status == "failed" || status == "canceled"
+            p["commit"] = ["title": f["title"]!]
+            p["downstream"] = ["nodes": [Map]()]
+            p["stages"] = ["nodes": (f["stages"] as! [Map]).map { s -> Map in
+                ["name": s["name"]!, "status": s["status"]!, "jobs": ["nodes": (s["jobs"] as! [Map]).map { j -> Map in
+                    let state = j["status"] as! String
+                    return ["id": "gid://gitlab/Ci::Build/\(j["id"]!)", "name": j["name"]!, "status": state.uppercased(), "allowFailure": j["allow_failure"]!, "playable": state == "manual", "retryable": ["success", "failed", "canceled"].contains(state),
+                            "cancelable": state == "running", "duration": j["duration"] ?? NSNull(), "startedAt": j["started_at"] ?? NSNull()]
+                }]]
+            }]
+            return json(["data": ["project": ["pipeline": p]]])
+        default: return json(["errors": [["message": "The demo doesn't know \(name)"]]])
+        }
+    }
+}

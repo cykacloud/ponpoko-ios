@@ -1,0 +1,14 @@
+{
+  "issues.title": "Задачи",
+  "issues.search": "Название или описание",
+  "issues.emptyAssigned": "На вас нет задач",
+  "issues.emptyCreated": "У вас нет открытых задач",
+  "issues.emptyProject": "Здесь нет задач",
+  "issue.confidential": "Только для своих",
+  "issue.new": "Новая задача",
+  "issue.title": "Название",
+  "issue.description": "Описание",
+  "issue.created": "Задача создана",
+  "issue.close": "Закрыть",
+  "issue.reopen": "Открыть снова"
+}

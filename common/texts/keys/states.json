@@ -1,0 +1,53 @@
+{
+  "status.success": {
+    "about": "A pipeline's or a job's state"
+  },
+  "status.failed": {
+    "about": "A pipeline's or a job's state, also a filter"
+  },
+  "status.running": {
+    "about": "A pipeline's or a job's state, also a filter"
+  },
+  "status.preparing": {
+    "about": "A pipeline's or a job's state"
+  },
+  "status.pending": {
+    "about": "A pipeline's or a job's state"
+  },
+  "status.waiting": {
+    "about": "A pipeline's or a job's state"
+  },
+  "status.created": {
+    "about": "A pipeline's or a job's state"
+  },
+  "status.manual": {
+    "about": "A pipeline's or a job's state, also a filter"
+  },
+  "status.scheduled": {
+    "about": "A pipeline's or a job's state"
+  },
+  "status.skipped": {
+    "about": "A pipeline's or a job's state"
+  },
+  "status.canceling": {
+    "about": "A pipeline's or a job's state"
+  },
+  "status.canceled": {
+    "about": "A pipeline's or a job's state"
+  },
+  "state.open": {
+    "about": "State of a merge request or an issue, also a filter"
+  },
+  "state.closed": {
+    "about": "State of a merge request or an issue, also a filter"
+  },
+  "state.merged": {
+    "about": "State of a merge request or a branch, also a filter"
+  },
+  "state.draft": {
+    "about": "State of a merge request"
+  },
+  "state.locked": {
+    "about": "State of a merge request"
+  }
+}

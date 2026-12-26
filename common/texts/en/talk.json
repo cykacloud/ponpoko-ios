@@ -1,0 +1,22 @@
+{
+  "talk.comment": "Comment",
+  "talk.reply": "Reply",
+  "talk.edit": "Edit comment",
+  "talk.send": "Send",
+  "talk.preview": "Preview",
+  "talk.placeholder": "Markdown works here",
+  "talk.deleteAsk": "Delete this comment?",
+  "talk.resolve": "Resolve",
+  "talk.reopen": "Reopen",
+  "talk.resolved": "Resolved. Opens the thread.",
+  "talk.internal": "Internal",
+  "talk.suggestion": "Suggested change",
+  "talk.apply": "Apply",
+  "talk.applied": "Applied",
+  "talk.bold": "Bold",
+  "talk.italic": "Italic",
+  "talk.link": "Link",
+  "talk.list": "List",
+  "talk.quote": "Quote",
+  "talk.mention": "Mention"
+}

@@ -1,0 +1,30 @@
+{
+  "home.title": "Главная",
+  "home.attention": "Коротко",
+  "home.mine": "Мои мердж-реквесты",
+  "home.failed": "Упавшие пайплайны",
+  "home.activity": "Активность",
+  "home.arrange": "Настроить карточки",
+  "home.shown": "На главной",
+  "home.hidden": "Скрытые",
+  "home.open": "Открыть: {name}",
+  "home.signInAgain": "Войти заново",
+  "activity.mine": "Моя",
+  "activity.all": "Общая",
+  "activity.empty": "Пока ничего",
+  "event.pushed": {
+    "one": "{count} коммит в {branch}",
+    "few": "{count} коммита в {branch}",
+    "many": "{count} коммитов в {branch}",
+    "other": "{count} коммита в {branch}"
+  },
+  "event.createdBranch": "Новая ветка {branch}",
+  "event.deleted": "Удалена ветка {branch}",
+  "event.commented": "Комментарий",
+  "event.opened": "Открыто",
+  "event.closed": "Закрыто",
+  "event.merged": "Влито",
+  "event.approved": "Одобрено",
+  "event.reopened": "Открыто снова",
+  "event.joined": "Новое участие в проекте"
+}

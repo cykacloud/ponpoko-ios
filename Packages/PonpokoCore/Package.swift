@@ -1,0 +1,38 @@
+// swift-tools-version: 6.2
+import PackageDescription
+
+// Everything that has no screen: the GitLab client, what is kept on the device, reading of markdown, diffs and logs,
+// the app's words, and a made-up GitLab for the demo and the tests. It also builds for the Mac, so its tests need no
+// simulator: `swift test --package-path Packages/PonpokoCore`.
+let strict: [SwiftSetting] = [
+    .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
+    .enableUpcomingFeature("InferIsolatedConformances"),
+    .treatAllWarnings(as: .error),
+]
+
+let package = Package(
+    name: "PonpokoCore",
+    defaultLocalization: "en",
+    platforms: [.iOS(.v26), .macOS(.v26)],
+    products: [
+        .library(name: "GitLabAPI", targets: ["GitLabAPI"]),
+        .library(name: "Vault", targets: ["Vault"]),
+        .library(name: "Markup", targets: ["Markup"]),
+        .library(name: "Texts", targets: ["Texts"]),
+        .library(name: "Demo", targets: ["Demo"]),
+    ],
+    dependencies: [
+        .package(url: "https://github.com/swiftlang/swift-markdown", exact: "0.9.0"),
+    ],
+    targets: [
+        .target(name: "GitLabAPI", swiftSettings: strict),
+        .target(name: "Vault", dependencies: ["GitLabAPI"], swiftSettings: strict),
+        .target(name: "Markup", dependencies: [.product(name: "Markdown", package: "swift-markdown")], resources: [.process("Resources")], swiftSettings: strict),
+        .target(name: "Texts", resources: [.process("Resources")], swiftSettings: strict),
+        .target(name: "Demo", dependencies: ["GitLabAPI"], resources: [.process("Resources")], swiftSettings: strict),
+        .testTarget(name: "GitLabAPITests", dependencies: ["GitLabAPI", "Demo"], swiftSettings: strict),
+        .testTarget(name: "VaultTests", dependencies: ["Vault"], swiftSettings: strict),
+        .testTarget(name: "MarkupTests", dependencies: ["Markup"], swiftSettings: strict),
+        .testTarget(name: "TextsTests", dependencies: ["Texts"], swiftSettings: strict),
+    ]
+)
