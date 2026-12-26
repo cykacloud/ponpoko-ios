@@ -46,7 +46,17 @@ final class CodeTaps: Taps {
         tap("New branch", .switch)
         shot("branch")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Commit to'")).firstMatch.tap()
-        see("Changes")
+        // the branch on the server isn't what these changes were made from: nothing goes out before that is settled
+        see("Conflicts", .any)
+        let mine = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Yours' AND selected == NO"))
+        XCTAssert(mine.firstMatch.waitForExistence(timeout: 5))
+        for _ in 0..<6 where mine.count > 0 { if !mine.firstMatch.isHittable { app.swipeUp(velocity: .slow) } else { mine.firstMatch.tap() } }
+        shot("mine")
+        if find("Delete it", .button).exists { tap("Delete it") }
+        shot("settled")
+        // the way back is called Commit too, after the page it leads to
+        app.buttons.matching(NSPredicate(format: "label == 'Commit' AND identifier != 'BackButton'")).allElementsBoundByIndex.last { $0.isHittable && $0.frame.minY > 400 }?.tap()
+        see("Commits")
         shot("made")
     }
 
