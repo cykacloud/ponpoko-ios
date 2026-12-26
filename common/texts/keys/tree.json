@@ -1,0 +1,23 @@
+{
+  "tree.here": {
+    "about": "A scope of search: only this folder"
+  },
+  "tree.everywhere": {
+    "about": "A scope of search: the whole repository"
+  },
+  "tree.newFile": {
+    "about": "Menu and title: make a file"
+  },
+  "tree.move": {
+    "about": "Menu and title: rename a file or move it to another folder"
+  },
+  "tree.path": {
+    "about": "Field: a file's path"
+  },
+  "tree.pathHint": {
+    "about": "Under the title of the question about a file's path"
+  },
+  "tree.taken": {
+    "about": "Said when a file with this name is already there"
+  }
+}

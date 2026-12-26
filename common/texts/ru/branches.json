@@ -1,0 +1,11 @@
+{
+  "branch.new": "Новая ветка",
+  "branch.name": "Название ветки",
+  "branch.source": "От",
+  "branch.made": "Ветка создана",
+  "branch.copy": "Скопировать название",
+  "branch.from": "Новая ветка отсюда",
+  "branch.compare": "Сравнить с {name}",
+  "branch.deleteAsk": "Удалить {name}?",
+  "branch.notMerged": "Её коммиты не влиты в основную ветку."
+}

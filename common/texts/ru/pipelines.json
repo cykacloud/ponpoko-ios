@@ -23,5 +23,13 @@
   "job.toEnd": "В конец",
   "job.coverage": "покрытие {percent}%",
   "job.copyLog": "Скопировать лог",
-  "job.shareLog": "Поделиться логом"
+  "job.shareLog": "Поделиться логом",
+  "pipelines.running": "Идут",
+  "pipelines.failed": "Упали",
+  "pipelines.passed": "Прошли",
+  "pipelines.manual": "Вручную",
+  "pipeline.commit": "Коммит",
+  "pipeline.by": "Запуск",
+  "pipeline.when": "Начало",
+  "pipeline.stop": "Остановить"
 }

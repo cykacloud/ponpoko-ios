@@ -28,5 +28,7 @@
   "alert.tip": "Совет",
   "alert.important": "Важно",
   "alert.caution": "Осторожно",
-  "alert.warning": "Внимание"
+  "alert.warning": "Внимание",
+  "common.nobody": "Никто",
+  "common.none": "Нет"
 }

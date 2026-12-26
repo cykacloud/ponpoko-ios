@@ -28,5 +28,7 @@
   "alert.tip": "Tip",
   "alert.important": "Important",
   "alert.caution": "Caution",
-  "alert.warning": "Warning"
+  "alert.warning": "Warning",
+  "common.nobody": "Nobody",
+  "common.none": "None"
 }

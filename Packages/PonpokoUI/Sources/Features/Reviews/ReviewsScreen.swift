@@ -16,7 +16,7 @@ public struct ReviewsScreen: View {
     private var shown: [Brief]? { lists.value.map { switch tab { case .review: $0.toReview; case .assigned: $0.assigned; case .created: $0.created } } }
 
     public var body: some View {
-        GlassList {
+        Feed {
             OldNote(from: lists.from, failure: lists.failure)
             if let shown {
                 if shown.isEmpty { empty } else { ForEach(shown) { BriefRow($0) } }
@@ -25,8 +25,8 @@ public struct ReviewsScreen: View {
         .animation(.snappy, value: shown?.map(\.id))
         .refreshable { await load() }
         .topBar {
-            Chips($tab, [.init(.review, T.reviewsToReview, count: lists.value?.toReview.count), .init(.assigned, T.reviewsAssigned, count: lists.value?.assigned.count),
-                         .init(.created, T.reviewsCreated, count: lists.value?.created.count)])
+            Categories($tab, [.init(.review, T.reviewsToReview, .eye, .indigo, count: lists.value?.toReview.count), .init(.assigned, T.reviewsAssigned, .userFilled, .green, count: lists.value?.assigned.count),
+                              .init(.created, T.reviewsCreated, .pencil, .orange, count: lists.value?.created.count)])
         }
         .screen(T.reviewsTitle, large: true)
         .keeping(every: 90, id: session.changes, load)
@@ -51,21 +51,24 @@ public struct ProjectReviewsScreen: View {
     @State private var state = "opened"
     @State private var search = ""
     @State private var asked = ""
+    @State private var writing = false
 
     public init(_ project: ProjectID) { self.project = project }
 
     private struct Key: Hashable { var state: String; var search: String; var changes: Int }
 
     public var body: some View {
-        GlassList {
+        Feed {
             OldNote(from: pages.from, failure: pages.failure)
             ForEach(pages.items) { BriefRow($0, showsProject: false) }
             ListEnd(pages, retry: load) { Blank(.gitPullRequest, asked.isEmpty ? T.reviewsEmptyProject : T.searchNothing) }
         }
         .refreshable { await load() }
         .searchable(text: $search, prompt: T.reviewsSearch)
-        .topBar { Chips($state, [.init("opened", T.stateOpen), .init("merged", T.stateMerged), .init("closed", T.stateClosed), .init("all", T.commonAll)]) }
+        .topBar { Segments($state, [("opened", T.reviewsOpen), ("merged", T.reviewsMerged), ("closed", T.reviewsClosed), ("all", T.commonAll)]) }
         .screen(T.reviewsTitle)
+        .toolbar { if session.canWrite { ToolbarItem { Button { writing = true } label: { Image(icon: .plus) }.accessibilityLabel(T.mrNew) } } }
+        .sheet(isPresented: $writing) { NewMergeRequest(project) }
         .task(id: search) { if (try? await Task.sleep(for: .milliseconds(search.isEmpty ? 0 : 350))) != nil { asked = search } }
         .task(id: Key(state: state, search: asked, changes: session.changes)) { pages.clear(); await load() }
     }

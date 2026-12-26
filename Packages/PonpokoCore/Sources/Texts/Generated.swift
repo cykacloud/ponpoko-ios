@@ -11,20 +11,36 @@ extension T {
     public static var aboutText: String { say("about.text") }
     /// Version
     public static var aboutVersion: String { say("about.version") }
+    /// Blue
+    public static var accentBlue: String { say("accent.blue") }
     /// Ember
     public static var accentEmber: String { say("accent.ember") }
     /// Graphite
     public static var accentGraphite: String { say("accent.graphite") }
+    /// Green
+    public static var accentGreen: String { say("accent.green") }
+    /// Indigo
+    public static var accentIndigo: String { say("accent.indigo") }
     /// Lagoon
     public static var accentLagoon: String { say("accent.lagoon") }
     /// Moss
     public static var accentMoss: String { say("accent.moss") }
     /// Ocean
     public static var accentOcean: String { say("accent.ocean") }
+    /// Orange
+    public static var accentOrange: String { say("accent.orange") }
+    /// Pink
+    public static var accentPink: String { say("accent.pink") }
+    /// Purple
+    public static var accentPurple: String { say("accent.purple") }
+    /// Red
+    public static var accentRed: String { say("accent.red") }
     /// Rose
     public static var accentRose: String { say("accent.rose") }
     /// Sunset
     public static var accentSunset: String { say("accent.sunset") }
+    /// Teal
+    public static var accentTeal: String { say("accent.teal") }
     /// Violet
     public static var accentViolet: String { say("accent.violet") }
     /// Everyone
@@ -43,12 +59,84 @@ extension T {
     public static var alertTip: String { say("alert.tip") }
     /// Warning
     public static var alertWarning: String { say("alert.warning") }
+    /// Compare with {name}
+    public static func branchCompare(name: String) -> String { say("branch.compare", ["name": name]) }
+    /// Copy name
+    public static var branchCopy: String { say("branch.copy") }
     /// default
     public static var branchDefault: String { say("branch.default") }
+    /// Delete {name}?
+    public static func branchDeleteAsk(name: String) -> String { say("branch.deleteAsk", ["name": name]) }
+    /// New branch from here
+    public static var branchFrom: String { say("branch.from") }
+    /// Branch created
+    public static var branchMade: String { say("branch.made") }
+    /// Branch name
+    public static var branchName: String { say("branch.name") }
+    /// New branch
+    public static var branchNew: String { say("branch.new") }
+    /// Its commits aren't merged into the default branch.
+    public static var branchNotMerged: String { say("branch.notMerged") }
     /// Protected
     public static var branchProtected: String { say("branch.protected") }
+    /// From
+    public static var branchSource: String { say("branch.source") }
+    /// Added
+    public static var changeAdded: String { say("change.added") }
+    /// Deleted
+    public static var changeDeleted: String { say("change.deleted") }
+    /// Edited
+    public static var changeEdited: String { say("change.edited") }
+    /// From {path}
+    public static func changeFrom(path: String) -> String { say("change.from", ["path": path]) }
+    /// Moved
+    public static var changeMoved: String { say("change.moved") }
+    /// {count} changes
+    public static func changesCount(count: Int) -> String { say("changes.count", count: count, [:]) }
+    /// Discard all
+    public static var changesDiscard: String { say("changes.discard") }
+    /// Throw away all changes in this branch? They are only on this device.
+    public static var changesDiscardAsk: String { say("changes.discardAsk") }
+    /// Nothing to commit
+    public static var changesNone: String { say("changes.none") }
+    /// Changes
+    public static var changesTitle: String { say("changes.title") }
+    /// Branch
+    public static var commitBranch: String { say("commit.branch") }
+    /// You can't push to {branch}, so the commit goes to a new branch.
+    public static func commitClosed(branch: String) -> String { say("commit.closed", ["branch": branch]) }
     /// Copy commit SHA
     public static var commitCopy: String { say("commit.copy") }
+    /// Committed
+    public static var commitDone: String { say("commit.done") }
+    /// Files at this commit
+    public static var commitFiles: String { say("commit.files") }
+    /// {count} files
+    public static func commitFilesChanged(count: Int) -> String { say("commit.filesChanged", count: count, [:]) }
+    /// Pipeline configuration
+    public static var commitLint: String { say("commit.lint") }
+    /// Message
+    public static var commitMessage: String { say("commit.message") }
+    /// New branch
+    public static var commitNewBranch: String { say("commit.newBranch") }
+    /// Open a merge request
+    public static var commitOpensRequest: String { say("commit.opensRequest") }
+    /// Cherry-pick
+    public static var commitPick: String { say("commit.pick") }
+    /// Cherry-pick into
+    public static var commitPickTo: String { say("commit.pickTo") }
+    /// Cherry-picked
+    public static var commitPicked: String { say("commit.picked") }
+    /// Revert
+    public static var commitRevert: String { say("commit.revert") }
+    /// Revert in
+    public static var commitRevertIn: String { say("commit.revertIn") }
+    /// Reverted
+    public static var commitReverted: String { say("commit.reverted") }
+    /// Commit
+    public static var commitTitle: String { say("commit.title") }
+    /// Commit to {branch}
+    public static func commitTo(branch: String) -> String { say("commit.to", ["branch": branch]) }
     /// No commits
     public static var commitsEmpty: String { say("commits.empty") }
     /// All
@@ -83,6 +171,10 @@ extension T {
     public static var commonMore: String { say("common.more") }
     /// Next
     public static var commonNext: String { say("common.next") }
+    /// Nobody
+    public static var commonNobody: String { say("common.nobody") }
+    /// None
+    public static var commonNone: String { say("common.none") }
     /// now
     public static var commonNow: String { say("common.now") }
     /// Showing what was here {time}
@@ -101,6 +193,66 @@ extension T {
     public static var commonShare: String { say("common.share") }
     /// Task
     public static var commonTask: String { say("common.task") }
+    /// Base
+    public static var compareBase: String { say("compare.base") }
+    /// {count} commits
+    public static func compareCommits(count: Int) -> String { say("compare.commits", count: count, [:]) }
+    /// {count} files
+    public static func compareFiles(count: Int) -> String { say("compare.files", count: count, [:]) }
+    /// Compare
+    public static var compareHead: String { say("compare.head") }
+    /// There is no difference
+    public static var compareSame: String { say("compare.same") }
+    /// Swap sides
+    public static var compareSwap: String { say("compare.swap") }
+    /// Compare
+    public static var compareTitle: String { say("compare.title") }
+    /// Start over
+    public static var conflictsAgain: String { say("conflicts.again") }
+    /// Keep both
+    public static var conflictsBoth: String { say("conflicts.both") }
+    /// Resolve in the browser
+    public static var conflictsBrowser: String { say("conflicts.browser") }
+    /// Commit the merge
+    public static var conflictsCommit: String { say("conflicts.commit") }
+    /// Delete it
+    public static var conflictsDelete: String { say("conflicts.delete") }
+    /// Conflicts resolved
+    public static var conflictsDone: String { say("conflicts.done") }
+    /// These conflicts can only be settled on a computer.
+    public static var conflictsElsewhere: String { say("conflicts.elsewhere") }
+    /// By hand
+    public static var conflictsHand: String { say("conflicts.hand") }
+    /// Keep it
+    public static var conflictsKeep: String { say("conflicts.keep") }
+    /// {count} choices left
+    public static func conflictsLeft(count: Int) -> String { say("conflicts.left", count: count, [:]) }
+    /// Some conflict marks are still in the text.
+    public static var conflictsMarksLeft: String { say("conflicts.marksLeft") }
+    /// Yours
+    public static var conflictsMine: String { say("conflicts.mine") }
+    /// You can't push to the source branch.
+    public static var conflictsNoPush: String { say("conflicts.noPush") }
+    /// No conflicts
+    public static var conflictsNone: String { say("conflicts.none") }
+    /// Nothing here
+    public static var conflictsNothing: String { say("conflicts.nothing") }
+    /// Resolve conflicts
+    public static var conflictsShow: String { say("conflicts.show") }
+    /// In {branch} now
+    public static func conflictsTheirs(branch: String) -> String { say("conflicts.theirs", ["branch": branch]) }
+    /// You deleted this file, and somebody has changed it since.
+    public static var conflictsTheyChanged: String { say("conflicts.theyChanged") }
+    /// You changed this file, and somebody has deleted it since.
+    public static var conflictsTheyDeleted: String { say("conflicts.theyDeleted") }
+    /// Conflicts
+    public static var conflictsTitle: String { say("conflicts.title") }
+    /// GitLab is still checking
+    public static var conflictsUnchecked: String { say("conflicts.unchecked") }
+    /// While you were editing, somebody committed to the same places. Choose what stays.
+    public static var conflictsWhile: String { say("conflicts.while") }
+    /// Settled by hand
+    public static var conflictsWritten: String { say("conflicts.written") }
     /// Line {line}: {text}
     public static func diffLine(line: String, text: String) -> String { say("diff.line", ["line": line, "text": text]) }
     /// Added, line {line}: {text}
@@ -115,6 +267,30 @@ extension T {
     public static var diffOnlyRenamed: String { say("diff.onlyRenamed") }
     /// The server didn't send this change: it is too large.
     public static var diffTooLarge: String { say("diff.tooLarge") }
+    /// Comment
+    public static var editorComment: String { say("editor.comment") }
+    /// Move line down
+    public static var editorDown: String { say("editor.down") }
+    /// Find
+    public static var editorFind: String { say("editor.find") }
+    /// Go
+    public static var editorGo: String { say("editor.go") }
+    /// Hide keyboard
+    public static var editorHide: String { say("editor.hide") }
+    /// Indent
+    public static var editorIndent: String { say("editor.indent") }
+    /// Go to line
+    public static var editorLine: String { say("editor.line") }
+    /// Outdent
+    public static var editorOutdent: String { say("editor.outdent") }
+    /// Redo
+    public static var editorRedo: String { say("editor.redo") }
+    /// Find and replace
+    public static var editorReplace: String { say("editor.replace") }
+    /// Undo
+    public static var editorUndo: String { say("editor.undo") }
+    /// Move line up
+    public static var editorUp: String { say("editor.up") }
     /// Too many requests
     public static var errorBusy: String { say("error.busy") }
     /// The server asks to wait a little.
@@ -177,14 +353,26 @@ extension T {
     public static var eventReopened: String { say("event.reopened") }
     /// This isn't text
     public static var fileBinary: String { say("file.binary") }
+    /// Blame
+    public static var fileBlame: String { say("file.blame") }
     /// Copy contents
     public static var fileCopy: String { say("file.copy") }
+    /// Edited, not committed
+    public static var fileEdited: String { say("file.edited") }
     /// History
     public static var fileHistory: String { say("file.history") }
     /// Don't wrap lines
     public static var fileNoWrap: String { say("file.noWrap") }
+    /// Only files in a branch can be edited.
+    public static var fileNotBranch: String { say("file.notBranch") }
+    /// Open
+    public static var fileOpen: String { say("file.open") }
     /// Show as page
     public static var filePage: String { say("file.page") }
+    /// Discard changes
+    public static var fileRevert: String { say("file.revert") }
+    /// Throw away the changes to this file?
+    public static var fileRevertAsk: String { say("file.revertAsk") }
     /// Share file
     public static var fileShare: String { say("file.share") }
     /// Show source
@@ -213,6 +401,26 @@ extension T {
     public static var homeSignInAgain: String { say("home.signInAgain") }
     /// Home
     public static var homeTitle: String { say("home.title") }
+    /// {count} actions
+    public static func homeWeek(count: Int) -> String { say("home.week", count: count, [:]) }
+    /// In the last seven days
+    public static var homeWeekText: String { say("home.weekText") }
+    /// Ember
+    public static var iconEmber: String { say("icon.ember") }
+    /// Moss
+    public static var iconMoss: String { say("icon.moss") }
+    /// Night
+    public static var iconNight: String { say("icon.night") }
+    /// Ocean
+    public static var iconOcean: String { say("icon.ocean") }
+    /// Paper
+    public static var iconPaper: String { say("icon.paper") }
+    /// Rose
+    public static var iconRose: String { say("icon.rose") }
+    /// Sunset
+    public static var iconSunset: String { say("icon.sunset") }
+    /// Violet
+    public static var iconViolet: String { say("icon.violet") }
     /// Mark all as done
     public static var inboxAllDone: String { say("inbox.allDone") }
     /// Mark the whole inbox as done?
@@ -237,9 +445,9 @@ extension T {
     public static var inboxMentions: String { say("inbox.mentions") }
     /// Reviews
     public static var inboxReviews: String { say("inbox.reviews") }
-    /// Show done
+    /// Done
     public static var inboxShowDone: String { say("inbox.showDone") }
-    /// Show waiting
+    /// Waiting
     public static var inboxShowWaiting: String { say("inbox.showWaiting") }
     /// Inbox
     public static var inboxTitle: String { say("inbox.title") }
@@ -251,12 +459,20 @@ extension T {
     public static var issueCreated: String { say("issue.created") }
     /// Description
     public static var issueDescription: String { say("issue.description") }
+    /// Due
+    public static var issueDue: String { say("issue.due") }
     /// New issue
     public static var issueNew: String { say("issue.new") }
     /// Reopen
     public static var issueReopen: String { say("issue.reopen") }
     /// Title
     public static var issueTitle: String { say("issue.title") }
+    /// Weight
+    public static var issueWeight: String { say("issue.weight") }
+    /// Mine
+    public static var issuesAssigned: String { say("issues.assigned") }
+    /// Opened by me
+    public static var issuesCreated: String { say("issues.created") }
     /// No issues are assigned to you
     public static var issuesEmptyAssigned: String { say("issues.emptyAssigned") }
     /// You have no open issues
@@ -331,6 +547,8 @@ extension T {
     public static var mrChangesTab: String { say("mr.changesTab") }
     /// Checking…
     public static var mrChecking: String { say("mr.checking") }
+    /// Choose
+    public static var mrChoose: String { say("mr.choose") }
     /// Close without merging
     public static var mrClose: String { say("mr.close") }
     /// Closed
@@ -343,6 +561,8 @@ extension T {
     public static var mrConflicts: String { say("mr.conflicts") }
     /// Copy branch name
     public static var mrCopyBranch: String { say("mr.copyBranch") }
+    /// Merge request created
+    public static var mrCreated: String { say("mr.created") }
     /// Not sent yet
     public static var mrDraftNote: String { say("mr.draftNote") }
     /// {count} comments to send
@@ -357,14 +577,20 @@ extension T {
     public static var mrFilesTitle: String { say("mr.filesTitle") }
     /// Finish review
     public static var mrFinish: String { say("mr.finish") }
+    /// From
+    public static var mrFrom: String { say("mr.from") }
     /// There are conflicts
     public static var mrHasConflicts: String { say("mr.hasConflicts") }
     /// The branch and {branch} changed the same lines.
     public static func mrHasConflictsText(branch: String) -> String { say("mr.hasConflictsText", ["branch": branch]) }
     /// Hide events
     public static var mrHideQuiet: String { say("mr.hideQuiet") }
+    /// Into
+    public static var mrInto: String { say("mr.into") }
     /// This is a draft
     public static var mrIsDraft: String { say("mr.isDraft") }
+    /// Labels
+    public static var mrLabels: String { say("mr.labels") }
     /// Overall comment, optional
     public static var mrLastWord: String { say("mr.lastWord") }
     /// It changes files that somebody locked.
@@ -379,6 +605,8 @@ extension T {
     public static var mrMergeLaterText: String { say("mr.mergeLaterText") }
     /// Merged
     public static var mrMergedDone: String { say("mr.mergedDone") }
+    /// Milestone
+    public static var mrMilestone: String { say("mr.milestone") }
     /// An approval is needed
     public static var mrNeedApproval: String { say("mr.needApproval") }
     /// The pipeline must pass
@@ -389,8 +617,14 @@ extension T {
     public static func mrNeedRebaseText(branch: String) -> String { say("mr.needRebaseText", ["branch": branch]) }
     /// Threads must be resolved
     public static var mrNeedThreads: String { say("mr.needThreads") }
+    /// New merge request
+    public static var mrNew: String { say("mr.new") }
     /// Somebody with more rights has to merge it.
     public static var mrNoRight: String { say("mr.noRight") }
+    /// There is nothing new in this branch.
+    public static var mrNothingNew: String { say("mr.nothingNew") }
+    /// Open project
+    public static var mrOpenProject: String { say("mr.openProject") }
     /// {count} open threads
     public static func mrOpenThreads(count: Int) -> String { say("mr.openThreads", count: count, [:]) }
     /// Pipeline
@@ -423,6 +657,8 @@ extension T {
     public static var mrStatusChecks: String { say("mr.statusChecks") }
     /// Overview
     public static var mrTalk: String { say("mr.talk") }
+    /// Title
+    public static var mrTitle: String { say("mr.title") }
     /// Make a draft
     public static var mrToDraft: String { say("mr.toDraft") }
     /// Unapprove
@@ -431,10 +667,32 @@ extension T {
     public static var mrWaitPipeline: String { say("mr.waitPipeline") }
     /// Merges by itself after the pipeline
     public static var mrWillMerge: String { say("mr.willMerge") }
+    /// Downloading…
+    public static var offlineComing: String { say("offline.coming") }
+    /// Downloaded {time}
+    public static func offlineFrom(time: String) -> String { say("offline.from", ["time": time]) }
+    /// A project's files can be taken offline from their menu.
+    public static var offlineNone: String { say("offline.none") }
+    /// Remove the offline copy
+    public static var offlineRemove: String { say("offline.remove") }
+    /// Update the offline copy
+    public static var offlineRenew: String { say("offline.renew") }
+    /// You are offline. This is the copy downloaded {time}.
+    public static func offlineShown(time: String) -> String { say("offline.shown", ["time": time]) }
+    /// Take offline
+    public static var offlineTake: String { say("offline.take") }
+    /// Ready to read offline
+    public static var offlineTaken: String { say("offline.taken") }
+    /// Offline copies
+    public static var offlineTitle: String { say("offline.title") }
     /// Add a variable
     public static var pipelineAddVariable: String { say("pipeline.addVariable") }
     /// Branch or tag
     public static var pipelineBranch: String { say("pipeline.branch") }
+    /// Started by
+    public static var pipelineBy: String { say("pipeline.by") }
+    /// Commit
+    public static var pipelineCommit: String { say("pipeline.commit") }
     /// Downstream
     public static var pipelineDownstream: String { say("pipeline.downstream") }
     /// Started again
@@ -445,18 +703,40 @@ extension T {
     public static var pipelineRun: String { say("pipeline.run") }
     /// Pipeline started
     public static var pipelineStarted: String { say("pipeline.started") }
+    /// Stop
+    public static var pipelineStop: String { say("pipeline.stop") }
     /// Value
     public static var pipelineValue: String { say("pipeline.value") }
     /// Variables
     public static var pipelineVariables: String { say("pipeline.variables") }
+    /// Started
+    public static var pipelineWhen: String { say("pipeline.when") }
     /// No pipelines yet
     public static var pipelinesEmpty: String { say("pipelines.empty") }
+    /// Failed
+    public static var pipelinesFailed: String { say("pipelines.failed") }
+    /// Manual
+    public static var pipelinesManual: String { say("pipelines.manual") }
     /// Nothing like that now
     public static var pipelinesNone: String { say("pipelines.none") }
+    /// Passed
+    public static var pipelinesPassed: String { say("pipelines.passed") }
+    /// Running
+    public static var pipelinesRunning: String { say("pipelines.running") }
     /// Pipelines
     public static var pipelinesTab: String { say("pipelines.tab") }
     /// Pipelines
     public static var pipelinesTitle: String { say("pipelines.title") }
+    /// You are offline. It will be sent later.
+    public static var postLater: String { say("post.later") }
+    /// Not sent
+    public static var postRefused: String { say("post.refused") }
+    /// Sent {count} things written offline
+    public static func postSent(count: Int) -> String { say("post.sent", count: count, [:]) }
+    /// Will be sent when you are online
+    public static var postWaits: String { say("post.waits") }
+    /// Access
+    public static var projectAccess: String { say("project.access") }
     /// Archived
     public static var projectArchived: String { say("project.archived") }
     /// Branches
@@ -471,6 +751,8 @@ extension T {
     public static var projectFiles: String { say("project.files") }
     /// Fork of {project}
     public static func projectForkOf(project: String) -> String { say("project.forkOf", ["project": project]) }
+    /// Forks
+    public static var projectForks: String { say("project.forks") }
     /// Internal
     public static var projectInternal: String { say("project.internal") }
     /// Private
@@ -480,9 +762,19 @@ extension T {
     /// Star
     public static var projectStar: String { say("project.star") }
     /// Starred
+    public static var projectStarred: String { say("project.starred") }
+    /// Starred
     public static var projectStarredDone: String { say("project.starredDone") }
+    /// Stars
+    public static var projectStars: String { say("project.stars") }
+    /// State
+    public static var projectState: String { say("project.state") }
+    /// Tags
+    public static var projectTags: String { say("project.tags") }
     /// Unstar
     public static var projectUnstar: String { say("project.unstar") }
+    /// Updated
+    public static var projectUpdated: String { say("project.updated") }
     /// Explore
     public static var projectsAll: String { say("projects.all") }
     /// No projects yet
@@ -503,6 +795,8 @@ extension T {
     public static var projectsTitle: String { say("projects.title") }
     /// Assigned
     public static var reviewsAssigned: String { say("reviews.assigned") }
+    /// Closed
+    public static var reviewsClosed: String { say("reviews.closed") }
     /// Created
     public static var reviewsCreated: String { say("reviews.created") }
     /// Nothing is assigned to you
@@ -515,6 +809,10 @@ extension T {
     public static var reviewsEmptyReview: String { say("reviews.emptyReview") }
     /// When somebody asks you, it will be here.
     public static var reviewsEmptyReviewText: String { say("reviews.emptyReviewText") }
+    /// Merged
+    public static var reviewsMerged: String { say("reviews.merged") }
+    /// Open
+    public static var reviewsOpen: String { say("reviews.open") }
     /// Title or description
     public static var reviewsSearch: String { say("reviews.search") }
     /// Merges
@@ -549,12 +847,18 @@ extension T {
     public static var settingsAboutApp: String { say("settings.aboutApp") }
     /// Colour
     public static var settingsAccent: String { say("settings.accent") }
+    /// Access
+    public static var settingsAccess: String { say("settings.access") }
+    /// Account
+    public static var settingsAccount: String { say("settings.account") }
     /// Accounts
     public static var settingsAccounts: String { say("settings.accounts") }
     /// Add an account
     public static var settingsAdd: String { say("settings.add") }
     /// Appearance
     public static var settingsAppearance: String { say("settings.appearance") }
+    /// Automatic
+    public static var settingsAutomatic: String { say("settings.automatic") }
     /// Coloured backdrop
     public static var settingsBackdrop: String { say("settings.backdrop") }
     /// Code
@@ -571,8 +875,22 @@ extension T {
     public static var settingsDark: String { say("settings.dark") }
     /// Made-up data
     public static var settingsDemo: String { say("settings.demo") }
+    /// Token expires
+    public static var settingsExpires: String { say("settings.expires") }
+    /// Font
+    public static var settingsFont: String { say("settings.font") }
+    /// Full
+    public static var settingsFull: String { say("settings.full") }
+    /// Colour behind pages
+    public static var settingsGlow: String { say("settings.glow") }
+    /// A merge request glows with its state, a pipeline with its result, a project with its own colour.
+    public static var settingsGlowText: String { say("settings.glowText") }
     /// Haptics
     public static var settingsHaptics: String { say("settings.haptics") }
+    /// Home screen
+    public static var settingsHome: String { say("settings.home") }
+    /// App icon
+    public static var settingsIcon: String { say("settings.icon") }
     /// Language
     public static var settingsLanguage: String { say("settings.language") }
     /// Sign out
@@ -589,10 +907,16 @@ extension T {
     public static var settingsLock: String { say("settings.lock") }
     /// How it looks
     public static var settingsLook: String { say("settings.look") }
+    /// Other accounts
+    public static var settingsOthers: String { say("settings.others") }
+    /// Profile
+    public static var settingsProfile: String { say("settings.profile") }
     /// Only reading
     public static var settingsReadOnly: String { say("settings.readOnly") }
     /// Safety and storage
     public static var settingsSafety: String { say("settings.safety") }
+    /// Server
+    public static var settingsServer: String { say("settings.server") }
     /// Storage
     public static var settingsStorage: String { say("settings.storage") }
     /// Swipes
@@ -607,6 +931,8 @@ extension T {
     public static var settingsTitle: String { say("settings.title") }
     /// Token works until {day}
     public static func settingsTokenUntil(day: String) -> String { say("settings.tokenUntil", ["day": day]) }
+    /// Version
+    public static var settingsVersion: String { say("settings.version") }
     /// What's new
     public static var settingsWhatsNew: String { say("settings.whatsNew") }
     /// In the browser
@@ -693,6 +1019,22 @@ extension T {
     public static var tabsShown: String { say("tabs.shown") }
     /// Up to {count}, and search is always there. An iPad shows everything in the sidebar.
     public static func tabsText(count: Int) -> String { say("tabs.text", count: count, [:]) }
+    /// On
+    public static var tagAt: String { say("tag.at") }
+    /// Copy name
+    public static var tagCopy: String { say("tag.copy") }
+    /// Delete the tag {name}?
+    public static func tagDeleteAsk(name: String) -> String { say("tag.deleteAsk", ["name": name]) }
+    /// Tag created
+    public static var tagMade: String { say("tag.made") }
+    /// Message, optional
+    public static var tagMessage: String { say("tag.message") }
+    /// Tag name
+    public static var tagName: String { say("tag.name") }
+    /// New tag
+    public static var tagNew: String { say("tag.new") }
+    /// No tags yet
+    public static var tagsEmpty: String { say("tags.empty") }
     /// Applied
     public static var talkApplied: String { say("talk.applied") }
     /// Apply
@@ -733,32 +1075,46 @@ extension T {
     public static var talkSend: String { say("talk.send") }
     /// Suggested change
     public static var talkSuggestion: String { say("talk.suggestion") }
-    /// {name} asks for access
-    public static func todoAccess(name: String) -> String { say("todo.access", ["name": name]) }
-    /// {name} wrote to you
-    public static func todoAddressed(name: String) -> String { say("todo.addressed", ["name": name]) }
+    /// Asks for access
+    public static var todoAccess: String { say("todo.access") }
+    /// Wrote to you
+    public static var todoAddressed: String { say("todo.addressed") }
     /// Your approval is needed
     public static var todoApproval: String { say("todo.approval") }
-    /// {name} assigned you
-    public static func todoAssigned(name: String) -> String { say("todo.assigned", ["name": name]) }
+    /// Assigned this to you
+    public static var todoAssigned: String { say("todo.assigned") }
     /// The pipeline failed
     public static var todoBuild: String { say("todo.build") }
     /// You added it yourself
     public static var todoMarked: String { say("todo.marked") }
-    /// {name} mentioned you
-    public static func todoMentioned(name: String) -> String { say("todo.mentioned", ["name": name]) }
-    /// {name} asks for your review
-    public static func todoReview(name: String) -> String { say("todo.review", ["name": name]) }
-    /// {name} reviewed your changes
-    public static func todoReviewed(name: String) -> String { say("todo.reviewed", ["name": name]) }
+    /// Mentioned you
+    public static var todoMentioned: String { say("todo.mentioned") }
+    /// Asks for your review
+    public static var todoReview: String { say("todo.review") }
+    /// Reviewed your changes
+    public static var todoReviewed: String { say("todo.reviewed") }
     /// Removed from the merge train
     public static var todoTrain: String { say("todo.train") }
     /// Can't be merged
     public static var todoUnmergeable: String { say("todo.unmergeable") }
     /// The folder is empty
     public static var treeEmpty: String { say("tree.empty") }
+    /// Repository
+    public static var treeEverywhere: String { say("tree.everywhere") }
+    /// This folder
+    public static var treeHere: String { say("tree.here") }
+    /// Rename or move
+    public static var treeMove: String { say("tree.move") }
+    /// New file
+    public static var treeNewFile: String { say("tree.newFile") }
+    /// folder/name.swift
+    public static var treePath: String { say("tree.path") }
+    /// Folders that don't exist yet are made.
+    public static var treePathHint: String { say("tree.pathHint") }
     /// In this folder
     public static var treeSearch: String { say("tree.search") }
+    /// There is a file with this name already.
+    public static var treeTaken: String { say("tree.taken") }
     /// Check for updates
     public static var updateCheck: String { say("update.check") }
     /// Opens the release with the new ipa

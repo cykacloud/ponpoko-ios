@@ -1,0 +1,9 @@
+{
+  "tree.here": "This folder",
+  "tree.everywhere": "Repository",
+  "tree.newFile": "New file",
+  "tree.move": "Rename or move",
+  "tree.path": "folder/name.swift",
+  "tree.pathHint": "Folders that don't exist yet are made.",
+  "tree.taken": "There is a file with this name already."
+}

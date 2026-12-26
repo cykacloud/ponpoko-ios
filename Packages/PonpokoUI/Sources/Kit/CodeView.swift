@@ -56,7 +56,7 @@ struct CodeMeasure {
     let letter: CGFloat
     let line: CGFloat
     init() {
-        font = Mono.code(Look.shared.codeSize, ligatures: Look.shared.ligatures)
+        font = Mono.code(Look.shared.codeSize, face: Look.shared.codeFace, ligatures: Look.shared.ligatures)
         letter = ("0" as NSString).size(withAttributes: [.font: font]).width
         line = (font.lineHeight * 1.28).rounded()
     }
@@ -74,7 +74,7 @@ public struct CodeBlock: View {
         let painted = Paint.lines(Array(lines.prefix(400)), lang: language, theme: theme)
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text(language.isEmpty ? T.commonCode : language).font(Onest.caption.weight(.medium)).foregroundStyle(theme.dim)
+                Text(language.isEmpty ? T.commonCode : language).font(.caption.weight(.medium)).foregroundStyle(theme.dim)
                 Spacer()
                 CopyButton(text)
             }
@@ -85,8 +85,29 @@ public struct CodeBlock: View {
                     .padding(.horizontal, 13).padding(.bottom, 13)
             }
         }
-        .background(theme.paper, in: .rect(cornerRadius: 14))
-        .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.border) }
+        .background(theme.paper, in: .rect(cornerRadius: 12, style: .continuous))
+        .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.border, lineWidth: 0.5) }
+    }
+}
+
+/// Code by itself, from edge to edge: what the settings show.
+public struct CodeSample: View {
+    var text: String
+    var language: String
+    public init(_ text: String, language: String) { self.text = text; self.language = language }
+    public var body: some View {
+        let theme = Look.shared.code, m = CodeMeasure()
+        let painted = Paint.lines(text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init), lang: language, theme: theme)
+        ScrollView(.horizontal, showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(painted.indices, id: \.self) { i in
+                    HStack(spacing: 14) { Text(String(i + 1)).foregroundStyle(theme.dim).frame(width: 2 * m.letter, alignment: .trailing); Text(painted[i]).foregroundStyle(theme.ink) }.frame(height: m.line)
+                }
+            }
+            .font(Font(m.font)).fixedSize().padding(16)
+        }
+        .background(theme.paper)
+        .accessibilityElement(children: .ignore).accessibilityLabel(text)
     }
 }
 
@@ -156,5 +177,26 @@ public struct CodeFileView: View {
         let colored = Paint.lines(lines, lang: Paint.language(of: path), theme: theme)
         let chunks = stride(from: 0, to: colored.count, by: size).map { Chunk(id: $0 / size, lines: Array(colored[$0..<min($0 + size, colored.count)])) }
         return Painted(chunks: chunks, count: lines.count, width: lines.map(Paint.width).max() ?? 0)
+    }
+}
+
+/// A few lines of a file from somewhere in its middle, with their numbers.
+public struct CodeLines: View {
+    var lines: [String]
+    var path: String
+    var first: Int
+    public init(_ lines: [String], path: String, first: Int) { self.lines = lines; self.path = path; self.first = first }
+    public var body: some View {
+        let theme = Look.shared.code, m = CodeMeasure()
+        let painted = Paint.lines(lines.map(Paint.flat), lang: Paint.language(of: path), theme: theme)
+        HStack(alignment: .top, spacing: 12) {
+            VStack(alignment: .trailing, spacing: 0) { ForEach(painted.indices, id: \.self) { Text(String(first + $0)).foregroundStyle(theme.dim).frame(height: m.line) } }.frame(minWidth: 3 * m.letter, alignment: .trailing).accessibilityHidden(true)
+            ScrollView(.horizontal, showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 0) { ForEach(painted.indices, id: \.self) { Text(painted[$0]).foregroundStyle(theme.ink).lineLimit(1).fixedSize().frame(height: m.line) } }
+            }
+            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        }
+        .font(Font(m.font))
+        .padding(.leading, 12)
     }
 }

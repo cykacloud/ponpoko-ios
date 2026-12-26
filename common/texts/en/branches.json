@@ -1,0 +1,11 @@
+{
+  "branch.new": "New branch",
+  "branch.name": "Branch name",
+  "branch.source": "From",
+  "branch.made": "Branch created",
+  "branch.copy": "Copy name",
+  "branch.from": "New branch from here",
+  "branch.compare": "Compare with {name}",
+  "branch.deleteAsk": "Delete {name}?",
+  "branch.notMerged": "Its commits aren't merged into the default branch."
+}

@@ -10,5 +10,9 @@
   "issue.description": "Описание",
   "issue.created": "Задача создана",
   "issue.close": "Закрыть",
-  "issue.reopen": "Открыть снова"
+  "issue.reopen": "Открыть снова",
+  "issues.assigned": "На мне",
+  "issues.created": "Открыты мной",
+  "issue.due": "Срок",
+  "issue.weight": "Вес"
 }

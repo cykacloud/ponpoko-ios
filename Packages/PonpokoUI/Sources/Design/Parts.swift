@@ -3,75 +3,64 @@ import Texts
 import UIKit
 
 public extension Image {
-    init(icon: Icon) { self.init(icon.rawValue, bundle: .module) }
+    init(icon: Icon) { self.init(systemName: icon.symbol) }
 }
 
-public extension Icon {
-    /// For what only takes a UIKit image.
-    var image: UIImage { UIImage(named: rawValue, in: .module, with: nil) ?? UIImage() }
-}
-
-/// An icon that grows with the text next to it.
+/// An icon by itself, as tall as the square it is given, growing with the text next to it.
 public struct IconView: View {
     var icon: Icon
+    var weight: Font.Weight
     @ScaledMetric private var size: CGFloat
 
-    public init(_ icon: Icon, size: CGFloat = 20, relativeTo style: Font.TextStyle = .body) {
+    public init(_ icon: Icon, size: CGFloat = 20, weight: Font.Weight = .regular, relativeTo style: Font.TextStyle = .body) {
         self.icon = icon
+        self.weight = weight
         _size = ScaledMetric(wrappedValue: size, relativeTo: style)
     }
 
     public var body: some View {
-        Image(icon: icon).resizable().scaledToFit().frame(width: size, height: size).accessibilityHidden(true)
+        Image(icon: icon).font(.system(size: size * 0.84, weight: weight)).frame(minWidth: size, minHeight: size).accessibilityHidden(true)
     }
 }
 
-public extension Label where Title == Text, Icon == IconView {
-    init(_ title: String, _ icon: Design.Icon, size: CGFloat = 20) {
-        self.init { Text(title) } icon: { IconView(icon, size: size) }
-    }
+public extension Label where Title == Text, Icon == Image {
+    init(_ title: String, _ icon: Design.Icon) { self.init(title, systemImage: icon.symbol) }
 }
 
-/// A row of a system menu. The menu paints template images in the window's tint, so the colour is drawn into the picture.
-public struct MenuLabel: View {
-    var title: String
-    var icon: Icon
-    var bad: Bool
-    public init(_ title: String, _ icon: Icon, bad: Bool = false) {
-        self.title = title
-        self.icon = icon
-        self.bad = bad
-    }
-    public var body: some View {
-        Label { Text(title) } icon: { Image(uiImage: icon.image.withTintColor(bad ? .systemRed : .label, renderingMode: .alwaysOriginal)) }
-    }
-}
-
-public struct TightLabelStyle: LabelStyle {
-    public init() {}
-    public func makeBody(configuration: Configuration) -> some View { HStack(spacing: 6) { configuration.icon; configuration.title } }
-}
-
-/// The square of a row, as in the system's Settings: a white icon on a colour.
+/// The square of a row, as in the system's Settings: a white glyph on one of the system's colours.
 public struct IconTile: View {
     var icon: Icon
     var color: Color
+    @ScaledMetric(relativeTo: .body) private var unit: CGFloat = 1
     var size: CGFloat
-    public init(_ icon: Icon, _ color: Color = Theme.fill, size: CGFloat = 30) {
+    public init(_ icon: Icon, _ color: Color = Theme.accent, size: CGFloat = 30) {
         self.icon = icon
         self.color = color
         self.size = size
     }
     public var body: some View {
-        IconView(icon, size: size * 0.6)
+        let side = size * min(unit, 1.6)
+        Image(icon: icon)
+            .font(.system(size: side * 0.54, weight: .medium))
             .foregroundStyle(.white)
-            .frame(width: size, height: size)
-            .background(color.gradient, in: .rect(cornerRadius: size * 0.27))
+            .frame(width: side, height: side)
+            .background(color.gradient, in: .rect(cornerRadius: side * 0.26, style: .continuous))
             .accessibilityHidden(true)
     }
 }
 
-/// A pane of glass on the backdrop.
+/// The round one, as in Reminders and Mail.
+public struct IconDisc: View {
+    var icon: Icon
+    var color: Color
+    var size: CGFloat
+    public init(_ icon: Icon, _ color: Color = Theme.accent, size: CGFloat = 32) { self.icon = icon; self.color = color; self.size = size }
+    public var body: some View {
+        Image(icon: icon).font(.system(size: size * 0.48, weight: .semibold)).foregroundStyle(.white).frame(width: size, height: size).background(color.gradient, in: .circle).accessibilityHidden(true)
+    }
+}
+
+/// A card on the grouped ground: the system's own surface, no glass. Glass is for what floats over content.
 public struct Card<Content: View, Trailing: View>: View {
     var title: String?
     var trailing: Trailing
@@ -84,35 +73,45 @@ public struct Card<Content: View, Trailing: View>: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: Look.shared.compact ? 10 : 14) {
+        VStack(alignment: .leading, spacing: 12) {
             if let title {
-                HStack {
-                    Text(title).font(Onest.headline).accessibilityAddTraits(.isHeader)
+                HStack(alignment: .firstTextBaseline) {
+                    Text(title).font(.headline).accessibilityAddTraits(.isHeader)
                     Spacer()
                     trailing
                 }
             }
             content
         }
-        .padding(Look.shared.compact ? 12 : 16)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassEffect(.regular, in: .rect(cornerRadius: 26))
+        .background(Theme.surface, in: .rect(cornerRadius: 24, style: .continuous))
     }
 }
 
-/// Every list of the app: the backdrop shows through its rows.
-public struct GlassList<Content: View>: View {
+/// Settings and details: the system's inset groups.
+public struct Grouped<Content: View>: View {
+    var glow: Color?
+    var content: Content
+    public init(glow: Color? = nil, @ViewBuilder content: () -> Content) { self.glow = glow; self.content = content() }
+
+    public var body: some View {
+        List { content }
+            .listStyle(.insetGrouped)
+            .environment(\.defaultMinListRowHeight, Look.shared.compact ? 40 : 52)
+            .scrollContentBackground(.hidden)
+            .background { Backdrop(glow) }
+    }
+}
+
+/// A stream of things, edge to edge, as letters in Mail.
+public struct Feed<Content: View>: View {
     var content: Content
     public init(@ViewBuilder content: () -> Content) { self.content = content() }
 
     public var body: some View {
-        List { content.listRowBackground(Theme.row).listRowSeparatorTint(Theme.border) }
-            .font(Onest.body)
-            .environment(\.defaultMinListRowHeight, Look.shared.compact ? 36 : 44)
-            .contentMargins(.top, 6, for: .scrollContent)
-            .listSectionSpacing(Look.shared.compact ? 14 : 20)
-            .scrollContentBackground(.hidden)
-            .background { Backdrop() }
+        List { content.listRowInsets(.vertical, Look.shared.compact ? 6 : 10) }
+            .listStyle(.plain)
     }
 }
 
@@ -127,11 +126,7 @@ public struct Part<Content: View>: View {
     }
 
     public var body: some View {
-        Section { content } header: {
-            if let title { Text(title).font(Onest.subheadline.weight(.semibold)).foregroundStyle(Theme.text2).textCase(nil) }
-        } footer: {
-            if let footer { Text(footer).font(Onest.caption).foregroundStyle(Theme.text3) }
-        }
+        Section { content } header: { if let title { Text(title) } } footer: { if let footer { Text(footer) } }
     }
 }
 
@@ -139,10 +134,7 @@ public struct ValueRow: View {
     var title: String
     var value: String
     public init(_ title: String, _ value: String) { self.title = title; self.value = value }
-    public var body: some View {
-        LabeledContent { Text(value).foregroundStyle(Theme.text2).multilineTextAlignment(.trailing) } label: { Text(title) }
-            .accessibilityElement(children: .combine)
-    }
+    public var body: some View { LabeledContent(title, value: value).accessibilityElement(children: .combine) }
 }
 
 /// A small word on a tinted capsule.
@@ -153,14 +145,14 @@ public struct Pill: View {
     public init(_ text: String, _ icon: Icon? = nil, color: Color = Theme.text2) { self.text = text; self.icon = icon; self.color = color }
     public var body: some View {
         HStack(spacing: 4) {
-            if let icon { IconView(icon, size: 13, relativeTo: .caption) }
+            if let icon { Image(icon: icon).imageScale(.small).accessibilityHidden(true) }
             Text(text).lineLimit(1)
         }
-        .font(Onest.caption.weight(.semibold))
+        .font(.caption.weight(.semibold))
         .foregroundStyle(color)
         .padding(.horizontal, 8)
-        .padding(.vertical, 3)
-        .background(color.opacity(0.13), in: .capsule)
+        .padding(.vertical, 4)
+        .background(color.opacity(0.14), in: .capsule)
         .accessibilityElement(children: .combine)
     }
 }
@@ -172,11 +164,11 @@ public struct Meta: View {
     public init(_ text: String, _ icon: Icon? = nil) { self.text = text; self.icon = icon }
     public var body: some View {
         HStack(spacing: 4) {
-            if let icon { IconView(icon, size: 14, relativeTo: .caption) }
+            if let icon { Image(icon: icon).imageScale(.small).accessibilityHidden(true) }
             Text(text).lineLimit(1)
         }
-        .font(Onest.caption)
-        .foregroundStyle(Theme.text2)
+        .font(.footnote)
+        .foregroundStyle(.secondary)
         .accessibilityElement(children: .combine)
     }
 }
@@ -184,18 +176,14 @@ public struct Meta: View {
 // MARK: buttons
 
 public extension View {
-    /// The app's ordinary button: the system's glass at the system's sizes.
-    func glassButton(_ size: ControlSize = .regular, bad: Bool = false) -> some View {
-        buttonStyle(.glass).controlSize(size).buttonBorderShape(.capsule).labelStyle(TightLabelStyle())
-            .font((size == .small ? Onest.footnote : Onest.subheadline).weight(.medium))
-            .foregroundStyle(bad ? Theme.bad : Theme.text)
+    /// An ordinary button inside content.
+    func softButton(_ size: ControlSize = .regular, bad: Bool = false) -> some View {
+        buttonStyle(.bordered).controlSize(size).buttonBorderShape(.capsule).tint(bad ? Theme.bad : Theme.accent)
     }
 
     /// The one button a screen is for.
     func mainButton(_ size: ControlSize = .large) -> some View {
-        buttonStyle(.glassProminent).controlSize(size).buttonBorderShape(.capsule).labelStyle(TightLabelStyle())
-            .font((size == .large ? Onest.body : Onest.subheadline).weight(.semibold))
-            .tint(Theme.fill)
+        buttonStyle(.borderedProminent).controlSize(size).buttonBorderShape(.capsule).fontWeight(.semibold).tint(Theme.accent)
     }
 
     /// What a vertical `ScrollView` holds: exactly as wide as what is seen of it, or one long line would let the whole
@@ -208,9 +196,7 @@ public extension View {
 public struct CloseButton: View {
     @Environment(\.dismiss) private var dismiss
     public init() {}
-    public var body: some View {
-        Button(role: .close) { dismiss() } label: { Image(icon: .x) }.accessibilityLabel(T.commonClose)
-    }
+    public var body: some View { Button(role: .close) { dismiss() } }
 }
 
 /// A sheet's tick, with a spinner while it works.
@@ -220,8 +206,7 @@ public struct ConfirmButton: View {
     var action: () -> Void
     public init(_ title: String, busy: Bool = false, action: @escaping () -> Void) { self.title = title; self.busy = busy; self.action = action }
     public var body: some View {
-        Button(action: action) { if busy { ProgressView() } else { Image(icon: .check) } }
-            .buttonStyle(.glassProminent).tint(Theme.fill).disabled(busy).accessibilityLabel(title)
+        Button(role: .confirm, action: action) { if busy { ProgressView() } else { Image(icon: .check) } }.tint(Theme.accent).disabled(busy).accessibilityLabel(title)
     }
 }
 
@@ -234,10 +219,11 @@ public struct CopyButton: View {
         Button {
             UIPasteboard.general.string = text
             Haptics.tap()
-            copied = true
-            Task { try? await Task.sleep(for: .seconds(1.6)); copied = false }
+            withAnimation { copied = true }
+            Task { try? await Task.sleep(for: .seconds(1.6)); withAnimation { copied = false } }
         } label: {
-            IconView(copied ? .check : .copy, size: 16).foregroundStyle(copied ? Theme.ok : Theme.text3).frame(width: 34, height: 34).contentShape(.rect)
+            Image(icon: copied ? .check : .copy).font(.footnote.weight(.medium)).contentTransition(.symbolEffect(.replace))
+                .foregroundStyle(copied ? AnyShapeStyle(Theme.ok) : AnyShapeStyle(.secondary)).frame(width: 36, height: 36).contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(copied ? T.commonCopied : label)
@@ -259,47 +245,10 @@ public struct Blank<Actions: View>: View {
     }
 
     public var body: some View {
-        ContentUnavailableView {
-            VStack(spacing: 14) {
-                IconView(icon, size: 34, relativeTo: .title)
-                    .foregroundStyle(Look.shared.accent.gradient)
-                    .frame(width: 76, height: 76)
-                    .glassEffect(.regular, in: .rect(cornerRadius: 24))
-                Text(title).font(Onest.title3.weight(.semibold)).foregroundStyle(Theme.text)
-            }
-        } description: {
-            if let text { Text(text).font(Onest.subheadline).foregroundStyle(Theme.text2) }
-        } actions: { actions }
-        .frame(maxWidth: .infinity)
-        .listRowBackground(Color.clear)
-        .listRowSeparator(.hidden)
-    }
-}
-
-/// The app's sign: a branch and its merge, the same as on the icon.
-public struct Sign: View {
-    var size: CGFloat
-    public init(size: CGFloat = 96) { self.size = size }
-    public var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: size * 0.28, style: .continuous).fill(Accent.sunset.gradient)
-            RoundedRectangle(cornerRadius: size * 0.28, style: .continuous).strokeBorder(.white.opacity(0.35), lineWidth: max(1, size / 80))
-            Canvas { c, s in
-                let k = s.width / 24
-                func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * k, y: y * k) }
-                func dot(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat) -> Path { Path(ellipseIn: CGRect(x: (x - r) * k, y: (y - r) * k, width: 2 * r * k, height: 2 * r * k)) }
-                let back = Path { $0.move(to: p(6, 7.6)); $0.addLine(to: p(6, 16.4)) }
-                c.stroke(back, with: .color(.white.opacity(0.55)), style: .init(lineWidth: 2.3 * k, lineCap: .round))
-                c.fill(dot(6, 18.6, 2.7), with: .color(.white.opacity(0.55)))
-                let front = Path { $0.move(to: p(6, 7.8)); $0.addCurve(to: p(15.2, 13.6), control1: p(6, 12.4), control2: p(9.6, 13.6)) }
-                c.stroke(front, with: .color(.white), style: .init(lineWidth: 2.5 * k, lineCap: .round))
-                c.fill(dot(6, 5.4, 3), with: .color(.white))
-                c.fill(dot(18, 13.6, 3), with: .color(.white))
-            }
-            .frame(width: size * 0.6, height: size * 0.6)
-        }
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
+        ContentUnavailableView { Label(title, icon) } description: { if let text { Text(text) } } actions: { actions }
+            .frame(maxWidth: .infinity)
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
     }
 }
 

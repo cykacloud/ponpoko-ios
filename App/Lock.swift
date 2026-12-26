@@ -18,7 +18,7 @@ struct Lock: View {
                 Backdrop()
                 VStack(spacing: 22) {
                     Sign(size: 92)
-                    if !open, phase == .active, !asking { Button { Task { await ask() } } label: { Label(T.lockOpen, .fingerprint, size: 20) }.mainButton() }
+                    if !open, phase == .active, !asking { Button { Task { await ask() } } label: { Label(T.lockOpen, .faceid) }.mainButton() }
                 }
             }
         }

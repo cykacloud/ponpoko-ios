@@ -24,8 +24,13 @@ public nonisolated struct PaintedFile: Sendable, Identifiable {
         }
     }
 
-    private static func one(_ file: DiffFile, _ theme: CodeTheme) -> PaintedFile {
-        let diff = Diff(patch: file.diff)
+    /// Two texts of ours: what is about to be committed.
+    @concurrent public static func paint(old: String?, new: String, from: String, to: String, theme: CodeTheme) async -> PaintedFile {
+        one(DiffFile(oldPath: old ?? new, newPath: new, diff: "", newFile: old == nil, renamedFile: old != nil && old != new, deletedFile: old != nil && to.isEmpty && !from.isEmpty), theme, Diff(from: from, to: to))
+    }
+
+    private static func one(_ file: DiffFile, _ theme: CodeTheme, _ made: Diff? = nil) -> PaintedFile {
+        let diff = made ?? Diff(patch: file.diff)
         var lines: [Int: AttributedString] = [:], width = 0
         let lang = Paint.language(of: file.newPath)
         for hunk in diff.hunks {
@@ -113,7 +118,7 @@ public struct DiffFileView<Under: View, Trailing: View>: View {
             if !folded {
                 if painted.diff.hunks.isEmpty {
                     Text(painted.file.tooLarge == true ? T.diffTooLarge : painted.file.renamedFile ? T.diffOnlyRenamed : T.diffNoText)
-                        .font(Onest.subheadline).foregroundStyle(Theme.text2).frame(maxWidth: .infinity).padding(20).background(theme.paper)
+                        .font(.subheadline).foregroundStyle(Theme.text2).frame(maxWidth: .infinity).padding(20).background(theme.paper)
                 }
                 ForEach(pieces) { piece in
                     switch piece {

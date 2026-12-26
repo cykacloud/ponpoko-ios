@@ -34,5 +34,17 @@
   },
   "issue.reopen": {
     "about": "Button"
+  },
+  "issues.assigned": {
+    "about": "A segment: issues given to me"
+  },
+  "issues.created": {
+    "about": "A segment: issues I opened"
+  },
+  "issue.due": {
+    "about": "Row: the day it should be done by"
+  },
+  "issue.weight": {
+    "about": "Row: the issue's weight"
   }
 }

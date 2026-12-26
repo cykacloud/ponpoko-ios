@@ -119,9 +119,9 @@ public struct Trouble: View {
     public var body: some View {
         Blank(failure.icon, failure.title, failure.words) {
             Button { trying = true; Task { await retry(); trying = false } } label: {
-                if trying { ProgressView() } else { Label(T.commonRetry, .refresh, size: 17) }
+                if trying { ProgressView() } else { Label(T.commonRetry, .refresh) }
             }
-            .glassButton()
+            .softButton()
             .disabled(trying)
         }
     }
@@ -152,8 +152,8 @@ public struct Skeleton: View {
     public var body: some View {
         ForEach(0..<rows, id: \.self) { i in
             VStack(alignment: .leading, spacing: 8) {
-                Text(String(repeating: "m", count: 14 + i * 7 % 12)).font(Onest.body)
-                Text(String(repeating: "m", count: 20 + i * 5 % 9)).font(Onest.caption)
+                Text(String(repeating: "m", count: 14 + i * 7 % 12)).font(.body)
+                Text(String(repeating: "m", count: 20 + i * 5 % 9)).font(.caption)
             }
             .redacted(reason: .placeholder)
             .opacity(0.6)
@@ -173,7 +173,7 @@ public struct OldNote: View {
                 IconView(failure.icon, size: 16, relativeTo: .footnote)
                 Text(T.commonOld(time: Ago.words(from)))
             }
-            .font(Onest.footnote)
+            .font(.footnote)
             .foregroundStyle(Theme.warn)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)

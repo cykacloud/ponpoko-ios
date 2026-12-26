@@ -27,9 +27,9 @@ public struct SearchScreen: View {
     private struct Key: Hashable { var text: String; var scope: Scope }
 
     public var body: some View {
-        GlassList {
+        Feed {
             if let place = direct {
-                Button { router.open(place) } label: { HStack(spacing: 12) { IconTile(.arrowRight); Text(T.searchOpen(what: text)).foregroundStyle(Theme.text).lineLimit(1) } }
+                Button { router.open(place) } label: { TileLabel(T.searchOpen(what: text), .arrowRight, .blue) }
             }
             if asked.isEmpty { suggestions } else {
                 switch scope {
@@ -46,7 +46,7 @@ public struct SearchScreen: View {
         .autocorrectionDisabled()
         .onSubmit(of: .search) { if let direct { router.open(direct) } else { asked = text; remember(text) } }
         .topBar {
-            if !asked.isEmpty { Chips($scope, [.init(.projects, T.projectsTitle), .init(.reviews, T.reviewsTitle), .init(.issues, T.issuesTitle), .init(.code, T.commonCode), .init(.people, T.searchPeople)]) }
+            if !asked.isEmpty { Categories($scope, [.init(.projects, T.projectsTitle, .folders, .orange), .init(.reviews, T.reviewsTab, .gitPullRequest, .indigo), .init(.issues, T.issuesTitle, .circleDot, .green), .init(.code, T.commonCode, .code, .teal), .init(.people, T.searchPeople, .userFilled, .blue)]) }
         }
         .screen(T.searchTitle, large: true)
         .task(id: text) {
@@ -71,7 +71,7 @@ public struct SearchScreen: View {
             Blank(.search, T.searchHint, T.searchHintText)
         } else {
             Part(T.searchRecent) {
-                ForEach(recent, id: \.self) { r in Button { text = r; asked = r } label: { Label(r, .history).foregroundStyle(Theme.text) } }
+                ForEach(recent, id: \.self) { r in Button { text = r; asked = r } label: { Label(r, .history).foregroundStyle(.primary, .secondary) } }
                     .onDelete { i in var list = recent; list.remove(atOffsets: i); recentText = list.joined(separator: "\n") }
             }
         }
@@ -111,7 +111,7 @@ private struct PersonRow: View {
     var user: User
     var body: some View {
         PlaceLink(.user(user.username), web: user.webUrl.flatMap(URL.init(string:))) {
-            HStack(spacing: 12) { Avatar(user, size: 38); VStack(alignment: .leading, spacing: 2) { Text(user.name).font(Onest.body.weight(.medium)).foregroundStyle(Theme.text); Text("@" + user.username).font(Onest.caption).foregroundStyle(Theme.text2) } }
+            NamedRow(user.name, "@" + user.username) { Avatar(user, size: 44) }
         }
         .accessibilityElement(children: .combine)
     }

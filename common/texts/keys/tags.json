@@ -1,0 +1,26 @@
+{
+  "tag.new": {
+    "about": "Title and button"
+  },
+  "tag.name": {
+    "about": "Field"
+  },
+  "tag.at": {
+    "about": "Row: the branch the tag is put on"
+  },
+  "tag.message": {
+    "about": "Field: the tag's message, may be empty"
+  },
+  "tag.made": {
+    "about": "Said after"
+  },
+  "tag.copy": {
+    "about": "Menu"
+  },
+  "tag.deleteAsk": {
+    "about": "Question"
+  },
+  "tags.empty": {
+    "about": "Where there are no tags"
+  }
+}

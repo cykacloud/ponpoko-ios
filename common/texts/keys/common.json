@@ -6,7 +6,7 @@
     "about": "Menu: open this page in the browser"
   },
   "common.cancel": {
-    "about": "Button"
+    "about": "Button: do nothing"
   },
   "common.close": {
     "about": "Button that closes a sheet"
@@ -88,5 +88,11 @@
   },
   "alert.warning": {
     "about": "Title of a warning in a text"
+  },
+  "common.nobody": {
+    "about": "Value of a row about people when there are none"
+  },
+  "common.none": {
+    "about": "Value of a row about labels when there are none"
   }
 }

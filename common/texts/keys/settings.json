@@ -184,5 +184,95 @@
   },
   "lock.reason": {
     "about": "The system shows it when asking for Face ID"
+  },
+  "settings.home": {
+    "about": "A page that arranges the cards of the first screen"
+  },
+  "settings.account": {
+    "about": "Title of the page about the open account"
+  },
+  "settings.profile": {
+    "about": "Row: opens the person's own page"
+  },
+  "settings.server": {
+    "about": "Row: the GitLab the account is on"
+  },
+  "settings.version": {
+    "about": "Row: the version of that GitLab"
+  },
+  "settings.access": {
+    "about": "Row: what the token may do"
+  },
+  "settings.full": {
+    "about": "Value of \"Access\": may read and change"
+  },
+  "settings.expires": {
+    "about": "Row: the day the token stops working"
+  },
+  "settings.others": {
+    "about": "Header over the other accounts"
+  },
+  "settings.automatic": {
+    "about": "Switch under the pictures of light and dark: follow the system"
+  },
+  "settings.icon": {
+    "about": "Header over the app icons"
+  },
+  "settings.font": {
+    "about": "Header over the code fonts"
+  },
+  "settings.glow": {
+    "about": "Switch"
+  },
+  "settings.glowText": {
+    "about": "Under the switch \"Colour behind pages\""
+  },
+  "accent.indigo": {
+    "about": "A tint colour"
+  },
+  "accent.blue": {
+    "about": "A tint colour"
+  },
+  "accent.purple": {
+    "about": "A tint colour"
+  },
+  "accent.pink": {
+    "about": "A tint colour"
+  },
+  "accent.red": {
+    "about": "A tint colour"
+  },
+  "accent.orange": {
+    "about": "A tint colour"
+  },
+  "accent.green": {
+    "about": "A tint colour"
+  },
+  "accent.teal": {
+    "about": "A tint colour"
+  },
+  "icon.sunset": {
+    "about": "An app icon"
+  },
+  "icon.ember": {
+    "about": "An app icon"
+  },
+  "icon.rose": {
+    "about": "An app icon"
+  },
+  "icon.violet": {
+    "about": "An app icon"
+  },
+  "icon.ocean": {
+    "about": "An app icon"
+  },
+  "icon.moss": {
+    "about": "An app icon"
+  },
+  "icon.night": {
+    "about": "An app icon"
+  },
+  "icon.paper": {
+    "about": "An app icon"
   }
 }

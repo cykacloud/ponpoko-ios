@@ -21,5 +21,13 @@
   "project.unstar": "Unstar",
   "project.starredDone": "Starred",
   "project.copySSH": "Copy SSH address",
-  "project.copyHTTP": "Copy HTTPS address"
+  "project.copyHTTP": "Copy HTTPS address",
+  "project.tags": "Tags",
+  "project.starred": "Starred",
+  "project.state": "State",
+  "project.access": "Access",
+  "project.stars": "Stars",
+  "project.forks": "Forks",
+  "project.updated": "Updated",
+  "compare.title": "Compare"
 }

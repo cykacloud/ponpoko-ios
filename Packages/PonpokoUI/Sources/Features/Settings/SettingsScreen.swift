@@ -7,6 +7,7 @@ import SwiftUI
 import Texts
 import Vault
 
+/// Laid out as the system's own Settings: who is here, then rows with tiles, in groups without names.
 public struct SettingsScreen<SignIn: View>: View {
     @Environment(Workspace.self) private var work
     @Environment(Session.self) private var session
@@ -20,25 +21,40 @@ public struct SettingsScreen<SignIn: View>: View {
     public init(@ViewBuilder signIn: @escaping (Instance?) -> SignIn) { self.signIn = signIn }
 
     public var body: some View {
-        GlassList {
-            AccountsPart(signIn: signIn)
+        Grouped {
+            Section {
+                NavigationLink { AccountScreen(signIn: signIn) } label: { me }
+                if session.signedOut { NavigationLink { AccountScreen(signIn: signIn) } label: { Label(T.homeSignInAgain, .key).foregroundStyle(Theme.warn) } }
+            }
             if let new = updates.newer {
-                Section { Link(destination: new.page) { HStack(spacing: 12) { IconTile(.download, Theme.fill); VStack(alignment: .leading, spacing: 2) { Text(T.updateNew(version: new.version)).foregroundStyle(Theme.text).font(Onest.body.weight(.medium)); Text(T.updateHow).font(Onest.caption).foregroundStyle(Theme.text2) } } } }
+                Section {
+                    Link(destination: new.page) {
+                        HStack(spacing: 16) {
+                            Sign(size: 44)
+                            VStack(alignment: .leading, spacing: 2) { Text(T.updateNew(version: new.version)).foregroundStyle(.primary); Text(T.updateHow).font(.subheadline).foregroundStyle(.secondary) }
+                            Spacer(minLength: 0)
+                            Image(icon: .externalLink).foregroundStyle(.tertiary)
+                        }
+                    }
+                }
             }
-            Part(T.settingsLook) {
-                page(T.settingsAppearance, .palette, 0x6D2FDB) { AppearanceSettings() }
-                page(T.settingsTabs, .layoutGrid, 0x1D5FD1) { TabSettings() }
-                page(T.settingsCode, .code, 0x0B7285) { CodeSettings() }
-                page(T.settingsSwipes, .handFinger, 0xBE185D) { SwipeSettings() }
-                page(T.settingsLanguage, .language, 0xC2410C, value: Languages.name(work.preferences.language)) { LanguageSettings() }
+            Section {
+                page(T.settingsAppearance, .appearance, .blue) { AppearanceSettings() }
+                page(T.settingsHome, .home, .orange) { ArrangeCards() }
+                page(T.settingsTabs, .tabs, .indigo) { TabSettings() }
+                page(T.settingsSwipes, .swipe, .pink) { SwipeSettings() }
             }
-            Part(T.settingsSafety) {
+            Section {
+                page(T.settingsCode, .code, .teal, value: CodeTheme.named(work.preferences.codeTheme).name) { CodeSettings() }
+                page(T.settingsLanguage, .language, .blue, value: Languages.name(work.preferences.language)) { LanguageSettings() }
+            }
+            Section {
                 LockToggle()
-                page(T.settingsStorage, .deviceFloppy, 0x4F46A5) { StorageSettings() }
+                page(T.settingsStorage, .deviceFloppy, .gray) { StorageSettings() }
             }
-            Part(T.settingsAbout) {
-                page(T.settingsWhatsNew, .sparkles, 0x9A5B00) { WhatsNewScreen() }
-                page(T.settingsAboutApp, .infoCircle, 0x3F3F50, value: AppInfo.version) { AboutScreen() }
+            Section {
+                page(T.settingsWhatsNew, .sparkles, .purple) { WhatsNewScreen() }
+                page(T.settingsAboutApp, .infoCircle, .gray, value: AppInfo.version) { AboutScreen() }
             }
         }
         .screen(T.settingsTitle, large: true)
@@ -46,9 +62,25 @@ public struct SettingsScreen<SignIn: View>: View {
         .navigationDestination(isPresented: $shown) { launched }
     }
 
+    private var me: some View {
+        HStack(spacing: 16) {
+            Avatar(session.me, size: 60)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(session.me.name).font(.title3.weight(.semibold)).lineLimit(1)
+                Text(session.account.demo ? T.settingsDemo : "@\(session.me.username) · \(session.instance.name)").font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+            }
+            Spacer(minLength: 0)
+            Faces(work.book.accounts.filter { $0.id != session.id }.map(\.user), size: 26)
+        }
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
+    }
+
     @ViewBuilder private var launched: some View {
         switch Self.asked {
+        case "account": AccountScreen(signIn: signIn)
         case "appearance": AppearanceSettings().screen(T.settingsAppearance)
+        case "home": ArrangeCards()
         case "tabs": TabSettings().screen(T.settingsTabs)
         case "code": CodeSettings().screen(T.settingsCode)
         case "swipes": SwipeSettings().screen(T.settingsSwipes)
@@ -58,14 +90,13 @@ public struct SettingsScreen<SignIn: View>: View {
         }
     }
 
-    private func page<Page: View>(_ title: String, _ icon: Icon, _ color: UInt32, value: String? = nil, @ViewBuilder _ page: @escaping () -> Page) -> some View {
-        NavigationLink { page().screen(title) } label: {
-            HStack(spacing: 12) { IconTile(icon, Color(hex: color)); Text(title).foregroundStyle(Theme.text); Spacer(minLength: 0); if let value { Text(value).font(Onest.subheadline).foregroundStyle(Theme.text2) } }
-        }
+    private func page<Page: View>(_ title: String, _ icon: Icon, _ color: Color, value: String? = nil, @ViewBuilder _ page: @escaping () -> Page) -> some View {
+        NavigationLink { page().screen(title) } label: { TileLabel(title, icon, color, value: value) }
     }
 }
 
-private struct AccountsPart<SignIn: View>: View {
+/// The open account as the system shows an Apple Account, and the others under it.
+private struct AccountScreen<SignIn: View>: View {
     @Environment(Workspace.self) private var work
     @Environment(Session.self) private var session
     var signIn: (Instance?) -> SignIn
@@ -74,29 +105,39 @@ private struct AccountsPart<SignIn: View>: View {
     @State private var leaving: Account?
 
     var body: some View {
-        Part(T.settingsAccounts) {
-            ForEach(work.book.accounts) { a in
-                Button { if a.id != session.id { Haptics.tap(); work.open(a) } } label: {
-                    HStack(spacing: 12) {
-                        Avatar(a.user, size: 40)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(a.user.name).font(Onest.body.weight(.medium)).foregroundStyle(Theme.text)
-                            Text(a.demo ? T.settingsDemo : "@\(a.user.username) · \(a.instance.name)").font(Onest.caption).foregroundStyle(Theme.text2).lineLimit(1)
-                            if a.id == session.id, let expires = a.server.expires { Text(T.settingsTokenUntil(day: Day.words(expires))).font(Onest.caption).foregroundStyle(soon(expires) ? Theme.warn : Theme.text3) }
-                            if a.id == session.id, !a.server.canWrite { Text(T.settingsReadOnly).font(Onest.caption).foregroundStyle(Theme.text3) }
-                        }
-                        Spacer(minLength: 0)
-                        if a.id == session.id { IconView(.check, size: 20).foregroundStyle(Theme.accent) }
-                    }
+        let account = session.account, others = work.book.accounts.filter { $0.id != session.id }
+        Grouped {
+            Section {
+                VStack(spacing: 4) {
+                    Avatar(account.user, size: 96).padding(.bottom, 8)
+                    Text(account.user.name).font(.title.weight(.bold)).multilineTextAlignment(.center)
+                    Text("@" + account.user.username).foregroundStyle(.secondary)
                 }
-                .accessibilityAddTraits(a.id == session.id ? .isSelected : [])
-                .swipeActions { Button(role: .destructive) { leaving = a } label: { Image(icon: .logout) }.accessibilityLabel(T.settingsLeave) }
-                .contextMenu { Button(role: .destructive) { leaving = a } label: { MenuLabel(T.settingsLeave, .logout, bad: true) } }
+                .frame(maxWidth: .infinity)
+                .accessibilityElement(children: .combine)
+                .listRowBackground(Color.clear)
             }
-            if session.signedOut { Button { again = session.instance } label: { Label(T.homeSignInAgain, .key) }.tint(Theme.warn) }
-            Button { adding = true } label: { Label(T.settingsAdd, .plus) }.tint(Theme.accent)
-            Button(role: .destructive) { leaving = session.account } label: { Label(T.settingsLeave, .logout).foregroundStyle(Theme.bad) }
+            Section {
+                NavigationLink(value: Place.user(account.user.username)) { TileLabel(T.settingsProfile, .user, .blue) }
+                ValueRow(T.settingsServer, account.instance.name)
+                if !account.demo {
+                    ValueRow(T.settingsVersion, "GitLab \(account.server.version)")
+                    ValueRow(T.settingsAccess, account.server.canWrite ? T.settingsFull : T.settingsReadOnly)
+                    if let expires = account.server.expires { LabeledContent(T.settingsExpires) { Text(Day.words(expires)).foregroundStyle(soon(expires) ? Theme.warn : .secondary) } }
+                }
+            }
+            if session.signedOut { Section { Button(T.homeSignInAgain) { again = session.instance } } footer: { Text(T.errorSignedOutText) } }
+            Part(T.settingsOthers) {
+                ForEach(others) { a in
+                    Button { Haptics.tap(); work.open(a) } label: { NamedRow(a.user.name, a.demo ? T.settingsDemo : "@\(a.user.username) · \(a.instance.name)") { Avatar(a.user, size: 40) } }
+                        .swipeActions { Button(T.settingsLeave, role: .destructive) { leaving = a } }
+                        .contextMenu { Button(role: .destructive) { leaving = a } label: { Label(T.settingsLeave, .logout) } }
+                }
+                Button { adding = true } label: { Label(T.settingsAdd, .plus) }
+            }
+            Section { Button(T.settingsLeave, role: .destructive) { leaving = session.account }.frame(maxWidth: .infinity) }
         }
+        .screen(T.settingsAccount)
         .sheet(isPresented: $adding) { signIn(nil) }
         .sheet(item: $again) { signIn($0) }
         .confirmationDialog(leaving.map { T.settingsLeaveAsk(name: $0.user.name) } ?? "", isPresented: Binding { leaving != nil } set: { if !$0 { leaving = nil } }, titleVisibility: .visible, presenting: leaving) { a in
@@ -112,10 +153,7 @@ extension Instance: @retroactive Identifiable { public var id: URL { url } }
 private struct LockToggle: View {
     @Environment(Workspace.self) private var work
     var body: some View {
-        Toggle(isOn: Binding { work.preferences.locked } set: { on in Task { await set(on) } }) {
-            HStack(spacing: 12) { IconTile(.fingerprint, Color(hex: 0x15803D)); Text(T.settingsLock).foregroundStyle(Theme.text) }
-        }
-        .tint(Theme.accent)
+        Toggle(isOn: Binding { work.preferences.locked } set: { on in Task { await set(on) } }) { TileLabel(T.settingsLock, .faceid, .green) }
     }
     /// Asked both ways: nobody turns it off on an unlocked phone, or on where it can't work.
     private func set(_ on: Bool) async {
@@ -123,97 +161,195 @@ private struct LockToggle: View {
     }
 }
 
+// MARK: appearance
+
 struct AppearanceSettings: View {
     @Environment(Workspace.self) private var work
+    @Environment(\.colorScheme) private var scheme
+
     var body: some View {
         @Bindable var work = work
-        GlassList {
-            Part {
-                Picker(T.settingsTheme, selection: $work.preferences.look) { Text(T.settingsSystem).tag(Preferences.Look.system); Text(T.settingsLight).tag(Preferences.Look.light); Text(T.settingsDark).tag(Preferences.Look.dark) }.pickerStyle(.segmented)
+        Grouped {
+            Part(T.settingsTheme) {
+                HStack(spacing: 0) {
+                    phone(.light, T.settingsLight)
+                    phone(.dark, T.settingsDark)
+                }
+                .padding(.vertical, 8)
+                Toggle(T.settingsAutomatic, isOn: Binding { work.preferences.look == .system } set: { work.preferences.look = $0 ? .system : scheme == .dark ? .dark : .light })
             }
             Part(T.settingsAccent) {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 64), spacing: 12)], spacing: 14) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 52), spacing: 4)], spacing: 8) {
                     ForEach(Accent.all) { a in
                         let on = work.preferences.accent == a.id
                         Button { Haptics.tap(); withAnimation(.snappy) { work.preferences.accent = a.id } } label: {
-                            VStack(spacing: 6) {
-                                Circle().fill(a.gradient).frame(width: 46, height: 46)
-                                    .overlay { if on { IconView(.check, size: 22).foregroundStyle(.white) } }
-                                    .padding(3).overlay { Circle().strokeBorder(on ? a.tint : .clear, lineWidth: 2) }
-                                Text(a.title).font(Onest.caption).foregroundStyle(on ? Theme.text : Theme.text2).lineLimit(1).minimumScaleFactor(0.8)
+                            Circle().fill(a.color.gradient).frame(width: 36, height: 36)
+                                .overlay { if on { Image(icon: .check).font(.headline).foregroundStyle(.white) } }
+                                .padding(4).overlay { Circle().strokeBorder(on ? a.color : .clear, lineWidth: 2.5) }
+                        }
+                        .buttonStyle(.plain).accessibilityLabel(a.title).accessibilityAddTraits(on ? .isSelected : [])
+                    }
+                }
+                .padding(.vertical, 4)
+            }
+            AppIconPart()
+            Section {
+                Toggle(T.settingsGlow, isOn: $work.preferences.glow)
+                Toggle(T.settingsCompact, isOn: Binding { work.preferences.density == .compact } set: { work.preferences.density = $0 ? .compact : .roomy })
+                Toggle(T.settingsHaptics, isOn: $work.preferences.haptics)
+            } footer: { Text(T.settingsGlowText) }
+        }
+    }
+
+    private func phone(_ look: Preferences.Look, _ title: String) -> some View {
+        let on = work.preferences.look == look || work.preferences.look == .system && (scheme == .dark) == (look == .dark)
+        return Button { Haptics.tap(); withAnimation { work.preferences.look = look } } label: {
+            VStack(spacing: 12) {
+                PhonePicture().environment(\.colorScheme, look == .dark ? .dark : .light)
+                Text(title).font(.subheadline)
+                Image(icon: on ? .circleCheckFilled : .circle).font(.title2).foregroundStyle(on ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.tertiary)).contentTransition(.symbolEffect(.replace))
+            }
+            .frame(maxWidth: .infinity).contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore).accessibilityLabel(title).accessibilityAddTraits(on ? [.isSelected, .isButton] : .isButton)
+    }
+}
+
+/// A small phone with the app's home screen on it.
+private struct PhonePicture: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack { Capsule().fill(.primary).frame(width: 30, height: 6); Spacer(); Circle().fill(Theme.accent.gradient).frame(width: 9, height: 9) }.padding(.bottom, 1)
+            HStack(spacing: 5) { tile(.indigo); tile(.blue) }
+            HStack(spacing: 5) { tile(.red); tile(.green) }
+            VStack(alignment: .leading, spacing: 5) {
+                ForEach([28.0, 38, 22], id: \.self) { w in HStack(spacing: 4) { Circle().fill(Theme.accent.opacity(0.7)).frame(width: 8, height: 8); Capsule().fill(.secondary).opacity(0.5).frame(width: w, height: 4) } }
+            }
+            .padding(6).frame(maxWidth: .infinity, alignment: .leading).background(Theme.surface, in: .rect(cornerRadius: 7))
+            Spacer(minLength: 0)
+            Capsule().fill(Theme.surface).frame(height: 13).overlay { HStack(spacing: 8) { ForEach(0..<4, id: \.self) { Circle().fill($0 == 0 ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.tertiary)).frame(width: 5, height: 5) } } }
+        }
+        .padding(9)
+        .frame(width: 84, height: 166)
+        .background(Theme.bg, in: .rect(cornerRadius: 18, style: .continuous))
+        .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color(uiColor: .separator), lineWidth: 1) }
+    }
+    private func tile(_ color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 4) { Circle().fill(color).frame(width: 9, height: 9); Capsule().fill(.secondary).opacity(0.5).frame(width: 16, height: 3) }
+            .padding(5).frame(maxWidth: .infinity, alignment: .leading).background(Theme.surface, in: .rect(cornerRadius: 7))
+    }
+}
+
+private struct AppIconPart: View {
+    @Environment(Workspace.self) private var work
+    var body: some View {
+        if UIApplication.shared.supportsAlternateIcons {
+            Part(T.settingsIcon) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 72), spacing: 4)], spacing: 16) {
+                    ForEach(AppIcon.all) { icon in
+                        let on = work.preferences.icon == icon.id
+                        Button { choose(icon) } label: {
+                            VStack(spacing: 8) {
+                                Sign(size: 60, icon).overlay { RoundedRectangle(cornerRadius: 15.6, style: .continuous).strokeBorder(Color(uiColor: .separator), lineWidth: 0.5) }
+                                    .padding(4).overlay { RoundedRectangle(cornerRadius: 19, style: .continuous).strokeBorder(on ? Theme.accent : .clear, lineWidth: 2.5) }
+                                Text(icon.title).font(.caption).foregroundStyle(on ? .primary : .secondary).lineLimit(1)
                             }
                         }
-                        .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+                        .buttonStyle(.plain).accessibilityElement(children: .combine).accessibilityAddTraits(on ? [.isSelected, .isButton] : .isButton)
                     }
                 }
                 .padding(.vertical, 8)
             }
-            Part {
-                Toggle(T.settingsBackdrop, isOn: $work.preferences.backdrop)
-                Toggle(T.settingsCompact, isOn: Binding { work.preferences.density == .compact } set: { work.preferences.density = $0 ? .compact : .roomy })
-                Toggle(T.settingsHaptics, isOn: $work.preferences.haptics)
-            }
-            .tint(Theme.accent)
+        }
+    }
+    private func choose(_ icon: AppIcon) {
+        Haptics.tap()
+        Task {
+            do { try await UIApplication.shared.setAlternateIconName(icon.id); withAnimation(.snappy) { work.preferences.icon = icon.id } } catch { work.notice = Notice(error.localizedDescription, .alertTriangle, .bad) }
         }
     }
 }
 
+extension AppIcon {
+    var title: String { switch id { case "Ember": T.iconEmber; case "Rose": T.iconRose; case "Violet": T.iconViolet; case "Ocean": T.iconOcean; case "Moss": T.iconMoss; case "Night": T.iconNight; case "Paper": T.iconPaper; default: T.iconSunset } }
+}
 extension Accent {
     var title: String {
-        switch id { case "ember": T.accentEmber; case "rose": T.accentRose; case "violet": T.accentViolet; case "ocean": T.accentOcean; case "lagoon": T.accentLagoon; case "moss": T.accentMoss; case "graphite": T.accentGraphite; default: T.accentSunset }
+        switch id { case "blue": T.accentBlue; case "purple": T.accentPurple; case "pink": T.accentPink; case "red": T.accentRed; case "orange": T.accentOrange; case "green": T.accentGreen; case "teal": T.accentTeal; case "graphite": T.accentGraphite; default: T.accentIndigo }
     }
 }
+
+// MARK: code
 
 struct CodeSettings: View {
     @Environment(Workspace.self) private var work
     private static let sample = """
-    // \u{1F342} ponpoko
     struct Branch: Codable {
         let name: String
         var ahead = 12
 
-        func merge(into target: Branch) async throws -> Bool {
-            guard name != target.name else { return false }
-            return ahead >= 0 && target.ahead == 0
+        // fast-forward only
+        func merge(into target: Branch) -> Bool {
+            name != target.name && ahead >= 0
         }
     }
     """
     var body: some View {
         @Bindable var work = work
-        GlassList {
-            Section { CodeBlock(Self.sample, language: "swift").padding(.vertical, 6) }
+        Grouped {
+            Section {
+                CodeSample(Self.sample, language: "swift").listRowInsets(EdgeInsets()).listRowBackground(Look.shared.code.paper)
+            }
             Part(T.settingsCodeTheme) {
-                Picker(T.settingsCodeTheme, selection: $work.preferences.codeTheme) { ForEach(CodeTheme.all) { Text($0.name).tag($0.id) } }.pickerStyle(.inline).labelsHidden()
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 12) { ForEach(CodeTheme.all) { theme($0) } }.padding(.horizontal, 16).padding(.vertical, 12)
+                }
+                .listRowInsets(EdgeInsets())
             }
-            Part {
-                Stepper(value: $work.preferences.codeSize, in: 8...24, step: 1) { ValueRow(T.settingsCodeSize, String(Int(work.preferences.codeSize))) }
+            Part(T.settingsFont) {
+                Picker(T.settingsFont, selection: $work.preferences.codeFace) { ForEach(CodeFace.allCases, id: \.rawValue) { Text($0.name).tag($0.rawValue) } }.pickerStyle(.segmented).labelsHidden()
+                HStack(spacing: 12) {
+                    Text("A").font(.footnote)
+                    Slider(value: $work.preferences.codeSize, in: 9...20, step: 1).accessibilityLabel(T.settingsCodeSize)
+                    Text("A").font(.title2)
+                }
+                .foregroundStyle(.secondary)
+            }
+            Section {
                 Toggle(T.settingsCodeWraps, isOn: $work.preferences.codeWraps)
-                Toggle(T.settingsLigatures, isOn: $work.preferences.ligatures)
+                Toggle(T.settingsLigatures, isOn: $work.preferences.ligatures).disabled(work.preferences.codeFace != CodeFace.jetbrains.rawValue)
             }
-            .tint(Theme.accent)
+        }
+    }
+
+    private func theme(_ t: CodeTheme) -> some View {
+        let on = work.preferences.codeTheme == t.id
+        return Button { Haptics.tap(); withAnimation(.snappy) { work.preferences.codeTheme = t.id } } label: {
+            VStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 6) {
+                    line([(.word, 16), (.type, 24)]); line([(.function, 20), (.string, 18)], 8); line([(.number, 12), (.comment, 26)], 8); line([(.string, 30)])
+                }
+                .padding(10).frame(width: 92, height: 64, alignment: .leading)
+                .background(t.paper, in: .rect(cornerRadius: 12, style: .continuous))
+                .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(on ? Theme.accent : Color(uiColor: .separator), lineWidth: on ? 2.5 : 0.5) }
+                Text(t.name).font(.caption).foregroundStyle(on ? .primary : .secondary)
+            }
+        }
+        .buttonStyle(.plain).accessibilityElement(children: .combine).accessibilityAddTraits(on ? [.isSelected, .isButton] : .isButton)
+        func line(_ parts: [(Highlight.Mark, CGFloat)], _ indent: CGFloat = 0) -> some View {
+            HStack(spacing: 4) { ForEach(parts.indices, id: \.self) { Capsule().fill(Color(uiColor: t.color(parts[$0].0))).frame(width: parts[$0].1, height: 4) } }.padding(.leading, indent)
         }
     }
 }
+
+// MARK: the rest
 
 struct TabSettings: View {
     @Environment(Workspace.self) private var work
     var body: some View {
         @Bindable var work = work
-        let shown = work.preferences.tabs
-        GlassList {
-            Part(T.tabsShown, footer: T.tabsText(count: Preferences.mostTabs)) {
-                ForEach(shown, id: \.self) { p in Label(p.title, p.icon) }
-                    .onMove { work.preferences.tabs.move(fromOffsets: $0, toOffset: $1) }
-                    .onDelete { i in if work.preferences.tabs.count > 1 { work.preferences.tabs.remove(atOffsets: i) } }
-            }
-            Part(T.tabsHidden) {
-                ForEach(Preferences.Place.allCases.filter { !shown.contains($0) }, id: \.self) { p in
-                    Button { withAnimation { work.preferences.tabs.append(p) } } label: { HStack { Label(p.title, p.icon).foregroundStyle(Theme.text); Spacer(); IconView(.plus, size: 18).foregroundStyle(Theme.accent) } }
-                        .disabled(shown.count >= Preferences.mostTabs)
-                }
-            }
-        }
-        .environment(\.editMode, .constant(.active))
+        Arranging(T.tabsShown, T.tabsHidden, note: T.tabsText(count: Preferences.mostTabs), all: Preferences.Place.allCases, most: Preferences.mostTabs, least: 1, shown: $work.preferences.tabs) { ($0.title, $0.icon, $0.color) }
     }
 }
 
@@ -221,7 +357,7 @@ struct SwipeSettings: View {
     @Environment(Workspace.self) private var work
     var body: some View {
         @Bindable var work = work
-        GlassList {
+        Grouped {
             Part(footer: T.swipesText) {
                 picker(T.swipesRight, $work.preferences.leading)
                 picker(T.swipesLeft, $work.preferences.trailing)
@@ -230,10 +366,10 @@ struct SwipeSettings: View {
     }
     private func picker(_ title: String, _ value: Binding<Preferences.Swipe>) -> some View {
         Picker(title, selection: value) {
-            Text(T.inboxMarkDone).tag(Preferences.Swipe.done)
-            Text(T.commonCopyLink).tag(Preferences.Swipe.copyLink)
-            Text(T.commonBrowser).tag(Preferences.Swipe.browser)
-            Text(T.commonShare).tag(Preferences.Swipe.share)
+            Label(T.inboxMarkDone, .check).tag(Preferences.Swipe.done)
+            Label(T.commonCopyLink, .link).tag(Preferences.Swipe.copyLink)
+            Label(T.commonBrowser, .browser).tag(Preferences.Swipe.browser)
+            Label(T.commonShare, .share).tag(Preferences.Swipe.share)
             Text(T.swipesNothing).tag(Preferences.Swipe.none)
         }
     }
@@ -251,14 +387,12 @@ struct LanguageSettings: View {
     @Environment(Workspace.self) private var work
     var body: some View {
         @Bindable var work = work
-        GlassList {
-            Part {
-                Picker(T.settingsLanguage, selection: $work.preferences.language) {
-                    Text(T.settingsSystem).tag(String?.none)
-                    ForEach(Lexicon.builtIn, id: \.self) { Text(Languages.name($0)).tag(String?.some($0)) }
-                }
-                .pickerStyle(.inline).labelsHidden()
+        Grouped {
+            Picker(T.settingsLanguage, selection: $work.preferences.language) {
+                Text(T.settingsSystem).tag(String?.none)
+                ForEach(Lexicon.builtIn, id: \.self) { Text(Languages.name($0)).tag(String?.some($0)) }
             }
+            .pickerStyle(.inline).labelsHidden()
         }
     }
 }
@@ -267,21 +401,10 @@ struct StorageSettings: View {
     @Environment(Workspace.self) private var work
     @State private var size: Int?
     var body: some View {
-        GlassList {
-            Part(footer: T.storageText) {
-                ValueRow(T.storageKept, size.map(bytes) ?? "…")
-                Button(T.storageClear, role: .destructive) { Task { await work.cache?.forgetAll(); Pictures.forget(); size = await work.cache?.size; Haptics.done() } }.tint(Theme.bad)
-            }
+        Grouped {
+            Part(footer: T.storageText) { ValueRow(T.storageKept, size.map(bytes) ?? "…") }
+            Section { Button(T.storageClear, role: .destructive) { Task { await work.cache?.forgetAll(); Pictures.forget(); size = await work.cache?.size; Haptics.done() } }.frame(maxWidth: .infinity) }
         }
         .task { size = await work.cache?.size ?? 0 }
-    }
-}
-
-public extension Preferences.Place {
-    var title: String {
-        switch self { case .home: T.homeTitle; case .inbox: T.inboxTitle; case .reviews: T.reviewsTab; case .issues: T.issuesTitle; case .projects: T.projectsTitle; case .pipelines: T.pipelinesTab; case .activity: T.homeActivity; case .settings: T.settingsTitle }
-    }
-    var icon: Icon {
-        switch self { case .home: .home; case .inbox: .inbox; case .reviews: .gitPullRequest; case .issues: .circleDot; case .projects: .folders; case .pipelines: .rocket; case .activity: .activity; case .settings: .settings }
     }
 }

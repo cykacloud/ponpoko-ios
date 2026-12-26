@@ -104,9 +104,11 @@ public struct Status: Hashable {
         case "failed": Theme.bad
         case "running", "preparing": Theme.run
         case "pending", "waiting_for_resource", "waiting_for_callback", "canceling": Theme.warn
-        default: Theme.text3
+        default: Color.gray
         }
     }
+    /// What its page glows with.
+    public var glow: Color { color }
     public var word: String {
         switch raw {
         case "success": T.statusSuccess
@@ -132,33 +134,47 @@ public struct StatusMark: View {
     @Environment(\.accessibilityReduceMotion) private var still
     var status: Status
     var size: CGFloat
-    @State private var turning = false
     public init(_ status: Status, size: CGFloat = 20) { self.status = status; self.size = size }
 
     public var body: some View {
-        IconView(status.icon, size: size)
+        IconView(status.icon, size: size, weight: status.spins ? .semibold : .regular)
             .foregroundStyle(status.color)
-            .rotationEffect(.degrees(turning && status.spins ? 360 : 0))
-            .animation(turning && status.spins ? .linear(duration: 2.4).repeatForever(autoreverses: false) : nil, value: turning)
-            .onAppear { turning = !still }
+            .symbolEffect(.rotate.clockwise.byLayer, options: .repeat(.continuous), isActive: status.spins && !still)
+            .contentTransition(.symbolEffect(.replace))
+            .animation(.snappy, value: status)
             .accessibilityHidden(false)
             .accessibilityElement()
             .accessibilityLabel(status.word)
     }
 }
 
-/// A merge request's state as a word on a colour.
-public struct StatePill: View {
-    var state: String
-    var draft: Bool
-    public init(_ state: String, draft: Bool = false) { self.state = state; self.draft = draft }
-    public var body: some View {
-        switch state {
-        case "merged": Pill(T.stateMerged, .gitMerge, color: Theme.merged)
-        case "closed": Pill(T.stateClosed, .gitPullRequestClosed, color: Theme.bad)
-        case "locked": Pill(T.stateLocked, .lock, color: Theme.text3)
-        default: draft ? Pill(T.stateDraft, .gitPullRequestDraft, color: Theme.text2) : Pill(T.stateOpen, .gitPullRequest, color: Theme.ok)
+/// A merge request's state: its word, its picture, its colour. The page of one glows with it.
+public struct ReviewState {
+    public var word: String
+    public var icon: Icon
+    public var color: Color
+    public init(_ state: String, draft: Bool = false) {
+        (word, icon, color) = switch state {
+        case "merged": (T.stateMerged, .gitMerge, Theme.merged)
+        case "closed": (T.stateClosed, .gitPullRequestClosed, Theme.bad)
+        case "locked": (T.stateLocked, .lock, Color.gray)
+        default: draft ? (T.stateDraft, .gitPullRequestDraft, Color.gray) : (T.stateOpen, .gitPullRequest, Theme.ok)
         }
+    }
+}
+
+/// A state as a filled capsule: the first thing on its page.
+public struct StatePill: View {
+    var word: String
+    var icon: Icon
+    var color: Color
+    public init(_ state: String, draft: Bool = false) { let s = ReviewState(state, draft: draft); self.init(s.word, s.icon, s.color) }
+    public init(_ word: String, _ icon: Icon, _ color: Color) { self.word = word; self.icon = icon; self.color = color }
+    public var body: some View {
+        HStack(spacing: 5) { Image(icon: icon).imageScale(.small); Text(word) }
+            .font(.subheadline.weight(.semibold)).foregroundStyle(.white).lineLimit(1)
+            .padding(.horizontal, 12).padding(.vertical, 6).background(color.gradient, in: .capsule)
+            .accessibilityElement(children: .combine)
     }
 }
 
@@ -171,14 +187,14 @@ public struct LabelChip: View {
         let color = Color(css: label.color) ?? Theme.text3
         HStack(spacing: 5) {
             Circle().fill(color).frame(width: 8, height: 8)
-            if parts.count > 1 { Text(parts.dropLast().joined(separator: "::")).foregroundStyle(Theme.text3) }
-            Text(parts.last ?? label.name).foregroundStyle(Theme.text)
+            if parts.count > 1 { Text(parts.dropLast().joined(separator: "::")).foregroundStyle(.secondary) }
+            Text(parts.last ?? label.name).foregroundStyle(.primary)
         }
-        .font(Onest.caption.weight(.medium))
+        .font(.footnote)
         .lineLimit(1)
-        .padding(.horizontal, 9)
-        .padding(.vertical, 4)
-        .background(color.opacity(0.16), in: .capsule)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 3)
+        .background(color.opacity(0.18), in: .capsule)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label.name)
     }

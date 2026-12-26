@@ -5,7 +5,7 @@ import SwiftUI
 import Texts
 
 /// Can it be merged, and if not, what is missing.
-struct MergeCard: View {
+struct MergePart: View {
     @Environment(Session.self) private var session
     var review: Review
     var whole: Review.Whole
@@ -24,69 +24,62 @@ struct MergeCard: View {
     }
 
     var body: some View {
-        Card {
-            HStack(spacing: 11) {
-                IconView(look.0, size: 25).foregroundStyle(look.1)
+        Section {
+            HStack(spacing: 12) {
+                IconView(look.0, size: 34).foregroundStyle(look.1).symbolEffect(.rotate, options: .repeat(.continuous), isActive: look.0 == .progress).contentTransition(.symbolEffect(.replace))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(headline).font(Onest.headline).foregroundStyle(Theme.text)
-                    if let more { Text(more).font(Onest.footnote).foregroundStyle(Theme.text2) }
+                    Text(headline).font(.headline)
+                    if let more { Text(more).font(.subheadline).foregroundStyle(.secondary) }
                 }
             }
+            .padding(.vertical, 4)
             .accessibilityElement(children: .combine)
-
-            VStack(spacing: 11) {
-                if let p = mr.headPipeline ?? whole.pipelines.first {
-                    NavigationLink(value: Place.pipeline(ProjectID(path: review.path), p.id)) {
-                        row(StatusMark(Status(p.status), size: 20), T.mrPipeline, Status(p.status).word, arrow: true)
-                    }
-                    .buttonStyle(.plain)
-                }
-                if let a = whole.approvals, (a.approvalsRequired ?? 0) > 0 || a.approvedBy?.isEmpty == false {
-                    let left = a.approvalsLeft ?? 0
-                    HStack(spacing: 10) {
-                        IconView(left == 0 ? .circleCheckFilled : .circleDashed, size: 20).foregroundStyle(left == 0 ? Theme.ok : Theme.text3)
-                        Text(left == 0 ? T.mrApproved : T.mrApprovalsLeft(count: left)).font(Onest.subheadline)
-                        Spacer(minLength: 0)
-                        Faces((a.approvedBy ?? []).map(\.user))
-                    }
-                    .accessibilityElement(children: .combine)
-                }
-                if review.talk.open > 0 { row(IconView(.messageCircle, size: 20).foregroundStyle(Theme.warn), T.mrOpenThreads(count: review.talk.open), nil) }
-                if let n = mr.divergedCommitsCount, n > 0 { row(IconView(.gitFork, size: 20).foregroundStyle(Theme.text3), T.mrBehind(count: n, branch: mr.targetBranch), nil) }
+            if let p = mr.headPipeline ?? whole.pipelines.first {
+                NavigationLink(value: Place.pipeline(ProjectID(path: review.path), p.id)) { row(T.mrPipeline, Status(p.status).word) { StatusMark(Status(p.status), size: 24) } }
             }
-
-            if let error = mr.mergeError, !error.isEmpty { Text(error).font(Onest.footnote).foregroundStyle(Theme.bad) }
-
-            if hasButtons {
-                HStack(spacing: 10) {
-                    if mr.mergeWhenPipelineSucceeds == true {
-                        Button { go { await review.cancelAutoMerge() } } label: { wide(T.mrCancelAuto, .playerStop) }.glassButton(.large)
-                    } else if canMergeNow {
-                        Button(action: merge) { wide(running ? T.mrMergeLater : T.mrMerge, running ? .clock : .gitMerge) }.mainButton()
-                    } else if status == "draft_status" {
-                        Button { go { await review.setDraft(false) } } label: { wide(T.mrReady, .gitPullRequest) }.glassButton(.large)
-                    }
-                    if canRebase {
-                        Button { go { await review.rebase() } } label: { wide(T.mrRebase, .refresh) }.glassButton(.large)
-                    }
+            if let a = whole.approvals, (a.approvalsRequired ?? 0) > 0 || a.approvedBy?.isEmpty == false {
+                let left = a.approvalsLeft ?? 0
+                HStack {
+                    row(left == 0 ? T.mrApproved : T.mrApprovalsLeft(count: left)) { IconView(left == 0 ? .approved : .circleDashed, size: 24).foregroundStyle(left == 0 ? AnyShapeStyle(Theme.ok) : AnyShapeStyle(.tertiary)) }
+                    Faces((a.approvedBy ?? []).map(\.user), size: 26)
                 }
-                .disabled(busy)
+                .accessibilityElement(children: .combine)
             }
+            if review.talk.open > 0 { row(T.mrOpenThreads(count: review.talk.open)) { IconView(.messageCircle, size: 24).foregroundStyle(Theme.warn) } }
+            if let n = mr.divergedCommitsCount, n > 0 { row(T.mrBehind(count: n, branch: mr.targetBranch)) { IconView(.arrowDown, size: 24).foregroundStyle(.secondary) } }
+            if let error = mr.mergeError, !error.isEmpty { Text(error).font(.subheadline).foregroundStyle(Theme.bad) }
+            if status == "conflict" || mr.hasConflicts == true, session.server.has(.readConflicts) {
+                NavigationLink(value: Place.mergeRequestPart(review.project, review.iid, .conflicts)) { row(T.conflictsShow) { IconView(.conflict, size: 24).foregroundStyle(Theme.warn) } }
+            }
+            if hasButtons { buttons.listRowSeparator(.hidden).listRowInsets(.init(top: 4, leading: 16, bottom: 16, trailing: 16)) }
         }
+        .animation(.snappy, value: status)
+    }
+
+    private var buttons: some View {
+        VStack(spacing: 8) {
+            if mr.mergeWhenPipelineSucceeds == true {
+                Button { go { await review.cancelAutoMerge() } } label: { wide(T.mrCancelAuto) }.softButton(.large)
+            } else if canMergeNow {
+                Button(action: merge) { wide(running ? T.mrMergeLater : T.mrMerge) }.mainButton()
+            } else if status == "draft_status" {
+                Button { go { await review.setDraft(false) } } label: { wide(T.mrReady) }.softButton(.large)
+            }
+            if canRebase { Button { go { await review.rebase() } } label: { wide(T.mrRebase) }.softButton(.large) }
+        }
+        .disabled(busy)
     }
 
     private func go(_ work: @escaping () async -> Void) { busy = true; Task { await work(); busy = false } }
-    private func wide(_ title: String, _ icon: Icon) -> some View { Label(title, icon, size: 19).frame(maxWidth: .infinity).lineLimit(1).minimumScaleFactor(0.8) }
+    private func wide(_ title: String) -> some View { Text(title).frame(maxWidth: .infinity) }
 
-    private func row(_ mark: some View, _ title: String, _ value: String?, arrow: Bool = false) -> some View {
-        HStack(spacing: 10) {
-            mark
-            Text(title).font(Onest.subheadline).foregroundStyle(Theme.text)
+    private func row(_ title: String, _ value: String? = nil, @ViewBuilder _ mark: () -> some View) -> some View {
+        HStack(spacing: 12) {
+            mark().frame(width: 34)
+            Text(title)
             Spacer(minLength: 0)
-            if let value { Text(value).font(Onest.subheadline).foregroundStyle(Theme.text2) }
-            if arrow { IconView(.chevronRight, size: 15).foregroundStyle(Theme.text3) }
+            if let value { Text(value).foregroundStyle(.secondary) }
         }
-        .contentShape(.rect)
         .accessibilityElement(children: .combine)
     }
 
@@ -96,7 +89,7 @@ struct MergeCard: View {
         case "mergeable": return (.circleCheckFilled, Theme.ok)
         case "ci_still_running", "checking", "unchecked", "preparing", "approvals_syncing": return (.progress, Theme.run)
         case "conflict", "need_rebase", "ci_must_pass", "requested_changes", "broken_status": return (.alertTriangle, Theme.warn)
-        default: return (.circleDashed, Theme.text3)
+        default: return (.circleDashed, .secondary)
         }
     }
 
@@ -143,21 +136,19 @@ struct MergeSheet: View {
 
     var body: some View {
         NavigationStack {
-            GlassList {
-                Part(footer: later ? T.mrMergeLaterText : nil) {
-                    if let mr = review.mr {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(mr.title).font(Onest.headline)
-                            Meta("\(mr.sourceBranch) → \(mr.targetBranch)", .gitMerge)
+            Grouped {
+                if let mr = review.mr {
+                    Section {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(mr.title).font(.headline)
+                            Text("\(mr.sourceBranch) → \(mr.targetBranch)").font(Mono.footnote).foregroundStyle(.secondary)
                         }
-                        .padding(.vertical, 4)
-                    }
+                    } footer: { if later { Text(T.mrMergeLaterText) } }
                 }
-                Part {
+                Section {
                     Toggle(T.mrSquash, isOn: $squash)
                     Toggle(T.mrRemoveBranch, isOn: $remove)
                 }
-                .tint(Theme.accent)
             }
             .screen(T.mrMerge)
             .toolbar { ToolbarItem(placement: .cancellationAction) { CloseButton() } }
@@ -166,7 +157,7 @@ struct MergeSheet: View {
                     busy = true
                     Task { if await review.merge(squash: squash, removeBranch: remove, later: later) { dismiss() }; busy = false }
                 } label: {
-                    if busy { ProgressView().frame(maxWidth: .infinity) } else { Label(later ? T.mrMergeLater : T.mrMerge, later ? .clock : .gitMerge, size: 20).frame(maxWidth: .infinity) }
+                    if busy { ProgressView().frame(maxWidth: .infinity) } else { Text(later ? T.mrMergeLater : T.mrMerge).frame(maxWidth: .infinity) }
                 }
                 .mainButton().disabled(busy).padding(.horizontal, 20).padding(.bottom, 8)
             }
@@ -189,20 +180,20 @@ struct FinishSheet: View {
 
     var body: some View {
         NavigationStack {
-            GlassList {
+            Grouped {
                 if !review.drafts.isEmpty {
                     Part(T.mrDrafts(count: review.drafts.count)) {
                         ForEach(review.drafts) { d in
                             VStack(alignment: .leading, spacing: 4) {
-                                if let p = d.position, let path = p.newPath { Text("\(path.split(separator: "/").last ?? ""):\(p.newLine ?? p.oldLine ?? 0)").font(Mono.caption).foregroundStyle(Theme.text2) }
-                                Text(d.note).font(Onest.subheadline).lineLimit(3)
+                                if let p = d.position, let path = p.newPath { Text("\(path.split(separator: "/").last ?? ""):\(p.newLine ?? p.oldLine ?? 0)").font(Mono.footnote).foregroundStyle(.secondary) }
+                                Text(d.note).font(.subheadline).lineLimit(3)
                             }
-                            .swipeActions { Button(role: .destructive) { Task { await review.drop(d) } } label: { Image(icon: .trash) }.accessibilityLabel(T.commonDelete) }
+                            .swipeActions { Button(role: .destructive) { Task { await review.drop(d) } } label: { Label(T.commonDelete, .trash) } }
                         }
                     }
                 }
                 Part { TextField(T.mrLastWord, text: $words, axis: .vertical).lineLimit(3...8) }
-                if review.approvals?.userCanApprove == true { Part { Toggle(T.mrAndApprove, isOn: $approve).tint(Theme.accent) } }
+                if review.approvals?.userCanApprove == true { Part { Toggle(T.mrAndApprove, isOn: $approve) } }
             }
             .screen(T.mrFinish)
             .toolbar {

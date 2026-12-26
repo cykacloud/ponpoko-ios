@@ -1,0 +1,175 @@
+import Foundation
+import GitLabAPI
+
+/// The demo's repository. One tree stands for every branch: enough to see a commit come back.
+extension World {
+    private var files: [String: Map] { all["files"] as! [String: Map] }
+    private func text(_ path: String) -> String? { (files[path]?["content"] as? String).flatMap { Data(base64Encoded: $0) }.map { String(decoding: $0, as: UTF8.self) } }
+
+    func firstTags() -> [Map] {
+        let commits = list("commits")
+        return [("v3.1.0", "Names in twelve languages", 1), ("v3.0.2", "", 3), ("v3.0.0", "The sky, redrawn", 4)].map { name, message, i in
+            let c = commits[min(i, commits.count - 1)]
+            return ["name": name, "message": message, "target": c["id"]!, "commit": c, "protected": name == "v3.1.0", "created_at": c["created_at"]!]
+        }
+    }
+
+    mutating func repository(_ method: String, _ project: String, _ path: [String], _ query: [String: String], _ body: Map) -> Answer {
+        let word = query["search"]?.lowercased()
+        func found(_ items: [Map]) -> [Map] { items.filter { word == nil || ($0["name"] as! String).lowercased().contains(word!) } }
+        let name = path.count > 4 ? path[4] : ""
+        switch (path.count > 3 ? path[3] : "", method) {
+        case ("tree", _): return (all["trees"] as! [String: [Map]])[query["path"] ?? ""].map { page($0, query) } ?? .nothing
+        case ("files", _) where path.last == "blame": return blame(name)
+        case ("files", _): return files[name].map { json($0) } ?? .nothing
+        case ("archive.tar", _): return Answer(body: tar(), plain: true)
+        case ("branches", "POST"):
+            guard let from = list("branches").first(where: { $0["name"] as? String == body["ref"] as? String }) ?? list("branches").first, let new = body["branch"] as? String else { return .nothing }
+            guard !list("branches").contains(where: { $0["name"] as? String == new }) else { return Answer(status: 400, body: Data(#"{"message":"Branch already exists"}"#.utf8)) }
+            return json(branch(new, from["commit"] as! Map))
+        case ("branches", "DELETE"): all["branches"] = list("branches").filter { $0["name"] as? String != name }; return Answer(status: 204)
+        case ("branches", _): return name.isEmpty ? page(found(list("branches")), query) : list("branches").first { $0["name"] as? String == name }.map { json($0) } ?? .nothing
+        case ("tags", "POST"):
+            tags.insert(["name": body["tag_name"] ?? "", "message": body["message"] ?? "", "target": list("commits")[0]["id"]!, "commit": list("commits")[0], "protected": false, "created_at": Date.now.formatted(.iso8601)], at: 0)
+            return json(tags[0])
+        case ("tags", "DELETE"): tags.removeAll { $0["name"] as? String == name }; return Answer(status: 204)
+        case ("tags", _): return page(found(tags), query)
+        case ("compare", _):
+            let same = query["from"] == query["to"]
+            return json(["commits": same ? [Map]() : Array(list("commits").prefix(3)), "diffs": same ? [Map]() : list("diffs"), "compare_timeout": false, "compare_same_ref": same])
+        case ("commits", "POST"): return commit(project, body)
+        case ("commits", _):
+            if name.isEmpty { return page(list("commits"), query) }
+            if path.last == "diff" { return page(list("diffs"), query) }
+            return list("commits").first { ($0["id"] as! String).hasPrefix(name) }.map { json($0) } ?? .nothing
+        default: return .nothing
+        }
+    }
+
+    private mutating func branch(_ name: String, _ commit: Map) -> Map {
+        let new: Map = ["name": name, "commit": commit, "default": false, "merged": false, "protected": false, "can_push": true]
+        all["branches"] = list("branches").filter { $0["name"] as? String != name } + [new]
+        return new
+    }
+
+    private mutating func commit(_ project: String, _ body: Map) -> Answer {
+        next += 1
+        let id = String(format: "%08x", next * 7919) + "c4d85e2f7a1b9c4d85e2f7a1b9c4d85e", time = Date.now.formatted(.iso8601), message = body["commit_message"] as? String ?? "", me = person(me)
+        var files = files
+        for action in body["actions"] as? [Map] ?? [] {
+            let path = action["file_path"] as? String ?? ""
+            var file: Map = files[action["previous_path"] as? String ?? path] ?? ["encoding": "base64", "ref": "main", "blob_id": id, "commit_id": id, "size": 0, "content": ""]
+            if let gone = action["action"] as? String == "delete" ? path : action["previous_path"] as? String { files[gone] = nil }
+            if action["action"] as? String == "delete" { continue }
+            if let text = action["content"] as? String { file["content"] = Data(text.utf8).base64EncodedString(); file["size"] = text.utf8.count }
+            file["file_path"] = path
+            file["file_name"] = path.split(separator: "/").last.map(String.init) ?? path
+            file["last_commit_id"] = id
+            files[path] = file
+        }
+        all["files"] = files
+        all["trees"] = trees(files.keys.sorted())
+        let new: Map = ["id": id, "short_id": String(id.prefix(8)), "title": message.split(separator: "\n").first.map(String.init) ?? "", "message": message, "author_name": me["name"]!, "author_email": "\(me["username"]!)@hoshi.example", "authored_date": time, "created_at": time,
+                        "parent_ids": [list("commits")[0]["id"]!], "web_url": "https://gitlab.example/\(project)/-/commit/\(id)", "stats": ["additions": 1, "deletions": 0, "total": 1]]
+        all["commits"] = [new] + list("commits")
+        if let name = body["branch"] as? String { _ = branch(name, new) }
+        return json(new)
+    }
+
+    private func trees(_ paths: [String]) -> [String: [Map]] {
+        var out: [String: [Map]] = ["": []]
+        for path in paths {
+            let words = path.split(separator: "/").map(String.init)
+            for i in words.indices {
+                let folder = words[..<i].joined(separator: "/"), whole = words[...i].joined(separator: "/")
+                if out[folder]?.contains(where: { $0["path"] as? String == whole }) != true {
+                    out[folder, default: []].append(["id": whole, "name": words[i], "path": whole, "mode": "100644", "type": i == words.count - 1 ? "blob" : "tree"])
+                }
+            }
+        }
+        return out
+    }
+
+    private func blame(_ path: String) -> Answer {
+        guard let text = text(path) else { return .nothing }
+        let lines = text.components(separatedBy: "\n"), commits = list("commits")
+        // a few lines to each of the commits, over and over
+        var out: [Map] = [], at = 0, i = 1
+        while at < lines.count {
+            let end = min(lines.count, at + 2 + (i * 5) % 7)
+            out.append(["commit": commits[i % commits.count], "lines": Array(lines[at..<end])])
+            (at, i) = (end, i + 1)
+        }
+        return json(out)
+    }
+
+    /// A `.tar` as GitLab's: everything in one folder.
+    private func tar() -> Data {
+        var out = Data()
+        for path in files.keys.sorted() {
+            guard let body = (files[path]?["content"] as? String).flatMap({ Data(base64Encoded: $0) }) else { continue }
+            var head = Data(count: 512)
+            func put(_ s: String, _ at: Int) { head.replaceSubrange(at..<(at + s.utf8.count), with: Data(s.utf8)) }
+            put("planetarium-main/" + path, 0)
+            put("0000644", 100)
+            put(String(body.count, radix: 8), 124)
+            put("0", 156)
+            put("ustar", 257)
+            out += head + body + Data(count: (512 - body.count % 512) % 512)
+        }
+        return out + Data(count: 1024)
+    }
+
+    func lint(_ body: Map) -> Answer {
+        let text = body["content"] as? String ?? ""
+        let good = text.contains("script:") || text.contains("include:")
+        return json(["valid": good, "errors": good ? [] : ["jobs config should contain at least one visible job"], "warnings": [String]()] as Map)
+    }
+
+    mutating func createMergeRequest(_ p: Map, _ body: Map) -> Answer {
+        next += 1
+        let iid = (list("mrs").filter { $0["project_id"] as? Int == p["id"] as? Int }.compactMap { $0["iid"] as? Int }.max() ?? 0) + 1, name = p["path_with_namespace"] as! String, time = Date.now.formatted(.iso8601), title = body["title"] as? String ?? ""
+        var new = list("mrs")[0]
+        for (key, value) in ["id": next, "iid": iid, "project_id": p["id"]!, "title": title, "description": body["description"] ?? "", "state": "opened", "draft": title.hasPrefix("Draft:"), "created_at": time, "updated_at": time, "author": person(me), "assignees": [Map](), "reviewers": [Map](), "labels": [Map](),
+                             "user_notes_count": 0, "source_branch": body["source_branch"] ?? "", "target_branch": body["target_branch"] ?? "main", "has_conflicts": false, "detailed_merge_status": "not_approved", "head_pipeline": NSNull(), "milestone": NSNull(), "_approved": false, "_mine": false,
+                             "web_url": "https://gitlab.example/\(name)/-/merge_requests/\(iid)", "references": ["short": "!\(iid)", "relative": "!\(iid)", "full": "\(name)!\(iid)"]] as Map { new[key] = value }
+        all["mrs"] = [new] + list("mrs")
+        return json(new)
+    }
+
+    mutating func react(_ full: String, _ method: String, _ path: [String], _ body: Map) -> Answer {
+        let under = path[4..<(path.firstIndex(of: "award_emoji") ?? path.count)].joined(separator: "/")
+        var mine = reactions[full + under] ?? (under.isEmpty ? first() : [])
+        defer { reactions[full + under] = mine }
+        switch method {
+        case "POST":
+            next += 1
+            mine.append(["id": next, "name": body["name"] ?? "thumbsup", "user": person(me)])
+            return json(mine.last!)
+        case "DELETE": mine.removeAll { "\($0["id"]!)" == path.last }; return Answer(status: 204)
+        default: return json(mine)
+        }
+    }
+    private func first() -> [Map] { [["id": 1, "name": "rocket", "user": person("ines")], ["id": 2, "name": "rocket", "user": person("juno")], ["id": 3, "name": "eyes", "user": person("ines")]] }
+
+    func conflicts(_ project: String, _ iid: String) -> Map {
+        guard let mr = list("mrs").first(where: { ($0["references"] as? Map)?["full"] as? String == "\(project)!\(iid)" }), mr["has_conflicts"] as? Bool == true else { return ["conflictStatus": "NO_CONFLICTS", "conflictFiles": NSNull()] }
+        func marked(_ parts: [(ours: [String], theirs: [String])], _ around: [[String]]) -> String {
+            var out = around[0]
+            for (i, p) in parts.enumerated() { out += ["<<<<<<< shots-3.1"] + p.ours + ["======="] + p.theirs + [">>>>>>> main"] + around[i + 1] }
+            return out.joined(separator: "\n") + "\n"
+        }
+        let page: [(ours: [String], theirs: [String])] = [
+            (["  <h1>The whole sky, in your pocket</h1>", "  <p>Version 3.1 draws it four times faster.</p>"], ["  <h1>Every star has a name</h1>"]),
+            (["  <img src=\"/shots/3.1/iphone.webp\" width=\"390\" alt=\"The sky over Reykjavík\">"], ["  <img src=\"/shots/3.0/iphone.avif\" width=\"402\" alt=\"The sky over Lisbon\">"]),
+        ]
+        let style: [(ours: [String], theirs: [String])] = [(["  --night: #0b1026;", "  --star: #ffe9b8;"], ["  --night: #0a0d1f;"])]
+        func file(_ path: String, _ parts: [(ours: [String], theirs: [String])], _ around: [[String]]) -> Map {
+            ["ourPath": path, "theirPath": path, "content": marked(parts, around), "sections": parts.enumerated().map { ["sectionId": "\(path)_\($0)", "ourLines": $1.ours, "theirLines": $1.theirs] as Map }]
+        }
+        return ["conflictStatus": "HAS_CONFLICTS", "conflictFiles": [
+            file("src/index.html", page, [["<main>", "<section class=\"hero\">"], ["</section>", "", "<section class=\"shots\">"], ["</section>", "</main>"]]),
+            file("src/style.css", style, [[":root {"], ["  --ink: #f5f3ff;", "}"]]),
+        ]]
+    }
+}

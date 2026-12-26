@@ -1,0 +1,68 @@
+{
+  "conflicts.title": {
+    "about": "Title"
+  },
+  "conflicts.both": {
+    "about": "Choice: keep the lines of both sides"
+  },
+  "conflicts.nothing": {
+    "about": "In place of lines when one side has none"
+  },
+  "conflicts.hand": {
+    "about": "Button: settle the file in the editor"
+  },
+  "conflicts.written": {
+    "about": "Said of a file settled by hand"
+  },
+  "conflicts.again": {
+    "about": "Button: back to the choices"
+  },
+  "conflicts.mine": {
+    "about": "Over my lines"
+  },
+  "conflicts.theirs": {
+    "about": "Over somebody else's lines"
+  },
+  "conflicts.while": {
+    "about": "Over the files that both changed"
+  },
+  "conflicts.theyChanged": {
+    "about": "You deleted a file and they changed it"
+  },
+  "conflicts.theyDeleted": {
+    "about": "You changed a file and they deleted it"
+  },
+  "conflicts.keep": {
+    "about": "Choice: the file stays"
+  },
+  "conflicts.delete": {
+    "about": "Choice: the file goes"
+  },
+  "conflicts.left": {
+    "about": "The button while something isn't chosen"
+  },
+  "conflicts.commit": {
+    "about": "The main button when everything is chosen"
+  },
+  "conflicts.done": {
+    "about": "Said after"
+  },
+  "conflicts.none": {
+    "about": "Where there are no conflicts"
+  },
+  "conflicts.noPush": {
+    "about": "Why conflicts can't be settled here"
+  },
+  "conflicts.unchecked": {
+    "about": "GitLab hasn't worked it out yet"
+  },
+  "conflicts.elsewhere": {
+    "about": "When the server gives no files"
+  },
+  "conflicts.marksLeft": {
+    "about": "Said when git's marks are still in the text"
+  },
+  "conflicts.browser": {
+    "about": "Button for a server that is too old"
+  }
+}

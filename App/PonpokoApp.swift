@@ -14,7 +14,6 @@ struct PonpokoApp: App {
 
     init() {
         Typeface.register()
-        Typeface.dress()
         Launch.prepare()
         _work = State(initialValue: Workspace())
         #if DEBUG

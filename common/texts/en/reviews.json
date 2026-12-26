@@ -95,5 +95,23 @@
     "other": "{count} comments to send"
   },
   "mr.lastWord": "Overall comment, optional",
-  "mr.andApprove": "Approve as well"
+  "mr.andApprove": "Approve as well",
+  "reviews.open": "Open",
+  "reviews.merged": "Merged",
+  "reviews.closed": "Closed",
+  "mr.openProject": "Open project",
+  "mr.labels": "Labels",
+  "mr.milestone": "Milestone",
+  "mr.new": "New merge request",
+  "mr.from": "From",
+  "mr.into": "Into",
+  "mr.choose": "Choose",
+  "mr.title": "Title",
+  "mr.nothingNew": "There is nothing new in this branch.",
+  "mr.created": "Merge request created",
+  "compare.commits": {
+    "one": "{count} commit",
+    "other": "{count} commits"
+  },
+  "conflicts.show": "Resolve conflicts"
 }

@@ -1,0 +1,17 @@
+{
+  "compare.base": {
+    "about": "Row: the older side"
+  },
+  "compare.head": {
+    "about": "Row: the newer side"
+  },
+  "compare.swap": {
+    "about": "Button"
+  },
+  "compare.same": {
+    "about": "Where both sides are the same"
+  },
+  "compare.files": {
+    "about": "How many files differ"
+  }
+}

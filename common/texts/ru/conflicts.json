@@ -1,0 +1,29 @@
+{
+  "conflicts.title": "Конфликты",
+  "conflicts.both": "Оставить оба",
+  "conflicts.nothing": "Здесь пусто",
+  "conflicts.hand": "Вручную",
+  "conflicts.written": "Решено вручную",
+  "conflicts.again": "Заново",
+  "conflicts.mine": "Ваше",
+  "conflicts.theirs": "Сейчас в {branch}",
+  "conflicts.while": "Пока вы правили, в тех же местах кто-то закоммитил своё. Выберите, что останется.",
+  "conflicts.theyChanged": "Вы удалили этот файл, а кто-то его за это время изменил.",
+  "conflicts.theyDeleted": "Вы изменили этот файл, а кто-то его за это время удалил.",
+  "conflicts.keep": "Оставить",
+  "conflicts.delete": "Удалить",
+  "conflicts.left": {
+    "one": "Остался {count} выбор",
+    "few": "Осталось {count} выбора",
+    "many": "Осталось {count} выборов",
+    "other": "Осталось {count} выбора"
+  },
+  "conflicts.commit": "Закоммитить слияние",
+  "conflicts.done": "Конфликты решены",
+  "conflicts.none": "Конфликтов нет",
+  "conflicts.noPush": "Вы не можете пушить в исходную ветку.",
+  "conflicts.unchecked": "GitLab ещё проверяет",
+  "conflicts.elsewhere": "Эти конфликты можно решить только на компьютере.",
+  "conflicts.marksLeft": "В тексте ещё остались метки конфликтов.",
+  "conflicts.browser": "Решить в браузере"
+}

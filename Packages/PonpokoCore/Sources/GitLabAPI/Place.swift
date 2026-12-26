@@ -9,6 +9,8 @@ public enum Place: Sendable, Hashable, Codable {
     case group(String)
     case user(String)
     case mergeRequest(ProjectID, Int)
+    /// One of the pages of a merge request: what it changes, its commits, its pipelines.
+    case mergeRequestPart(ProjectID, Int, MergeRequestPart)
     case mergeRequests(ProjectID)
     case issue(ProjectID, Int)
     case issues(ProjectID)
@@ -18,6 +20,11 @@ public enum Place: Sendable, Hashable, Codable {
     case commit(ProjectID, String)
     case commits(ProjectID, ref: String?)
     case branches(ProjectID)
+    case tags(ProjectID)
+    /// What `to` has over `from`; a missing side is chosen on the page.
+    case compare(ProjectID, from: String?, to: String?)
+    /// Who wrote each line of a file.
+    case blame(ProjectID, ref: String, path: String)
     case tree(ProjectID, ref: String?, path: String)
     case file(ProjectID, ref: String, path: String, line: Int?)
 
@@ -50,13 +57,24 @@ public enum Place: Sendable, Hashable, Codable {
         case "issues" where rest.count == 1: self = .issues(project)
         case "pipelines" where rest.count == 1: self = .pipelines(project)
         case "branches": self = .branches(project)
+        case "tags" where rest.count == 1: self = .tags(project)
+        case "compare" where rest.count == 1: self = .compare(project, from: nil, to: nil)
+        case "compare":
+            let sides = rest.dropFirst().joined(separator: "/").components(separatedBy: "...")
+            guard sides.count == 2 else { return nil }
+            self = .compare(project, from: sides[0], to: sides[1])
+        case "blame" where rest.count > 2: self = .blame(project, ref: rest[1], path: rest.dropFirst(2).joined(separator: "/"))
         case "commits": self = .commits(project, ref: rest.count > 1 ? rest.dropFirst().joined(separator: "/") : nil)
         case "commit" where rest.count > 1: self = .commit(project, rest[1])
         case "tree" where rest.count > 1: self = .tree(project, ref: rest[1], path: rest.dropFirst(2).joined(separator: "/"))
-        case "blob" where rest.count > 2, "raw" where rest.count > 2, "blame" where rest.count > 2:
+        case "blob" where rest.count > 2, "raw" where rest.count > 2:
             let line = url.fragment()?.wholeMatch(of: /L(\d+)(-\d+)?/).flatMap { Int($0.1) }
             self = .file(project, ref: rest[1], path: rest.dropFirst(2).joined(separator: "/"), line: line)
-        case "merge_requests": guard let number else { return nil }; self = .mergeRequest(project, number)
+        case "merge_requests":
+            guard let number else { return nil }
+            // `#note_12` under the changes is a comment, and those are read on the first page
+            let part = rest.count > 2 && url.fragment()?.hasPrefix("note_") != true ? MergeRequestPart(rawValue: rest[2]) : nil
+            self = part.map { .mergeRequestPart(project, number, $0) } ?? .mergeRequest(project, number)
         case "issues", "work_items": guard let number else { return nil }; self = .issue(project, number)
         case "pipelines": guard let number else { return nil }; self = .pipeline(project, number)
         case "jobs": guard let number else { return nil }; self = .job(project, number)
@@ -76,11 +94,14 @@ public enum Place: Sendable, Hashable, Codable {
         }
         return switch self {
         case let .file(p, ref, path, line): splits(ref, path).filter { !$0.1.isEmpty }.map { .file(p, ref: $0.0, path: $0.1, line: line) }
+        case let .blame(p, ref, path): splits(ref, path).filter { !$0.1.isEmpty }.map { .blame(p, ref: $0.0, path: $0.1) }
         case let .tree(p, ref?, path): splits(ref, path).map { .tree(p, ref: $0.0, path: $0.1) }
         default: []
         }
     }
 }
+
+public enum MergeRequestPart: String, Sendable, Hashable, Codable, CaseIterable { case changes = "diffs", commits, pipelines, conflicts }
 
 public extension Instance {
     /// GraphQL gives addresses of pictures from the root of the host, REST whole ones.

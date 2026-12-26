@@ -18,29 +18,42 @@ public struct PipelineScreen: View {
 
     public var body: some View {
         Showing(flow, retry: load) { flow in
-            ScrollView {
-                LazyVStack(spacing: 14) {
+            Grouped(glow: Status(flow.pipeline.status).glow) {
+                Section {
                     OldNote(from: self.flow.from, failure: self.flow.failure)
                     header(flow)
-                    ForEach(flow.stages) { stage in StageCard(stage: stage, project: ProjectID(path: path ?? project.raw)) { job, action in await act(job, action) } }
-                    if !flow.downstream.isEmpty {
-                        Card(T.pipelineDownstream) {
-                            ForEach(flow.downstream) { child in
-                                NavigationLink(value: Place.pipeline(ProjectID(path: child.project), child.id)) {
-                                    HStack(spacing: 11) { StatusMark(Status(child.status)); Text(child.name).font(Onest.body); Spacer(); IconView(.chevronRight, size: 15).foregroundStyle(Theme.text3) }.frame(minHeight: 34).contentShape(.rect)
-                                }
-                                .buttonStyle(.plain)
-                            }
+                }
+                .listRowBackground(Color.clear).listRowSeparator(.hidden).listRowInsets(.init(top: 0, leading: 4, bottom: 8, trailing: 4))
+                ForEach(flow.stages) { stage in StagePart(stage: stage, project: ProjectID(path: path ?? project.raw)) { job, action in await act(job, action) } }
+                if !flow.downstream.isEmpty {
+                    Part(T.pipelineDownstream) {
+                        ForEach(flow.downstream) { child in
+                            NavigationLink(value: Place.pipeline(ProjectID(path: child.project), child.id)) { HStack(spacing: 12) { StatusMark(Status(child.status), size: 24); Text(child.name) } }
                         }
                     }
                 }
-                .padding(.horizontal, 16).padding(.bottom, 24)
-                .page()
+                Section {
+                    if let ref = flow.pipeline.ref { LabeledContent(T.pipelineBranch) { Text(Ref.short(ref)).font(Mono.body).lineLimit(1).truncationMode(.middle) } }
+                    if !flow.pipeline.sha.isEmpty {
+                        NavigationLink(value: Place.commit(ProjectID(path: path ?? project.raw), flow.pipeline.sha)) { LabeledContent(T.pipelineCommit) { Text(flow.pipeline.sha.prefix(8)).font(Mono.body) } }
+                    }
+                    if let user = flow.pipeline.user { LabeledContent(T.pipelineBy) { HStack { Avatar(user, size: 24); Text(user.name) } } }
+                    if let start = flow.pipeline.startedAt ?? flow.pipeline.createdAt { ValueRow(T.pipelineWhen, Ago.full(start)) }
+                }
             }
+            .listSectionSpacing(20)
             .refreshable { await load() }
-            .background { Backdrop() }
+            .toolbar {
+                if session.canWrite, flow.retryable || flow.cancelable {
+                    ToolbarSpacer(.flexible, placement: .bottomBar)
+                    if flow.cancelable { ToolbarItem(placement: .bottomBar) { Button { act(nil, Calls.cancel(project, pipeline: id)) } label: { Text(T.pipelineStop).fontWeight(.semibold) }.tint(Theme.bad).disabled(busy) } }
+                    if flow.retryable { ToolbarItem(placement: .bottomBar) { Button { act(T.pipelineRetried, Calls.retry(project, pipeline: id)) } label: { Text(T.pipelineRetry).fontWeight(.semibold) }.buttonStyle(.glassProminent).disabled(busy) } }
+                }
+            }
         }
+        .ownBar()
         .screen("#\(id)")
+        .navigationSubtitle(path?.split(separator: "/").last.map(String.init) ?? "")
         .toolbar { if let url = web { ToolbarItem { Menu { WebActions(url) } label: { Image(icon: .dots) }.accessibilityLabel(T.commonMore) } } }
         .keeping(session.server.has(.livePipelines) ? [.pipeline(id)] : [], every: flow.value?.going != false ? 8 : nil, load)
     }
@@ -55,35 +68,18 @@ public struct PipelineScreen: View {
 
     private func header(_ flow: GitLabAPI.Flow) -> some View {
         let status = Status(flow.pipeline.status)
-        return Card {
-            HStack(spacing: 13) {
-                StatusMark(status, size: 36)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(status.word).font(Onest.title3.weight(.bold)).foregroundStyle(status.color)
-                    if let title = flow.pipeline.name ?? flow.commit { Text(title).font(Onest.subheadline).foregroundStyle(Theme.text).lineLimit(3) }
-                }
-            }
-            .accessibilityElement(children: .combine)
-            StageBar(stages: flow.stages)
-            Design.Flow(spacing: 10) {
-                if let ref = flow.pipeline.ref { Meta(Ref.short(ref), .gitBranch) }
-                if !flow.pipeline.sha.isEmpty {
-                    NavigationLink(value: Place.commit(ProjectID(path: path ?? project.raw), flow.pipeline.sha)) { Meta(String(flow.pipeline.sha.prefix(8)), .gitCommit) }.buttonStyle(.plain)
-                }
-                if let start = flow.pipeline.startedAt ?? flow.pipeline.createdAt { Meta(Ago.words(start), .calendar) }
+        return HStack(spacing: 16) {
+            Ring(flow: flow)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(status.word).font(.title.weight(.bold)).accessibilityAddTraits(.isHeader)
                 if let start = flow.pipeline.startedAt, flow.going {
-                    TimelineView(.periodic(from: .now, by: 1)) { Meta(Ago.length(max(0, $0.date.timeIntervalSince(start))), .clock) }
-                } else if let length = flow.pipeline.duration { Meta(Ago.length(length), .clock) }
-                if let user = flow.pipeline.user { Meta(user.name, .user) }
+                    TimelineView(.periodic(from: .now, by: 1)) { Text(Ago.length(max(0, $0.date.timeIntervalSince(start)))).contentTransition(.numericText()) }.font(.title3).monospacedDigit().foregroundStyle(.secondary)
+                } else if let length = flow.pipeline.duration { Text(Ago.length(length)).font(.title3).monospacedDigit().foregroundStyle(.secondary) }
+                if let title = flow.pipeline.name ?? flow.commit { Text(title).font(.subheadline).foregroundStyle(.secondary).lineLimit(2) }
             }
-            if session.canWrite, flow.retryable || flow.cancelable {
-                HStack(spacing: 10) {
-                    if flow.retryable { Button { act(T.pipelineRetried, Calls.retry(project, pipeline: id)) } label: { Label(T.pipelineRetry, .refresh, size: 18).frame(maxWidth: .infinity) }.glassButton(.large) }
-                    if flow.cancelable { Button { act(nil, Calls.cancel(project, pipeline: id)) } label: { Label(T.commonCancel, .playerStop, size: 18).frame(maxWidth: .infinity) }.glassButton(.large, bad: true) }
-                }
-                .disabled(busy)
-            }
+            Spacer(minLength: 0)
         }
+        .accessibilityElement(children: .combine)
     }
 
     private func act(_ done: String?, _ call: Endpoint<Nothing>) {
@@ -96,18 +92,28 @@ public struct PipelineScreen: View {
     }
 }
 
-/// The whole pipeline in one line: a piece for each stage.
-private struct StageBar: View {
-    var stages: [GitLabAPI.Flow.Stage]
+/// How much of the pipeline is behind, as the rings of Fitness; what went wrong is a red part of it.
+private struct Ring: View {
+    @ScaledMetric(relativeTo: .title) private var side: CGFloat = 84
+    var flow: GitLabAPI.Flow
     var body: some View {
-        HStack(spacing: 4) {
-            ForEach(stages) { s in Capsule().fill(Status(s.status).color.opacity(["created", "skipped"].contains(s.status) ? 0.35 : 1)).frame(height: 6) }
+        let jobs = flow.stages.flatMap(\.jobs).filter { !["manual", "skipped"].contains($0.status) }
+        let all = Double(max(1, jobs.count))
+        let good = Double(jobs.count { $0.status == "success" }) / all, bad = Double(jobs.count { ["failed", "canceled"].contains($0.status) }) / all
+        let status = Status(flow.pipeline.status)
+        ZStack {
+            Circle().stroke(status.glow.opacity(0.18), lineWidth: 9)
+            Circle().trim(from: 0, to: good).stroke(status.raw == "success" || status.raw == "failed" ? Theme.ok : status.glow, style: .init(lineWidth: 9, lineCap: .round)).rotationEffect(.degrees(-90))
+            if bad > 0 { Circle().trim(from: good, to: good + bad).stroke(Theme.bad, style: .init(lineWidth: 9, lineCap: .round)).rotationEffect(.degrees(-90)) }
+            StatusMark(status, size: side * 0.42)
         }
+        .animation(.smooth(duration: 0.6), value: good + bad)
+        .frame(width: side, height: side).padding(5)
         .accessibilityHidden(true)
     }
 }
 
-private struct StageCard: View {
+private struct StagePart: View {
     @Environment(Session.self) private var session
     var stage: GitLabAPI.Flow.Stage
     var project: ProjectID
@@ -117,35 +123,34 @@ private struct StageCard: View {
     private var jobs: [GitLabAPI.Flow.Step] { stage.jobs.filter { $0.status == "failed" } + stage.jobs.filter { $0.status != "failed" } }
 
     var body: some View {
-        Card(stage.name) { StatusMark(Status(stage.status), size: 20) } content: {
-            VStack(spacing: 4) {
-                ForEach(jobs) { job in
-                    HStack(spacing: 4) {
-                        NavigationLink(value: Place.job(project, job.id)) {
-                            HStack(spacing: 11) {
-                                StatusMark(Status(job.status))
-                                Text(job.name).font(Onest.body).foregroundStyle(Theme.text).lineLimit(2).multilineTextAlignment(.leading)
-                                if job.allowFailure, job.status == "failed" { Pill(T.jobMayFail, color: Theme.warn) }
-                                Spacer(minLength: 0)
-                                if let start = job.startedAt, Status(job.status).spins {
-                                    TimelineView(.periodic(from: .now, by: 1)) { Text(Ago.length(max(0, $0.date.timeIntervalSince(start)))) }.font(Onest.caption).monospacedDigit().foregroundStyle(Theme.text3)
-                                } else if let length = job.duration { Text(Ago.length(length)).font(Onest.caption).monospacedDigit().foregroundStyle(Theme.text3) }
-                            }
-                            .frame(minHeight: 42).contentShape(.rect)
+        Section {
+            ForEach(jobs) { job in
+                NavigationLink(value: Place.job(project, job.id)) {
+                    HStack(spacing: 12) {
+                        StatusMark(Status(job.status), size: 24)
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(job.name).lineLimit(2)
+                            if job.allowFailure, job.status == "failed" { Text(T.jobMayFail).font(.footnote).foregroundStyle(.secondary) }
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityElement(children: .combine)
-                        if session.canWrite {
-                            if job.playable { button(.playerPlay, T.jobPlay, job.id, .play) } else if job.cancelable, Status(job.status).going { button(.playerStop, T.commonCancel, job.id, .cancel) } else if job.retryable { button(.refresh, T.pipelineRetry, job.id, .retry) }
-                        }
+                        Spacer(minLength: 0)
+                        if let start = job.startedAt, Status(job.status).spins {
+                            TimelineView(.periodic(from: .now, by: 1)) { Text(Ago.length(max(0, $0.date.timeIntervalSince(start)))) }.monospacedDigit().foregroundStyle(.secondary)
+                        } else if job.playable, session.canWrite {
+                            Button(T.jobPlay) { Haptics.tap(); Task { await act(job.id, .play) } }.softButton(.small)
+                        } else if let length = job.duration { Text(Ago.length(length)).monospacedDigit().foregroundStyle(.secondary) }
                     }
                 }
+                .accessibilityElement(children: .combine)
+                .swipeActions { if let a = action(job) { Button { Haptics.tap(); Task { await act(job.id, a.2) } } label: { Label(a.0, a.1) }.tint(a.2 == .cancel ? .red : .blue) } }
+                .contextMenu { if let a = action(job) { Button { Task { await act(job.id, a.2) } } label: { Label(a.0, a.1) } } }
             }
-        }
+        } header: { HStack { Text(stage.name); Spacer(); if stage.status != "success" { Text(Status(stage.status).word).foregroundStyle(Status(stage.status).color) } } }
     }
 
-    private func button(_ icon: Icon, _ name: String, _ job: Int, _ action: Calls.JobAction) -> some View {
-        Button { Haptics.tap(); Task { await act(job, action) } } label: { IconView(icon, size: 18).foregroundStyle(Theme.accent).frame(width: 40, height: 40).contentShape(.rect) }
-            .buttonStyle(.plain).accessibilityLabel(name)
+    private func action(_ job: GitLabAPI.Flow.Step) -> (String, Icon, Calls.JobAction)? {
+        guard session.canWrite else { return nil }
+        if job.playable { return (T.jobPlay, .playerPlay, .play) }
+        if job.cancelable, Status(job.status).going { return (T.pipelineStop, .playerStop, .cancel) }
+        return job.retryable ? (T.pipelineRetry, .refresh, .retry) : nil
     }
 }

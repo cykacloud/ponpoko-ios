@@ -1,0 +1,10 @@
+{
+  "compare.base": "Base",
+  "compare.head": "Compare",
+  "compare.swap": "Swap sides",
+  "compare.same": "There is no difference",
+  "compare.files": {
+    "one": "{count} file",
+    "other": "{count} files"
+  }
+}

@@ -24,5 +24,10 @@
   "event.merged": "Merged",
   "event.approved": "Approved",
   "event.reopened": "Reopened",
-  "event.joined": "Joined the project"
+  "event.joined": "Joined the project",
+  "home.week": {
+    "one": "{count} action",
+    "other": "{count} actions"
+  },
+  "home.weekText": "In the last seven days"
 }

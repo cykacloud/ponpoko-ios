@@ -1,0 +1,27 @@
+{
+  "conflicts.title": "Conflicts",
+  "conflicts.both": "Keep both",
+  "conflicts.nothing": "Nothing here",
+  "conflicts.hand": "By hand",
+  "conflicts.written": "Settled by hand",
+  "conflicts.again": "Start over",
+  "conflicts.mine": "Yours",
+  "conflicts.theirs": "In {branch} now",
+  "conflicts.while": "While you were editing, somebody committed to the same places. Choose what stays.",
+  "conflicts.theyChanged": "You deleted this file, and somebody has changed it since.",
+  "conflicts.theyDeleted": "You changed this file, and somebody has deleted it since.",
+  "conflicts.keep": "Keep it",
+  "conflicts.delete": "Delete it",
+  "conflicts.left": {
+    "one": "{count} choice left",
+    "other": "{count} choices left"
+  },
+  "conflicts.commit": "Commit the merge",
+  "conflicts.done": "Conflicts resolved",
+  "conflicts.none": "No conflicts",
+  "conflicts.noPush": "You can't push to the source branch.",
+  "conflicts.unchecked": "GitLab is still checking",
+  "conflicts.elsewhere": "These conflicts can only be settled on a computer.",
+  "conflicts.marksLeft": "Some conflict marks are still in the text.",
+  "conflicts.browser": "Resolve in the browser"
+}

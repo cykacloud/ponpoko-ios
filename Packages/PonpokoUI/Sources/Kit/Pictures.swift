@@ -70,7 +70,9 @@ public struct Avatar: View {
     }
     private static let colors: [UInt32] = [0x6D2FDB, 0xBE185D, 0xC2410C, 0x2F7A1F, 0x0B7285, 0x1D5FD1, 0x9A5B00, 0x4F46A5]
     // `hashValue` differs on every launch
-    private var color: Color { Color(hex: Self.colors[name.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0xFFFFFF } % Self.colors.count]) }
+    private var color: Color { Self.color(of: name) }
+    /// The colour a name has here: its picture's ground, the glow of its page.
+    public static func color(of name: String) -> Color { Color(hex: colors[name.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0xFFFFFF } % colors.count]) }
 
     public var body: some View {
         let shape = RoundedRectangle(cornerRadius: square ? size * 0.27 : size / 2, style: .continuous)
@@ -79,7 +81,7 @@ public struct Avatar: View {
                 Image(uiImage: image).resizable().scaledToFill()
             } else {
                 Rectangle().fill(color.gradient)
-                Text(letters).font(.custom("Onest-Regular", fixedSize: size * 0.4)).fontWeight(.semibold).foregroundStyle(.white)
+                Text(letters).font(.system(size: size * 0.42, weight: .medium)).foregroundStyle(.white)
             }
         }
         .frame(width: size, height: size)
@@ -101,7 +103,7 @@ public struct Faces: View {
     public var body: some View {
         HStack(spacing: -size * 0.3) {
             ForEach(users.prefix(3)) { Avatar($0, size: size).overlay { Circle().strokeBorder(Theme.surface, lineWidth: 1.5) } }
-            if users.count > 3 { Text("+\(users.count - 3)").font(Onest.caption2.weight(.semibold)).foregroundStyle(Theme.text2).padding(.leading, size * 0.42) }
+            if users.count > 3 { Text("+\(users.count - 3)").font(.caption2.weight(.semibold)).foregroundStyle(Theme.text2).padding(.leading, size * 0.42) }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(users.map(\.name).joined(separator: ", "))
@@ -130,7 +132,7 @@ public struct RemotePicture: View {
                 .fullScreenCover(isPresented: $open) { Picture(image: image, about: about) }
             } else if failed {
                 HStack(spacing: 6) { IconView(.photo, size: 16); Text(about.isEmpty ? T.commonPicture : about) }
-                    .font(Onest.footnote).foregroundStyle(Theme.text3).padding(10).background(Theme.surface2, in: .rect(cornerRadius: 10))
+                    .font(.footnote).foregroundStyle(Theme.text3).padding(10).background(Theme.surface2, in: .rect(cornerRadius: 10))
             } else {
                 RoundedRectangle(cornerRadius: 10).fill(Theme.surface2).frame(height: 120)
             }

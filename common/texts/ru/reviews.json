@@ -107,5 +107,25 @@
     "other": "Уйдёт {count} комментария"
   },
   "mr.lastWord": "Общий вывод, можно пропустить",
-  "mr.andApprove": "И одобрить"
+  "mr.andApprove": "И одобрить",
+  "reviews.open": "Открытые",
+  "reviews.merged": "Влитые",
+  "reviews.closed": "Закрытые",
+  "mr.openProject": "Открыть проект",
+  "mr.labels": "Метки",
+  "mr.milestone": "Веха",
+  "mr.new": "Новый мердж-реквест",
+  "mr.from": "Из ветки",
+  "mr.into": "В ветку",
+  "mr.choose": "Выбрать",
+  "mr.title": "Название",
+  "mr.nothingNew": "В этой ветке нет ничего нового.",
+  "mr.created": "Мердж-реквест создан",
+  "compare.commits": {
+    "one": "{count} коммит",
+    "few": "{count} коммита",
+    "many": "{count} коммитов",
+    "other": "{count} коммита"
+  },
+  "conflicts.show": "Решить конфликты"
 }

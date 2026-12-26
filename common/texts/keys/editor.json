@@ -1,0 +1,38 @@
+{
+  "editor.indent": {
+    "about": "Button: moves the lines to the right"
+  },
+  "editor.outdent": {
+    "about": "Button: moves the lines to the left"
+  },
+  "editor.hide": {
+    "about": "Button: puts the keyboard away"
+  },
+  "editor.comment": {
+    "about": "Menu: makes the chosen lines a comment, or no longer one"
+  },
+  "editor.up": {
+    "about": "Menu: moves the chosen lines one up"
+  },
+  "editor.down": {
+    "about": "Menu: moves the chosen lines one down"
+  },
+  "editor.undo": {
+    "about": "Button"
+  },
+  "editor.redo": {
+    "about": "Button"
+  },
+  "editor.find": {
+    "about": "Menu: find in the file"
+  },
+  "editor.replace": {
+    "about": "Menu: find and replace in the file"
+  },
+  "editor.line": {
+    "about": "Menu and title: go to a line by its number"
+  },
+  "editor.go": {
+    "about": "Button of \"Go to line\""
+  }
+}

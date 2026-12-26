@@ -19,7 +19,8 @@ public enum Calls {
     public static var me: Endpoint<User> { Endpoint(.get, ["user"]) }
     public static var token: Endpoint<TokenInfo> { Endpoint(.get, ["personal_access_tokens", "self"]) }
     public static func user(_ id: Int) -> Endpoint<User> { Endpoint(.get, ["users", String(id)]) }
-    public static func events(of user: Int) -> Endpoint<[Event]> { Endpoint(.get, ["users", String(user), "events"]) }
+    /// `after` is a day, and that day itself isn't among them.
+    public static func events(of user: Int, after: String? = nil) -> Endpoint<[Event]> { Endpoint(.get, ["users", String(user), "events"], query: after.map { ["after": $0] } ?? [:]) }
     public static var events: Endpoint<[Event]> { Endpoint(.get, ["events"], query: ["scope": "all"]) }
 
     // MARK: to-dos
@@ -42,6 +43,10 @@ public enum Calls {
     public static func project(_ id: ProjectID) -> Endpoint<Project> { Endpoint(.get, ["projects", id.raw]) }
     public static func star(_ id: ProjectID, _ on: Bool) -> Endpoint<Nothing> { Endpoint(.post, ["projects", id.raw, on ? "star" : "unstar"]) }
     public static func events(in id: ProjectID) -> Endpoint<[Event]> { Endpoint(.get, ["projects", id.raw, "events"]) }
+    /// Everybody who may be asked: the project's own people and those of its groups.
+    public static func members(_ id: ProjectID, search: String? = nil) -> Endpoint<[User]> {
+        Endpoint(.get, ["projects", id.raw, "members", "all"], query: ["query": search, "state": "active"])
+    }
     public static func groups(search: String? = nil) -> Endpoint<[Group]> {
         Endpoint(.get, ["groups"], query: ["top_level_only": search == nil ? "true" : nil, "search": search, "order_by": "name", "min_access_level": search == nil ? "10" : nil])
     }
@@ -58,14 +63,40 @@ public enum Calls {
     public static func file(_ id: ProjectID, _ path: String, ref: String) -> Endpoint<RepositoryFile> {
         Endpoint(.get, ["projects", id.raw, "repository", "files", path], query: ["ref": ref])
     }
+    /// The whole repository in one file, without history.
+    public static func archive(_ id: ProjectID, ref: String) -> Endpoint<Data> { Endpoint(.get, ["projects", id.raw, "repository", "archive.tar"], query: ["sha": ref]) }
     public static func branches(_ id: ProjectID, search: String? = nil) -> Endpoint<[Branch]> {
         Endpoint(.get, ["projects", id.raw, "repository", "branches"], query: ["search": search])
     }
+    public static func branch(_ id: ProjectID, _ name: String) -> Endpoint<Branch> { Endpoint(.get, ["projects", id.raw, "repository", "branches", name]) }
+    public static func createBranch(_ id: ProjectID, _ name: String, from ref: String) -> Endpoint<Branch> {
+        Endpoint(.post, ["projects", id.raw, "repository", "branches"], body: ["branch": .string(name), "ref": .string(ref)])
+    }
+    public static func deleteBranch(_ id: ProjectID, _ name: String) -> Endpoint<Nothing> { Endpoint(.delete, ["projects", id.raw, "repository", "branches", name]) }
+    public static func tags(_ id: ProjectID, search: String? = nil) -> Endpoint<[Tag]> { Endpoint(.get, ["projects", id.raw, "repository", "tags"], query: ["search": search]) }
+    public static func createTag(_ id: ProjectID, _ name: String, at ref: String, message: String?) -> Endpoint<Nothing> {
+        Endpoint(.post, ["projects", id.raw, "repository", "tags"], body: ["tag_name": .string(name), "ref": .string(ref)].merging(message.map { ["message": .string($0)] } ?? [:]) { $1 })
+    }
+    public static func deleteTag(_ id: ProjectID, _ name: String) -> Endpoint<Nothing> { Endpoint(.delete, ["projects", id.raw, "repository", "tags", name]) }
+    /// What `to` has that `from` doesn't, counted from where they parted.
+    public static func compare(_ id: ProjectID, from: String, to: String) -> Endpoint<Comparison> {
+        Endpoint(.get, ["projects", id.raw, "repository", "compare"], query: ["from": from, "to": to])
+    }
+    public static func blame(_ id: ProjectID, _ path: String, ref: String) -> Endpoint<[Blame]> {
+        Endpoint(.get, ["projects", id.raw, "repository", "files", path, "blame"], query: ["ref": ref])
+    }
+    /// The server's own reading of `.gitlab-ci.yml`, with everything it includes.
+    public static func lint(_ id: ProjectID, _ text: String) -> Endpoint<Lint> { Endpoint(.post, ["projects", id.raw, "ci", "lint"], body: ["content": .string(text)]) }
+
     public static func commits(_ id: ProjectID, ref: String?, path: String? = nil) -> Endpoint<[Commit]> {
         Endpoint(.get, ["projects", id.raw, "repository", "commits"], query: ["ref_name": ref, "path": path])
     }
     public static func commit(_ id: ProjectID, _ sha: String) -> Endpoint<Commit> {
         Endpoint(.get, ["projects", id.raw, "repository", "commits", sha], query: ["stats": "true"])
+    }
+    /// The commit again on another branch, or its opposite.
+    public static func carry(_ id: ProjectID, _ sha: String, to branch: String, back: Bool) -> Endpoint<Commit> {
+        Endpoint(.post, ["projects", id.raw, "repository", "commits", sha, back ? "revert" : "cherry_pick"], body: ["branch": .string(branch)])
     }
     public static func diff(_ id: ProjectID, commit sha: String) -> Endpoint<[DiffFile]> { Endpoint(.get, ["projects", id.raw, "repository", "commits", sha, "diff"]) }
 
@@ -107,8 +138,10 @@ public enum Calls {
         if whenPipelineSucceeds { body["auto_merge"] = true; body["merge_when_pipeline_succeeds"] = true }
         return Endpoint(.put, mr(id, iid, "merge"), body: body)
     }
-    public static func createMergeRequest(_ id: ProjectID, from source: String, to target: String, title: String, description: String = "") -> Endpoint<MergeRequest> {
-        Endpoint(.post, ["projects", id.raw, "merge_requests"], body: ["source_branch": .string(source), "target_branch": .string(target), "title": .string(title), "description": .string(description)])
+    /// `more` are the fields nobody has to fill in: reviewers, assignees, labels, squash.
+    public static func createMergeRequest(_ id: ProjectID, from source: String, to target: String, title: String, description: String = "", _ more: [String: JSON] = [:]) -> Endpoint<MergeRequest> {
+        let body: [String: JSON] = ["source_branch": .string(source), "target_branch": .string(target), "title": .string(title), "description": .string(description)]
+        return Endpoint(.post, ["projects", id.raw, "merge_requests"], body: body.merging(more) { $1 })
     }
     public static func cancelAutoMerge(_ id: ProjectID, _ iid: Int) -> Endpoint<Nothing> { Endpoint(.post, mr(id, iid, "cancel_merge_when_pipeline_succeeds")) }
     public static func update(_ id: ProjectID, mr iid: Int, _ fields: [String: JSON]) -> Endpoint<MergeRequest> { Endpoint(.put, mr(id, iid), body: fields) }
@@ -138,6 +171,13 @@ public enum Calls {
     public static func resolve(_ on: Subject, _ discussion: String, _ yes: Bool) -> Endpoint<Nothing> {
         Endpoint(.put, on.path + ["discussions", discussion], body: ["resolved": .bool(yes)])
     }
+    public static func reactions(_ on: Subject, note: Int? = nil) -> Endpoint<[Reaction]> { Endpoint(.get, on.path + (note.map { ["notes", String($0)] } ?? []) + ["award_emoji"]) }
+    public static func react(_ on: Subject, note: Int? = nil, _ name: String) -> Endpoint<Reaction> {
+        Endpoint(.post, on.path + (note.map { ["notes", String($0)] } ?? []) + ["award_emoji"], body: ["name": .string(name)])
+    }
+    public static func unreact(_ on: Subject, note: Int? = nil, _ id: Int) -> Endpoint<Nothing> {
+        Endpoint(.delete, on.path + (note.map { ["notes", String($0)] } ?? []) + ["award_emoji", String(id)])
+    }
     public static func apply(suggestion id: Int) -> Endpoint<Nothing> { Endpoint(.put, ["suggestions", String(id), "apply"]) }
 
     // a review nobody sees until it is sent
@@ -154,14 +194,21 @@ public enum Calls {
     // MARK: writing code
 
     public enum Change: Sendable, Hashable {
-        case create(String, text: String), update(String, text: String), delete(String), move(from: String, to: String)
+        /// `seen` is the commit that last touched the file when it was read: the server refuses to write over a later one.
+        case create(String, text: String), update(String, text: String, seen: String? = nil), delete(String, seen: String? = nil), move(from: String, to: String, text: String? = nil, seen: String? = nil)
         var json: JSON {
+            var out: [String: JSON]
+            let last: String?
             switch self {
-            case let .create(path, text): ["action": "create", "file_path": .string(path), "content": .string(text)]
-            case let .update(path, text): ["action": "update", "file_path": .string(path), "content": .string(text)]
-            case let .delete(path): ["action": "delete", "file_path": .string(path)]
-            case let .move(from, to): ["action": "move", "file_path": .string(to), "previous_path": .string(from)]
+            case let .create(path, text): (out, last) = (["action": "create", "file_path": .string(path), "content": .string(text)], nil)
+            case let .update(path, text, seen): (out, last) = (["action": "update", "file_path": .string(path), "content": .string(text)], seen)
+            case let .delete(path, seen): (out, last) = (["action": "delete", "file_path": .string(path)], seen)
+            case let .move(from, to, text, seen):
+                (out, last) = (["action": "move", "file_path": .string(to), "previous_path": .string(from)], seen)
+                if let text { out["content"] = .string(text) }
             }
+            if let last { out["last_commit_id"] = .string(last) }
+            return .map(out)
         }
     }
     /// Several files in one commit. `from` makes the branch out of another one first.

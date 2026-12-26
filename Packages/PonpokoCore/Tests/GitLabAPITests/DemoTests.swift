@@ -43,4 +43,33 @@ import Testing
         try await _ = gitlab.run(Calls.merge(sky, 214, sha: "x", squash: true, removeBranch: true, whenPipelineSucceeds: false))
         #expect(try await gitlab.get(Calls.mergeRequest(sky, 214)).state == "merged")
     }
+
+    @Test func takesACommitAndShowsIt() async throws {
+        let before = try await gitlab.page(Calls.commits(sky, ref: "main")).items.count
+        let commit = try await gitlab.get(Calls.commit(sky, on: "moon", from: "main", "add the moon", [
+            .create("Sources/Moon/Moon.swift", text: "struct Moon {}\n"), .delete("LICENSE"), .move(from: "Makefile", to: "tools/Makefile"), .update("CHANGELOG.md", text: "# 3.2\n", seen: "4f1c"),
+        ]))
+        #expect(commit.title == "add the moon")
+        #expect(try await gitlab.page(Calls.commits(sky, ref: "moon")).items.count == before + 1)
+        #expect(try await gitlab.all(Calls.tree(sky, path: "", ref: "moon")).map(\.name) == [".gitlab-ci.yml", "CHANGELOG.md", "README.md", "Sources", "Tests", "tools"])
+        let file = try await gitlab.get(Calls.file(sky, "Sources/Moon/Moon.swift", ref: "moon"))
+        #expect(file.data == Data("struct Moon {}\n".utf8) && file.lastCommitId == commit.id)
+        #expect(try await gitlab.get(Calls.branch(sky, "moon")).commit?.id == commit.id)
+        let mr = try await gitlab.get(Calls.createMergeRequest(sky, from: "moon", to: "main", title: "Add the moon"))
+        #expect(try await gitlab.get(Calls.mergeRequest(sky, mr.iid)).title == "Add the moon")
+    }
+
+    @Test func hasARepositoryToLookAt() async throws {
+        #expect(try await gitlab.page(Calls.tags(sky)).items.count == 3)
+        #expect(try await gitlab.get(Calls.compare(sky, from: "main", to: "sky-tiles")).diffs.count == 4)
+        #expect(try await gitlab.get(Calls.blame(sky, "README.md", ref: "main")).count > 2)
+        #expect(try await gitlab.get(Calls.lint(sky, "a: 1")).valid == false)
+        #expect(try await gitlab.get(Calls.reactions(.mergeRequest(sky, 214))).count == 3)
+        _ = try await gitlab.get(Calls.react(.mergeRequest(sky, 214), "heart"))
+        #expect(try await gitlab.get(Calls.reactions(.mergeRequest(sky, 214))).count == 4)
+        let conflicts = try await gitlab.conflicts("hoshi/website", 41)
+        #expect(conflicts.status == "has_conflicts" && conflicts.files.map { $0.places?.count } == [2, 1])
+        try await gitlab.resolve("hoshi/website", 41, conflicts.files.map { f in (f, .sides(f.places!.map { ($0.id, true) })) }, message: nil)
+        #expect(try await gitlab.conflicts("hoshi/website", 41).files.isEmpty)
+    }
 }

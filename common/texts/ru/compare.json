@@ -1,0 +1,12 @@
+{
+  "compare.base": "База",
+  "compare.head": "Сравнить",
+  "compare.swap": "Поменять местами",
+  "compare.same": "Отличий нет",
+  "compare.files": {
+    "one": "{count} файл",
+    "few": "{count} файла",
+    "many": "{count} файлов",
+    "other": "{count} файла"
+  }
+}

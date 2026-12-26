@@ -1,0 +1,8 @@
+{
+  "file.edited": "Edited, not committed",
+  "file.open": "Open",
+  "file.blame": "Blame",
+  "file.revert": "Discard changes",
+  "file.revertAsk": "Throw away the changes to this file?",
+  "file.notBranch": "Only files in a branch can be edited."
+}

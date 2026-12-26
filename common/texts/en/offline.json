@@ -1,0 +1,11 @@
+{
+  "offline.take": "Take offline",
+  "offline.renew": "Update the offline copy",
+  "offline.remove": "Remove the offline copy",
+  "offline.coming": "Downloading…",
+  "offline.taken": "Ready to read offline",
+  "offline.from": "Downloaded {time}",
+  "offline.shown": "You are offline. This is the copy downloaded {time}.",
+  "offline.title": "Offline copies",
+  "offline.none": "A project's files can be taken offline from their menu."
+}

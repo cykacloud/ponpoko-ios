@@ -24,68 +24,92 @@ public struct ProjectScreen: View {
     private var page: some View {
         Showing(whole, retry: load) { whole in
             let p = whole.project, pid = ProjectID(path: p.pathWithNamespace)
-            GlassList {
-                Section {
-                    header(p)
-                    if let run = whole.pipeline { PipelineRow(run, project: p.pathWithNamespace) }
+            Grouped(glow: Avatar.color(of: p.name)) {
+                Section { header(p) }.listRowBackground(Color.clear).listRowInsets(.init(top: 0, leading: 4, bottom: 0, trailing: 4))
+                if let run = whole.pipeline { Section { PipelineRow(run, project: p.pathWithNamespace) } }
+                if p.emptyRepo != true {
+                    Section {
+                        DoorRow(T.projectFiles, .folderFilled, .blue, value: p.defaultBranch, to: .tree(pid, ref: p.defaultBranch, path: ""))
+                        DoorRow(T.projectCommits, .gitCommit, .indigo, to: .commits(pid, ref: p.defaultBranch))
+                        DoorRow(T.projectBranches, .gitBranch, .pink, to: .branches(pid))
+                        DoorRow(T.projectTags, .tag, .brown, to: .tags(pid))
+                        DoorRow(T.compareTitle, .compare, .gray, to: .compare(pid, from: p.defaultBranch, to: nil))
+                    }
                 }
                 Section {
-                    if p.emptyRepo != true { DoorRow(T.projectFiles, .folder, Color(hex: 0x1D5FD1), value: p.defaultBranch, to: .tree(pid, ref: p.defaultBranch, path: "")) }
-                    if p.mergeRequestsEnabled != false { DoorRow(T.reviewsTitle, .gitPullRequest, Color(hex: 0x6D2FDB), to: .mergeRequests(pid)) }
-                    if p.issuesEnabled != false { DoorRow(T.issuesTitle, .circleDot, Color(hex: 0x15803D), value: p.openIssuesCount.flatMap { $0 > 0 ? String($0) : nil }, to: .issues(pid)) }
-                    if p.jobsEnabled != false { DoorRow(T.pipelinesTitle, .rocket, Color(hex: 0xC2410C), to: .pipelines(pid)) }
-                    if p.emptyRepo != true {
-                        DoorRow(T.projectCommits, .gitCommit, Color(hex: 0x0B7285), to: .commits(pid, ref: p.defaultBranch))
-                        DoorRow(T.projectBranches, .gitBranch, Color(hex: 0xBE185D), to: .branches(pid))
-                    }
+                    if p.mergeRequestsEnabled != false { DoorRow(T.reviewsTitle, .gitPullRequest, .purple, to: .mergeRequests(pid)) }
+                    if p.issuesEnabled != false { DoorRow(T.issuesTitle, .circleDot, .green, value: p.openIssuesCount.flatMap { $0 > 0 ? String($0) : nil }, to: .issues(pid)) }
+                    if p.jobsEnabled != false { DoorRow(T.pipelinesTitle, .rocket, .teal, to: .pipelines(pid)) }
                 }
                 if let readme = whole.readme { Part(p.readmePath ?? "README") { ProseView(readme, in: Whereabouts(project: p.pathWithNamespace, ref: p.defaultBranch, folder: folder(p.readmePath))).padding(.vertical, 8) } }
             }
+            .listSectionSpacing(20)
             .refreshable { await load() }
         }
-        .screen(whole.value?.project.name ?? "")
+        .screen("")
         .toolbar { if let p = whole.value?.project { ToolbarItem { menu(p) } } }
         .task { await load() }
     }
 
     private func folder(_ path: String?) -> String { path?.split(separator: "/").dropLast().joined(separator: "/") ?? "" }
 
+    /// Laid out as an app's page in the App Store.
     private func header(_ p: Project) -> some View {
-        VStack(alignment: .leading, spacing: 13) {
-            HStack(spacing: 14) {
-                Avatar(p.name, p.avatarUrl, size: 60, square: true)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(p.name).font(Onest.title2.weight(.bold)).accessibilityAddTraits(.isHeader)
-                    if let space = p.namespace?.fullPath {
-                        Text(space).font(Onest.footnote).foregroundStyle(Theme.text2)
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .top, spacing: 16) {
+                Avatar(p.name, p.avatarUrl, size: 104, square: true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(p.name).font(.title2.weight(.bold)).lineLimit(3).accessibilityAddTraits(.isHeader)
+                    if let space = p.namespace, let path = space.fullPath { NavigationLink(value: space.kind == "user" ? Place.user(path) : .group(path)) { Text(path).font(.subheadline).foregroundStyle(.secondary).lineLimit(2) }.buttonStyle(.plain) }
+                    Spacer(minLength: 8)
+                    if session.canWrite {
+                        Button { Task { await star(p) } } label: { Label(starred == true ? T.projectStarred : T.projectStar, starred == true ? .starFilled : .star).font(.subheadline.weight(.semibold)).contentTransition(.symbolEffect(.replace)) }
+                            .buttonStyle(.bordered).buttonBorderShape(.capsule).tint(starred == true ? .yellow : Theme.accent)
                     }
                 }
+                Spacer(minLength: 0)
             }
             if let about = p.description, !about.isEmpty { ProseView(about, in: Whereabouts(project: p.pathWithNamespace)) }
-            Flow(spacing: 10) {
-                switch p.visibility {
-                case "private": Meta(T.projectPrivate, .lock)
-                case "internal": Meta(T.projectInternal, .shield)
-                default: Meta(T.projectPublic, .world)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 0) {
+                    if p.archived == true { fact(T.projectState, .archive, T.projectArchived) }
+                    switch p.visibility {
+                    case "private": fact(T.projectAccess, .lock, T.projectPrivate)
+                    case "internal": fact(T.projectAccess, .shield, T.projectInternal)
+                    default: fact(T.projectAccess, .world, T.projectPublic)
+                    }
+                    if let n = p.starCount { fact(T.projectStars, .star, n.formatted(.number.notation(.compactName).locale(T.locale))) }
+                    if let n = p.forksCount { fact(T.projectForks, .gitFork, String(n)) }
+                    if let date = p.lastActivityAt { fact(T.projectUpdated, .clock, Ago.words(date), last: true) }
                 }
-                if let n = p.starCount, n > 0 { Meta(n.formatted(.number.notation(.compactName).locale(T.locale)), .star) }
-                if let n = p.forksCount, n > 0 { Meta(String(n), .gitFork) }
-                if p.archived == true { Pill(T.projectArchived, .archive, color: Theme.warn) }
-                if let parent = p.forkedFromProject { Meta(T.projectForkOf(project: parent.pathWithNamespace), .gitFork) }
             }
-            if let topics = p.topics, !topics.isEmpty { Flow { ForEach(topics, id: \.self) { Pill($0, color: Theme.accent) } } }
+            .scrollClipDisabled()
+            if let parent = p.forkedFromProject { NavigationLink(value: Place.project(ProjectID(path: parent.pathWithNamespace))) { Meta(T.projectForkOf(project: parent.pathWithNamespace), .gitFork) }.buttonStyle(.plain) }
+            if let topics = p.topics, !topics.isEmpty { Flow { ForEach(topics, id: \.self) { Pill($0) } } }
         }
-        .padding(.vertical, 8)
+        .padding(.bottom, 4)
+    }
+
+    private func fact(_ title: String, _ icon: Icon, _ value: String, last: Bool = false) -> some View {
+        HStack(spacing: 0) {
+            VStack(spacing: 6) {
+                Text(title.uppercased(with: T.locale)).font(.caption2.weight(.semibold)).foregroundStyle(.tertiary)
+                Image(icon: icon).font(.title3.weight(.semibold)).foregroundStyle(.secondary).frame(height: 24)
+                Text(value).font(.footnote).foregroundStyle(.secondary)
+            }
+            .lineLimit(1).padding(.horizontal, 16).frame(minWidth: 88)
+            if !last { Divider().frame(height: 40) }
+        }
+        .accessibilityElement(children: .combine)
     }
 
     private func menu(_ p: Project) -> some View {
         Menu {
-            if session.canWrite { Button { Task { await star(p) } } label: { MenuLabel(starred == true ? T.projectUnstar : T.projectStar, starred == true ? .starFilled : .star) } }
-            if let space = p.namespace?.fullPath { NavigationLink(value: p.namespace?.kind == "user" ? Place.user(space) : .group(space)) { MenuLabel(space, .usersGroup) } }
+            if let space = p.namespace?.fullPath { NavigationLink(value: p.namespace?.kind == "user" ? Place.user(space) : .group(space)) { Label(space, space.isEmpty ? .user : .usersGroup) } }
             if let url = URL(string: p.webUrl) { WebActions(url) }
             Divider()
-            if let ssh = p.sshUrlToRepo { Button { UIPasteboard.general.string = ssh; Haptics.tap() } label: { MenuLabel(T.projectCopySSH, .terminal2) } }
-            if let http = p.httpUrlToRepo { Button { UIPasteboard.general.string = http; Haptics.tap() } label: { MenuLabel(T.projectCopyHTTP, .copy) } }
+            if let ssh = p.sshUrlToRepo { Button { UIPasteboard.general.string = ssh; Haptics.tap() } label: { Label(T.projectCopySSH, .terminal2) } }
+            if let http = p.httpUrlToRepo { Button { UIPasteboard.general.string = http; Haptics.tap() } label: { Label(T.projectCopyHTTP, .copy) } }
         } label: { Image(icon: .dots) }
             .accessibilityLabel(T.commonMore)
     }

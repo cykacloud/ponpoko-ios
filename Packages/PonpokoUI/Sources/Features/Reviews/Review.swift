@@ -33,6 +33,18 @@ final class Review {
         seen = Set(UserDefaults.standard.stringArray(forKey: seenKey) ?? [])
     }
 
+    /// The page and the pages under it look at one and the same review, for as long as one of them is open.
+    static func of(_ project: ProjectID, _ iid: Int, _ session: Session, _ work: Workspace) -> Review {
+        let key = "\(session.id) \(project.raw)!\(iid)"
+        if let review = open[key]?.value { return review }
+        let review = Review(project, iid, session, work)
+        open = open.filter { $0.value.value != nil }
+        open[key] = Weak(value: review)
+        return review
+    }
+    private struct Weak { weak var value: Review? }
+    private static var open: [String: Weak] = [:]
+
     var mr: MergeRequest? { whole.value?.mr }
     var approvals: Approvals? { whole.value?.approvals }
     /// The path, once the server has said it: links inside texts need it.

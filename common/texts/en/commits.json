@@ -1,0 +1,22 @@
+{
+  "commit.title": "Commit",
+  "commit.message": "Message",
+  "commit.branch": "Branch",
+  "commit.newBranch": "New branch",
+  "commit.opensRequest": "Open a merge request",
+  "commit.closed": "You can't push to {branch}, so the commit goes to a new branch.",
+  "commit.lint": "Pipeline configuration",
+  "commit.to": "Commit to {branch}",
+  "commit.done": "Committed",
+  "commit.files": "Files at this commit",
+  "commit.filesChanged": {
+    "one": "{count} file",
+    "other": "{count} files"
+  },
+  "commit.pick": "Cherry-pick",
+  "commit.pickTo": "Cherry-pick into",
+  "commit.picked": "Cherry-picked",
+  "commit.revert": "Revert",
+  "commit.revertIn": "Revert in",
+  "commit.reverted": "Reverted"
+}

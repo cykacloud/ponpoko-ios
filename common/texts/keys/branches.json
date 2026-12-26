@@ -1,0 +1,29 @@
+{
+  "branch.new": {
+    "about": "Title and button"
+  },
+  "branch.name": {
+    "about": "Field"
+  },
+  "branch.source": {
+    "about": "Row: what the new branch starts from"
+  },
+  "branch.made": {
+    "about": "Said after"
+  },
+  "branch.copy": {
+    "about": "Menu"
+  },
+  "branch.from": {
+    "about": "Menu: a new branch from this one"
+  },
+  "branch.compare": {
+    "about": "Menu: compare with another branch or tag"
+  },
+  "branch.deleteAsk": {
+    "about": "Question"
+  },
+  "branch.notMerged": {
+    "about": "Under that question"
+  }
+}

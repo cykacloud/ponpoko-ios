@@ -1,3 +1,4 @@
+import Code
 import Design
 import GitLabAPI
 import Home
@@ -49,9 +50,12 @@ struct Main: View {
     @Environment(Workspace.self) private var work
     @Environment(Session.self) private var session
     @Environment(\.horizontalSizeClass) private var width
+    @Environment(\.scenePhase) private var phase
     @Binding var opened: Place?
     @State private var tab = Tab.place(.home)
     @State private var routers: [Tab: Router] = [:]
+    @State private var settings: Router?
+    @State private var showsChanges = false
 
     // a phone has room for the chosen four; the sidebar of an iPad shows everything
     private var places: [Preferences.Place] {
@@ -69,17 +73,34 @@ struct Main: View {
         }
         .tabViewStyle(.sidebarAdaptable)
         .tabBarMinimizeBehavior(.onScrollDown)
+        .modifier(ChangesBar(count: session.desk.count) { showsChanges = true })
+        .sheet(isPresented: $showsChanges) { ChangesSheet { router(tab).open($0) } }
         .environment(\.destinations, Destinations(place: { AnyView(Destination.view($0)) }, section: { AnyView(Destination.section($0)) }))
         .environment(\.sections, Sections(show))
+        .sheet(item: $settings) { router in
+            Way(router) { Destination.section(.settings).toolbar { ToolbarItem(placement: .cancellationAction) { CloseButton() } } }
+                .environment(\.destinations, Destinations(place: { AnyView(Destination.view($0)) }, section: { AnyView(Destination.section($0)) }))
+                .overlay(alignment: .bottom) { NoticeView().padding(.bottom, 24) }
+        }
         .onAppear(perform: start)
         .onChange(of: opened) { if let place = opened { router(tab).open(place); opened = nil } }
         .task { await work.refresh() }
+        // what was written without a connection goes out with the first one
+        .task(id: Reach.shared.online && phase == .active) {
+            guard Reach.shared.online, phase == .active, !session.post.letters.isEmpty else { return }
+            let sent = await session.post.send()
+            if sent > 0 { session.changes += 1; work.notice = Notice(T.postSent(count: sent), .send, .good) }
+        }
+        .onChange(of: phase) { if phase != .active { session.desk.save() } }
     }
 
     private func router(_ tab: Tab) -> Router { routers[tab] ?? Router() }
     private func way(_ tab: Tab, @ViewBuilder _ root: () -> some View) -> some View { Way(router(tab)) { root() } }
 
-    private func show(_ place: Preferences.Place) { if places.contains(place) { tab = .place(place) } else { router(tab).open(place) } }
+    private func show(_ place: Preferences.Place) {
+        // the settings come over whatever is open, as an account does in the App Store
+        if places.contains(place) { tab = .place(place) } else if place == .settings { settings = Router() } else { router(tab).open(place) }
+    }
 
     private func start() {
         for t in Preferences.Place.allCases.map(Tab.place) + [.search] where routers[t] == nil { routers[t] = Router() }
@@ -95,6 +116,37 @@ struct Main: View {
     }
 }
 
+/// Over the tabs while something is changed and not committed, where Music keeps what is playing.
+private struct ChangesBar: ViewModifier {
+    @Environment(Session.self) private var session
+    var count: Int
+    var open: () -> Void
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26.1, *) { content.tabViewBottomAccessory(isEnabled: count > 0) { bar } } else { content }
+    }
+
+    private var bar: some View {
+        Button(action: open) {
+            HStack(spacing: 12) {
+                Image(icon: .fileDiff).font(.body.weight(.semibold)).foregroundStyle(Theme.accent)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(T.changesCount(count: count)).font(.subheadline.weight(.semibold))
+                    if let set = session.desk.sets.first { Text("\(set.project.split(separator: "/").last ?? "") · \(set.branch)").font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle) }
+                }
+                Spacer(minLength: 0)
+                Text(T.commitTitle).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent)
+            }
+            .padding(.horizontal, 16)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+extension Router: @retroactive Identifiable {}
+
 /// The one place that knows which feature draws what.
 enum Destination {
     @ViewBuilder static func view(_ place: Place) -> some View {
@@ -104,6 +156,7 @@ enum Destination {
         case let .group(path): GroupScreen(path)
         case let .user(name): UserScreen(name)
         case let .mergeRequest(p, iid): MergeRequestScreen(p, iid)
+        case let .mergeRequestPart(p, iid, part): MergeRequestScreen(p, iid, part)
         case let .mergeRequests(p): ProjectReviewsScreen(p)
         case let .issue(p, iid): IssueScreen(p, iid)
         case let .issues(p): ProjectIssuesScreen(p)
@@ -113,6 +166,9 @@ enum Destination {
         case let .commit(p, sha): CommitScreen(p, sha)
         case let .commits(p, ref): CommitsScreen(p, ref: ref)
         case let .branches(p): BranchesScreen(p)
+        case let .tags(p): TagsScreen(p)
+        case let .compare(p, from, to): CompareScreen(p, from: from, to: to)
+        case let .blame(p, ref, path): BlameScreen(p, ref: ref, path: path)
         case let .tree(p, ref, path): TreeScreen(p, ref: ref, path: path)
         case let .file(p, ref, path, line): FileScreen(p, ref: ref, path: path, line: line)
         }
@@ -142,7 +198,7 @@ private struct AddAccount: View {
     var body: some View {
         SwiftUI.Group {
             if let instance { NavigationStack { SignInScreen(Invitation(instance: instance)) { dismiss() }.toolbar { ToolbarItem(placement: .cancellationAction) { CloseButton() } } } } else {
-                WelcomeScreen().overlay(alignment: .topLeading) { CloseButton().glassButton().padding(16) }
+                WelcomeScreen().overlay(alignment: .topLeading) { CloseButton().softButton().padding(16) }
             }
         }
         .onChange(of: work.session?.id) { dismiss() }

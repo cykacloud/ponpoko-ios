@@ -11,12 +11,17 @@ public struct Merge: Sendable, Hashable {
     public var parts: [Part]
     /// The file ends with a new line in the version that decides: mine if I changed it, theirs otherwise.
     public var endsWithNewline: Bool
+    /// `\r\n` stays `\r\n`: a merge must not touch every line of a file from Windows.
+    var newline = "\n"
 
     public var conflicts: Int { parts.count { if case .conflict = $0 { true } else { false } } }
 
     public init(base: String, mine: String, theirs: String) {
         let o = Lines.split(base), a = Lines.split(mine), b = Lines.split(theirs)
-        endsWithNewline = mine.hasSuffix("\n") != base.hasSuffix("\n") ? mine.hasSuffix("\n") : theirs.hasSuffix("\n")
+        // "\r\n" is one Character, and not the one "\n" is
+        func ends(_ s: String) -> Bool { s.unicodeScalars.last == "\n" }
+        endsWithNewline = ends(mine) != ends(base) ? ends(mine) : ends(theirs)
+        if (mine.isEmpty ? theirs : mine).contains("\r\n") { newline = "\r\n" }
         let x = Self.matches(o, a), y = Self.matches(o, b)
         parts = []
         var i = 0, p = 0, q = 0
@@ -38,6 +43,38 @@ public struct Merge: Sendable, Hashable {
             p = toA
             q = toB
         }
+    }
+
+    /// A text with git's own marks in it: `<<<<<<<` mine, `=======` theirs, `>>>>>>>`.
+    public init(marked text: String) {
+        parts = []
+        endsWithNewline = text.unicodeScalars.last == "\n"
+        if text.contains("\r\n") { newline = "\r\n" }
+        var mine: [String] = [], theirs: [String] = [], side = 0
+        for line in Lines.split(text) {
+            switch side {
+            case 0: if line.hasPrefix("<<<<<<<") { side = 1; mine = []; theirs = [] } else { add([line]) }
+            // what both started from, when git was asked to write it
+            case 1 where line.hasPrefix("|||||||"): side = 3
+            case 1 where line == "=======", 3 where line == "=======": side = 2
+            case 1: mine.append(line)
+            case 2 where line.hasPrefix(">>>>>>>"): parts.append(.conflict(mine: mine, theirs: theirs, base: [])); side = 0
+            case 2: theirs.append(line)
+            default: break
+            }
+        }
+    }
+
+    public static func isMarked(_ text: String) -> Bool { Lines.split(text).contains { $0.hasPrefix("<<<<<<< ") || $0.hasPrefix(">>>>>>> ") } }
+
+    /// The same marks for one who settles it by hand.
+    public func marked(mine: String, theirs: String) -> String {
+        parts.flatMap { part in
+            switch part {
+            case let .settled(lines): lines
+            case let .conflict(a, b, _): ["<<<<<<< " + mine] + a + ["======="] + b + [">>>>>>> " + theirs]
+            }
+        }.joined(separator: newline) + (endsWithNewline ? newline : "")
     }
 
     private mutating func add(_ lines: [String]) {
@@ -78,7 +115,7 @@ public struct Merge: Sendable, Hashable {
                 }
             }
         }
-        return out.joined(separator: "\n") + (endsWithNewline && !out.isEmpty ? "\n" : "")
+        return out.joined(separator: newline) + (endsWithNewline && !out.isEmpty ? newline : "")
     }
 
     /// The whole text when there was nothing to choose.

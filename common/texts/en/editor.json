@@ -1,0 +1,14 @@
+{
+  "editor.indent": "Indent",
+  "editor.outdent": "Outdent",
+  "editor.hide": "Hide keyboard",
+  "editor.comment": "Comment",
+  "editor.up": "Move line up",
+  "editor.down": "Move line down",
+  "editor.undo": "Undo",
+  "editor.redo": "Redo",
+  "editor.find": "Find",
+  "editor.replace": "Find and replace",
+  "editor.line": "Go to line",
+  "editor.go": "Go"
+}

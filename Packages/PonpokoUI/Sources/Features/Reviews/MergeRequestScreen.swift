@@ -5,161 +5,216 @@ import Markup
 import SwiftUI
 import Texts
 
-/// One merge request. A wide screen shows the talk and the changes side by side.
+/// One merge request: what it is and whether it can be merged. What it changes, its commits and its pipelines are pages
+/// under it; a wide screen shows the changes next to it.
 public struct MergeRequestScreen: View {
     @Environment(Session.self) private var session
     @Environment(Workspace.self) private var work
     var project: ProjectID
     var iid: Int
+    var part: MergeRequestPart?
     @State private var review: Review?
+    @State private var sheet: MergeRequestSheet?
 
-    public init(_ project: ProjectID, _ iid: Int) { self.project = project; self.iid = iid }
+    public init(_ project: ProjectID, _ iid: Int, _ part: MergeRequestPart? = nil) { self.project = project; self.iid = iid; self.part = part }
 
     public var body: some View {
-        ZStack { if let review { MergeRequestPage(review: review) } else { Backdrop() } }
-            .screen("!\(iid)")
-            .ownBar()
-            .onAppear { if review == nil { review = Review(project, iid, session, work) } }
+        ZStack {
+            if let review {
+                Showing(review.whole, retry: review.load) { whole in
+                    switch part {
+                    case nil: MergeRequestPage(review: review, whole: whole, sheet: $sheet)
+                    case .changes: ChangesPage(review: review, sheet: $sheet)
+                    case .commits: CommitsPage(review: review)
+                    case .pipelines: PipelinesPage(review: review, whole: whole)
+                    case .conflicts: ConflictsScreen(review: review)
+                    }
+                }
+                .sheet(item: $sheet) { SheetView(sheet: $0, review: review) }
+                .task(id: review.whole.value == nil) {
+                    // `-sheet merge` at launch is for scripts/shots.sh
+                    guard part == nil, review.whole.value != nil, let name = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)["sheet"] as? String else { return }
+                    sheet = [MergeRequestSheet.comment, .merge, .finish, .title].first { $0.id == name }
+                }
+                .keeping(part == nil ? review.topics : [], every: review.mr?.state == "opened" && part == nil ? 45 : nil) { if part == nil || review.whole.value == nil { await review.load(); await review.settle() } }
+            } else { Backdrop() }
+        }
+        .ownBar()
+        .onAppear { if review == nil { review = .of(project, iid, session, work) } }
     }
 }
 
 private struct MergeRequestPage: View {
     @Environment(Session.self) private var session
-    @Environment(Workspace.self) private var work
-    @Bindable var review: Review
-    // `-tab changes` at launch is for scripts/shots.sh
-    @State private var tab = UserDefaults.standard.string(forKey: "tab") == "changes" ? Tab.changes : .talk
-    @State private var sheet: MergeRequestSheet?
+    var review: Review
+    var whole: Review.Whole
+    @Binding var sheet: MergeRequestSheet?
+    @State private var showsAll = false
+    @State private var wide = false
 
-    enum Tab: Hashable { case talk, changes, commits, pipelines }
+    private var mr: MergeRequest { whole.mr }
+
     var body: some View {
-        Showing(review.whole, retry: review.load) { whole in
-            GeometryReader { g in
-                if g.size.width > 1000 {
-                    HStack(spacing: 0) {
-                        talk(whole).safeAreaBar(edge: .bottom) { if session.canWrite { bar(whole.mr, wide: true) } }.frame(width: min(480, g.size.width * 0.4))
-                        Theme.border.frame(width: 0.5).ignoresSafeArea()
-                        switch tab {
-                        case .talk, .changes: ChangesView(review: review, sheet: $sheet)
-                        case .commits: commits
-                        case .pipelines: pipelines(whole)
-                        }
-                    }
-                    .topBar { HStack { Spacer(); chips(whole, wide: true).fixedSize(horizontal: true, vertical: false) } }
-                } else {
-                    ZStack {
-                        switch tab {
-                        case .talk: talk(whole)
-                        case .changes: ChangesView(review: review, sheet: $sheet)
-                        case .commits: commits
-                        case .pipelines: pipelines(whole)
-                        }
-                    }
-                    .topBar { chips(whole, wide: false) }
-                    .safeAreaBar(edge: .bottom) { if session.canWrite { bar(whole.mr, wide: false) } }
-                }
+        HStack(spacing: 0) {
+            overview.frame(maxWidth: wide ? 440 : .infinity)
+            if wide {
+                Divider().ignoresSafeArea()
+                ChangesView(review: review, sheet: $sheet)
             }
-            .background { Backdrop() }
         }
-        .toolbar { ToolbarItem { if let mr = review.mr { menu(mr) } } }
-        .sheet(item: $sheet, content: sheetView)
-        .task(id: review.whole.value == nil) {
-            // `-sheet merge` at launch is for scripts/shots.sh
-            guard review.whole.value != nil, let name = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)["sheet"] as? String else { return }
-            sheet = [MergeRequestSheet.comment, .merge, .finish, .title].first { $0.id == name }
+        .onGeometryChange(for: Bool.self) { $0.size.width > 1000 } action: { wide = $0 }
+        .screen("!\(review.iid)")
+        .navigationSubtitle(review.path.split(separator: "/").last.map(String.init) ?? "")
+        .toolbar {
+            ToolbarItem { menu(mr) }
+            if session.canWrite { bottom }
         }
-        .keeping(review.topics, every: review.mr?.state == "opened" ? 45 : nil) { await review.load(); await review.settle() }
     }
 
-    private func chips(_ whole: Review.Whole, wide: Bool) -> some View {
-        Chips(wide ? Binding { tab == .talk ? .changes : tab } set: { tab = $0 } : $tab, (wide ? [] : [.init(.talk, T.mrTalk, count: review.talk.open)])
-            + [.init(.changes, T.mrChangesTab, count: Int(whole.mr.changesCount ?? "")), .init(.commits, T.mrCommits, count: review.commits.value?.count), .init(.pipelines, T.mrPipelines, count: whole.pipelines.count)])
+    @ToolbarContentBuilder private var bottom: some ToolbarContent {
+        ToolbarItem(placement: .bottomBar) { Button { sheet = .comment } label: { Label(T.talkComment, .edit) } }
+        ToolbarSpacer(.flexible, placement: .bottomBar)
+        if mr.state == "opened" {
+            if !review.drafts.isEmpty || wide {
+                ToolbarItem(placement: .bottomBar) { FinishButton(review: review) { sheet = .finish } }
+            } else if let a = review.approvals, a.userHasApproved == true || a.userCanApprove == true { ToolbarItem(placement: .bottomBar) { ApproveButton(review: review, mine: a.userHasApproved == true) } }
+        }
     }
 
-    // MARK: talk
-
-    private func talk(_ whole: Review.Whole) -> some View {
-        ScrollView {
-            LazyVStack(spacing: 14) {
+    private var overview: some View {
+        let state = ReviewState(mr.state, draft: mr.draft == true)
+        return Grouped(glow: state.color) {
+            Section {
                 OldNote(from: review.whole.from, failure: review.whole.failure)
-                HeaderCard(mr: whole.mr, project: review.path)
-                if whole.mr.state == "opened" { MergeCard(review: review, whole: whole) { sheet = .merge } }
-                if let text = whole.mr.description, !text.allSatisfy(\.isWhitespace) {
-                    Card { ProseView(text, in: review.place, tick: session.canWrite ? { task, on in Task { _ = await review.set(["description": .string(Prose.tick(text, task: task, on))]) } } : nil) }
-                }
-                Timeline(talk: review.talk, place: review.place)
+                Header(mr: mr)
             }
-            .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 24)
-            .page()
-        }
-        .refreshable { await review.load() }
-    }
-
-    private var commits: some View {
-        GlassList {
-            if let list = review.commits.value {
-                ForEach(list) { CommitRow($0, project: review.project) }
-            } else if let failure = review.commits.failure { Trouble(failure, retry: review.loadCommits) } else { Skeleton() }
-        }
-        .task { await review.loadCommits() }
-    }
-
-    private func pipelines(_ whole: Review.Whole) -> some View {
-        GlassList {
-            ForEach(whole.pipelines) { PipelineRow($0, project: review.path) }
-            if whole.pipelines.isEmpty { Blank(.rocket, T.pipelinesEmpty) }
-        }
-        .refreshable { await review.load() }
-    }
-
-    // MARK: what can be done
-
-    private func bar(_ mr: MergeRequest, wide: Bool) -> some View {
-        HStack(spacing: 10) {
-            Button { sheet = .comment } label: { Label(T.talkComment, .message, size: 18).frame(maxWidth: .infinity) }.glassButton(.large)
-            if mr.state == "opened" {
-                if !review.drafts.isEmpty || tab == .changes && !wide {
-                    Button { sheet = .finish } label: {
-                        HStack(spacing: 7) {
-                            IconView(.send, size: 18)
-                            Text(T.mrFinish)
-                            if !review.drafts.isEmpty { Text(String(review.drafts.count)).monospacedDigit().opacity(0.8) }
-                        }
-                        .frame(maxWidth: .infinity)
-                    }
-                    .mainButton()
-                } else if let a = review.approvals, a.userHasApproved == true || a.userCanApprove == true {
-                    let mine = a.userHasApproved == true
-                    Button { Task { await review.approve(!mine) } } label: { Label(mine ? T.mrUnapprove : T.mrApprove, mine ? .x : .check, size: 18).frame(maxWidth: .infinity) }.glassButton(.large)
-                }
+            .listRowBackground(Color.clear).listRowSeparator(.hidden).listRowInsets(.init(top: 0, leading: 4, bottom: 8, trailing: 4))
+            if mr.state == "opened" { MergePart(review: review, whole: whole) { sheet = .merge } }
+            Section {
+                if !wide { door(T.mrChangesTab, .fileDiff, .blue, .changes) { if let files = review.files.value { stats(files) } else { Text(mr.changesCount ?? "") } } }
+                door(T.mrCommits, .gitCommit, .indigo, .commits) { Text(review.commits.value.map { String($0.count) } ?? "") }
+                if !whole.pipelines.isEmpty { door(T.mrPipelines, .rocket, .teal, .pipelines) { Text(String(whole.pipelines.count)) } }
             }
+            if let text = mr.description, !text.allSatisfy(\.isWhitespace) {
+                Section { ProseView(text, in: review.place, tick: session.canWrite ? { task, on in Task { _ = await review.set(["description": .string(Prose.tick(text, task: task, on))]) } } : nil).padding(.vertical, 4) }
+            }
+            PeoplePart(review: review, mr: mr)
+            talk
         }
-        .lineLimit(1)
-        .minimumScaleFactor(0.8)
-        .padding(.horizontal, 16)
-        .padding(.bottom, 6)
-        .page()
+        .listSectionSpacing(20)
+        .refreshable { await review.load() }
+        .task(id: mr.sha) { await review.loadFiles(); await review.loadCommits() }
+    }
+
+    private func stats(_ files: [DiffFile]) -> some View {
+        HStack(spacing: 8) { Text(String(files.count)); if let painted = review.painted { Changes(painted.map(\.diff.added).reduce(0, +), painted.map(\.diff.removed).reduce(0, +)) } }
+    }
+
+    private func door(_ title: String, _ icon: Icon, _ color: Color, _ part: MergeRequestPart, @ViewBuilder _ value: () -> some View) -> some View {
+        NavigationLink(value: Place.mergeRequestPart(review.project, review.iid, part)) { HStack { TileLabel(title, icon, color); value().foregroundStyle(.secondary).monospacedDigit() } }.accessibilityElement(children: .combine)
+    }
+
+    /// Threads and GitLab's own remarks in the order they came, with the quiet ones folded.
+    @ViewBuilder private var talk: some View {
+        let quiet = review.talk.discussions.contains { $0.notes.first?.system == true }
+        if !review.talk.discussions.isEmpty {
+            Section {} header: { TalkHeader(open: review.talk.open, quiet: quiet, showsAll: $showsAll) }.listSectionSpacing(0)
+            ForEach(review.talk.discussions) { ThreadSection($0, in: review.talk, place: review.place, showsAll: showsAll) }
+        } else if let failure = review.talk.failure, review.talk.asked { Trouble(failure, retry: review.talk.load) }
     }
 
     private func menu(_ mr: MergeRequest) -> some View {
         Menu {
             if let url = URL(string: mr.webUrl) { WebActions(url) }
-            Button { UIPasteboard.general.string = mr.reference; Haptics.tap() } label: { MenuLabel(T.commonCopyRef, .hash) }
-            Button { UIPasteboard.general.string = mr.sourceBranch; Haptics.tap() } label: { MenuLabel(T.mrCopyBranch, .gitBranch) }
+            NavigationLink(value: Place.project(ProjectID(path: review.path))) { Label(T.mrOpenProject, .folders) }
+            Button { UIPasteboard.general.string = mr.reference; Haptics.tap() } label: { Label(T.commonCopyRef, .hash) }
+            Button { UIPasteboard.general.string = mr.sourceBranch; Haptics.tap() } label: { Label(T.mrCopyBranch, .gitBranch) }
             if session.canWrite, mr.state != "merged" {
                 Divider()
-                Button { sheet = .title } label: { MenuLabel(T.mrEditTitle, .pencil) }
-                Button { sheet = .description } label: { MenuLabel(T.mrEditDescription, .fileText) }
+                Button { sheet = .title } label: { Label(T.mrEditTitle, .pencil) }
+                Button { sheet = .description } label: { Label(T.mrEditDescription, .fileText) }
                 if mr.state == "opened" {
-                    Button { Task { await review.setDraft(mr.draft != true) } } label: { MenuLabel(mr.draft == true ? T.mrReady : T.mrToDraft, mr.draft == true ? .gitPullRequest : .gitPullRequestDraft) }
-                    Button(role: .destructive) { Task { _ = await review.set(["state_event": "close"], done: T.mrClosedDone) } } label: { MenuLabel(T.mrClose, .gitPullRequestClosed, bad: true) }
+                    Button { Task { await review.setDraft(mr.draft != true) } } label: { Label(mr.draft == true ? T.mrReady : T.mrToDraft, mr.draft == true ? .gitPullRequest : .gitPullRequestDraft) }
+                    Button(role: .destructive) { Task { _ = await review.set(["state_event": "close"], done: T.mrClosedDone) } } label: { Label(T.mrClose, .gitPullRequestClosed) }
                 } else if mr.state == "closed" {
-                    Button { Task { _ = await review.set(["state_event": "reopen"]) } } label: { MenuLabel(T.mrReopen, .gitPullRequest) }
+                    Button { Task { _ = await review.set(["state_event": "reopen"]) } } label: { Label(T.mrReopen, .gitPullRequest) }
                 }
             }
         } label: { Image(icon: .dots) }
             .accessibilityLabel(T.commonMore)
     }
+
+}
+
+struct ApproveButton: View {
+    var review: Review
+    var mine: Bool
+    @State private var busy = false
+    var body: some View {
+        let button = Button { busy = true; Task { await review.approve(!mine); busy = false } } label: { Text(mine ? T.mrUnapprove : T.mrApprove).fontWeight(.semibold) }.disabled(busy)
+        if mine { button } else { button.buttonStyle(.glassProminent).tint(Theme.ok) }
+    }
+}
+
+struct FinishButton: View {
+    var review: Review
+    var action: () -> Void
+    var body: some View {
+        Button(action: action) { Text(review.drafts.isEmpty ? T.mrFinish : "\(T.mrFinish) · \(review.drafts.count)").fontWeight(.semibold) }.buttonStyle(.glassProminent).tint(Theme.accent)
+    }
+}
+
+/// The changes on a page of their own.
+private struct ChangesPage: View {
+    @Environment(Session.self) private var session
+    var review: Review
+    @Binding var sheet: MergeRequestSheet?
+    var body: some View {
+        ChangesView(review: review, sheet: $sheet)
+            .screen(T.mrChangesTab)
+            .navigationSubtitle("!\(review.iid)")
+            .toolbar {
+                if session.canWrite, review.mr?.state == "opened" {
+                    ToolbarSpacer(.flexible, placement: .bottomBar)
+                    ToolbarItem(placement: .bottomBar) { FinishButton(review: review) { sheet = .finish } }
+                }
+            }
+    }
+}
+
+private struct CommitsPage: View {
+    var review: Review
+    var body: some View {
+        Feed {
+            if let list = review.commits.value { ForEach(list) { CommitRow($0, project: review.project) } } else if let failure = review.commits.failure { Trouble(failure, retry: review.loadCommits) } else { Skeleton() }
+        }
+        .refreshable { await review.loadCommits() }
+        .screen(T.mrCommits)
+        .navigationSubtitle("!\(review.iid)")
+        .task { await review.loadCommits() }
+    }
+}
+
+private struct PipelinesPage: View {
+    var review: Review
+    var whole: Review.Whole
+    var body: some View {
+        Feed {
+            ForEach(whole.pipelines) { PipelineRow($0, project: review.path) }
+            if whole.pipelines.isEmpty { Blank(.rocket, T.pipelinesEmpty) }
+        }
+        .refreshable { await review.load() }
+        .screen(T.mrPipelines)
+        .navigationSubtitle("!\(review.iid)")
+    }
+}
+
+private struct SheetView: View {
+    @Environment(Session.self) private var session
+    var sheet: MergeRequestSheet
+    var review: Review
+
+    var body: some View { sheetView(sheet) }
 
     @ViewBuilder private func sheetView(_ sheet: MergeRequestSheet) -> some View {
         let id = "\(review.project.raw)!\(review.iid)"
@@ -196,100 +251,60 @@ enum MergeRequestSheet: Identifiable {
     }
 }
 
-struct LineEditor: View {
-    @Environment(\.dismiss) private var dismiss
-    var title: String
-    @State var text: String
-    var save: (String) async -> Bool
-    @State private var busy = false
-    @FocusState private var focused: Bool
-
-    var body: some View {
-        NavigationStack {
-            GlassList { TextField(title, text: $text, axis: .vertical).focused($focused).lineLimit(1...6) }
-                .screen(title)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { CloseButton() }
-                    ToolbarItem(placement: .confirmationAction) {
-                        ConfirmButton(T.commonSave, busy: busy) { busy = true; Task { if await save(text) { dismiss() }; busy = false } }.disabled(text.allSatisfy(\.isWhitespace))
-                    }
-                }
-        }
-        .presentationDetents([.medium])
-        .onAppear { focused = true }
-    }
-}
-
-private struct HeaderCard: View {
+private struct Header: View {
     var mr: MergeRequest
-    var project: String
-
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            NavigationLink(value: Place.project(ProjectID(path: project))) {
-                HStack(spacing: 5) { Text(project).lineLimit(1).truncationMode(.head); IconView(.chevronRight, size: 14, relativeTo: .footnote) }
-                    .font(Onest.footnote.weight(.medium)).foregroundStyle(Theme.text2).frame(minHeight: 28).contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            Text(mr.title).font(Onest.title2.weight(.bold)).foregroundStyle(Theme.text).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-            Flow(spacing: 8) {
-                StatePill(mr.state, draft: mr.draft == true)
-                HStack(spacing: 5) {
-                    Text(mr.sourceBranch).lineLimit(1).truncationMode(.middle)
-                    IconView(.arrowRight, size: 13, relativeTo: .caption)
-                    Text(mr.targetBranch).lineLimit(1)
-                }
-                .font(Mono.caption).foregroundStyle(Theme.text2).padding(.horizontal, 9).padding(.vertical, 4).background(Theme.text.opacity(0.06), in: .capsule)
-                .accessibilityElement(children: .combine)
-            }
+            StatePill(mr.state, draft: mr.draft == true)
+            Text(mr.title).font(.title.weight(.bold)).textSelection(.enabled).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
             HStack(spacing: 8) {
-                Avatar(mr.author, size: 26)
-                Text("\(Text(mr.author?.name ?? "").fontWeight(.semibold).foregroundStyle(Theme.text)) · \(Ago.words(mr.createdAt))").font(Onest.footnote).foregroundStyle(Theme.text2)
+                Avatar(mr.author, size: 28)
+                Text("\(Text(mr.author?.name ?? "").foregroundStyle(.primary).fontWeight(.medium)) · \(Ago.words(mr.createdAt))").font(.subheadline).foregroundStyle(.secondary)
             }
             .accessibilityElement(children: .combine)
-            if let people = mr.reviewers, !people.isEmpty { crowd(T.mrReviewers, people) }
-            if let people = mr.assignees, !people.isEmpty, people.map(\.id) != [mr.author?.id] { crowd(T.mrAssignees, people) }
+            HStack(spacing: 6) {
+                Image(icon: .gitBranch).imageScale(.small)
+                Text(mr.sourceBranch).truncationMode(.middle)
+                Image(icon: .arrowRight).imageScale(.small)
+                Text(mr.targetBranch).layoutPriority(1)
+            }
+            .font(Mono.footnote).foregroundStyle(.secondary).lineLimit(1)
+            .accessibilityElement(children: .combine)
             if let labels = mr.labels, !labels.isEmpty { Flow { ForEach(labels, id: \.name) { LabelChip($0) } } }
-            if let m = mr.milestone { Meta(m.title, .flag) }
         }
-        .padding(.horizontal, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func crowd(_ title: String, _ people: [User]) -> some View {
-        HStack(spacing: 8) {
-            Text(title).font(Onest.footnote).foregroundStyle(Theme.text2)
-            Faces(people, size: 24)
-            if people.count == 1 { Text(people[0].name).font(Onest.footnote.weight(.medium)).foregroundStyle(Theme.text).lineLimit(1) }
-        }
-        .accessibilityElement(children: .combine)
     }
 }
 
-/// Threads and GitLab's own remarks in the order they came, with the quiet ones folded.
-private struct Timeline: View {
+/// Who looks at it and who does it.
+private struct PeoplePart: View {
     @Environment(Session.self) private var session
-    var talk: Talk
-    var place: Whereabouts
-    @State private var showsAll = false
+    var review: Review
+    var mr: MergeRequest
+    @State private var picking: Field?
+    enum Field: String, Identifiable { case reviewers, assignees, labels; var id: String { rawValue } }
 
     var body: some View {
-        let threads = talk.discussions
-        let quiet = threads.count { $0.notes.first?.system == true }
-        if !threads.isEmpty {
-            HStack {
-                Text(T.mrActivity).font(Onest.headline).accessibilityAddTraits(.isHeader)
-                if talk.open > 0 { Pill(String(talk.open), .messageCircle, color: Theme.warn).accessibilityLabel(T.mrOpenThreads(count: talk.open)) }
-                Spacer()
-                if quiet > 0 { Button(showsAll ? T.mrHideQuiet : T.mrShowQuiet) { withAnimation(.snappy) { showsAll.toggle() } }.font(Onest.footnote.weight(.medium)).tint(Theme.accent).frame(minHeight: 34) }
+        Section {
+            row(T.mrReviewers, .eye, .indigo, .reviewers) { people(mr.reviewers) }
+            row(T.mrAssignees, .userFilled, .green, .assignees) { people(mr.assignees) }
+            row(T.mrLabels, .tag, .orange, .labels) { Text(mr.labels.map { $0.isEmpty ? T.commonNone : String($0.count) } ?? "") }
+            if let m = mr.milestone { TileLabel(T.mrMilestone, .flag, .red, value: m.title) }
+        }
+        .sheet(item: $picking) { field in
+            switch field {
+            case .reviewers: PeoplePicker(T.mrReviewers, project: review.project, chosen: mr.reviewers ?? []) { await review.set(["reviewer_ids": .list($0.map { .int($0.id) })]) }
+            case .assignees: PeoplePicker(T.mrAssignees, project: review.project, chosen: mr.assignees ?? []) { await review.set(["assignee_ids": .list($0.map { .int($0.id) })]) }
+            case .labels: LabelsPicker(project: review.project, chosen: (mr.labels ?? []).map(\.name)) { await review.set(["labels": .string($0.joined(separator: ","))]) }
             }
-            .padding(.horizontal, 4).padding(.top, 6)
-            ForEach(threads) { thread in
-                if let first = thread.notes.first {
-                    if first.system { if showsAll { SystemLine(first).padding(.horizontal, 4) } } else { Card { ThreadView(thread, in: talk, place: place) } }
-                }
-            }
-        } else if let failure = talk.failure, talk.asked { Trouble(failure, retry: talk.load) }
+        }
+    }
+
+    @ViewBuilder private func people(_ list: [User]?) -> some View {
+        if let list, !list.isEmpty { if list.count == 1 { Text(list[0].name).lineLimit(1) }; Faces(list, size: 26) } else { Text(T.commonNobody) }
+    }
+    @ViewBuilder private func row(_ title: String, _ icon: Icon, _ color: Color, _ field: Field, @ViewBuilder _ value: () -> some View) -> some View {
+        let label = HStack { TileLabel(title, icon, color); value().foregroundStyle(.secondary) }
+        if session.canWrite { Button { picking = field } label: { label.contentShape(.rect) }.foregroundStyle(.primary) } else { label }
     }
 }

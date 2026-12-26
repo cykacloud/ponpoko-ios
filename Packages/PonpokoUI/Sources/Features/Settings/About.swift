@@ -54,27 +54,23 @@ public struct Release: Decodable, Identifiable {
 public struct WhatsNewScreen: View {
     public init() {}
     public var body: some View {
-        ScrollView {
-            LazyVStack(spacing: 14) {
-                ForEach(Release.all) { r in
-                    Card {
-                        HStack(alignment: .firstTextBaseline) {
-                            Text(r.version).font(Onest.title2.weight(.bold))
-                            if r.version == AppInfo.version { Pill(T.updateYours, color: Theme.accent) }
-                            Spacer()
-                            Text(Day.words(r.date)).font(Onest.footnote).foregroundStyle(Theme.text2)
-                        }
-                        VStack(alignment: .leading, spacing: 9) {
-                            ForEach(r.lines, id: \.self) { line in
-                                HStack(alignment: .firstTextBaseline, spacing: 10) { Circle().fill(Look.shared.accent.gradient).frame(width: 7, height: 7).alignmentGuide(.firstTextBaseline) { $0.height + 3 }; Text(line).font(Onest.body) }
-                            }
-                        }
+        Grouped {
+            ForEach(Release.all) { r in
+                Section {
+                    ForEach(r.lines, id: \.self) { line in
+                        HStack(alignment: .firstTextBaseline, spacing: 12) { Image(icon: .circleCheckFilled).foregroundStyle(Theme.accent).imageScale(.small).accessibilityHidden(true); Text(line) }
+                    }
+                } header: {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(r.version).font(.title2.weight(.bold)).foregroundStyle(.primary)
+                        if r.version == AppInfo.version { Text(T.updateYours).foregroundStyle(Theme.accent) }
+                        Spacer()
+                        Text(Day.words(r.date))
                     }
                 }
+                .headerProminence(.increased)
             }
-            .padding(16).page()
         }
-        .background { Backdrop() }
         .screen(T.settingsWhatsNew)
     }
 }
@@ -84,41 +80,48 @@ struct AboutScreen: View {
     @State private var checking = false
 
     var body: some View {
-        GlassList {
+        Grouped {
             Section {
-                VStack(spacing: 12) {
-                    Sign(size: 84)
-                    Text("Ponpoko").font(Onest.title.weight(.bold))
-                    Text(T.aboutText).font(Onest.subheadline).foregroundStyle(Theme.text2).multilineTextAlignment(.center)
+                VStack(spacing: 8) {
+                    Sign(size: 96).shadow(color: .black.opacity(0.12), radius: 16, y: 8).padding(.bottom, 8)
+                    Text("Ponpoko").font(.title.weight(.bold))
+                    Text(T.aboutText).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 }
-                .frame(maxWidth: .infinity).padding(.vertical, 12)
+                .frame(maxWidth: .infinity)
+                .listRowBackground(Color.clear)
             }
-            Part {
+            Section {
                 ValueRow(T.aboutVersion, AppInfo.version)
-                if let new = updates.newer { Link(destination: new.page) { Label(T.updateNew(version: new.version), .download) } } else {
-                    Button { checking = true; Task { await updates.check(now: true); checking = false } } label: { HStack { Label(T.updateCheck, .refresh); Spacer(); if checking { ProgressView() } } }.disabled(checking)
+                if let new = updates.newer { Link(T.updateNew(version: new.version), destination: new.page) } else {
+                    Button { checking = true; Task { await updates.check(now: true); checking = false } } label: { HStack { Text(T.updateCheck); Spacer(); if checking { ProgressView() } } }.disabled(checking)
                 }
-                Link(destination: AppInfo.source) { Label(T.aboutSource, .brandGithub) }
-                Link(destination: AppInfo.issues) { Label(T.aboutIssues, .bug) }
-                NavigationLink { LicencesScreen().screen(T.aboutLicences) } label: { Label(T.aboutLicences, .fileText).foregroundStyle(Theme.text) }
             }
-            .tint(Theme.accent)
-            // the wording GitLab's trademark guidelines ask for; not translated
-            Section { Text(verbatim: "Ponpoko is an independent, unofficial client for GitLab™. It is not made, sponsored or endorsed by GitLab Inc. GITLAB is a trademark of GitLab Inc. in the United States and other countries and regions.").font(Onest.caption).foregroundStyle(Theme.text2) }
+            Section {
+                link(T.aboutSource, .code, .black, AppInfo.source)
+                link(T.aboutIssues, .bug, .red, AppInfo.issues)
+                NavigationLink { LicencesScreen().screen(T.aboutLicences) } label: { TileLabel(T.aboutLicences, .fileText, .gray) }
+            } footer: {
+                // the wording GitLab's trademark guidelines ask for; not translated
+                Text(verbatim: "Ponpoko is an independent, unofficial client for GitLab™. It is not made, sponsored or endorsed by GitLab Inc. GITLAB is a trademark of GitLab Inc. in the United States and other countries and regions.").padding(.top, 8)
+            }
         }
+    }
+
+    private func link(_ title: String, _ icon: Icon, _ color: Color, _ url: URL) -> some View {
+        Link(destination: url) { HStack { TileLabel(title, icon, color); Image(icon: .externalLink).foregroundStyle(.tertiary) } }.foregroundStyle(.primary)
     }
 }
 
 private struct LicencesScreen: View {
-    private struct Item: Identifiable { var id: String; var file: String }
-    private let items = [Item(id: "swift-markdown · Apache 2.0", file: "swift-markdown-Apache-2.0"), Item(id: "Tabler Icons · MIT", file: "Tabler-MIT"), Item(id: "gemoji · MIT", file: "gemoji-MIT"), Item(id: "Onest · OFL 1.1", file: "Onest-OFL"), Item(id: "JetBrains Mono · OFL 1.1", file: "JetBrainsMono-OFL")]
+    private struct Item: Identifiable { var id: String; var licence: String; var file: String }
+    private let items = [Item(id: "swift-markdown", licence: "Apache 2.0", file: "swift-markdown-Apache-2.0"), Item(id: "gemoji", licence: "MIT", file: "gemoji-MIT"), Item(id: "JetBrains Mono", licence: "OFL 1.1", file: "JetBrainsMono-OFL")]
 
     var body: some View {
-        GlassList {
+        Grouped {
             ForEach(items) { item in
                 NavigationLink {
-                    ScrollView { Text((Bundle.main.url(forResource: item.file, withExtension: "txt").flatMap { try? String(contentsOf: $0, encoding: .utf8) }) ?? "").font(Mono.caption).padding(18).textSelection(.enabled) }.background { Backdrop() }.screen(item.id)
-                } label: { Text(item.id).foregroundStyle(Theme.text) }
+                    ScrollView { Text((Bundle.main.url(forResource: item.file, withExtension: "txt").flatMap { try? String(contentsOf: $0, encoding: .utf8) }) ?? "").font(Mono.caption).padding(16).textSelection(.enabled) }.background { Backdrop() }.screen(item.id)
+                } label: { LabeledContent(item.id, value: item.licence) }
             }
         }
     }

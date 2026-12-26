@@ -19,6 +19,9 @@ public final class Session: Identifiable {
     public var signedOut = false
     /// Something changed here that lists elsewhere show: they load again when this moves.
     public var changes = 0
+    public let desk: Desk
+    public let post: Post
+    public let offline: Offline
     @ObservationIgnored private let cache: Cache?
     @ObservationIgnored private var paths: [Int: String] = [:]
 
@@ -28,11 +31,19 @@ public final class Session: Identifiable {
     public var server: Server { account.server }
     public var canWrite: Bool { account.server.canWrite }
 
-    init(_ account: Account, gitlab: GitLab, cache: Cache?) {
+    /// What an account keeps on the device besides answers of its server.
+    static func desk(_ id: UUID, in folder: URL) -> Shelf<[ChangeSet]> { Shelf("changes-" + id.uuidString, in: folder) }
+    static func post(_ id: UUID, in folder: URL) -> Shelf<[Letter]> { Shelf("post-" + id.uuidString, in: folder) }
+
+    init(_ account: Account, gitlab: GitLab, cache: Cache?, folder: URL) {
         self.account = account
         self.gitlab = gitlab
         self.cache = account.demo ? nil : cache
         live = Live(gitlab)
+        // the demo forgets everything when the app is closed
+        desk = Desk(account.demo ? nil : Self.desk(account.id, in: folder))
+        post = Post(account.demo ? nil : Self.post(account.id, in: folder), gitlab)
+        offline = Offline(Library(account: account.id, in: folder), gitlab)
     }
 
     func kept<A: Codable & Sendable>(_ key: String, as type: A.Type) async -> (A, Date)? { await Self.find(cache, key, id, type) }
@@ -73,11 +84,13 @@ public final class Workspace {
     public var notice: Notice?
 
     @ObservationIgnored public let cache: Cache?
+    @ObservationIgnored private let folder: URL
     @ObservationIgnored private let bookShelf: Shelf<AccountBook>
     @ObservationIgnored private let preferencesShelf: Shelf<Preferences>
     @ObservationIgnored private let keychain: Keychain
 
     public init(folder: URL = .applicationSupportDirectory.appending(path: "Ponpoko"), caches: URL = .cachesDirectory.appending(path: "Ponpoko")) {
+        self.folder = folder
         bookShelf = Shelf("accounts", in: folder)
         preferencesShelf = Shelf("preferences", in: folder)
         keychain = Keychain()
@@ -92,9 +105,10 @@ public final class Workspace {
     private func apply() {
         let look = Look.shared
         look.accent = .named(preferences.accent)
-        look.backdrop = preferences.backdrop
+        look.glow = preferences.glow
         look.compact = preferences.density == .compact
         look.code = .named(preferences.codeTheme)
+        look.codeFace = CodeFace(rawValue: preferences.codeFace) ?? .jetbrains
         look.codeSize = preferences.codeSize
         look.codeWraps = preferences.codeWraps
         look.ligatures = preferences.ligatures
@@ -116,9 +130,10 @@ public final class Workspace {
     }
 
     public func open(_ account: Account?) {
+        session?.desk.save()
         guard let account else { session = nil; return }
         let gitlab = gitlab(for: account)
-        session = Session(account, gitlab: gitlab ?? GitLab(account.instance, credential: nil), cache: cache)
+        session = Session(account, gitlab: gitlab ?? GitLab(account.instance, credential: nil), cache: cache, folder: folder)
         // the Keychain was wiped, or the app came from a backup: the account stays, and its token is asked for again
         session?.signedOut = gitlab == nil
         if book.current != account.id { book.current = account.id; save() }
@@ -151,6 +166,9 @@ public final class Workspace {
         }
         keychain.remove(account.id)
         if let cache { Task { await cache.forget(account.id) } }
+        Session.desk(account.id, in: folder).remove()
+        Session.post(account.id, in: folder).remove()
+        Library(account: account.id, in: folder).removeAll()
         let wasOpen = session?.id == account.id
         book.remove(account.id)
         save()
@@ -213,7 +231,7 @@ public struct NoticeView: View {
             if let notice = work.notice {
                 HStack(spacing: 10) {
                     IconView(notice.icon, size: 18).foregroundStyle(notice.tone == .bad ? Theme.bad : notice.tone == .good ? Theme.ok : Theme.accent)
-                    Text(notice.text).font(Onest.subheadline.weight(.medium)).foregroundStyle(Theme.text).lineLimit(4)
+                    Text(notice.text).font(.subheadline.weight(.medium)).foregroundStyle(Theme.text).lineLimit(4)
                 }
                 .padding(.horizontal, 18)
                 .padding(.vertical, 12)

@@ -21,5 +21,13 @@
   "project.unstar": "Убрать из избранного",
   "project.starredDone": "В избранном",
   "project.copySSH": "Скопировать адрес SSH",
-  "project.copyHTTP": "Скопировать адрес HTTPS"
+  "project.copyHTTP": "Скопировать адрес HTTPS",
+  "project.tags": "Теги",
+  "project.starred": "В избранном",
+  "project.state": "Состояние",
+  "project.access": "Доступ",
+  "project.stars": "Звёзды",
+  "project.forks": "Форки",
+  "project.updated": "Обновлён",
+  "compare.title": "Сравнить"
 }

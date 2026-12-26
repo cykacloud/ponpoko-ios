@@ -10,11 +10,13 @@ public struct Preferences: Codable, Sendable, Hashable {
     public enum Swipe: String, Codable, Sendable, CaseIterable { case done, copyLink, browser, share, none }
 
     public var look = Look.system
-    public var accent = "sunset"
-    public var backdrop = true
+    public var accent = "indigo"
+    /// The breath of colour behind a page.
+    public var glow = true
     public var density = Density.roomy
     public var haptics = true
-    public var codeTheme = "ponpoko"
+    public var codeTheme = "xcode"
+    public var codeFace = "jetbrains"
     public var codeSize = 12.0
     public var codeWraps = false
     public var ligatures = true
@@ -33,14 +35,14 @@ public struct Preferences: Codable, Sendable, Hashable {
     public static let mostTabs = 4
 
     enum CodingKeys: String, CodingKey {
-        case look, accent, backdrop, density, haptics, codeTheme, codeSize, codeWraps, ligatures, tabs, cards, start, leading, trailing, locked, icon, language
+        case look, accent, glow, density, haptics, codeTheme, codeFace, codeSize, codeWraps, ligatures, tabs, cards, start, leading, trailing, locked, icon, language
     }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         func read<T: Decodable>(_ key: CodingKeys, _ value: inout T) { if let v = try? c.decode(T.self, forKey: key) { value = v } }
-        read(.look, &look); read(.accent, &accent); read(.backdrop, &backdrop); read(.density, &density); read(.haptics, &haptics)
-        read(.codeTheme, &codeTheme); read(.codeSize, &codeSize); read(.codeWraps, &codeWraps); read(.ligatures, &ligatures)
+        read(.look, &look); read(.accent, &accent); read(.glow, &glow); read(.density, &density); read(.haptics, &haptics)
+        read(.codeTheme, &codeTheme); read(.codeFace, &codeFace); read(.codeSize, &codeSize); read(.codeWraps, &codeWraps); read(.ligatures, &ligatures)
         read(.start, &start); read(.leading, &leading); read(.trailing, &trailing); read(.locked, &locked)
         icon = try? c.decodeIfPresent(String.self, forKey: .icon)
         language = try? c.decodeIfPresent(String.self, forKey: .language)

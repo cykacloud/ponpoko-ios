@@ -36,7 +36,7 @@ public final class Demo: Transport {
     }
 }
 
-private struct Answer: Sendable {
+struct Answer: Sendable {
     var status = 200
     var body = Data()
     var headers: [String: String] = [:]
@@ -45,16 +45,19 @@ private struct Answer: Sendable {
 }
 
 /// Only ever touched inside the lock.
-private struct World: @unchecked Sendable {
+struct World: @unchecked Sendable {
     typealias Map = [String: Any]
     var all: Map
     var drafts: [Map] = []
+    var reactions: [String: [Map]] = [:]
+    var tags: [Map] = []
     var next = 90000
     let now: Date
 
     init(_ raw: Map, now: Date) {
         self.now = now
         all = Self.dated(raw, now) as! Map
+        tags = firstTags()
     }
 
     var me: String { all["me"] as! String }
@@ -74,9 +77,9 @@ private struct World: @unchecked Sendable {
         }
     }
 
-    private func json(_ value: Any, headers: [String: String] = [:]) -> Answer { Answer(body: try! JSONSerialization.data(withJSONObject: value, options: .fragmentsAllowed), headers: headers) }
+    func json(_ value: Any, headers: [String: String] = [:]) -> Answer { Answer(body: try! JSONSerialization.data(withJSONObject: value, options: .fragmentsAllowed), headers: headers) }
 
-    private func page(_ items: [Map], _ query: [String: String]) -> Answer {
+    func page(_ items: [Map], _ query: [String: String]) -> Answer {
         let size = Int(query["per_page"] ?? "") ?? 20, n = Int(query["page"] ?? "") ?? 1
         let part = Array(items.dropFirst((n - 1) * size).prefix(size))
         return json(part, headers: ["X-Total": String(items.count), "X-Next-Page": n * size < items.count ? String(n + 1) : ""])
@@ -167,7 +170,7 @@ private struct World: @unchecked Sendable {
         case "labels": return page(list("labels"), query)
         case "events": return page(list("events"), query)
         case "merge_requests" where path.count == 3, "issues" where path.count == 3:
-            if method == "POST" { return create(p, body) }
+            if method == "POST" { return path[2] == "issues" ? create(p, body) : createMergeRequest(p, body) }
             let word = query["search"]?.lowercased()
             return page(list(path[2] == "issues" ? "issues" : "mrs").filter { m in
                 m["project_id"] as? Int == id && (query["iids[]"] == nil || "\(m["iid"]!)" == query["iids[]"]) && (query["state"] == nil || query["state"] == "all" || m["state"] as? String == query["state"])
@@ -177,7 +180,9 @@ private struct World: @unchecked Sendable {
         case "issues": return issue(method, name, path, query, body)
         case "pipelines", "pipeline": return pipelines(method, id, name, path, query)
         case "jobs": return job(method, path)
-        case "repository": return repository(path, query)
+        case "repository": return repository(method, name, path, query, body)
+        case "members": return page(list("people").filter { query["search"] == nil || ($0["name"] as! String).lowercased().contains(query["search"]!.lowercased()) }, query)
+        case "ci": return lint(body)
         default: return .nothing
         }
     }
@@ -193,7 +198,7 @@ private struct World: @unchecked Sendable {
 
     // MARK: merge requests and issues
 
-    private mutating func edit(_ kind: String, _ full: String, _ change: (inout Map) -> Void) -> Answer {
+    mutating func edit(_ kind: String, _ full: String, _ change: (inout Map) -> Void) -> Answer {
         var items = list(kind)
         guard let i = items.firstIndex(where: { ($0["references"] as? Map)?["full"] as? String == full }) else { return .nothing }
         change(&items[i])
@@ -226,6 +231,7 @@ private struct World: @unchecked Sendable {
         case "diffs": return page(list("diffs"), query)
         case "commits": return page(Array(list("commits").prefix(3)), query)
         case "pipelines": return page(list("flows").filter { ($0["ref"] as? String) == "refs/merge-requests/\(path[3])/head" }.map(pipeline), query)
+        case "notes" where path.count > 6, "award_emoji": return react(full, method, path, body)
         case "discussions", "notes": return talk(full, method, path, body)
         case "draft_notes":
             if method == "GET" { return json(drafts.filter { $0["_of"] as? String == full }) }
@@ -247,7 +253,7 @@ private struct World: @unchecked Sendable {
 
     private mutating func issue(_ method: String, _ project: String, _ path: [String], _ query: [String: String], _ body: Map) -> Answer {
         let full = "\(project)#\(path[3])"
-        if path.count > 4 { return talk(full, method, path, body) }
+        if path.count > 4 { return path.contains("award_emoji") ? react(full, method, path, body) : talk(full, method, path, body) }
         guard method == "PUT" else { return list("issues").first { ($0["references"] as? Map)?["full"] as? String == full }.map { json($0) } ?? .nothing }
         return edit("issues", full) { i in
             if let text = body["description"] { i["description"] = text }
@@ -361,24 +367,6 @@ private struct World: @unchecked Sendable {
         return .nothing
     }
 
-    // MARK: code
-
-    private func repository(_ path: [String], _ query: [String: String]) -> Answer {
-        switch path.count > 3 ? path[3] : "" {
-        case "tree": return (all["trees"] as! [String: [Map]])[query["path"] ?? ""].map { page($0, query) } ?? .nothing
-        case "files": return (all["files"] as! [String: Map])[path[4]].map { json($0) } ?? .nothing
-        case "branches":
-            let word = query["search"]?.lowercased()
-            if path.count > 4 { return list("branches").first { $0["name"] as? String == path[4] }.map { json($0) } ?? .nothing }
-            return page(list("branches").filter { word == nil || ($0["name"] as! String).contains(word!) }, query)
-        case "commits":
-            if path.count == 4 { return page(list("commits"), query) }
-            if path.last == "diff" { return page(list("diffs"), query) }
-            return list("commits").first { ($0["id"] as! String).hasPrefix(path[4]) }.map { json($0) } ?? .nothing
-        default: return .nothing
-        }
-    }
-
     // MARK: GraphQL
 
     private func graphPerson(_ p: Map) -> Map { ["id": "gid://gitlab/User/\(p["id"]!)", "username": p["username"]!, "name": p["name"]!, "avatarUrl": NSNull()] }
@@ -396,7 +384,7 @@ private struct World: @unchecked Sendable {
          "finishedAt": NSNull(), "duration": f["duration"]!, "user": graphPerson(person(f["user"] as! String))]
     }
 
-    private func graph(_ body: Map) -> Answer {
+    private mutating func graph(_ body: Map) -> Answer {
         let query = body["query"] as? String ?? "", variables = body["variables"] as? Map ?? [:]
         let name = query.split(whereSeparator: { " ({".contains($0) }).dropFirst().first ?? ""
         let mrs = list("mrs"), open = mrs.filter { $0["state"] as? String == "opened" }
@@ -432,6 +420,11 @@ private struct World: @unchecked Sendable {
                 }]]
             }]
             return json(["data": ["project": ["pipeline": p]]])
+        case "Conflicts": return json(["data": ["project": ["mergeRequest": conflicts(variables["path"] as? String ?? "", variables["iid"] as? String ?? "")]]])
+        case "ResolveConflicts":
+            let input = variables["input"] as? Map ?? [:]
+            _ = edit("mrs", "\(input["projectPath"] ?? "")!\(input["iid"] ?? "")") { $0["has_conflicts"] = false; $0["detailed_merge_status"] = "mergeable" }
+            return json(["data": ["mergeRequestResolveConflicts": ["errors": [String]()]]])
         default: return json(["errors": [["message": "The demo doesn't know \(name)"]]])
         }
     }

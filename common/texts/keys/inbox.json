@@ -21,10 +21,10 @@
     "about": "Swipe action"
   },
   "inbox.showDone": {
-    "about": "Menu"
+    "about": "Menu: show the to-dos that are done"
   },
   "inbox.showWaiting": {
-    "about": "Menu"
+    "about": "Menu: show the to-dos that wait"
   },
   "inbox.allDone": {
     "about": "Menu and button"
@@ -45,19 +45,19 @@
     "about": "No finished to-dos"
   },
   "todo.assigned": {
-    "about": "Why it is in the inbox"
+    "about": "Under a person's name: what they did"
   },
   "todo.mentioned": {
-    "about": "Why it is in the inbox"
+    "about": "Under a person's name: what they did"
   },
   "todo.addressed": {
-    "about": "Why it is in the inbox: a comment begins with your name"
+    "about": "Under a person's name: what they did"
   },
   "todo.review": {
-    "about": "Why it is in the inbox"
+    "about": "Under a person's name: what they did"
   },
   "todo.reviewed": {
-    "about": "Why it is in the inbox"
+    "about": "Under a person's name: what they did"
   },
   "todo.approval": {
     "about": "Why it is in the inbox"
@@ -75,6 +75,6 @@
     "about": "Why it is in the inbox"
   },
   "todo.access": {
-    "about": "Why it is in the inbox"
+    "about": "Under a person's name: what they did"
   }
 }

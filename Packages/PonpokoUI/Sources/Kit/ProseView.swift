@@ -95,11 +95,11 @@ private struct Blocks: View {
         switch block {
         case let .heading(level, inlines):
             Words(inlines, place)
-                .font(level == 1 ? Onest.title2.weight(.bold) : level == 2 ? Onest.title3.weight(.bold) : Onest.headline)
+                .font(level == 1 ? Font.title2.weight(.bold) : level == 2 ? Font.title3.weight(.bold) : Font.headline)
                 .padding(.top, level < 3 ? 8 : 4)
                 .accessibilityAddTraits(.isHeader)
         case let .paragraph(inlines):
-            if inlines.contains(where: { $0.picture != nil }) { PictureLine(inlines: inlines, place: place) } else { Words(inlines, place).font(Onest.body) }
+            if inlines.contains(where: { $0.picture != nil }) { PictureLine(inlines: inlines, place: place) } else { Words(inlines, place).font(.body) }
         case let .code(language, text): CodeBlock(text, language: language)
         case let .list(items):
             VStack(alignment: .leading, spacing: 7) {
@@ -128,8 +128,8 @@ private struct Blocks: View {
 
     @ViewBuilder private func marker(_ item: Prose.Item) -> some View {
         switch item.marker {
-        case .dot: Text("•").font(Onest.body.weight(.bold)).foregroundStyle(Theme.accent)
-        case let .number(n): Text("\(n).").font(Onest.body.weight(.medium)).monospacedDigit().foregroundStyle(Theme.text2)
+        case .dot: Text("•").font(.body.weight(.bold)).foregroundStyle(Theme.accent)
+        case let .number(n): Text("\(n).").font(.body.weight(.medium)).monospacedDigit().foregroundStyle(Theme.text2)
         case let .box(on):
             let mark = IconView(on ? .squareCheckFilled : .square, size: 21).foregroundStyle(on ? Theme.accent : Theme.text3).alignmentGuide(.firstTextBaseline) { $0.height * 0.77 }
             if let tick, let task = item.task {
@@ -173,7 +173,7 @@ struct Words: View {
 
     /// Onest has no italics: its letters are leaned.
     private func slanted(bold: Bool) -> Font {
-        let base = font ?? Onest.body
+        let base = font ?? Font.body
         var lean = CGAffineTransform(a: 1, b: 0, c: 0.19, d: 1, tx: 0, ty: 0)
         return Font(CTFontCreateCopyWithAttributes((bold ? base.weight(.bold) : base).resolve(in: context).ctFont, 0, &lean, nil))
     }
@@ -193,7 +193,7 @@ private struct PictureLine: View {
                     if let link = i.link.flatMap({ place.link($0, on: session.instance) }) {
                         Button { openURL(link) } label: { Badge(url: place.picture(source, on: session.instance), about: i.text) }.buttonStyle(.plain)
                     } else { Badge(url: place.picture(source, on: session.instance), about: i.text) }
-                } else if !i.text.allSatisfy(\.isWhitespace) { Words([i], place).font(Onest.body) }
+                } else if !i.text.allSatisfy(\.isWhitespace) { Words([i], place).font(.body) }
             }
         }
     }
@@ -233,7 +233,7 @@ private struct AlertBox<Content: View>: View {
     var body: some View {
         let (icon, color, name) = look
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 7) { IconView(icon, size: 18); Text(title ?? name).font(Onest.subheadline.weight(.semibold)) }.foregroundStyle(color)
+            HStack(spacing: 7) { IconView(icon, size: 18); Text(title ?? name).font(.subheadline.weight(.semibold)) }.foregroundStyle(color)
             content
         }
         .padding(13)
@@ -253,7 +253,7 @@ public struct Unfold<Content: View>: View {
             Button { withAnimation(.snappy) { open.toggle() } } label: {
                 HStack(spacing: 7) {
                     IconView(.chevronRight, size: 16).foregroundStyle(Theme.accent).rotationEffect(.degrees(open ? 90 : 0))
-                    Text(title).font(Onest.subheadline.weight(.semibold)).foregroundStyle(Theme.text).multilineTextAlignment(.leading)
+                    Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.text).multilineTextAlignment(.leading)
                     Spacer(minLength: 0)
                 }
                 .frame(minHeight: 32).contentShape(.rect)
@@ -287,7 +287,7 @@ private struct TableView: View {
     }
 
     private func cell(_ inlines: [Prose.Inline], _ i: Int) -> some View {
-        Words(inlines, place).font(Onest.subheadline).frame(maxWidth: 260, alignment: columns.indices.contains(i) && columns[i] == .trailing ? .trailing : columns.indices.contains(i) && columns[i] == .center ? .center : .leading)
+        Words(inlines, place).font(.subheadline).frame(maxWidth: 260, alignment: columns.indices.contains(i) && columns[i] == .trailing ? .trailing : columns.indices.contains(i) && columns[i] == .center ? .center : .leading)
             .padding(.horizontal, 11).padding(.vertical, 8)
     }
 }

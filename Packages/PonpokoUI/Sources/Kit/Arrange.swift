@@ -1,0 +1,81 @@
+import Design
+import SwiftUI
+import Texts
+import Vault
+
+public extension Preferences.Place {
+    var title: String {
+        switch self { case .home: T.homeTitle; case .inbox: T.inboxTitle; case .reviews: T.reviewsTab; case .issues: T.issuesTitle; case .projects: T.projectsTitle; case .pipelines: T.pipelinesTab; case .activity: T.homeActivity; case .settings: T.settingsTitle }
+    }
+    var icon: Icon {
+        switch self { case .home: .home; case .inbox: .inbox; case .reviews: .gitPullRequest; case .issues: .circleDot; case .projects: .folders; case .pipelines: .rocket; case .activity: .activity; case .settings: .settings }
+    }
+    var color: Color {
+        switch self { case .home: .blue; case .inbox: .blue; case .reviews: .indigo; case .issues: .green; case .projects: .orange; case .pipelines: .teal; case .activity: .pink; case .settings: .gray }
+    }
+}
+
+public extension Preferences.Card {
+    var title: String { switch self { case .attention: T.homeAttention; case .reviews: T.reviewsToReview; case .mine: T.homeMine; case .issues: T.issuesTitle; case .pipelines: T.pipelinesTitle; case .projects: T.projectsTitle; case .activity: T.homeActivity } }
+    var icon: Icon { switch self { case .attention: .layoutGrid; case .reviews: .eye; case .mine: .gitPullRequest; case .issues: .circleDot; case .pipelines: .rocket; case .projects: .folders; case .activity: .activity } }
+    var color: Color { switch self { case .attention: .blue; case .reviews: .indigo; case .mine: .purple; case .issues: .green; case .pipelines: .teal; case .projects: .orange; case .activity: .pink } }
+}
+
+/// Two lists, what is shown and what isn't: rows move, leave and come back, as in the system's Control Centre settings.
+public struct Arranging<Item: Hashable>: View {
+    var shownTitle: String
+    var hiddenTitle: String
+    var note: String?
+    var all: [Item]
+    var most: Int
+    var least: Int
+    @Binding var shown: [Item]
+    var look: (Item) -> (String, Icon, Color)
+
+    public init(_ shownTitle: String, _ hiddenTitle: String, note: String? = nil, all: [Item], most: Int = .max, least: Int = 0, shown: Binding<[Item]>, look: @escaping (Item) -> (String, Icon, Color)) {
+        self.shownTitle = shownTitle
+        self.hiddenTitle = hiddenTitle
+        self.note = note
+        self.all = all
+        self.most = most
+        self.least = least
+        _shown = shown
+        self.look = look
+    }
+
+    public var body: some View {
+        let hidden = all.filter { !shown.contains($0) }
+        Grouped {
+            Part(shownTitle, footer: note) {
+                ForEach(shown, id: \.self) { item in row(item) }
+                    .onMove { shown.move(fromOffsets: $0, toOffset: $1) }
+                    .onDelete { if shown.count - $0.count >= least { shown.remove(atOffsets: $0) } }
+                    .deleteDisabled(shown.count <= least)
+            }
+            if !hidden.isEmpty {
+                Part(hiddenTitle) {
+                    ForEach(hidden, id: \.self) { item in
+                        Button { Haptics.tap(); withAnimation { shown.append(item) } } label: {
+                            HStack(spacing: 16) { Image(icon: .plusFilled).font(.title3).foregroundStyle(.white, .green).symbolRenderingMode(.palette); row(item) }
+                        }
+                        .disabled(shown.count >= most)
+                        .opacity(shown.count >= most ? 0.4 : 1)
+                    }
+                }
+            }
+        }
+        .environment(\.editMode, .constant(.active))
+    }
+
+    private func row(_ item: Item) -> some View { let l = look(item); return TileLabel(l.0, l.1, l.2) }
+}
+
+/// Which cards stand on the home screen and in what order.
+public struct ArrangeCards: View {
+    @Environment(Workspace.self) private var work
+    public init() {}
+    public var body: some View {
+        @Bindable var work = work
+        Arranging(T.homeShown, T.homeHidden, all: Preferences.Card.allCases, shown: $work.preferences.cards) { ($0.title, $0.icon, $0.color) }.screen(T.homeArrange)
+    }
+}

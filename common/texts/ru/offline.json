@@ -1,0 +1,11 @@
+{
+  "offline.take": "Взять с собой",
+  "offline.renew": "Обновить копию",
+  "offline.remove": "Удалить копию",
+  "offline.coming": "Скачивается…",
+  "offline.taken": "Теперь есть и без сети",
+  "offline.from": "Скачана {time}",
+  "offline.shown": "Вы без сети. Это копия, скачанная {time}.",
+  "offline.title": "Копии без сети",
+  "offline.none": "Файлы проекта можно взять с собой из их меню."
+}

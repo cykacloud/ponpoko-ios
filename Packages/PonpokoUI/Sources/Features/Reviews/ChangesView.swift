@@ -57,10 +57,10 @@ struct ChangesView: View {
 
     private func summary(_ painted: [PaintedFile]) -> some View {
         HStack(spacing: 10) {
-            Button { listing = true } label: { Label(T.mrFiles(count: painted.count), .listDetails, size: 17) }.glassButton(.small)
+            Button { listing = true } label: { Label(T.mrFiles(count: painted.count), .listDetails) }.softButton(.small)
             Changes(painted.map(\.diff.added).reduce(0, +), painted.map(\.diff.removed).reduce(0, +))
             Spacer(minLength: 0)
-            Text(T.mrSeen(all: String(painted.count), seen: String(review.seenCount))).font(Onest.caption).foregroundStyle(Theme.text2).monospacedDigit()
+            Text(T.mrSeen(all: String(painted.count), seen: String(review.seenCount))).font(.caption).foregroundStyle(Theme.text2).monospacedDigit()
         }
         .padding(.horizontal, 16).padding(.bottom, 10)
     }
@@ -98,14 +98,14 @@ private struct FileList: View {
 
     var body: some View {
         NavigationStack {
-            GlassList {
+            Grouped {
                 ForEach((review.painted ?? []).filter { search.isEmpty || $0.file.newPath.localizedCaseInsensitiveContains(search) }) { file in
                     Button { open(file.id) } label: {
                         HStack(spacing: 11) {
                             IconView(file.file.newFile ? .filePlus : file.file.deletedFile ? .fileMinus : .fileDiff, size: 20)
                                 .foregroundStyle(file.file.newFile ? Theme.ok : file.file.deletedFile ? Theme.bad : Theme.text3)
                             VStack(alignment: .leading, spacing: 1) {
-                                Text(file.file.newPath.split(separator: "/").last.map(String.init) ?? "").font(Onest.subheadline.weight(.medium)).foregroundStyle(Theme.text)
+                                Text(file.file.newPath.split(separator: "/").last.map(String.init) ?? "").font(.subheadline.weight(.medium)).foregroundStyle(Theme.text)
                                 Text(file.file.newPath).font(Mono.caption).foregroundStyle(Theme.text3).truncationMode(.head)
                             }
                             .lineLimit(1)

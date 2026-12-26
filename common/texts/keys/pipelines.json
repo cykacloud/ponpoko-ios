@@ -73,5 +73,29 @@
   },
   "job.shareLog": {
     "about": "Menu"
+  },
+  "pipelines.running": {
+    "about": "A filter over pipelines"
+  },
+  "pipelines.failed": {
+    "about": "A filter over pipelines"
+  },
+  "pipelines.passed": {
+    "about": "A filter over pipelines"
+  },
+  "pipelines.manual": {
+    "about": "A filter over pipelines"
+  },
+  "pipeline.commit": {
+    "about": "Row: the commit a pipeline ran on"
+  },
+  "pipeline.by": {
+    "about": "Row: who started a pipeline"
+  },
+  "pipeline.when": {
+    "about": "Row: when a pipeline started"
+  },
+  "pipeline.stop": {
+    "about": "Button: cancels a running pipeline or job"
   }
 }

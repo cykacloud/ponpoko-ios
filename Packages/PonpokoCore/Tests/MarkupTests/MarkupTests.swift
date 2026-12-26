@@ -156,3 +156,14 @@ struct Texts {
     #expect(Prose.summary("Shipped :tada: at 10:30:45, `:tada:` :no_such_thing: :white_check_mark:") == "Shipped 🎉 at 10:30:45, :tada: :no_such_thing: ✅")
     #expect(Emoji.named("thumbsup") == "👍")
 }
+
+@Test func aMergeKeepsWindowsLines() {
+    let merge = Merge(base: "a\r\nb\r\nc\r\n", mine: "a\r\nB\r\nc\r\n", theirs: "a\r\nb\r\nc\r\nd\r\n")
+    #expect(merge.clean == "a\r\nB\r\nc\r\nd\r\n")
+}
+
+@Test func aMergeReadsGitsMarks() {
+    let merge = Merge(marked: "a\n<<<<<<< sky\nb\n=======\nc\nd\n>>>>>>> main\ne\n")
+    #expect(merge.parts == [.settled(["a"]), .conflict(mine: ["b"], theirs: ["c", "d"], base: []), .settled(["e"])])
+    #expect(merge.text([.both]) == "a\nb\nc\nd\ne\n" && merge.text([.theirs]) == "a\nc\nd\ne\n")
+}

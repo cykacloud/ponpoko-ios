@@ -1,0 +1,17 @@
+{
+  "changes.title": "Изменения",
+  "changes.count": {
+    "one": "{count} изменение",
+    "few": "{count} изменения",
+    "many": "{count} изменений",
+    "other": "{count} изменения"
+  },
+  "changes.none": "Коммитить нечего",
+  "changes.discard": "Отменить всё",
+  "changes.discardAsk": "Отменить все изменения в этой ветке? Они есть только на этом устройстве.",
+  "change.added": "Добавлен",
+  "change.edited": "Изменён",
+  "change.moved": "Перемещён",
+  "change.deleted": "Удалён",
+  "change.from": "Из {path}"
+}

@@ -1,0 +1,9 @@
+{
+  "post.sent": {
+    "one": "Sent what was written offline",
+    "other": "Sent {count} things written offline"
+  },
+  "post.waits": "Will be sent when you are online",
+  "post.refused": "Not sent",
+  "post.later": "You are offline. It will be sent later."
+}

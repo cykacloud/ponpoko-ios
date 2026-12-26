@@ -87,7 +87,7 @@ public struct ThreadView: View {
                         Spacer(minLength: 0)
                         IconView(.chevronDown, size: 15).foregroundStyle(Theme.text3)
                     }
-                    .font(Onest.subheadline).frame(minHeight: 34).contentShape(.rect)
+                    .font(.subheadline).frame(minHeight: 34).contentShape(.rect)
                 }
                 .buttonStyle(.plain).accessibilityHint(T.talkResolved)
             } else {
@@ -106,12 +106,12 @@ public struct ThreadView: View {
 
     private var actions: some View {
         Flow(spacing: 8) {
-            Button { replying = true } label: { Label(T.talkReply, .arrowBackUp, size: 16) }.glassButton(.small)
+            Button { replying = true } label: { Label(T.talkReply, .arrowBackUp) }.softButton(.small)
             if thread.resolvable {
                 Button { Task { await talk.resolve(thread, !thread.resolved); opened = false } } label: {
-                    Label(thread.resolved ? T.talkReopen : T.talkResolve, thread.resolved ? .history : .check, size: 16)
+                    Label(thread.resolved ? T.talkReopen : T.talkResolve, thread.resolved ? .history : .check)
                 }
-                .glassButton(.small)
+                .softButton(.small)
             }
         }
     }
@@ -130,16 +130,16 @@ private struct NoteView: View {
             HStack(spacing: 9) {
                 Avatar(note.author, size: 28)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(note.author.name).font(Onest.subheadline.weight(.semibold)).foregroundStyle(Theme.text).lineLimit(1)
-                    Text(Ago.words(note.createdAt)).font(Onest.caption).foregroundStyle(Theme.text3)
+                    Text(note.author.name).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.text).lineLimit(1)
+                    Text(Ago.words(note.createdAt)).font(.caption).foregroundStyle(Theme.text3)
                 }
                 Spacer(minLength: 0)
                 if note.internal == true { Pill(T.talkInternal, .eyeOff, color: Theme.warn) }
                 Menu {
-                    Button { UIPasteboard.general.string = note.body } label: { MenuLabel(T.commonCopy, .copy) }
+                    Button { UIPasteboard.general.string = note.body } label: { Label(T.commonCopy, .copy) }
                     if note.author.id == session.me.id, session.canWrite {
-                        Button(action: edit) { MenuLabel(T.commonEdit, .pencil) }
-                        Button(role: .destructive, action: delete) { MenuLabel(T.commonDelete, .trash, bad: true) }
+                        Button(action: edit) { Label(T.commonEdit, .pencil) }
+                        Button(role: .destructive, action: delete) { Label(T.commonDelete, .trash) }
                     }
                 } label: { IconView(.dots, size: 18).foregroundStyle(Theme.text3).frame(width: 38, height: 34).contentShape(.rect) }
                     .accessibilityLabel(T.commonMore)
@@ -168,10 +168,10 @@ private struct SuggestionView: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 IconView(.wand, size: 16).foregroundStyle(Theme.accent)
-                Text(T.talkSuggestion).font(Onest.footnote.weight(.semibold))
+                Text(T.talkSuggestion).font(.footnote.weight(.semibold))
                 Spacer()
                 if suggestion.applied == true { Pill(T.talkApplied, .check, color: Theme.ok) } else if suggestion.appliable == true, session.canWrite {
-                    Button { busy = true; Task { await talk.apply(suggestion); busy = false } } label: { if busy { ProgressView() } else { Text(T.talkApply) } }.glassButton(.small).disabled(busy)
+                    Button { busy = true; Task { await talk.apply(suggestion); busy = false } } label: { if busy { ProgressView() } else { Text(T.talkApply) } }.softButton(.small).disabled(busy)
                 }
             }
             .padding(10)
@@ -218,7 +218,7 @@ public struct SystemLine: View {
             Text("\(Text(note.author.name).fontWeight(.semibold).foregroundStyle(Theme.text)) \(Prose.summary(note.body.split(separator: "\n").first.map(String.init) ?? "", most: 160)) · \(Ago.words(note.createdAt))")
                 .foregroundStyle(Theme.text2)
         }
-        .font(Onest.footnote)
+        .font(.footnote)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
     }
@@ -258,8 +258,8 @@ public struct Composer: View {
                     ScrollView { ProseView(text, in: place).padding(18) }
                 } else {
                     TextEditor(text: $text, selection: $selection)
-                        .font(Onest.body).scrollContentBackground(.hidden).focused($focused).padding(.horizontal, 13)
-                        .overlay(alignment: .topLeading) { if text.isEmpty { Text(T.talkPlaceholder).font(Onest.body).foregroundStyle(Theme.text3).padding(.horizontal, 18).padding(.top, 8).allowsHitTesting(false) } }
+                        .font(.body).scrollContentBackground(.hidden).focused($focused).padding(.horizontal, 13)
+                        .overlay(alignment: .topLeading) { if text.isEmpty { Text(T.talkPlaceholder).font(.body).foregroundStyle(Theme.text3).padding(.horizontal, 18).padding(.top, 8).allowsHitTesting(false) } }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -274,7 +274,7 @@ public struct Composer: View {
             .safeAreaBar(edge: .bottom) {
                 VStack(spacing: 10) {
                     if let other {
-                        Button { go(other.1) } label: { Label(other.0, .checklist, size: 18).frame(maxWidth: .infinity) }.glassButton(.large).disabled(empty || busy).padding(.horizontal, 16)
+                        Button { go(other.1) } label: { Label(other.0, .checklist).frame(maxWidth: .infinity) }.softButton(.large).disabled(empty || busy).padding(.horizontal, 16)
                     }
                     if !preview { tools }
                 }
@@ -314,7 +314,7 @@ public struct Composer: View {
         .padding(.horizontal, 16)
     }
     private func tool(_ label: LocalizedStringKey, _ name: String, _ act: @escaping () -> Void) -> some View {
-        Button(action: act) { Text(label).font(Onest.body).frame(width: 42, height: 42) }.buttonStyle(.plain).accessibilityLabel(name)
+        Button(action: act) { Text(label).font(.body).frame(width: 42, height: 42) }.buttonStyle(.plain).accessibilityLabel(name)
     }
     private func icon(_ icon: Icon, _ name: String, _ act: @escaping () -> Void) -> some View {
         Button(action: act) { IconView(icon, size: 19).frame(width: 42, height: 42).contentShape(.rect) }.buttonStyle(.plain).accessibilityLabel(name)
@@ -337,5 +337,65 @@ public struct Composer: View {
         let cursor = text.distance(from: text.startIndex, to: at) + sign.count
         text.insert(contentsOf: sign, at: line)
         selection = TextSelection(insertionPoint: text.index(text.startIndex, offsetBy: cursor))
+    }
+}
+
+/// The name over the threads, how many are open, and a switch for GitLab's own remarks.
+public struct TalkHeader: View {
+    var open: Int
+    var quiet: Bool
+    @Binding var showsAll: Bool
+    public init(open: Int, quiet: Bool, showsAll: Binding<Bool>) { self.open = open; self.quiet = quiet; _showsAll = showsAll }
+    public var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(T.mrActivity).font(.title2.weight(.bold)).foregroundStyle(.primary).accessibilityAddTraits(.isHeader)
+            if open > 0 { Text(String(open)).font(.title3.weight(.semibold)).foregroundStyle(Theme.warn).accessibilityLabel(T.mrOpenThreads(count: open)) }
+            Spacer()
+            if quiet { Button(showsAll ? T.mrHideQuiet : T.mrShowQuiet) { withAnimation(.snappy) { showsAll.toggle() } }.font(.subheadline) }
+        }
+        .textCase(nil)
+        .listRowInsets(.init(top: 8, leading: 4, bottom: 8, trailing: 4))
+    }
+}
+
+/// One thread as a group of the page's list; GitLab's own remarks stand on the ground between them.
+public struct ThreadSection: View {
+    var talk: Talk
+    var thread: Discussion
+    var place: Whereabouts
+    var showsAll: Bool
+    public init(_ thread: Discussion, in talk: Talk, place: Whereabouts, showsAll: Bool) { self.thread = thread; self.talk = talk; self.place = place; self.showsAll = showsAll }
+    public var body: some View {
+        if let first = thread.notes.first {
+            if !first.system { Section { ThreadView(thread, in: talk, place: place).padding(.vertical, 4) }.listSectionSpacing(12) } else if showsAll {
+                Section { SystemLine(first) }.listRowBackground(Color.clear).listRowInsets(.init(top: 0, leading: 4, bottom: 0, trailing: 4)).listSectionSpacing(12)
+            }
+        }
+    }
+}
+
+/// One line, or a few: a title.
+public struct LineEditor: View {
+    @Environment(\.dismiss) private var dismiss
+    var title: String
+    @State private var text: String
+    var save: (String) async -> Bool
+    @State private var busy = false
+    @FocusState private var focused: Bool
+    public init(title: String, text: String, save: @escaping (String) async -> Bool) { self.title = title; _text = State(initialValue: text); self.save = save }
+
+    public var body: some View {
+        NavigationStack {
+            Grouped { TextField(title, text: $text, axis: .vertical).focused($focused).lineLimit(1...6) }
+                .screen(title)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { CloseButton() }
+                    ToolbarItem(placement: .confirmationAction) {
+                        ConfirmButton(T.commonSave, busy: busy) { busy = true; Task { if await save(text) { dismiss() }; busy = false } }.disabled(text.allSatisfy(\.isWhitespace))
+                    }
+                }
+        }
+        .presentationDetents([.medium])
+        .onAppear { focused = true }
     }
 }

@@ -26,5 +26,12 @@
   "event.merged": "Влито",
   "event.approved": "Одобрено",
   "event.reopened": "Открыто снова",
-  "event.joined": "Новое участие в проекте"
+  "event.joined": "Новое участие в проекте",
+  "home.week": {
+    "one": "{count} действие",
+    "few": "{count} действия",
+    "many": "{count} действий",
+    "other": "{count} действия"
+  },
+  "home.weekText": "За последние семь дней"
 }

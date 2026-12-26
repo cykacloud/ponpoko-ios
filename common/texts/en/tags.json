@@ -1,0 +1,10 @@
+{
+  "tag.new": "New tag",
+  "tag.name": "Tag name",
+  "tag.at": "On",
+  "tag.message": "Message, optional",
+  "tag.made": "Tag created",
+  "tag.copy": "Copy name",
+  "tag.deleteAsk": "Delete the tag {name}?",
+  "tags.empty": "No tags yet"
+}

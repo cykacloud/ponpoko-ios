@@ -123,6 +123,39 @@ public struct Flow: Codable, Sendable, Hashable {
     public var going: Bool { ["created", "waiting_for_resource", "preparing", "waiting_for_callback", "pending", "running", "canceling"].contains(pipeline.status) }
 }
 
+/// Why a merge request can't be merged, file by file.
+public struct Conflicts: Codable, Sendable, Hashable {
+    /// has_conflicts, no_conflicts, unchecked, branch_missing, no_push_access
+    public var status: String
+    public var files: [File]
+
+    public struct File: Codable, Sendable, Hashable, Identifiable {
+        public var ours: String
+        public var theirs: String
+        /// The whole file with git's marks in it; nil when it isn't text.
+        public var text: String?
+        /// nil when it can only be settled as a whole.
+        public var places: [Spot]?
+        public var id: String { ours + "\u{0}" + theirs }
+    }
+    public struct Spot: Codable, Sendable, Hashable, Identifiable { public var id: String; public var ours: [String]; public var theirs: [String] }
+
+    public enum Answer: Sendable, Hashable {
+        /// For every place: true keeps the lines of the source branch, false those of the target.
+        case sides([(String, Bool)])
+        case text(String)
+
+        public static func == (a: Answer, b: Answer) -> Bool { a.json == b.json }
+        public func hash(into hasher: inout Hasher) { hasher.combine(json) }
+        var json: [String: JSON] {
+            switch self {
+            case let .sides(list): ["sections": .list(list.map { .map(["sectionId": .string($0.0), "resolution": .string($0.1 ? "OURS" : "THEIRS")]) })]
+            case let .text(text): ["content": .string(text)]
+            }
+        }
+    }
+}
+
 enum Graph {
     struct Nodes<N: Decodable & Sendable>: Decodable, Sendable { var nodes: [N]; var pageInfo: PageInfo? }
     struct PageInfo: Decodable, Sendable { var hasNextPage: Bool; var endCursor: String? }
@@ -215,5 +248,30 @@ public extension GitLab {
             })
         }, downstream: (p.downstream?.nodes ?? []).map { Flow.Child(id: Graph.number($0.id), status: $0.status.lowercased(), project: $0.project?.fullPath ?? "", name: $0.project?.name ?? "") },
         cancelable: p.cancelable, retryable: p.retryable, commit: p.commit?.title)
+    }
+
+    @concurrent func conflicts(_ project: String, _ iid: Int) async throws -> Conflicts {
+        struct Answer: Decodable, Sendable { var project: P?; struct P: Decodable, Sendable { var mergeRequest: M? } }
+        struct M: Decodable, Sendable { var conflictStatus: String?; var conflictFiles: [F]? }
+        struct F: Decodable, Sendable { var content: String?; var ourPath, theirPath: String?; var sections: [S]? }
+        struct S: Decodable, Sendable { var sectionId: String; var ourLines, theirLines: [String] }
+        let a = try await graphQL("""
+        query Conflicts($path: ID!, $iid: String!) { project(fullPath: $path) { mergeRequest(iid: $iid) { conflictStatus \
+        conflictFiles { content ourPath theirPath sections { sectionId ourLines theirLines } } } } }
+        """, ["path": .string(project), "iid": .string(String(iid))], as: Answer.self)
+        guard let mr = a.project?.mergeRequest else { throw Failure.notFound }
+        return Conflicts(status: (mr.conflictStatus ?? "unchecked").lowercased(), files: (mr.conflictFiles ?? []).map { f in
+            Conflicts.File(ours: f.ourPath ?? f.theirPath ?? "", theirs: f.theirPath ?? f.ourPath ?? "", text: f.content, places: f.sections?.map { Conflicts.Spot(id: $0.sectionId, ours: $0.ourLines, theirs: $0.theirLines) })
+        })
+    }
+
+    /// Makes the merge commit in the source branch. Every file that has a conflict must be answered.
+    @concurrent func resolve(_ project: String, _ iid: Int, _ answers: [(Conflicts.File, Conflicts.Answer)], message: String?) async throws {
+        struct Answer: Decodable, Sendable { var mergeRequestResolveConflicts: Said?; struct Said: Decodable, Sendable { var errors: [String] } }
+        var input: [String: JSON] = ["projectPath": .string(project), "iid": .string(String(iid))]
+        input["files"] = .list(answers.map { file, answer in .map(answer.json.merging(["ourPath": .string(file.ours), "theirPath": .string(file.theirs)]) { a, _ in a }) })
+        if let message, !message.isEmpty { input["commitMessage"] = .string(message) }
+        let a = try await graphQL("mutation ResolveConflicts($input: MergeRequestResolveConflictsInput!) { mergeRequestResolveConflicts(input: $input) { errors } }", ["input": .map(input)], as: Answer.self)
+        if let first = a.mergeRequestResolveConflicts?.errors.first { throw Failure.invalid(message: first) }
     }
 }

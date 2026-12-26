@@ -19,7 +19,7 @@ public struct ProjectsScreen: View {
     private struct Key: Hashable { var tab: Tab; var search: String }
 
     public var body: some View {
-        GlassList {
+        Feed {
             if tab == .groups {
                 OldNote(from: groups.from, failure: groups.failure)
                 ForEach(groups.items) { GroupRow(group: $0) }
@@ -32,7 +32,7 @@ public struct ProjectsScreen: View {
         }
         .refreshable { await load() }
         .searchable(text: $search, prompt: T.projectsSearch)
-        .topBar { Chips($tab, [.init(.mine, T.projectsMine), .init(.starred, T.projectsStarred), .init(.groups, T.projectsGroups), .init(.all, T.projectsAll)]) }
+        .topBar { Categories($tab, [.init(.mine, T.projectsMine, .userFilled, .blue), .init(.starred, T.projectsStarred, .starFilled, .yellow), .init(.groups, T.projectsGroups, .usersGroup, .purple), .init(.all, T.projectsAll, .world, .teal)]) }
         .screen(T.projectsTitle, large: true)
         .task(id: search) { if (try? await Task.sleep(for: .milliseconds(search.isEmpty ? 0 : 350))) != nil { asked = search } }
         .task(id: Key(tab: tab, search: asked)) { projects.clear(); groups.clear(); await load() }
@@ -53,17 +53,9 @@ struct GroupRow: View {
     var group: GitLabAPI.Group
     var body: some View {
         PlaceLink(.group(group.fullPath), web: URL(string: group.webUrl)) {
-            HStack(spacing: 12) {
-                Avatar(group.name, group.avatarUrl, size: 40, square: true)
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 6) {
-                        Text(group.name).font(Onest.body.weight(.medium)).foregroundStyle(Theme.text).lineLimit(1)
-                        if group.visibility == "private" { IconView(.lock, size: 14, relativeTo: .caption).foregroundStyle(Theme.text3) }
-                    }
-                    Text(group.description.flatMap { $0.isEmpty ? nil : Prose.summary($0, most: 80) } ?? group.fullPath).font(Onest.caption).foregroundStyle(Theme.text2).lineLimit(1)
-                }
+            NamedRow(group.name, group.description.flatMap { $0.isEmpty ? nil : Prose.summary($0, most: 80) } ?? group.fullPath) { Avatar(group.name, group.avatarUrl, size: 44, square: true) } trail: {
+                if group.visibility == "private" { Image(icon: .lock).font(.subheadline).imageScale(.small).foregroundStyle(.secondary).accessibilityLabel(T.projectPrivate) }
             }
-            .padding(.vertical, 2)
         }
         .accessibilityElement(children: .combine)
     }
@@ -81,13 +73,13 @@ public struct GroupScreen: View {
 
     public var body: some View {
         Showing(whole, retry: load) { whole in
-            GlassList {
+            Grouped {
                 Section {
                     HStack(spacing: 14) {
                         Avatar(whole.group.name, whole.group.avatarUrl, size: 60, square: true)
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(whole.group.name).font(Onest.title3.weight(.bold))
-                            Text(whole.group.fullPath).font(Onest.footnote).foregroundStyle(Theme.text2)
+                            Text(whole.group.name).font(.title3.weight(.bold))
+                            Text(whole.group.fullPath).font(.footnote).foregroundStyle(Theme.text2)
                         }
                     }
                     .padding(.vertical, 6)
@@ -96,7 +88,7 @@ public struct GroupScreen: View {
                 if !whole.subgroups.isEmpty { Part(T.groupSubgroups) { ForEach(whole.subgroups) { GroupRow(group: $0) } } }
                 Part(T.projectsTitle) {
                     ForEach(projects.items) { ProjectRow($0) }
-                    ListEnd(projects, retry: load) { Text(T.projectsEmpty).font(Onest.subheadline).foregroundStyle(Theme.text2) }
+                    ListEnd(projects, retry: load) { Text(T.projectsEmpty).font(.subheadline).foregroundStyle(Theme.text2) }
                 }
             }
             .refreshable { await load() }
@@ -128,23 +120,23 @@ public struct UserScreen: View {
 
     public var body: some View {
         Showing(user, retry: load) { user in
-            GlassList {
+            Grouped {
                 Section {
                     HStack(spacing: 15) {
                         Avatar(user, size: 68)
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(user.name).font(Onest.title2.weight(.bold))
-                            Text("@" + user.username).font(Onest.subheadline).foregroundStyle(Theme.text2).textSelection(.enabled)
+                            Text(user.name).font(.title2.weight(.bold))
+                            Text("@" + user.username).font(.subheadline).foregroundStyle(Theme.text2).textSelection(.enabled)
                         }
                     }
                     .padding(.vertical, 6)
-                    if let bio = user.bio, !bio.isEmpty { Text(bio).font(Onest.body) }
+                    if let bio = user.bio, !bio.isEmpty { Text(bio).font(.body) }
                     if let job = user.jobTitle, !job.isEmpty { Meta(job, .user) }
                     if let place = user.location, !place.isEmpty { Meta(place, .mapPin) }
                 }
                 Part(T.homeActivity) {
                     ForEach(events.items) { EventRow($0) }
-                    ListEnd(events, retry: load) { Text(T.activityEmpty).font(Onest.subheadline).foregroundStyle(Theme.text2) }
+                    ListEnd(events, retry: load) { Text(T.activityEmpty).font(.subheadline).foregroundStyle(Theme.text2) }
                 }
             }
             .refreshable { await load() }

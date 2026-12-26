@@ -1,3 +1,4 @@
+import Charts
 import Design
 import GitLabAPI
 import Kit
@@ -22,88 +23,225 @@ public struct HomeScreen: View {
     public var body: some View {
         GeometryReader { g in
             ScrollView {
-                VStack(spacing: 14) {
-                    if session.signedOut { SignedOutCard() }
-                    OldNote(from: reviews.from, failure: reviews.failure)
+                VStack(spacing: 28) {
+                    if session.signedOut { SignedOutCard().padding(.horizontal, 16) }
+                    OldNote(from: reviews.from, failure: reviews.failure).padding(.horizontal, 20)
                     let cards = work.preferences.cards
                     if g.size.width > 800 {
-                        // two columns of their own heights, dealt in turn
-                        HStack(alignment: .top, spacing: 14) {
-                            ForEach(0..<2, id: \.self) { side in VStack(spacing: 14) { ForEach(cards.enumerated().filter { $0.offset % 2 == side }.map(\.element), id: \.self, content: card) } }
+                        // what is wide goes first and whole, the rest in two columns of their own heights
+                        ForEach(cards.filter(\.isWide), id: \.self, content: card)
+                        let rest = cards.filter { !$0.isWide }
+                        HStack(alignment: .top, spacing: 8) {
+                            ForEach(0..<2, id: \.self) { side in VStack(spacing: 28) { ForEach(rest.enumerated().filter { $0.offset % 2 == side }.map(\.element), id: \.self, content: card) } }
                         }
                     } else { ForEach(cards, id: \.self, content: card) }
-                    Button { arranging = true } label: { Label(T.homeArrange, .adjustments, size: 17) }.glassButton().padding(.top, 6)
+                    Button { arranging = true } label: { Text(T.homeArrange) }.softButton()
                 }
-                .padding(.horizontal, 16).padding(.top, 6).padding(.bottom, 30)
+                .padding(.top, 8).padding(.bottom, 32)
                 .page(1180)
             }
             .refreshable { await load() }
         }
         .background { Backdrop() }
         .screen(T.homeTitle, large: true)
-        .toolbar { ToolbarItem { AccountMenu() } }
-        .sheet(isPresented: $arranging) { ArrangeCards() }
+        .navigationSubtitle(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(T.locale)))
+        .toolbar { ToolbarItem { AccountButton() }.sharedBackgroundVisibility(.hidden) }
+        .sheet(isPresented: $arranging) { NavigationStack { ArrangeCards().toolbar { ToolbarItem(placement: .cancellationAction) { CloseButton() } } } }
         .keeping(every: 60, id: session.changes, load)
     }
 
     private func load() async {
+        // a widget of what is hidden isn't asked for
         let cards = Set(work.preferences.cards), me = session.me.id
+        let week = Calendar.current.date(byAdding: .day, value: -8, to: .now)!.formatted(.iso8601.year().month().day())
         async let a: Void = reviews.load("reviews", session) { try await $0.reviews() }
         async let b: Void = pulses.load("pulses", session) { try await $0.pulses(30) }
         async let c: Void = session.count()
-        async let d: Void = cards.contains(.projects) ? projects.load("home projects", session) { try await $0.page(Calls.projects(.mine), 1, size: 6).items } : ()
+        async let d: Void = cards.contains(.projects) ? projects.load("home projects", session) { try await $0.page(Calls.projects(.mine), 1, size: 12).items } : ()
         async let e: Void = cards.contains(.issues) || cards.contains(.attention) ? issues.load("home issues", session) { try await $0.page(Calls.issues(.assigned), 1, size: 20).items } : ()
-        async let f: Void = cards.contains(.activity) ? events.load("home events", session) { try await $0.page(Calls.events(of: me), 1, size: 6).items } : ()
+        async let f: Void = cards.contains(.activity) ? events.load("home week", session) { try await $0.page(Calls.events(of: me, after: week), 1, size: 100).items } : ()
         _ = await (a, b, c, d, e, f)
     }
 
     @ViewBuilder private func card(_ card: Preferences.Card) -> some View {
         switch card {
         case .attention: attention
-        case .reviews: list(T.reviewsToReview, .reviews, reviews.value?.toReview, empty: T.reviewsEmptyReview) { BriefRow($0) }
+        case .reviews: shelf(T.reviewsToReview, reviews.value?.toReview, empty: T.reviewsEmptyReview)
         case .mine: list(T.homeMine, .reviews, reviews.value?.created, empty: T.reviewsEmptyCreated) { BriefRow($0) }
         case .issues: list(T.issuesTitle, .issues, issues.value, empty: T.issuesEmptyAssigned) { IssueRow($0) }
-        case .pipelines: list(T.pipelinesTitle, .pipelines, pulses.value, empty: T.pipelinesEmpty) { PipelineRow($0.pipeline, project: $0.project, name: $0.name) }
-        case .projects: list(T.projectsTitle, .projects, projects.value, empty: T.projectsEmpty, most: 5) { ProjectRow($0) }
-        case .activity: list(T.homeActivity, .activity, events.value, empty: T.activityEmpty, most: 5) { EventRow($0) }
+        case .pipelines: list(T.pipelinesTitle, .pipelines, pulses.value, empty: T.pipelinesEmpty, most: 4) { PipelineRow($0.pipeline, project: $0.project, name: $0.name) }
+        case .projects: icons
+        case .activity: week
         }
     }
 
+    // MARK: cards
+
     private var attention: some View {
         let failed = pulses.value?.count { $0.pipeline.status == "failed" }
-        return GlassEffectContainer(spacing: 10) {
-            Grid(horizontalSpacing: 10, verticalSpacing: 10) {
-                GridRow {
-                    Tile(T.reviewsToReview, .eye, reviews.value?.toReview.count, Theme.accent) { sections?(.reviews) }
-                    Tile(T.inboxTitle, .inbox, session.waiting, Theme.run) { sections?(.inbox) }
+        return Grid(horizontalSpacing: 12, verticalSpacing: 12) {
+            GridRow {
+                Tile(T.reviewsToReview, .eye, reviews.value?.toReview.count, .indigo) { sections?(.reviews) }
+                Tile(T.inboxTitle, .inboxFull, session.waiting, .blue) { sections?(.inbox) }
+            }
+            GridRow {
+                Tile(T.homeFailed, .x, failed, (failed ?? 0) > 0 ? .red : .gray) { sections?(.pipelines) }
+                Tile(T.issuesTitle, .circleDot, issues.value?.count, .green) { sections?(.issues) }
+            }
+        }
+        .padding(.horizontal, 16)
+    }
+
+    /// Cards that go sideways one by one and open out of their place.
+    private func shelf(_ title: String, _ items: [Brief]?, empty: String) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Heading(title) { sections?(.reviews) }
+            if let items, items.isEmpty { Card { Label(empty, .checks).foregroundStyle(.secondary) }.padding(.horizontal, 16) } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(spacing: 12) {
+                        if let items {
+                            ForEach(items.prefix(10)) { item in
+                                ZoomLink(item.place, web: URL(string: item.webUrl)) { ReviewCard(item: item) }
+                                    .containerRelativeFrame(.horizontal) { w, _ in w > 700 ? 360 : w - 56 }
+                            }
+                        } else { ForEach(0..<2, id: \.self) { _ in RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Theme.surface).containerRelativeFrame(.horizontal) { w, _ in w > 700 ? 360 : w - 56 }.frame(height: 172) } }
+                    }
+                    .scrollTargetLayout()
                 }
-                GridRow {
-                    Tile(T.homeFailed, .alertTriangle, failed, (failed ?? 0) > 0 ? Theme.bad : Theme.text3) { sections?(.pipelines) }
-                    Tile(T.issuesTitle, .circleDot, issues.value?.count, Theme.ok) { sections?(.issues) }
+                .contentMargins(.horizontal, 16, for: .scrollContent)
+                .scrollTargetBehavior(.viewAligned)
+                .scrollClipDisabled()
+            }
+        }
+    }
+
+    private var icons: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Heading(T.projectsTitle) { sections?(.projects) }
+            if let all = projects.value, all.isEmpty { Text(T.projectsEmpty).foregroundStyle(.secondary).padding(.horizontal, 20) }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(alignment: .top, spacing: 16) {
+                    ForEach(projects.value ?? []) { p in
+                        ZoomLink(.project(ProjectID(path: p.pathWithNamespace)), web: URL(string: p.webUrl)) {
+                            VStack(spacing: 8) {
+                                Avatar(p.name, p.avatarUrl, size: 68, square: true)
+                                Text(p.name).font(.caption).foregroundStyle(.primary).lineLimit(1).frame(width: 76)
+                            }
+                        }
+                    }
                 }
             }
-            .fixedSize(horizontal: false, vertical: true)
+            .contentMargins(.horizontal, 16, for: .scrollContent)
+            .scrollClipDisabled()
+        }
+    }
+
+    /// The last seven days as Screen Time draws them.
+    private var week: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Heading(T.homeActivity) { sections?(.activity) }
+            Card {
+                if let events = events.value {
+                    let days = Week(events)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(T.homeWeek(count: days.total)).font(.title2.weight(.semibold)).contentTransition(.numericText())
+                        Text(T.homeWeekText).font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    Chart(days.days) { day in
+                        BarMark(x: .value("", day.name), y: .value("", day.count), width: .ratio(0.58))
+                            .foregroundStyle(day.today ? AnyShapeStyle(Theme.accent.gradient) : AnyShapeStyle(Theme.accent.opacity(0.35))).cornerRadius(5)
+                            .accessibilityLabel(day.name).accessibilityValue(String(day.count))
+                    }
+                    .chartYAxis(.hidden)
+                    .chartYScale(domain: 0...max(4, days.most))
+                    .frame(height: 104)
+                    ForEach(events.prefix(3)) { event in Divider().padding(.leading, 44); EventRow(event).buttonStyle(.plain) }
+                } else { Skeleton(rows: 3) }
+            }
+            .padding(.horizontal, 16)
         }
     }
 
     private func list<Item: Identifiable, Row: View>(_ title: String, _ place: Preferences.Place, _ items: [Item]?, empty: String, most: Int = 3, @ViewBuilder row: @escaping (Item) -> Row) -> some View {
-        Card(title) {
-            Button { sections?(place) } label: { HStack(spacing: 3) { Text(T.commonAll); IconView(.chevronRight, size: 14, relativeTo: .footnote) }.font(Onest.footnote.weight(.medium)).foregroundStyle(Theme.accent).frame(minHeight: 34).contentShape(.rect) }
-                .buttonStyle(.plain).accessibilityLabel(T.homeOpen(name: title))
-        } content: {
-            if let items {
-                if items.isEmpty { Text(empty).font(Onest.subheadline).foregroundStyle(Theme.text2) }
-                VStack(spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
+            Heading(title) { sections?(place) }
+            Card {
+                if let items {
+                    if items.isEmpty { Text(empty).foregroundStyle(.secondary) }
                     ForEach(Array(items.prefix(most).enumerated()), id: \.element.id) { i, item in
-                        if i > 0 { Theme.border.frame(height: 0.5) }
+                        if i > 0 { Divider().padding(.leading, 52) }
                         row(item).buttonStyle(.plain)
                     }
-                }
-            } else { Skeleton(rows: 2) }
+                } else { Skeleton(rows: 2) }
+            }
+            .padding(.horizontal, 16)
         }
     }
 }
 
+private extension Preferences.Card { var isWide: Bool { [.attention, .reviews, .projects].contains(self) } }
+
+private struct Week {
+    struct Day: Identifiable { var id: Int; var name: String; var count: Int; var today: Bool }
+    var days: [Day]
+    var total: Int { days.reduce(0) { $0 + $1.count } }
+    var most: Int { days.map(\.count).max() ?? 0 }
+
+    init(_ events: [Event], now: Date = .now) {
+        let calendar = Calendar.current, today = calendar.startOfDay(for: now)
+        let counts = events.reduce(into: [Int: Int]()) { $0[calendar.dateComponents([.day], from: calendar.startOfDay(for: $1.createdAt), to: today).day ?? 99, default: 0] += 1 }
+        days = (0..<7).reversed().map { back in
+            let date = calendar.date(byAdding: .day, value: -back, to: today)!
+            return Day(id: -back, name: date.formatted(.dateTime.weekday(.abbreviated).locale(T.locale)), count: counts[back] ?? 0, today: back == 0)
+        }
+    }
+}
+
+/// A card's name with a way to all of it, as in the App Store.
+private struct Heading: View {
+    var title: String
+    var open: () -> Void
+    init(_ title: String, open: @escaping () -> Void) { self.title = title; self.open = open }
+    var body: some View {
+        Button(action: open) {
+            HStack(spacing: 4) {
+                Text(title).font(.title2.weight(.bold)).foregroundStyle(.primary)
+                Image(icon: .chevronRight).font(.subheadline.weight(.bold)).foregroundStyle(.secondary)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 20)
+        .accessibilityLabel(T.homeOpen(name: title)).accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// A merge request that waits, large enough to be decided on without opening.
+private struct ReviewCard: View {
+    var item: Brief
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
+                Avatar(item.author, size: 28)
+                Text(item.author?.name ?? "").font(.subheadline.weight(.medium)).lineLimit(1)
+                Spacer(minLength: 0)
+                Text(Ago.words(item.updatedAt ?? item.createdAt)).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+            }
+            Text(item.title).font(.title3.weight(.semibold)).lineLimit(3).multilineTextAlignment(.leading).padding(.top, 12)
+            Text("\(item.project.split(separator: "/").last ?? "") !\(item.iid)").font(.subheadline).foregroundStyle(.secondary).lineLimit(1).padding(.top, 4)
+            Spacer(minLength: 12)
+            BriefMarks(item)
+        }
+        .foregroundStyle(.primary)
+        .padding(16)
+        .frame(maxWidth: .infinity, minHeight: 172, alignment: .topLeading)
+        .background(Theme.surface, in: .rect(cornerRadius: 24, style: .continuous))
+        .contentShape(.rect(cornerRadius: 24))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// One of the four counters, as the lists of Reminders.
 private struct Tile: View {
     var title: String
     var icon: Icon
@@ -114,20 +252,20 @@ private struct Tile: View {
 
     var body: some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    IconView(icon, size: 22).foregroundStyle(color)
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .top) {
+                    IconDisc(icon, color, size: 34)
                     Spacer()
-                    Text(count.map(String.init) ?? "–").font(Onest.title.weight(.bold)).foregroundStyle(Theme.text).contentTransition(.numericText()).monospacedDigit()
+                    Text(count.map(String.init) ?? "–").font(.title.weight(.bold)).foregroundStyle(.primary).contentTransition(.numericText()).monospacedDigit()
                 }
-                Text(title).font(Onest.footnote.weight(.medium)).foregroundStyle(Theme.text2).lineLimit(2).multilineTextAlignment(.leading)
+                Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary).lineLimit(2).multilineTextAlignment(.leading)
             }
-            .padding(15)
-            .frame(maxWidth: .infinity, minHeight: 88, maxHeight: .infinity, alignment: .topLeading)
+            .padding(12)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(Theme.surface, in: .rect(cornerRadius: 20, style: .continuous))
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 24))
+        .buttonStyle(Pressed())
         .animation(.snappy, value: count)
         .accessibilityElement(children: .ignore).accessibilityLabel(title).accessibilityValue(count.map(String.init) ?? "").accessibilityAddTraits(.isButton)
     }
@@ -137,69 +275,31 @@ private struct SignedOutCard: View {
     @Environment(\.sections) private var sections
     var body: some View {
         Card {
-            HStack(spacing: 12) {
-                IconView(.key, size: 24).foregroundStyle(Theme.warn)
-                VStack(alignment: .leading, spacing: 3) { Text(T.errorSignedOut).font(Onest.headline); Text(T.errorSignedOutText).font(Onest.footnote).foregroundStyle(Theme.text2) }
+            HStack(alignment: .top, spacing: 12) {
+                IconDisc(.key, .orange)
+                VStack(alignment: .leading, spacing: 4) { Text(T.errorSignedOut).font(.headline); Text(T.errorSignedOutText).font(.subheadline).foregroundStyle(.secondary) }
             }
-            Button { sections?(.settings) } label: { Text(T.homeSignInAgain).frame(maxWidth: .infinity) }.mainButton(.regular)
+            Button { sections?(.settings) } label: { Text(T.homeSignInAgain).frame(maxWidth: .infinity) }.mainButton()
         }
     }
 }
 
-/// The open account's picture; a press shows the others.
-struct AccountMenu: View {
+/// The open account's picture: a tap opens the settings, a long press the other accounts.
+struct AccountButton: View {
     @Environment(Session.self) private var session
     @Environment(Workspace.self) private var work
     @Environment(\.sections) private var sections
     var body: some View {
         Menu {
-            Section(session.instance.name) {
-                ForEach(work.book.accounts) { a in
-                    Button { if a.id != session.id { work.open(a) } } label: {
-                        if a.id == session.id { MenuLabel(a.user.name, .check) } else { Text(a.user.name) }
-                        Text("@\(a.user.username) · \(a.instance.name)")
-                    }
+            ForEach(work.book.accounts) { a in
+                Button { if a.id != session.id { work.open(a) } } label: {
+                    if a.id == session.id { Label(a.user.name, .check) } else { Text(a.user.name) }
+                    Text("@\(a.user.username) · \(a.instance.name)")
                 }
             }
-            Button { sections?(.settings) } label: { MenuLabel(T.settingsTitle, .settings) }
-        } label: { Avatar(session.me, size: 30) }
-            .accessibilityLabel(T.settingsAccounts).accessibilityValue(session.me.name)
+        } label: { Avatar(session.me, size: 36) } primaryAction: { sections?(.settings) }
+            .accessibilityLabel(T.settingsTitle).accessibilityValue(session.me.name)
     }
-}
-
-/// Which cards stand on the home screen and in what order.
-struct ArrangeCards: View {
-    @Environment(\.dismiss) private var dismiss
-    @Environment(Workspace.self) private var work
-
-    var body: some View {
-        @Bindable var work = work
-        NavigationStack {
-            GlassList {
-                Part(T.homeShown) {
-                    ForEach(work.preferences.cards, id: \.self) { c in Label(c.title, c.icon) }
-                        .onMove { work.preferences.cards.move(fromOffsets: $0, toOffset: $1) }
-                        .onDelete { work.preferences.cards.remove(atOffsets: $0) }
-                }
-                let hidden = Preferences.Card.allCases.filter { !work.preferences.cards.contains($0) }
-                if !hidden.isEmpty {
-                    Part(T.homeHidden) {
-                        ForEach(hidden, id: \.self) { c in
-                            Button { withAnimation { work.preferences.cards.append(c) } } label: { HStack { Label(c.title, c.icon).foregroundStyle(Theme.text); Spacer(); IconView(.plus, size: 18).foregroundStyle(Theme.accent) } }
-                        }
-                    }
-                }
-            }
-            .environment(\.editMode, .constant(.active))
-            .screen(T.homeArrange)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { CloseButton() } }
-        }
-    }
-}
-
-extension Preferences.Card {
-    var title: String { switch self { case .attention: T.homeAttention; case .reviews: T.reviewsToReview; case .mine: T.homeMine; case .issues: T.issuesTitle; case .pipelines: T.pipelinesTitle; case .projects: T.projectsTitle; case .activity: T.homeActivity } }
-    var icon: Icon { switch self { case .attention: .bell; case .reviews: .eye; case .mine: .gitPullRequest; case .issues: .circleDot; case .pipelines: .rocket; case .projects: .folders; case .activity: .activity } }
 }
 
 /// Everything the person has done, newest first.
@@ -209,12 +309,12 @@ public struct ActivityScreen: View {
     @State private var all = false
     public init() {}
     public var body: some View {
-        GlassList {
+        Feed {
             ForEach(pages.items) { EventRow($0, showsAuthor: all) }
             ListEnd(pages, retry: load) { Blank(.activity, T.activityEmpty) }
         }
         .refreshable { await load() }
-        .topBar { Chips($all, [.init(false, T.activityMine), .init(true, T.activityAll)]) }
+        .topBar { Segments($all, [(false, T.activityMine), (true, T.activityAll)]) }
         .screen(T.homeActivity, large: true)
         .task(id: all) { pages.clear(); await load() }
     }

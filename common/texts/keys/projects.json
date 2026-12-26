@@ -54,7 +54,7 @@
     "about": "What it was forked from"
   },
   "project.star": {
-    "about": "Menu"
+    "about": "Button: gives the project a star"
   },
   "project.unstar": {
     "about": "Menu"
@@ -67,5 +67,29 @@
   },
   "project.copyHTTP": {
     "about": "Menu"
+  },
+  "project.tags": {
+    "about": "Tags of a repository"
+  },
+  "project.starred": {
+    "about": "Button: the project has the person's star; a tap takes it back"
+  },
+  "project.state": {
+    "about": "Over a picture and a word: archived or not"
+  },
+  "project.access": {
+    "about": "Over a picture and a word: who sees the project"
+  },
+  "project.stars": {
+    "about": "Over a number"
+  },
+  "project.forks": {
+    "about": "Over a number"
+  },
+  "project.updated": {
+    "about": "Over a time"
+  },
+  "compare.title": {
+    "about": "Row and title: compare two branches"
   }
 }

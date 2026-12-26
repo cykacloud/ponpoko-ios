@@ -10,5 +10,9 @@
   "issue.description": "Description",
   "issue.created": "Issue created",
   "issue.close": "Close",
-  "issue.reopen": "Reopen"
+  "issue.reopen": "Reopen",
+  "issues.assigned": "Mine",
+  "issues.created": "Opened by me",
+  "issue.due": "Due",
+  "issue.weight": "Weight"
 }

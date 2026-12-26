@@ -27,6 +27,8 @@ public struct InboxScreen: View {
             }
         }
         var title: String { switch self { case .all: T.commonAll; case .mentions: T.inboxMentions; case .reviews: T.inboxReviews; case .assigned: T.inboxAssigned; case .builds: T.inboxBuilds } }
+        var icon: Icon { switch self { case .all: .inboxFull; case .mentions: .at; case .reviews: .eye; case .assigned: .userFilled; case .builds: .bolt } }
+        var color: Color { switch self { case .all: .blue; case .mentions: .orange; case .reviews: .indigo; case .assigned: .green; case .builds: .red } }
     }
 
     public init() {}
@@ -34,7 +36,7 @@ public struct InboxScreen: View {
     private var shown: [Todo] { pages.items.filter { kind.holds($0.actionName) } }
 
     public var body: some View {
-        GlassList {
+        Feed {
             OldNote(from: pages.from, failure: pages.failure)
             ForEach(shown) { todo in
                 TodoRow(todo: todo)
@@ -45,14 +47,14 @@ public struct InboxScreen: View {
         }
         .animation(.snappy, value: shown.map(\.id))
         .refreshable { await load() }
-        .topBar { Chips($kind, Kind.allCases.map { k in .init(k, k.title, count: k == .all || done ? nil : pages.items.count { k.holds($0.actionName) }) }) }
+        .topBar { Categories($kind, Kind.allCases.map { k in .init(k, k.title, k.icon, k.color, count: done ? nil : k == .all ? session.waiting : pages.items.count { k.holds($0.actionName) }) }) }
         .screen(done ? T.inboxDone : T.inboxTitle, large: true)
         .toolbar {
             ToolbarItem {
                 Menu {
-                    Button { done.toggle() } label: { MenuLabel(done ? T.inboxShowWaiting : T.inboxShowDone, done ? .inbox : .checks) }
-                    if !done, session.canWrite, !pages.items.isEmpty { Button { asking = true } label: { MenuLabel(T.inboxAllDone, .checklist) } }
-                } label: { Image(icon: .dots) }
+                    Picker("", selection: $done) { Label(T.inboxShowWaiting, .inbox).tag(false); Label(T.inboxShowDone, .checks).tag(true) }.pickerStyle(.inline).labelsHidden()
+                    if !done, session.canWrite, !pages.items.isEmpty { Button { asking = true } label: { Label(T.inboxAllDone, .checklist) } }
+                } label: { Image(icon: .filter) }
                     .accessibilityLabel(T.commonMore)
             }
         }
@@ -71,10 +73,10 @@ public struct InboxScreen: View {
 
     @ViewBuilder private func swipe(_ action: Preferences.Swipe, _ todo: Todo) -> some View {
         switch action {
-        case .done: if todo.state == "pending", session.canWrite { Button { Task { await finish(todo) } } label: { Image(icon: .check) }.tint(Theme.ok).accessibilityLabel(T.inboxMarkDone) }
-        case .copyLink: Button { UIPasteboard.general.string = todo.targetUrl; Haptics.tap(); work.notice = Notice(T.commonCopied, .copy) } label: { Image(icon: .link) }.tint(Theme.fill).accessibilityLabel(T.commonCopyLink)
-        case .browser: if let url = URL(string: todo.targetUrl) { Button { UIApplication.shared.open(url) } label: { Image(icon: .externalLink) }.tint(Theme.run).accessibilityLabel(T.commonBrowser) }
-        case .share: if let url = URL(string: todo.targetUrl) { ShareLink(item: url) { Image(icon: .share) }.tint(Theme.run).accessibilityLabel(T.commonShare) }
+        case .done: if todo.state == "pending", session.canWrite { Button { Task { await finish(todo) } } label: { Label(T.inboxMarkDone, .check) }.tint(.blue) }
+        case .copyLink: Button { UIPasteboard.general.string = todo.targetUrl; Haptics.tap(); work.notice = Notice(T.commonCopied, .copy) } label: { Label(T.commonCopyLink, .link) }.tint(.gray)
+        case .browser: if let url = URL(string: todo.targetUrl) { Button { UIApplication.shared.open(url) } label: { Label(T.commonBrowser, .browser) }.tint(.indigo) }
+        case .share: if let url = URL(string: todo.targetUrl) { ShareLink(item: url) { Label(T.commonShare, .share) }.tint(.indigo) }
         case .none: EmptyView()
         }
     }
@@ -109,53 +111,50 @@ struct TodoRow: View {
     }
 
     private var row: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Avatar(todo.author, size: 38)
-                .overlay(alignment: .bottomTrailing) {
-                    IconView(icon.0, size: 12, relativeTo: .caption).foregroundStyle(.white).padding(4).background(icon.1, in: .circle).overlay { Circle().strokeBorder(Theme.surface, lineWidth: 1.5) }.offset(x: 5, y: 5)
+        let mentioned = ["mentioned", "directly_addressed"].contains(todo.actionName)
+        let body = Prose.summary(todo.body ?? "", most: 160)
+        return HStack(alignment: .top, spacing: 12) {
+            Avatar(todo.author, size: 44).badge(icon.0, icon.1)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(todo.author?.name ?? "").font(.headline).lineLimit(1)
+                    Spacer(minLength: 0)
+                    Text(Ago.words(todo.createdAt)).font(.subheadline).foregroundStyle(.secondary).lineLimit(1).layoutPriority(1)
                 }
-            VStack(alignment: .leading, spacing: 4) {
-                Text(phrase).font(Onest.footnote).foregroundStyle(Theme.text2).lineLimit(2)
-                Text(todo.target?.title ?? Prose.summary(todo.body ?? "", most: 120)).font(Onest.body.weight(.medium)).foregroundStyle(Theme.text).lineLimit(2)
-                if ["mentioned", "directly_addressed"].contains(todo.actionName), let body = todo.body, body != todo.target?.title {
-                    Text(Prose.summary(body, most: 160)).font(Onest.subheadline).foregroundStyle(Theme.text2).lineLimit(2)
-                }
-                HStack(spacing: 5) {
-                    if let where_ = todo.target?.references?.full ?? todo.project?.pathWithNamespace { Text(where_).truncationMode(.head); Text(verbatim: "·") }
-                    Text(Ago.words(todo.createdAt)).layoutPriority(1)
-                }
-                .font(Onest.caption).foregroundStyle(Theme.text3).lineLimit(1)
+                Text(todo.target?.title ?? body).font(.subheadline.weight(.medium)).foregroundStyle(.primary).lineLimit(2)
+                Text(mentioned && body != todo.target?.title && !body.isEmpty ? body : phrase).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+                if let place = todo.target?.references?.full ?? todo.project?.pathWithNamespace { Text(place).font(.footnote).foregroundStyle(.tertiary).lineLimit(1).truncationMode(.head) }
             }
+            .multilineTextAlignment(.leading)
         }
-        .padding(.vertical, 4)
+        .contentShape(.rect)
     }
 
     private var icon: (Icon, Color) {
         switch todo.actionName {
-        case "mentioned", "directly_addressed": (.at, Theme.run)
-        case "build_failed": (.x, Color(hex: 0xC53030))
-        case "unmergeable", "merge_train_removed": (.alertTriangle, Color(hex: 0xB45309))
-        case "review_requested", "approval_required", "added_approver", "review_submitted": (.eye, Theme.fill)
-        case "assigned": (.user, Color(hex: 0x15803D))
-        default: (todo.targetType == "Issue" ? .circleDot : .bell, Color(hex: 0x6E6A79))
+        case "mentioned", "directly_addressed": (.at, .orange)
+        case "build_failed": (.x, .red)
+        case "unmergeable", "merge_train_removed": (.alertTriangle, .yellow)
+        case "review_requested", "approval_required", "added_approver", "review_submitted": (.eye, .indigo)
+        case "assigned": (.userFilled, .green)
+        default: (todo.targetType == "Issue" ? .circleDot : .bell, .gray)
         }
     }
 
     private var phrase: String {
-        let who = todo.author?.name ?? ""
-        return switch todo.actionName {
-        case "assigned": T.todoAssigned(name: who)
-        case "mentioned": T.todoMentioned(name: who)
-        case "directly_addressed": T.todoAddressed(name: who)
-        case "review_requested": T.todoReview(name: who)
-        case "review_submitted": T.todoReviewed(name: who)
+        switch todo.actionName {
+        case "assigned": T.todoAssigned
+        case "mentioned": T.todoMentioned
+        case "directly_addressed": T.todoAddressed
+        case "review_requested": T.todoReview
+        case "review_submitted": T.todoReviewed
         case "approval_required", "added_approver": T.todoApproval
         case "build_failed": T.todoBuild
         case "unmergeable": T.todoUnmergeable
         case "merge_train_removed": T.todoTrain
         case "marked": T.todoMarked
-        case "member_access_requested": T.todoAccess(name: who)
-        default: who
+        case "member_access_requested": T.todoAccess
+        default: todo.actionName.replacing("_", with: " ")
         }
     }
 }

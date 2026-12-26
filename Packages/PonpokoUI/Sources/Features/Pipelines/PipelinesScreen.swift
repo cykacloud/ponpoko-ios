@@ -18,7 +18,7 @@ public struct PipelinesScreen: View {
     }
 
     public var body: some View {
-        GlassList {
+        Feed {
             OldNote(from: pulses.from, failure: pulses.failure)
             if let all = pulses.value {
                 ForEach(shown) { PipelineRow($0.pipeline, project: $0.project, name: $0.name) }
@@ -27,7 +27,7 @@ public struct PipelinesScreen: View {
         }
         .animation(.snappy, value: shown.map(\.id))
         .refreshable { await load() }
-        .topBar { Chips($kind, [.init(.all, T.commonAll), .init(.going, T.statusRunning), .init(.failed, T.statusFailed)]) }
+        .topBar { Segments($kind, [(.all, T.commonAll), (.going, T.pipelinesRunning), (.failed, T.pipelinesFailed)]) }
         .screen(T.pipelinesTitle, large: true)
         .keeping(every: (pulses.value ?? []).contains { Status($0.pipeline.status).going } ? 15 : 60, id: session.changes, load)
     }
@@ -50,15 +50,15 @@ public struct ProjectPipelinesScreen: View {
     private struct Key: Hashable { var status: String; var changes: Int }
 
     public var body: some View {
-        GlassList {
+        Feed {
             OldNote(from: pages.from, failure: pages.failure)
             ForEach(pages.items) { PipelineRow($0, project: path ?? project.raw) }
             ListEnd(pages, retry: load) { Blank(.rocket, T.pipelinesEmpty) }
         }
         .refreshable { await load() }
-        .topBar { Chips($status, [.init("", T.commonAll), .init("running", T.statusRunning), .init("failed", T.statusFailed), .init("success", T.statusSuccess), .init("manual", T.statusManual)]) }
+        .topBar { Categories($status, [.init("", T.commonAll, .list, .blue), .init("running", T.pipelinesRunning, .progress, .teal), .init("failed", T.pipelinesFailed, .x, .red), .init("success", T.pipelinesPassed, .check, .green), .init("manual", T.pipelinesManual, .playerPlay, .gray)]) }
         .screen(T.pipelinesTitle)
-        .toolbar { if session.canWrite { ToolbarItem { Button { starting = true } label: { Image(icon: .playerPlay) }.accessibilityLabel(T.pipelineRun) } } }
+        .toolbar { if session.canWrite { ToolbarItem { Button { starting = true } label: { Image(icon: .plus) }.accessibilityLabel(T.pipelineRun) } } }
         .sheet(isPresented: $starting) { RunSheet(project: project) { await load() } }
         .task(id: Key(status: status, changes: session.changes)) { pages.clear(); await load() }
         .keeping(every: 20) { if pages.items.contains(where: { Status($0.status).going }) { await load() } }
@@ -83,7 +83,7 @@ struct RunSheet: View {
 
     var body: some View {
         NavigationStack {
-            GlassList {
+            Grouped {
                 Part(T.pipelineBranch) { TextField("main", text: $ref).font(Mono.body).textInputAutocapitalization(.never).autocorrectionDisabled() }
                 VariablesPart(variables: $variables)
             }
@@ -121,7 +121,7 @@ struct VariablesPart: View {
                 }
             }
             .onDelete { variables.remove(atOffsets: $0) }
-            Button { variables.append(Variable()) } label: { Label(T.pipelineAddVariable, .plus, size: 18) }.tint(Theme.accent)
+            Button { variables.append(Variable()) } label: { Label(T.pipelineAddVariable, .plus) }.tint(Theme.accent)
         }
     }
 }

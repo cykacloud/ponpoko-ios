@@ -235,5 +235,50 @@
   },
   "mr.andApprove": {
     "about": "Switch when sending a review"
+  },
+  "reviews.open": {
+    "about": "A segment over a list of merge requests or issues"
+  },
+  "reviews.merged": {
+    "about": "A segment over a list of merge requests"
+  },
+  "reviews.closed": {
+    "about": "A segment over a list of merge requests or issues"
+  },
+  "mr.openProject": {
+    "about": "Menu: go to the project of this merge request"
+  },
+  "mr.labels": {
+    "about": "Row and title: labels of a merge request"
+  },
+  "mr.milestone": {
+    "about": "Row: the milestone"
+  },
+  "mr.new": {
+    "about": "Title and button: make a merge request"
+  },
+  "mr.from": {
+    "about": "Row: the branch the changes are in"
+  },
+  "mr.into": {
+    "about": "Row: the branch the changes go to"
+  },
+  "mr.choose": {
+    "about": "In place of a branch that isn't chosen yet"
+  },
+  "mr.title": {
+    "about": "Field: the merge request's title"
+  },
+  "mr.nothingNew": {
+    "about": "Under the branches when there is nothing to merge"
+  },
+  "mr.created": {
+    "about": "Said after it was made"
+  },
+  "compare.commits": {
+    "about": "How many commits one branch has over another"
+  },
+  "conflicts.show": {
+    "about": "Row that opens the conflicts of a merge request"
   }
 }

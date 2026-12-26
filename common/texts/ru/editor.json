@@ -1,0 +1,14 @@
+{
+  "editor.indent": "Сдвинуть вправо",
+  "editor.outdent": "Сдвинуть влево",
+  "editor.hide": "Убрать клавиатуру",
+  "editor.comment": "Комментарий",
+  "editor.up": "Строку выше",
+  "editor.down": "Строку ниже",
+  "editor.undo": "Отменить",
+  "editor.redo": "Повторить",
+  "editor.find": "Найти",
+  "editor.replace": "Найти и заменить",
+  "editor.line": "К строке",
+  "editor.go": "Перейти"
+}

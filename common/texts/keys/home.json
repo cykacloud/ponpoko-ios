@@ -67,5 +67,11 @@
   },
   "event.joined": {
     "about": "An event"
+  },
+  "home.week": {
+    "about": "Over the chart: how many things the person did in seven days"
+  },
+  "home.weekText": {
+    "about": "Under the number of actions"
   }
 }

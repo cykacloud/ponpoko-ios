@@ -133,7 +133,7 @@ public struct JobScreen: View {
         if let failure = log.failure, failure != .notFound { Trouble(failure, retry: load) } else {
             let status = job.value?.status ?? ""
             Blank(status == "manual" ? .playerPlay : .terminal2, status == "manual" ? T.jobManual : going ? T.jobNoLogYet : T.jobNoLog) {
-                if status == "manual", session.canWrite { Button { playing = true } label: { Label(T.jobPlay, .playerPlay, size: 18) }.mainButton(.regular) }
+                if status == "manual", session.canWrite { Button { playing = true } label: { Label(T.jobPlay, .playerPlay) }.mainButton(.regular) }
             }
         }
     }
@@ -142,7 +142,7 @@ public struct JobScreen: View {
         let status = Status(job.status)
         return ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 14) {
-                HStack(spacing: 7) { StatusMark(status, size: 18); Text(status.word).font(Onest.subheadline.weight(.semibold)).foregroundStyle(status.color) }
+                HStack(spacing: 7) { StatusMark(status, size: 18); Text(status.word).font(.subheadline.weight(.semibold)).foregroundStyle(status.color) }
                 Meta(job.stage, .stairs)
                 if let start = job.startedAt, status.spins { TimelineView(.periodic(from: .now, by: 1)) { Meta(Ago.length(max(0, $0.date.timeIntervalSince(start))), .clock) } } else if let length = job.duration { Meta(Ago.length(length), .clock) }
                 if let c = job.coverage { Meta(T.jobCoverage(percent: c.formatted(.number.precision(.fractionLength(0...1)).locale(T.locale))), .shieldCheck) }
@@ -158,11 +158,11 @@ public struct JobScreen: View {
         GlassEffectContainer(spacing: 10) {
             HStack(spacing: 10) {
                 if searching, !hits.isEmpty {
-                    Text("\(hit + 1) / \(hits.count)").font(Onest.subheadline).monospacedDigit().padding(.horizontal, 14).frame(height: 44).glassEffect(.regular, in: .capsule)
+                    Text("\(hit + 1) / \(hits.count)").font(.subheadline).monospacedDigit().padding(.horizontal, 14).frame(height: 44).glassEffect(.regular, in: .capsule)
                     round(.chevronUp, T.commonPrevious) { hit = (hit + hits.count - 1) % hits.count }
                     round(.chevronDown, T.commonNext) { hit = (hit + 1) % hits.count }
                 } else if let error = log.firstError, job.value?.status == "failed" {
-                    Button { log.reveal(error); withAnimation { proxy.scrollTo(error, anchor: .center) } } label: { Label(T.jobFirstError, .bug, size: 18) }.glassButton(.large, bad: true)
+                    Button { log.reveal(error); withAnimation { proxy.scrollTo(error, anchor: .center) } } label: { Label(T.jobFirstError, .bug) }.softButton(.large, bad: true)
                 }
                 Spacer(minLength: 0)
                 if !atEnd, !log.isEmpty { round(.arrowDown, T.jobToEnd) { follows = true; withAnimation { proxy.scrollTo("end", anchor: .bottom) } } }
@@ -176,19 +176,19 @@ public struct JobScreen: View {
 
     private var menu: some View {
         Menu {
-            Button { searching = true } label: { MenuLabel(T.jobSearch, .search) }
+            Button { searching = true } label: { Label(T.jobSearch, .search) }
             if session.canWrite, let job = job.value {
-                if job.status == "manual" { Button { playing = true } label: { MenuLabel(T.jobPlay, .playerPlay) } } else if going {
-                    Button(role: .destructive) { Task { await act(.cancel) } } label: { MenuLabel(T.commonCancel, .playerStop, bad: true) }
-                } else { Button { Task { await act(.retry) } } label: { MenuLabel(T.pipelineRetry, .refresh) } }
+                if job.status == "manual" { Button { playing = true } label: { Label(T.jobPlay, .playerPlay) } } else if going {
+                    Button(role: .destructive) { Task { await act(.cancel) } } label: { Label(T.commonCancel, .playerStop) }
+                } else { Button { Task { await act(.retry) } } label: { Label(T.pipelineRetry, .refresh) } }
             }
             Divider()
             if !log.isEmpty {
-                Button { UIPasteboard.general.string = log.text; Haptics.tap() } label: { MenuLabel(T.jobCopyLog, .copy) }
-                ShareLink(item: log.text, preview: SharePreview(job.value?.name ?? T.jobTitle)) { MenuLabel(T.jobShareLog, .fileText) }
+                Button { UIPasteboard.general.string = log.text; Haptics.tap() } label: { Label(T.jobCopyLog, .copy) }
+                ShareLink(item: log.text, preview: SharePreview(job.value?.name ?? T.jobTitle)) { Label(T.jobShareLog, .fileText) }
             }
             if let url = job.value?.webUrl.flatMap(URL.init(string:)) { WebActions(url) }
-            if let p = job.value?.pipeline { NavigationLink(value: Place.pipeline(project, p.id)) { MenuLabel(T.mrPipeline, .rocket) } }
+            if let p = job.value?.pipeline { NavigationLink(value: Place.pipeline(project, p.id)) { Label(T.mrPipeline, .rocket) } }
         } label: { Image(icon: .dots) }
             .accessibilityLabel(T.commonMore)
     }
@@ -196,7 +196,7 @@ public struct JobScreen: View {
 
 /// The log's letters: the chosen code size.
 struct CodeSize {
-    let font = Mono.code(Look.shared.codeSize, ligatures: false)
+    let font = Mono.code(Look.shared.codeSize, face: Look.shared.codeFace, ligatures: false)
 }
 
 private struct LogLine: View {
@@ -251,7 +251,7 @@ private struct PlaySheet: View {
     @State private var busy = false
     var body: some View {
         NavigationStack {
-            GlassList { VariablesPart(variables: $variables) }
+            Grouped { VariablesPart(variables: $variables) }
                 .screen(T.jobPlay)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { CloseButton() }

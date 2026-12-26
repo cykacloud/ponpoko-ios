@@ -1,0 +1,20 @@
+{
+  "file.edited": {
+    "about": "Under a file's name: it is changed and not committed"
+  },
+  "file.open": {
+    "about": "Button: open the file in the system's viewer"
+  },
+  "file.blame": {
+    "about": "Menu and subtitle: who wrote each line"
+  },
+  "file.revert": {
+    "about": "Button: throw this file's changes away"
+  },
+  "file.revertAsk": {
+    "about": "Question"
+  },
+  "file.notBranch": {
+    "about": "Said when somebody wants to edit a file of a tag or a commit"
+  }
+}

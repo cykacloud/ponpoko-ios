@@ -1,0 +1,14 @@
+{
+  "post.sent": {
+    "about": "Said when comments written offline have gone out"
+  },
+  "post.waits": {
+    "about": "Under a comment written offline"
+  },
+  "post.refused": {
+    "about": "Under a comment the server didn't take; after it comes why"
+  },
+  "post.later": {
+    "about": "Said when a comment is written without a connection"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "changes.title": "Changes",
+  "changes.count": {
+    "one": "{count} change",
+    "other": "{count} changes"
+  },
+  "changes.none": "Nothing to commit",
+  "changes.discard": "Discard all",
+  "changes.discardAsk": "Throw away all changes in this branch? They are only on this device.",
+  "change.added": "Added",
+  "change.edited": "Edited",
+  "change.moved": "Moved",
+  "change.deleted": "Deleted",
+  "change.from": "From {path}"
+}

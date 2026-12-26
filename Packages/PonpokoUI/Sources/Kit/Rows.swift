@@ -5,42 +5,110 @@ import Texts
 
 // Rows that several features show.
 
+/// One thing of a feed, laid out as a letter in Mail: where it is and when, what it is, a few quiet marks under it.
+public struct FeedRow<Lead: View, Foot: View>: View {
+    var over: String
+    var date: Date?
+    var title: String
+    var text: String?
+    var dim: Bool
+    var lead: Lead
+    var foot: Foot
+
+    public init(_ title: String, over: String, date: Date? = nil, text: String? = nil, dim: Bool = false, @ViewBuilder lead: () -> Lead, @ViewBuilder foot: () -> Foot = { EmptyView() }) {
+        self.title = title
+        self.over = over
+        self.date = date
+        self.text = text
+        self.dim = dim
+        self.lead = lead()
+        self.foot = foot()
+    }
+
+    public var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            lead
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(over).truncationMode(.middle)
+                    Spacer(minLength: 0)
+                    if let date { Text(Ago.words(date)).layoutPriority(1) }
+                }
+                .font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                Text(title).font(.headline).foregroundStyle(dim ? .secondary : .primary).lineLimit(2).multilineTextAlignment(.leading)
+                if let text, !text.isEmpty { Text(text).font(.subheadline).foregroundStyle(.secondary).lineLimit(2).multilineTextAlignment(.leading) }
+                foot.padding(.top, 2)
+            }
+        }
+        .contentShape(.rect)
+    }
+}
+
+public extension View {
+    /// The small round mark on the corner of a picture.
+    func badge(_ icon: Icon, _ color: Color, over surface: Color = Color(uiColor: .systemBackground)) -> some View {
+        overlay(alignment: .bottomTrailing) {
+            Image(icon: icon).font(.system(size: 9, weight: .bold)).foregroundStyle(.white)
+                .frame(width: 18, height: 18).background(color, in: .circle)
+                .padding(2).background(surface, in: .circle)
+                .offset(x: 5, y: 5)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
 public struct BriefRow: View {
     var item: Brief
     var showsProject: Bool
     public init(_ item: Brief, showsProject: Bool = true) { self.item = item; self.showsProject = showsProject }
 
+    private var name: String { showsProject ? "\(item.project.split(separator: "/").last ?? "") !\(item.iid)" : "!\(item.iid)" }
+
     public var body: some View {
         PlaceLink(item.place, web: URL(string: item.webUrl)) {
-            HStack(alignment: .top, spacing: 12) {
-                Avatar(item.author, size: 34)
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(item.title).font(Onest.body.weight(.medium)).foregroundStyle(item.draft ? Theme.text2 : Theme.text).lineLimit(2)
-                    HStack(spacing: 6) {
-                        Text(showsProject ? "\(item.project.split(separator: "/").last ?? "")!\(item.iid)" : "!\(item.iid)").lineLimit(1)
-                        Text("·")
-                        Text(Ago.words(item.updatedAt ?? item.createdAt)).lineLimit(1)
-                    }
-                    .font(Onest.caption).foregroundStyle(Theme.text2)
-                    marks
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(.vertical, 3)
+            FeedRow(item.title, over: name, date: item.updatedAt ?? item.createdAt, dim: item.draft) { Avatar(item.author, size: 40) } foot: { BriefMarks(item) }
         }
         .accessibilityElement(children: .combine)
     }
+}
 
-    private var marks: some View {
-        Flow(spacing: 8) {
-            if item.state != "opened" { StatePill(item.state) } else if item.draft { StatePill(item.state, draft: true) }
-            if let pipeline = item.pipeline, item.state == "opened" { StatusMark(Status(pipeline), size: 17).frame(height: 22) }
-            if item.conflicts, item.state == "opened" { Pill(T.mrConflicts, .alertTriangle, color: Theme.warn) }
-            if item.approved, item.state == "opened" { Pill(T.mrApproved, .check, color: Theme.ok) }
-            if item.comments > 0 { Meta(String(item.comments), .message).frame(height: 22).accessibilityLabel(T.mrComments(count: item.comments)) }
-            if let a = item.added, let r = item.removed, a + r > 0 { Changes(a, r).frame(height: 22) }
-            ForEach(item.labels.prefix(2), id: \.key) { LabelChip($0) }
+/// What a merge request's list says of it besides its name: only what is out of the ordinary, and how big it is.
+public struct BriefMarks: View {
+    var item: Brief
+    public init(_ item: Brief) { self.item = item }
+    public var body: some View {
+        Flow(spacing: 10) {
+            if item.state != "opened" || item.draft { StateMark(item.state, draft: item.draft) }
+            if let pipeline = item.pipeline, item.state == "opened" { StatusMark(Status(pipeline), size: 18).font(.footnote) }
+            if item.state == "opened" {
+                if item.conflicts { Mark(T.mrConflicts, .alertTriangle, Theme.warn) }
+                if item.approved { Mark(T.mrApproved, .approved, Theme.ok) }
+            }
+            if let a = item.added, let r = item.removed, a + r > 0 { Changes(a, r) }
+            if item.comments > 0 { Meta(String(item.comments), .message).accessibilityLabel(T.mrComments(count: item.comments)) }
         }
+    }
+}
+
+/// A coloured glyph and a word, without a capsule: many of them stand in one list.
+public struct Mark: View {
+    var text: String
+    var icon: Icon
+    var color: Color
+    public init(_ text: String, _ icon: Icon, _ color: Color) { self.text = text; self.icon = icon; self.color = color }
+    public var body: some View {
+        HStack(spacing: 4) { Image(icon: icon).imageScale(.small).foregroundStyle(color); Text(text).foregroundStyle(.secondary).lineLimit(1) }
+            .font(.footnote).accessibilityElement(children: .combine)
+    }
+}
+
+public struct StateMark: View {
+    var state: String
+    var draft: Bool
+    public init(_ state: String, draft: Bool = false) { self.state = state; self.draft = draft }
+    public var body: some View {
+        let s = ReviewState(state, draft: draft)
+        Mark(s.word, s.icon, s.color)
     }
 }
 
@@ -52,11 +120,11 @@ public struct Changes: View {
     var removed: Int
     public init(_ added: Int, _ removed: Int) { self.added = added; self.removed = removed }
     public var body: some View {
-        HStack(spacing: 5) {
+        HStack(spacing: 4) {
             Text("+\(added.formatted(.number.locale(T.locale)))").foregroundStyle(Theme.ok)
             Text("−\(removed.formatted(.number.locale(T.locale)))").foregroundStyle(Theme.bad)
         }
-        .font(Mono.caption.weight(.semibold))
+        .font(.footnote.weight(.medium).monospacedDigit())
         .lineLimit(1)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(T.mrChanges(added: String(added), removed: String(removed)))
@@ -69,34 +137,46 @@ public struct IssueRow: View {
     public init(_ issue: Issue, showsProject: Bool = true) { self.issue = issue; self.showsProject = showsProject }
 
     private var path: String { issue.references?.full?.split(separator: "#").first.map(String.init) ?? String(issue.projectId) }
+    private var open: Bool { issue.state == "opened" }
 
     public var body: some View {
         PlaceLink(.issue(ProjectID(path: path), issue.iid), web: URL(string: issue.webUrl)) {
-            HStack(alignment: .top, spacing: 12) {
-                IconView(issue.state == "opened" ? .circleDot : .circleCheck, size: 22)
-                    .foregroundStyle(issue.state == "opened" ? Theme.ok : Theme.merged)
-                    .accessibilityHidden(false).accessibilityLabel(issue.state == "opened" ? T.stateOpen : T.stateClosed)
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(issue.title).font(Onest.body.weight(.medium)).foregroundStyle(Theme.text).lineLimit(2)
-                    HStack(spacing: 6) {
-                        Text(showsProject ? "\(path.split(separator: "/").last ?? "")#\(issue.iid)" : "#\(issue.iid)").lineLimit(1)
-                        Text("·")
-                        Text(Ago.words(issue.updatedAt ?? issue.createdAt)).lineLimit(1)
-                    }
-                    .font(Onest.caption).foregroundStyle(Theme.text2)
-                    Flow(spacing: 8) {
-                        if issue.confidential == true { Pill(T.issueConfidential, .eyeOff, color: Theme.warn) }
-                        if let due = issue.dueDate { Pill(Day.words(due), .calendarDue, color: Day.isPast(due) && issue.state == "opened" ? Theme.bad : Theme.text2) }
-                        if let n = issue.userNotesCount, n > 0 { Meta(String(n), .message).frame(height: 22) }
-                        ForEach((issue.labels ?? []).prefix(3), id: \.key) { LabelChip($0) }
-                    }
+            FeedRow(issue.title, over: showsProject ? "\(path.split(separator: "/").last ?? "") #\(issue.iid)" : "#\(issue.iid)", date: issue.updatedAt ?? issue.createdAt, dim: !open) {
+                IconView(open ? .circleDot : .circleCheckFilled, size: 26)
+                    .foregroundStyle(open ? Theme.ok : Theme.merged)
+                    .accessibilityHidden(false).accessibilityLabel(open ? T.stateOpen : T.stateClosed)
+            } foot: {
+                Flow(spacing: 8) {
+                    if issue.confidential == true { Mark(T.issueConfidential, .eyeOff, Theme.warn) }
+                    if let due = issue.dueDate { Mark(Day.words(due), .calendar, Day.isPast(due) && open ? Theme.bad : .secondary) }
+                    if let n = issue.userNotesCount, n > 0 { Meta(String(n), .message) }
+                    ForEach((issue.labels ?? []).prefix(3), id: \.key) { LabelChip($0) }
+                    if let people = issue.assignees, !people.isEmpty { Faces(people, size: 20) }
                 }
-                Spacer(minLength: 0)
-                Faces(issue.assignees ?? [])
             }
-            .padding(.vertical, 3)
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// A row with a picture on the left, a name and a line under it.
+public struct NamedRow<Lead: View, Trail: View>: View {
+    var title: String
+    var text: String
+    var lead: Lead
+    var trail: Trail
+    public init(_ title: String, _ text: String, @ViewBuilder lead: () -> Lead, @ViewBuilder trail: () -> Trail = { EmptyView() }) { self.title = title; self.text = text; self.lead = lead(); self.trail = trail() }
+    public var body: some View {
+        HStack(spacing: 12) {
+            lead
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.body).foregroundStyle(.primary).lineLimit(1)
+                if !text.isEmpty { Text(text).font(.subheadline).foregroundStyle(.secondary).lineLimit(1) }
+            }
+            Spacer(minLength: 0)
+            trail
+        }
+        .contentShape(.rect)
     }
 }
 
@@ -105,20 +185,14 @@ public struct ProjectRow: View {
     public init(_ project: Project) { self.project = project }
     public var body: some View {
         PlaceLink(.project(ProjectID(path: project.pathWithNamespace)), web: URL(string: project.webUrl)) {
-            HStack(spacing: 12) {
-                Avatar(project.name, project.avatarUrl, size: 40, square: true)
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 6) {
-                        Text(project.name).font(Onest.body.weight(.medium)).foregroundStyle(Theme.text).lineLimit(1)
-                        if project.visibility == "private" { IconView(.lock, size: 14, relativeTo: .caption).foregroundStyle(Theme.text3) }
-                        if project.archived == true { Pill(T.projectArchived, .archive) }
-                    }
-                    Text(project.namespace?.fullPath ?? project.pathWithNamespace).font(Onest.caption).foregroundStyle(Theme.text2).lineLimit(1)
+            NamedRow(project.name, project.namespace?.fullPath ?? project.pathWithNamespace) { Avatar(project.name, project.avatarUrl, size: 44, square: true) } trail: {
+                HStack(spacing: 6) {
+                    if project.archived == true { Image(icon: .archive) }
+                    if project.visibility == "private" { Image(icon: .lock).accessibilityLabel(T.projectPrivate) }
+                    if let date = project.lastActivityAt { Text(Ago.words(date)).lineLimit(1) }
                 }
-                Spacer(minLength: 0)
-                if let date = project.lastActivityAt { Text(Ago.words(date)).font(Onest.caption).foregroundStyle(Theme.text3).lineLimit(1) }
+                .font(.subheadline).imageScale(.small).foregroundStyle(.secondary)
             }
-            .padding(.vertical, 2)
         }
         .accessibilityElement(children: .combine)
     }
@@ -131,26 +205,23 @@ public struct PipelineRow: View {
     var name: String?
     public init(_ pipeline: Pipeline, project: String, name: String? = nil) { self.pipeline = pipeline; self.project = project; self.name = name }
 
+    private var line: String {
+        let status = Status(pipeline.status)
+        let ref = pipeline.ref.map(Ref.short)
+        let words = name != nil || pipeline.name != nil ? [status.word, ref] : [ref, String(pipeline.sha.prefix(8))]
+        return words.compactMap { $0 }.joined(separator: " · ")
+    }
+
     public var body: some View {
         let status = Status(pipeline.status)
         PlaceLink(.pipeline(ProjectID(path: project), pipeline.id), web: pipeline.webUrl.flatMap(URL.init(string:))) {
-            HStack(spacing: 12) {
-                StatusMark(status, size: 24)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(name ?? pipeline.name ?? status.word).font(Onest.body.weight(.medium)).foregroundStyle(Theme.text).lineLimit(1)
-                    HStack(spacing: 8) {
-                        if let ref = pipeline.ref { Meta(Ref.short(ref), ref.hasPrefix("refs/merge-requests/") ? .gitPullRequest : .gitBranch) }
-                        if name != nil { Text(status.word).font(Onest.caption).foregroundStyle(status.color).lineLimit(1) } else { Meta(String(pipeline.sha.prefix(8)), .gitCommit) }
-                    }
-                }
-                Spacer(minLength: 0)
-                VStack(alignment: .trailing, spacing: 3) {
+            NamedRow(name ?? pipeline.name ?? status.word, line) { StatusMark(status, size: 30) } trail: {
+                VStack(alignment: .trailing, spacing: 2) {
                     if let date = pipeline.createdAt { Text(Ago.words(date)).lineLimit(1) }
                     if let length = pipeline.duration { Text(Ago.length(length)).monospacedDigit() }
                 }
-                .font(Onest.caption).foregroundStyle(Theme.text3)
+                .font(.subheadline).foregroundStyle(.secondary)
             }
-            .padding(.vertical, 2)
         }
         .accessibilityElement(children: .combine)
     }
@@ -171,25 +242,24 @@ public struct CommitRow: View {
     public var body: some View {
         PlaceLink(.commit(project, commit.id), web: commit.webUrl.flatMap(URL.init(string:))) {
             HStack(alignment: .top, spacing: 12) {
-                Avatar(commit.authorName ?? "?", nil, size: 30)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(commit.title ?? commit.id).font(Onest.body).foregroundStyle(Theme.text).lineLimit(2)
-                    HStack(spacing: 6) {
-                        Text(commit.authorName ?? "").lineLimit(1)
-                        if let date = commit.authoredDate ?? commit.createdAt { Text("·"); Text(Ago.words(date)).lineLimit(1) }
+                Avatar(commit.authorName ?? "?", nil, size: 32)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(commit.title ?? commit.id).font(.body).foregroundStyle(.primary).lineLimit(2).multilineTextAlignment(.leading)
+                    HStack(spacing: 4) {
+                        Text([commit.authorName, (commit.authoredDate ?? commit.createdAt).map { Ago.words($0) }].compactMap { $0 }.joined(separator: " · ")).lineLimit(1)
+                        Spacer(minLength: 8)
+                        Text(commit.shortId ?? String(commit.id.prefix(8))).font(Mono.footnote)
                     }
-                    .font(Onest.caption).foregroundStyle(Theme.text2)
+                    .font(.subheadline).foregroundStyle(.secondary)
                 }
-                Spacer(minLength: 0)
-                Text(commit.shortId ?? String(commit.id.prefix(8))).font(Mono.caption).foregroundStyle(Theme.text3)
             }
-            .padding(.vertical, 2)
+            .contentShape(.rect)
         }
         .accessibilityElement(children: .combine)
     }
 }
 
-/// A way to one of a project's lists.
+/// A way to one of a project's lists, as a row of Settings.
 public struct DoorRow: View {
     var title: String
     var icon: Icon
@@ -197,68 +267,88 @@ public struct DoorRow: View {
     var value: String?
     var place: Place
     public init(_ title: String, _ icon: Icon, _ color: Color, value: String? = nil, to place: Place) { self.title = title; self.icon = icon; self.color = color; self.value = value; self.place = place }
+    public var body: some View { NavigationLink(value: place) { TileLabel(title, icon, color, value: value) } }
+}
+
+/// What a row of Settings holds: a tile, a name, a value.
+public struct TileLabel: View {
+    var title: String
+    var icon: Icon
+    var color: Color
+    var value: String?
+    public init(_ title: String, _ icon: Icon, _ color: Color, value: String? = nil) { self.title = title; self.icon = icon; self.color = color; self.value = value }
     public var body: some View {
-        NavigationLink(value: place) {
-            HStack(spacing: 12) {
-                IconTile(icon, color)
-                Text(title).foregroundStyle(Theme.text)
-                Spacer(minLength: 0)
-                if let value { Text(value).font(Onest.subheadline).foregroundStyle(Theme.text2) }
-            }
+        HStack(spacing: 16) {
+            IconTile(icon, color)
+            Text(title).foregroundStyle(.primary)
+            Spacer(minLength: 0)
+            if let value { Text(value).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle) }
         }
+        .accessibilityElement(children: .combine)
     }
 }
 
-/// One of a few, as a row of glass capsules that scrolls when it doesn't fit.
-public struct Chips<Value: Hashable>: View {
+/// One of two to four short words: the system's segments.
+public struct Segments<Value: Hashable>: View {
+    var options: [(Value, String)]
+    @Binding var selection: Value
+    public init(_ selection: Binding<Value>, _ options: [(Value, String)]) { _selection = selection; self.options = options }
+    public var body: some View {
+        Picker("", selection: $selection) { ForEach(options, id: \.0) { Text($0.1).tag($0.0) } }
+            .pickerStyle(.segmented).labelsHidden().frame(maxWidth: 560).padding(.horizontal, 16)
+    }
+}
+
+/// Mail's categories: the chosen one says its name, the others are their icons.
+public struct Categories<Value: Hashable>: View {
     public struct Option: Identifiable {
         var value: Value
         var title: String
+        var icon: Icon
+        var color: Color
         var count: Int?
         public var id: Value { value }
-        public init(_ value: Value, _ title: String, count: Int? = nil) { self.value = value; self.title = title; self.count = count }
+        public init(_ value: Value, _ title: String, _ icon: Icon, _ color: Color = Theme.accent, count: Int? = nil) { self.value = value; self.title = title; self.icon = icon; self.color = color; self.count = count }
     }
+    @Environment(\.dynamicTypeSize) private var type
     var options: [Option]
     @Binding var selection: Value
     public init(_ selection: Binding<Value>, _ options: [Option]) { _selection = selection; self.options = options }
 
     public var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            GlassEffectContainer(spacing: 8) {
-                HStack(spacing: 8) {
-                    ForEach(options) { o in
-                        let on = o.value == selection
-                        Button { Haptics.tap(); withAnimation(.snappy) { selection = o.value } } label: {
-                            HStack(spacing: 6) {
-                                Text(o.title)
-                                if let count = o.count, count > 0 { Text(count.formatted(.number.locale(T.locale))).foregroundStyle(on ? .white.opacity(0.75) : Theme.text3).monospacedDigit() }
-                            }
-                            .font(Onest.subheadline.weight(.medium))
-                            .foregroundStyle(on ? .white : Theme.text)
-                            .padding(.horizontal, 15)
-                            .frame(minHeight: 38)
+        HStack(spacing: 8) {
+            ForEach(options) { o in
+                let on = o.value == selection
+                Button { if !on { Haptics.tap(); withAnimation(.snappy(duration: 0.28)) { selection = o.value } } } label: {
+                    HStack(spacing: 6) {
+                        Image(icon: o.icon).font(.system(size: 15, weight: .semibold))
+                        if on {
+                            Text(o.title).font(.subheadline.weight(.semibold)).lineLimit(1).transition(.opacity)
+                            if let n = o.count, n > 0, !type.isAccessibilitySize { Text(n.formatted(.number.locale(T.locale))).font(.subheadline.weight(.semibold)).opacity(0.75).monospacedDigit() }
                         }
-                        .buttonStyle(.plain)
-                        .glassEffect(on ? .regular.tint(Theme.fill).interactive() : .regular.interactive(), in: .capsule)
-                        .accessibilityAddTraits(on ? .isSelected : [])
                     }
+                    .foregroundStyle(on ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
+                    .padding(.horizontal, on ? 16 : 4)
+                    .frame(maxWidth: on ? nil : .infinity, minHeight: 38)
+                    .fixedSize(horizontal: on && !type.isAccessibilitySize, vertical: false)
+                    .background(on ? AnyShapeStyle(o.color) : AnyShapeStyle(Color(uiColor: .secondarySystemFill)), in: .capsule)
+                    .contentShape(.capsule)
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 4)
+                .buttonStyle(.plain)
+                .accessibilityLabel(o.title).accessibilityValue(o.count.map(String.init) ?? "").accessibilityAddTraits(on ? .isSelected : [])
             }
         }
-        .scrollClipDisabled()
+        .frame(maxWidth: 560)
+        .padding(.horizontal, 16)
     }
 }
 
 public extension View {
-    /// Chips over a list: they stay on top and the list goes under them.
-    func topBar(@ViewBuilder _ bar: () -> some View) -> some View { safeAreaBar(edge: .top) { bar().padding(.bottom, 6) } }
+    /// What chooses the list's part stays over it, and the list goes under.
+    func topBar(@ViewBuilder _ bar: () -> some View) -> some View { safeAreaBar(edge: .top) { bar().padding(.bottom, 8) } }
 
-    /// A screen of the app: its name in the bar and the backdrop behind.
-    func screen(_ title: String, large: Bool = false) -> some View {
-        navigationTitle(title).toolbarTitleDisplayMode(large ? .inlineLarge : .inline)
-    }
+    /// A screen of the app: its name in the bar.
+    func screen(_ title: String, large: Bool = false) -> some View { navigationTitle(title).toolbarTitleDisplayMode(large ? .inlineLarge : .inline) }
 
     /// A screen with buttons of its own at the foot: on a phone two bars, one over another, would take a third of it.
     func ownBar() -> some View { modifier(OwnBar()) }
@@ -277,17 +367,18 @@ public struct EventRow: View {
 
     private var row: some View {
         HStack(alignment: .top, spacing: 12) {
-            IconView(icon, size: 19).foregroundStyle(Theme.text3).frame(width: 26, height: 26)
-            VStack(alignment: .leading, spacing: 3) {
+            IconDisc(icon.0, icon.1, size: 32)
+            VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(showsAuthor ? "\(event.author?.name ?? "") · \(phrase)" : phrase).font(Onest.footnote).foregroundStyle(Theme.text2).lineLimit(1)
-                    Spacer(minLength: 6)
-                    Text(Ago.words(event.createdAt)).font(Onest.caption).foregroundStyle(Theme.text3).lineLimit(1)
+                    Text(showsAuthor ? "\(event.author?.name ?? "") · \(phrase)" : phrase).lineLimit(1)
+                    Spacer(minLength: 8)
+                    Text(Ago.words(event.createdAt)).lineLimit(1).layoutPriority(1)
                 }
-                if let title { Text(title).font(Onest.subheadline.weight(.medium)).foregroundStyle(Theme.text).lineLimit(2) }
+                .font(.subheadline).foregroundStyle(.secondary)
+                if let title { Text(title).font(.body).foregroundStyle(.primary).lineLimit(2).multilineTextAlignment(.leading) }
             }
         }
-        .padding(.vertical, 2)
+        .contentShape(.rect)
     }
 
     private var title: String? { event.targetTitle ?? event.pushData.flatMap { $0.commitTitle ?? $0.ref } }
@@ -309,15 +400,15 @@ public struct EventRow: View {
         }
     }
 
-    private var icon: Icon {
-        if event.pushData != nil { return .gitCommit }
+    private var icon: (Icon, Color) {
+        if event.pushData != nil { return (.gitCommit, .indigo) }
         return switch event.actionName {
-        case "commented on": .message
-        case "accepted", "merged": .gitMerge
-        case "approved": .check
-        case "closed": .circleCheck
-        case "opened", "created": event.targetType == "MergeRequest" ? .gitPullRequest : .circleDot
-        default: .activity
+        case "commented on": (.message, .blue)
+        case "accepted", "merged": (.gitMerge, .purple)
+        case "approved": (.check, .green)
+        case "closed": (.check, .purple)
+        case "opened", "created": event.targetType == "MergeRequest" ? (.gitPullRequest, .green) : (.circleDot, .green)
+        default: (.activity, .gray)
         }
     }
 

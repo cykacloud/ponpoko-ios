@@ -1,0 +1,32 @@
+{
+  "changes.title": {
+    "about": "Title and menu: what is changed and not committed"
+  },
+  "changes.count": {
+    "about": "Button and header: how many files are changed"
+  },
+  "changes.none": {
+    "about": "Where nothing is changed"
+  },
+  "changes.discard": {
+    "about": "Button: throw all changes away"
+  },
+  "changes.discardAsk": {
+    "about": "Question"
+  },
+  "change.added": {
+    "about": "A changed file: it is new"
+  },
+  "change.edited": {
+    "about": "A changed file"
+  },
+  "change.moved": {
+    "about": "A changed file: it has another name or folder"
+  },
+  "change.deleted": {
+    "about": "A changed file"
+  },
+  "change.from": {
+    "about": "Under a moved file: where it was"
+  }
+}

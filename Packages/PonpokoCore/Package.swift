@@ -31,7 +31,7 @@ let package = Package(
         .target(name: "Texts", resources: [.process("Resources")], swiftSettings: strict),
         .target(name: "Demo", dependencies: ["GitLabAPI"], resources: [.process("Resources")], swiftSettings: strict),
         .testTarget(name: "GitLabAPITests", dependencies: ["GitLabAPI", "Demo"], swiftSettings: strict),
-        .testTarget(name: "VaultTests", dependencies: ["Vault"], swiftSettings: strict),
+        .testTarget(name: "VaultTests", dependencies: ["Vault", "Demo"], swiftSettings: strict),
         .testTarget(name: "MarkupTests", dependencies: ["Markup"], swiftSettings: strict),
         .testTarget(name: "TextsTests", dependencies: ["Texts"], swiftSettings: strict),
     ]

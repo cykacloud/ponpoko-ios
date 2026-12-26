@@ -1,0 +1,53 @@
+{
+  "commit.title": {
+    "about": "Title and button"
+  },
+  "commit.message": {
+    "about": "Header and field: the commit's message"
+  },
+  "commit.branch": {
+    "about": "Row: the branch the commit goes to"
+  },
+  "commit.newBranch": {
+    "about": "Switch"
+  },
+  "commit.opensRequest": {
+    "about": "Switch: also makes a merge request"
+  },
+  "commit.closed": {
+    "about": "Under the switch \"New branch\" when the branch is protected"
+  },
+  "commit.lint": {
+    "about": "Header over what the server says about .gitlab-ci.yml"
+  },
+  "commit.to": {
+    "about": "The main button"
+  },
+  "commit.done": {
+    "about": "Said after a commit"
+  },
+  "commit.files": {
+    "about": "Menu: the repository as it was at this commit"
+  },
+  "commit.filesChanged": {
+    "about": "How many files a commit changed"
+  },
+  "commit.pick": {
+    "about": "Menu: git cherry-pick"
+  },
+  "commit.pickTo": {
+    "about": "Title over the branches: where to cherry-pick"
+  },
+  "commit.picked": {
+    "about": "Said after"
+  },
+  "commit.revert": {
+    "about": "Menu: git revert"
+  },
+  "commit.revertIn": {
+    "about": "Title over the branches: where to revert"
+  },
+  "commit.reverted": {
+    "about": "Said after"
+  }
+}

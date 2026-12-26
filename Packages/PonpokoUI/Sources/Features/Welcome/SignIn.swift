@@ -22,8 +22,8 @@ public struct WelcomeScreen: View {
                 VStack(spacing: 26) {
                     VStack(spacing: 14) {
                         Sign(size: 104).shadow(color: Color(hex: 0x7A3BE8).opacity(0.35), radius: 28, y: 12)
-                        Text("Ponpoko").font(Onest.largeTitle.weight(.bold))
-                        Text(T.welcomeTagline).font(Onest.body).foregroundStyle(Theme.text2).multilineTextAlignment(.center)
+                        Text("Ponpoko").font(.largeTitle.weight(.bold))
+                        Text(T.welcomeTagline).font(.body).foregroundStyle(Theme.text2).multilineTextAlignment(.center)
                     }
                     .padding(.top, 46)
 
@@ -31,7 +31,7 @@ public struct WelcomeScreen: View {
                         NavigationLink(value: Invitation(instance: .gitlabCom)) {
                             HStack(spacing: 13) {
                                 IconTile(.cloud, Color(hex: 0xC2410C), size: 38)
-                                VStack(alignment: .leading, spacing: 2) { Text("gitlab.com").font(Onest.headline).foregroundStyle(Theme.text); Text(T.welcomeCloud).font(Onest.footnote).foregroundStyle(Theme.text2) }
+                                VStack(alignment: .leading, spacing: 2) { Text("gitlab.com").font(.headline).foregroundStyle(Theme.text); Text(T.welcomeCloud).font(.footnote).foregroundStyle(Theme.text2) }
                                 Spacer()
                                 IconView(.chevronRight, size: 18).foregroundStyle(Theme.text3)
                             }
@@ -40,17 +40,17 @@ public struct WelcomeScreen: View {
                         .buttonStyle(.plain)
                         Theme.border.frame(height: 0.5)
                         HStack(spacing: 13) {
-                            IconTile(.server2, Theme.fill, size: 38)
+                            IconTile(.server2, Theme.accent, size: 38)
                             TextField(T.welcomeOwn, text: $address)
-                                .font(Onest.body).keyboardType(.URL).textContentType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled().submitLabel(.go).focused($focused).onSubmit(go)
+                                .font(.body).keyboardType(.URL).textContentType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled().submitLabel(.go).focused($focused).onSubmit(go)
                                 .frame(minHeight: 44)
-                            if !address.isEmpty { Button(action: go) { IconView(.arrowRight, size: 19).foregroundStyle(.white).frame(width: 38, height: 38).background(Theme.fill, in: .circle) }.buttonStyle(.plain).accessibilityLabel(T.commonNext) }
+                            if !address.isEmpty { Button(action: go) { IconView(.arrowRight, size: 19).foregroundStyle(.white).frame(width: 38, height: 38).background(Theme.accent, in: .circle) }.buttonStyle(.plain).accessibilityLabel(T.commonNext) }
                         }
-                        if let problem { Text(problem).font(Onest.footnote).foregroundStyle(Theme.bad) }
+                        if let problem { Text(problem).font(.footnote).foregroundStyle(Theme.bad) }
                     }
 
-                    Button { work.enterDemo() } label: { Label(T.welcomeDemo, .eye, size: 18) }.glassButton(.large)
-                    Text(T.welcomePrivacy).font(Onest.footnote).foregroundStyle(Theme.text2).multilineTextAlignment(.center).padding(.horizontal, 20)
+                    Button { work.enterDemo() } label: { Label(T.welcomeDemo, .eye) }.softButton(.large)
+                    Text(T.welcomePrivacy).font(.footnote).foregroundStyle(Theme.text2).multilineTextAlignment(.center).padding(.horizontal, 20)
                 }
                 .padding(20)
                 .page(520)
@@ -125,30 +125,30 @@ public struct SignInScreen: View {
             VStack(spacing: 16) {
                 if client != nil {
                     Card {
-                        Text(T.signInBrowser).font(Onest.headline)
-                        Text(T.signInBrowserText).font(Onest.subheadline).foregroundStyle(Theme.text2)
-                        Button { Task { await oauth() } } label: { Label(T.signInContinue, .browser, size: 20).frame(maxWidth: .infinity) }.mainButton().disabled(busy)
+                        Text(T.signInBrowser).font(.headline)
+                        Text(T.signInBrowserText).font(.subheadline).foregroundStyle(Theme.text2)
+                        Button { Task { await oauth() } } label: { Label(T.signInContinue, .browser).frame(maxWidth: .infinity) }.mainButton().disabled(busy)
                     }
                 }
                 Card {
-                    Text(T.signInToken).font(Onest.headline)
-                    Text(T.signInTokenText).font(Onest.subheadline).foregroundStyle(Theme.text2)
+                    Text(T.signInToken).font(.headline)
+                    Text(T.signInTokenText).font(.subheadline).foregroundStyle(Theme.text2)
                     Toggle(isOn: $readOnly) {
-                        VStack(alignment: .leading, spacing: 2) { Text(T.signInReadOnly).font(Onest.subheadline.weight(.medium)); Text(T.signInReadOnlyText).font(Onest.footnote).foregroundStyle(Theme.text2) }
+                        VStack(alignment: .leading, spacing: 2) { Text(T.signInReadOnly).font(.subheadline.weight(.medium)); Text(T.signInReadOnlyText).font(.footnote).foregroundStyle(Theme.text2) }
                     }
                     .tint(Theme.accent)
-                    Button { UIApplication.shared.open(instance.tokenPage(name: "Ponpoko", scopes: [readOnly ? "read_api" : "api"])) } label: { Label(T.signInCreate, .externalLink, size: 18).frame(maxWidth: .infinity) }.glassButton(.large)
+                    Button { UIApplication.shared.open(instance.tokenPage(name: "Ponpoko", scopes: [readOnly ? "read_api" : "api"])) } label: { Label(T.signInCreate, .externalLink).frame(maxWidth: .infinity) }.softButton(.large)
                     HStack(spacing: 10) {
                         SecureField("glpat-…", text: $token).font(Mono.body).textInputAutocapitalization(.never).autocorrectionDisabled().focused($focused).submitLabel(.go).onSubmit { Task { await enter(token) } }
-                        PasteButton(payloadType: String.self) { if let first = $0.first { Task { @MainActor in token = first.trimmingCharacters(in: .whitespacesAndNewlines) } } }.labelStyle(.iconOnly).buttonBorderShape(.capsule).tint(Theme.fill)
+                        PasteButton(payloadType: String.self) { if let first = $0.first { Task { @MainActor in token = first.trimmingCharacters(in: .whitespacesAndNewlines) } } }.labelStyle(.iconOnly).buttonBorderShape(.capsule).tint(Theme.accent)
                     }
                     .padding(.leading, 14).padding(.trailing, 6).frame(minHeight: 50).background(Theme.text.opacity(0.06), in: .rect(cornerRadius: 16))
-                    if let problem { Text(problem).font(Onest.footnote).foregroundStyle(Theme.bad) }
+                    if let problem { Text(problem).font(.footnote).foregroundStyle(Theme.bad) }
                     Button { Task { await enter(token) } } label: { if busy { ProgressView().frame(maxWidth: .infinity) } else { Text(T.signInEnter).frame(maxWidth: .infinity) } }
                         .mainButton().disabled(busy || token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
                 if !instance.isGitLabCom {
-                    Button(client == nil ? T.signInSetClient : T.signInChangeClient) { typedClient = client ?? ""; asksClient = true }.font(Onest.footnote.weight(.medium)).tint(Theme.accent).frame(minHeight: 38)
+                    Button(client == nil ? T.signInSetClient : T.signInChangeClient) { typedClient = client ?? ""; asksClient = true }.font(.footnote.weight(.medium)).tint(Theme.accent).frame(minHeight: 38)
                 }
             }
             .padding(20)

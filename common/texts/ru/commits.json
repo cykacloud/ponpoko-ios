@@ -1,0 +1,24 @@
+{
+  "commit.title": "Коммит",
+  "commit.message": "Сообщение",
+  "commit.branch": "Ветка",
+  "commit.newBranch": "Новая ветка",
+  "commit.opensRequest": "Открыть мердж-реквест",
+  "commit.closed": "В {branch} пушить нельзя, поэтому коммит пойдёт в новую ветку.",
+  "commit.lint": "Конфигурация пайплайна",
+  "commit.to": "Закоммитить в {branch}",
+  "commit.done": "Закоммичено",
+  "commit.files": "Файлы в этом коммите",
+  "commit.filesChanged": {
+    "one": "{count} файл",
+    "few": "{count} файла",
+    "many": "{count} файлов",
+    "other": "{count} файла"
+  },
+  "commit.pick": "Черри-пик",
+  "commit.pickTo": "Черри-пик в ветку",
+  "commit.picked": "Коммит перенесён",
+  "commit.revert": "Откатить",
+  "commit.revertIn": "Откатить в ветке",
+  "commit.reverted": "Коммит откачен"
+}

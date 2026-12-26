@@ -17,8 +17,12 @@ public nonisolated struct CodeTheme: Sendable, Hashable, Identifiable {
         light: .init(paper: 0xFFFFFF, ink: 0x1B1922, dim: 0x7A7587, comment: 0x716C7D, string: 0x15803D, number: 0xA14E00, word: 0x7E22CE, type: 0x0E7490, function: 0x1D4ED8, tag: 0xB91C1C),
         dark: .init(paper: 0x15141A, ink: 0xEDECF1, dim: 0x85808F, comment: 0x8D8898, string: 0x8FD9A3, number: 0xF5B36B, word: 0xCDA6FF, type: 0x7DD3E0, function: 0x93B8FB, tag: 0xF59A92))
 
+    public static let xcode = CodeTheme(id: "xcode", name: "Xcode",
+        light: .init(paper: 0xFFFFFF, ink: 0x1F1F24, dim: 0x8A8F98, comment: 0x5D6C79, string: 0xC41A16, number: 0x1C00CF, word: 0x9B2393, type: 0x3900A0, function: 0x326D74, tag: 0xAD3DA4),
+        dark: .init(paper: 0x1C1C1E, ink: 0xF2F2F5, dim: 0x7C8088, comment: 0x8A97A6, string: 0xFC6A5D, number: 0xD0BF69, word: 0xFC5FA3, type: 0xD0A8FF, function: 0x67B7A4, tag: 0xFC5FA3))
+
     public static let all: [CodeTheme] = [
-        ponpoko,
+        xcode, ponpoko,
         CodeTheme(id: "github", name: "GitHub",
             light: .init(paper: 0xFFFFFF, ink: 0x1F2328, dim: 0x6E7781, comment: 0x59636E, string: 0x0A3069, number: 0x0550AE, word: 0xCF222E, type: 0x953800, function: 0x6639BA, tag: 0x116329),
             dark: .init(paper: 0x0D1117, ink: 0xE6EDF3, dim: 0x7D8590, comment: 0x9198A1, string: 0xA5D6FF, number: 0x79C0FF, word: 0xFF7B72, type: 0xFFA657, function: 0xD2A8FF, tag: 0x7EE787)),
@@ -35,7 +39,7 @@ public nonisolated struct CodeTheme: Sendable, Hashable, Identifiable {
             light: .init(paper: 0xF8F8FC, ink: 0x282A36, dim: 0x6E7394, comment: 0x656B8E, string: 0x7A6A00, number: 0x6E3FC4, word: 0xB92A7F, type: 0x0C7787, function: 0x1E7D3A, tag: 0xB92A7F),
             dark: .init(paper: 0x282A36, ink: 0xF8F8F2, dim: 0x8A93BB, comment: 0x8A93BB, string: 0xF1FA8C, number: 0xBD93F9, word: 0xFF79C6, type: 0x8BE9FD, function: 0x50FA7B, tag: 0xFF79C6)),
     ]
-    public static func named(_ id: String) -> CodeTheme { all.first { $0.id == id } ?? ponpoko }
+    public static func named(_ id: String) -> CodeTheme { all.first { $0.id == id } ?? xcode }
 
     private func ui(_ path: KeyPath<Palette, UInt32>) -> UIColor { Theme.dynamic(light[keyPath: path], dark[keyPath: path]) }
     public var paper: Color { Color(uiColor: ui(\.paper)) }

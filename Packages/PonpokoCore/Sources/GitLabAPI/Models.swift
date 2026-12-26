@@ -270,6 +270,15 @@ public struct DiffFile: Codable, Sendable, Hashable, Identifiable {
     public var tooLarge: Bool?
     public var collapsed: Bool?
     public var id: String { oldPath + "\u{0}" + newPath }
+
+    public init(oldPath: String, newPath: String, diff: String, newFile: Bool, renamedFile: Bool, deletedFile: Bool) {
+        self.oldPath = oldPath
+        self.newPath = newPath
+        self.diff = diff
+        self.newFile = newFile
+        self.renamedFile = renamedFile
+        self.deletedFile = deletedFile
+    }
 }
 
 public struct Approvals: Codable, Sendable, Hashable {
@@ -411,6 +420,10 @@ public struct Commit: Codable, Sendable, Hashable, Identifiable {
     public var webUrl: String?
     public var parentIds: [String]?
     public var stats: Stats?
+    public var lastPipeline: Pipeline?
+    /// Nothing was left to commit: somebody had done the same.
+    public static let empty = Commit(id: "")
+    private init(id: String) { self.id = id }
     public struct Stats: Codable, Sendable, Hashable { public var additions: Int; public var deletions: Int; public var total: Int }
 }
 
@@ -432,6 +445,14 @@ public struct TreeItem: Codable, Sendable, Hashable, Identifiable {
     public var path: String
     public var mode: String?
     public var isFolder: Bool { type == "tree" }
+
+    public init(id: String, name: String, type: String, path: String, mode: String? = nil) {
+        self.id = id
+        self.name = name
+        self.type = type
+        self.path = path
+        self.mode = mode
+    }
 }
 
 public struct RepositoryFile: Codable, Sendable, Hashable {
@@ -447,6 +468,19 @@ public struct RepositoryFile: Codable, Sendable, Hashable {
     public var executeFilemode: Bool?
 
     public var data: Data? { Data(base64Encoded: content, options: .ignoreUnknownCharacters) }
+
+    /// A file that didn't come from the server just now: from a copy kept on the device, or one not committed yet.
+    public init(path: String, data: Data, ref: String, lastCommitId: String = "") {
+        fileName = path.split(separator: "/").last.map(String.init) ?? path
+        filePath = path
+        size = data.count
+        encoding = "base64"
+        content = data.base64EncodedString()
+        self.ref = ref
+        blobId = ""
+        commitId = ""
+        self.lastCommitId = lastCommitId
+    }
 }
 
 public struct FoundCode: Codable, Sendable, Hashable, Identifiable {
@@ -457,4 +491,41 @@ public struct FoundCode: Codable, Sendable, Hashable, Identifiable {
     public var startline: Int?
     public var projectId: Int?
     public var id: String { "\(projectId ?? 0)/\(path):\(startline ?? 0)" }
+}
+
+public struct Tag: Codable, Sendable, Hashable, Identifiable {
+    public var name: String
+    public var message: String?
+    public var target: String?
+    public var commit: Commit?
+    public var protected: Bool?
+    public var createdAt: Date?
+    public var id: String { name }
+}
+
+/// What one ref has and another doesn't.
+public struct Comparison: Codable, Sendable, Hashable {
+    public var commits: [Commit]
+    public var diffs: [DiffFile]
+    public var compareTimeout: Bool?
+    public var compareSameRef: Bool?
+}
+
+/// Lines that came with one commit, in the order of the file.
+public struct Blame: Codable, Sendable, Hashable {
+    public var commit: Commit
+    public var lines: [String]
+}
+
+/// What the server thinks of a pipeline's configuration.
+public struct Lint: Codable, Sendable, Hashable {
+    public var valid: Bool
+    public var errors: [String]
+    public var warnings: [String]
+}
+
+public struct Reaction: Codable, Sendable, Hashable, Identifiable {
+    public var id: Int
+    public var name: String
+    public var user: User?
 }

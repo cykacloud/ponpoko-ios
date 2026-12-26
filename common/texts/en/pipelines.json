@@ -23,5 +23,13 @@
   "job.toEnd": "To the end",
   "job.coverage": "{percent}% covered",
   "job.copyLog": "Copy log",
-  "job.shareLog": "Share log"
+  "job.shareLog": "Share log",
+  "pipelines.running": "Running",
+  "pipelines.failed": "Failed",
+  "pipelines.passed": "Passed",
+  "pipelines.manual": "Manual",
+  "pipeline.commit": "Commit",
+  "pipeline.by": "Started by",
+  "pipeline.when": "Started",
+  "pipeline.stop": "Stop"
 }

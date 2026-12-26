@@ -1,0 +1,29 @@
+{
+  "offline.take": {
+    "about": "Menu: download the repository to read it without a connection"
+  },
+  "offline.renew": {
+    "about": "Menu: download it again"
+  },
+  "offline.remove": {
+    "about": "Menu: remove the downloaded copy"
+  },
+  "offline.coming": {
+    "about": "Menu, while it downloads"
+  },
+  "offline.taken": {
+    "about": "Said after the download"
+  },
+  "offline.from": {
+    "about": "Under \"Update the offline copy\": how old it is"
+  },
+  "offline.shown": {
+    "about": "Over a list that comes from the downloaded copy"
+  },
+  "offline.title": {
+    "about": "Header and title: downloaded repositories"
+  },
+  "offline.none": {
+    "about": "Where there are no downloaded repositories"
+  }
+}
