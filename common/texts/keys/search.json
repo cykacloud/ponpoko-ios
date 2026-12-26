@@ -31,5 +31,8 @@
   },
   "search.forget": {
     "about": "Button: forgets the searches"
+  },
+  "search.more": {
+    "about": "Button over a few results: shows all of that kind"
   }
 }

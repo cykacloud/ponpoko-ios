@@ -4,6 +4,7 @@ import Foundation
 import GitLabAPI
 import Observation
 import SwiftUI
+import UIKit
 import Texts
 import Vault
 
@@ -220,32 +221,38 @@ public struct Notice: Equatable, Identifiable {
     public init(_ text: String, _ icon: Icon, _ tone: Tone = .plain) { self.text = text; self.icon = icon; self.tone = tone }
 }
 
-public struct NoticeView: View {
+/// What has just happened, in a capsule at the top as the system does it. Stands over sheets and is never under the keyboard.
+public struct Notices: View {
+    public init() {}
+    public var body: some View { Above(UIWindow.Level.normal.rawValue + 1) { NoticeView() } }
+}
+
+private struct NoticeView: View {
     @Environment(Workspace.self) private var work
     @Environment(\.accessibilityReduceMotion) private var still
 
-    public init() {}
-
-    public var body: some View {
-        ZStack {
+    var body: some View {
+        VStack {
             if let notice = work.notice {
-                HStack(spacing: 10) {
-                    IconView(notice.icon, size: 18).foregroundStyle(notice.tone == .bad ? Theme.bad : notice.tone == .good ? Theme.ok : Theme.accent)
-                    Text(notice.text).font(.subheadline.weight(.medium)).foregroundStyle(Theme.text).lineLimit(4)
+                HStack(spacing: 8) {
+                    Image(icon: notice.icon).fontWeight(.semibold).foregroundStyle(notice.tone == .bad ? Theme.bad : notice.tone == .good ? Theme.ok : Theme.accent)
+                    Text(notice.text).fontWeight(.medium).foregroundStyle(.primary).lineLimit(4)
                 }
-                .padding(.horizontal, 18)
-                .padding(.vertical, 12)
-                .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 24))
-                .padding(.horizontal, 20)
-                .onTapGesture { work.notice = nil }
-                .transition(still ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                .font(.subheadline)
+                .padding(.horizontal, 20).padding(.vertical, 12)
+                .glassEffect(.regular, in: .rect(cornerRadius: 24))
+                .padding(.horizontal, 20).padding(.top, 4)
+                .accessibilityElement(children: .combine)
+                .transition(still ? .opacity : .move(edge: .top).combined(with: .opacity))
                 .task(id: notice.id) {
                     AccessibilityNotification.Announcement(notice.text).post()
                     try? await Task.sleep(for: .seconds(notice.tone == .bad ? 5 : 2.2))
                     if work.notice?.id == notice.id { work.notice = nil }
                 }
             }
+            Spacer(minLength: 0)
         }
-        .animation(.snappy, value: work.notice)
+        .frame(maxWidth: .infinity)
+        .animation(still ? .default : .bouncy(duration: 0.4), value: work.notice)
     }
 }

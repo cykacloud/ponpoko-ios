@@ -100,6 +100,7 @@ private extension Workspace {
 
 struct TodoRow: View {
     @Environment(Session.self) private var session
+    @Environment(\.dynamicTypeSize) private var type
     @Environment(\.openURL) private var openURL
     var todo: Todo
 
@@ -114,17 +115,18 @@ struct TodoRow: View {
 
     private var row: some View {
         let mentioned = ["mentioned", "directly_addressed"].contains(todo.actionName)
-        let body = Prose.summary(todo.body ?? "", most: 160)
+        let body = Prose.summary(todo.body ?? "", most: 160), large = type.isAccessibilitySize
+        let line = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
         return HStack(alignment: .top, spacing: 12) {
             Avatar(todo.author, size: 44).badge(icon.0, icon.1)
             VStack(alignment: .leading, spacing: 2) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                line {
                     Text(todo.author?.name ?? "").font(.headline).lineLimit(1)
-                    Spacer(minLength: 0)
+                    if !large { Spacer(minLength: 0) }
                     Text(Ago.words(todo.createdAt)).font(.subheadline).foregroundStyle(.secondary).lineLimit(1).layoutPriority(1)
                 }
-                Text(todo.target?.title ?? body).font(.subheadline.weight(.medium)).foregroundStyle(.primary).lineLimit(2)
-                Text(mentioned && body != todo.target?.title && !body.isEmpty ? body : phrase).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+                Text(todo.target?.title ?? body).font(.subheadline.weight(.medium)).foregroundStyle(.primary).lineLimit(large ? 4 : 2)
+                Text(mentioned && body != todo.target?.title && !body.isEmpty ? body : phrase).font(.subheadline).foregroundStyle(.secondary).lineLimit(large ? 4 : 2)
                 if let place = todo.target?.references?.full ?? todo.project?.pathWithNamespace { Text(place).font(.footnote).foregroundStyle(.tertiary).lineLimit(1).truncationMode(.head) }
             }
             .multilineTextAlignment(.leading)

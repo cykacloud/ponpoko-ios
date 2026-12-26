@@ -56,9 +56,6 @@
   "project.star": {
     "about": "Button: gives the project a star"
   },
-  "project.unstar": {
-    "about": "Menu"
-  },
   "project.starredDone": {
     "about": "Said after starring"
   },

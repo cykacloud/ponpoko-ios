@@ -35,6 +35,7 @@ public struct IssuesScreen: View {
 /// A project's issues.
 public struct ProjectIssuesScreen: View {
     @Environment(Session.self) private var session
+    @Environment(Router.self) private var router
     var project: ProjectID
     @State private var pages = Pages<Issue>()
     @State private var state = "opened"
@@ -56,7 +57,7 @@ public struct ProjectIssuesScreen: View {
         .topBar { Segments($state, [("opened", T.reviewsOpen), ("closed", T.reviewsClosed), ("all", T.commonAll)]) }
         .screen(T.issuesTitle)
         .toolbar { if session.canWrite { ToolbarItem { Button { writing = true } label: { Image(icon: .plus) }.accessibilityLabel(T.issueNew) } } }
-        .sheet(isPresented: $writing) { NewIssue(project: project) }
+        .sheet(isPresented: $writing) { NewIssue(project: project) { router.open(.issue(project, $0.iid)) } }
         .task(id: search) { if (try? await Task.sleep(for: .milliseconds(search.isEmpty ? 0 : 350))) != nil { asked = search } }
         .task(id: Key(state: state, search: asked, changes: session.changes)) { pages.clear(); await load() }
     }
@@ -74,6 +75,7 @@ private struct NewIssue: View {
     @Environment(Session.self) private var session
     @Environment(Workspace.self) private var work
     var project: ProjectID
+    var made: (Issue) -> Void
     @State private var title = ""
     @State private var text = ""
     @State private var busy = false
@@ -92,7 +94,8 @@ private struct NewIssue: View {
                     ConfirmButton(T.commonCreate, busy: busy) {
                         busy = true
                         Task {
-                            if await work.act(T.issueCreated, { _ = try await session.gitlab.run(Calls.createIssue(project, title: title, description: text)) }) { session.changes += 1; dismiss() }
+                            var issue: Issue?
+                            if await work.act(T.issueCreated, { issue = try await session.gitlab.get(Calls.createIssue(project, title: title, description: text)) }), let issue { session.changes += 1; dismiss(); made(issue) }
                             busy = false
                         }
                     }
@@ -116,7 +119,6 @@ public struct IssueScreen: View {
     @State private var editing = false
     @State private var naming = false
     @State private var picking: Field?
-    @State private var showsAll = false
     private enum Field: String, Identifiable { case assignees, labels; var id: String { rawValue } }
 
     public init(_ project: ProjectID, _ iid: Int) { self.project = project; self.iid = iid }
@@ -146,8 +148,9 @@ public struct IssueScreen: View {
                     if let m = issue.milestone { TileLabel(T.mrMilestone, .flag, .red, value: m.title) }
                     if let w = issue.weight { TileLabel(T.issueWeight, .box, .brown, value: String(w)) }
                 }
-                if let talk { conversation(talk) }
+                if let talk { Conversation(talk, place: place) }
             }
+            .follows(talk)
             .listSectionSpacing(20)
             .refreshable { await load() }
             .toolbar {
@@ -155,8 +158,7 @@ public struct IssueScreen: View {
                     ToolbarItem(placement: .bottomBar) { Button { writing = true } label: { Label(T.talkComment, .edit) } }
                     ToolbarSpacer(.flexible, placement: .bottomBar)
                     ToolbarItem(placement: .bottomBar) {
-                        let button = Button { Task { await set(["state_event": open ? "close" : "reopen"]) } } label: { Text(open ? T.issueClose : T.issueReopen).fontWeight(.semibold) }
-                        if open { button.buttonStyle(.glassProminent).tint(Theme.merged) } else { button }
+                        Button { Task { await set(["state_event": open ? "close" : "reopen"]) } } label: { Text(open ? T.issueClose : T.issueReopen).fontWeight(.semibold) }
                     }
                 }
             }
@@ -229,14 +231,5 @@ public struct IssueScreen: View {
             if let labels = issue.labels, !labels.isEmpty { Flow { ForEach(labels, id: \.name) { LabelChip($0) } } }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    @ViewBuilder private func conversation(_ talk: Talk) -> some View {
-        let quiet = talk.discussions.contains { $0.notes.first?.system == true }
-        if !talk.discussions.isEmpty {
-            Section {} header: { TalkHeader(open: 0, quiet: quiet, showsAll: $showsAll) }.listSectionSpacing(0)
-            ForEach(talk.discussions) { thread in ThreadSection(thread, in: talk, place: place, showsAll: showsAll) }
-            WaitingLetters(talk, place: place)
-        }
     }
 }

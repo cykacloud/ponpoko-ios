@@ -140,24 +140,27 @@ extension World {
     // MARK: emoji
 
     private func subject(_ full: String) -> Map? { (list("mrs") + list("issues")).first { ($0["references"] as? Map)?["full"] as? String == full } }
-    func reactions(on full: String) -> Answer { json((reactions["\(subject(full)?["id"] ?? 0)"] ?? first()).enumerated().map { i, r in ["id": i + 1, "name": r["name"]!, "user": person(r["user"] as! String)] as Map }) }
+    func reactions(on full: String) -> Answer { json((reactions["\(subject(full)?["id"] ?? 0)"] ?? first("\(subject(full)?["id"] ?? 0)")).enumerated().map { i, r in ["id": i + 1, "name": r["name"]!, "user": person(r["user"] as! String)] as Map }) }
 
     func cheers(_ full: String, _ kind: String) -> Map {
         func nodes(_ list: [Map]) -> Map { ["nodes": list.map { ["name": $0["name"]!, "user": ["username": $0["user"]!]] as Map }] }
         let id = "\(subject(full)?["id"] ?? 0)", notes = ((all["talk"] as! [String: [Map]])[full] ?? []).flatMap { $0["notes"] as! [Map] }
-        return ["id": "gid://gitlab/\(kind)/\(id)", "awardEmoji": nodes(reactions[id] ?? first()), "notes": ["nodes": notes.enumerated().map { i, n in
-            ["id": "gid://gitlab/Note/\(n["id"]!)", "awardEmoji": nodes(reactions["\(n["id"]!)"] ?? (i == 0 ? [["name": "thumbsup", "user": "ines"], ["name": "thumbsup", "user": me]] : []))] as Map
+        return ["id": "gid://gitlab/\(kind)/\(id)", "awardEmoji": nodes(reactions[id] ?? first(id)), "notes": ["nodes": notes.enumerated().map { i, n in
+            ["id": "gid://gitlab/Note/\(n["id"]!)", "awardEmoji": nodes(reactions["\(n["id"]!)"] ?? (i == 0 ? liked("\(n["id"]!)") : []))] as Map
         }]]
     }
 
     mutating func cheer(_ gid: String, _ name: String) -> Answer {
         let id = String(gid.split(separator: "/").last ?? "")
-        var list = reactions[id] ?? (gid.contains("Note") ? [["name": "thumbsup", "user": "ines"], ["name": "thumbsup", "user": me]] : first())
+        var list = reactions[id] ?? (gid.contains("Note") ? liked(id) : first(id))
         if let i = list.firstIndex(where: { $0["name"] as? String == name && $0["user"] as? String == me }) { list.remove(at: i) } else { list.append(["name": name, "user": me]) }
         reactions[id] = list
         return json(["data": ["awardEmojiToggle": ["errors": [String]()]]])
     }
-    private func first() -> [Map] { [["name": "rocket", "user": "ines"], ["name": "rocket", "user": "juno"], ["name": "eyes", "user": "ines"]] }
+    /// What was there from the start has a few already; what a person makes here has none.
+    private func isNew(_ id: String) -> Bool { (Int(id) ?? 0) > 90000 }
+    private func liked(_ id: String) -> [Map] { isNew(id) ? [] : [["name": "thumbsup", "user": "ines"], ["name": "thumbsup", "user": me]] }
+    private func first(_ id: String) -> [Map] { isNew(id) ? [] : [["name": "rocket", "user": "ines"], ["name": "rocket", "user": "juno"], ["name": "eyes", "user": "ines"]] }
 
     func conflicts(_ project: String, _ iid: String) -> Map {
         guard let mr = list("mrs").first(where: { ($0["references"] as? Map)?["full"] as? String == "\(project)!\(iid)" }), mr["has_conflicts"] as? Bool == true else { return ["conflictStatus": "NO_CONFLICTS", "conflictFiles": NSNull()] }

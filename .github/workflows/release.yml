@@ -1,0 +1,36 @@
+# A tag v1.2.3 makes a release: the unsigned ipa, its hash, and source.json for AltStore, SideStore and the app itself.
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: The tag says what the project says
+        run: |
+          version=$(sed -n 's/.*MARKETING_VERSION: *"\{0,1\}\([0-9.]*\).*/\1/p' project.yml | head -1)
+          [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "the tag is $GITHUB_REF_NAME, project.yml says $version"; exit 1; }
+          echo "version=$version" >> "$GITHUB_ENV"
+      - run: brew install xcodegen
+      - run: scripts/test.sh
+      - run: scripts/ipa.sh
+      - name: What goes with it
+        run: |
+          mkdir out && mv "build/Ponpoko-$version.ipa" out/
+          python3 tools/notes.py "$version" > notes.md
+          # the list keeps the versions before this one
+          gh release download --pattern source.json --output last.json --repo "$GITHUB_REPOSITORY" || echo "the first release"
+          python3 tools/source.py "out/Ponpoko-$version.ipa" last.json > out/source.json
+          (cd out && shasum -a 256 *.ipa > SHA256SUMS)
+      - run: gh release create "$GITHUB_REF_NAME" out/* --title "Ponpoko $version" --notes-file notes.md --verify-tag --repo "$GITHUB_REPOSITORY"
+      # A second place to download from would be filled here, and downloadURL in tools/source.py would point to it.

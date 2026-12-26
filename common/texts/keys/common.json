@@ -8,9 +8,6 @@
   "common.cancel": {
     "about": "Button: do nothing"
   },
-  "common.close": {
-    "about": "Button that closes a sheet"
-  },
   "common.code": {
     "about": "A block of code with no language, the code search scope"
   },

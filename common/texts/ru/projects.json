@@ -18,7 +18,6 @@
   "project.public": "Публичный",
   "project.forkOf": "Форк {project}",
   "project.star": "В избранное",
-  "project.unstar": "Убрать из избранного",
   "project.starredDone": "В избранном",
   "project.copySSH": "Скопировать адрес SSH",
   "project.copyHTTP": "Скопировать адрес HTTPS",

@@ -13,6 +13,8 @@ public final class Talk {
     public private(set) var failure: Failure?
     public private(set) var asked = false
     public private(set) var cheers: Cheers?
+    /// How many comments were written here since the page opened: each brings the page to its end.
+    public private(set) var written = 0
     @ObservationIgnored private let session: Session
     @ObservationIgnored private let work: Workspace
 
@@ -56,11 +58,14 @@ public final class Talk {
         if !Reach.shared.online {
             session.post.leave(.comment(on: subject, thread: thread?.id, text: text))
             work.notice = Notice(T.postLater, .wifiOff)
+            if thread == nil { written += 1 }
             return true
         }
-        return await change { [subject, gitlab = session.gitlab] in
+        let sent = await change { [subject, gitlab = session.gitlab] in
             if let thread { _ = try await gitlab.get(Calls.reply(subject, thread.id, text)) } else { _ = try await gitlab.get(Calls.comment(subject, text)) }
         }
+        if sent, thread == nil { written += 1 }
+        return sent
     }
     public func start(_ text: String, at position: Position?) async -> Bool {
         await change { [subject, gitlab = session.gitlab] in _ = try await gitlab.get(Calls.discuss(subject, text, at: position)) }
@@ -374,7 +379,7 @@ public struct Composer: View {
 }
 
 /// The name over the threads, how many are open, and a switch for GitLab's own remarks.
-public struct TalkHeader: View {
+private struct TalkHeader: View {
     var open: Int
     var quiet: Bool
     @Binding var showsAll: Bool
@@ -391,8 +396,40 @@ public struct TalkHeader: View {
     }
 }
 
+/// Everything said under a merge request or an issue, as sections of its page.
+public struct Conversation: View {
+    @Environment(Session.self) private var session
+    var talk: Talk
+    var place: Whereabouts
+    var open: Int
+    @State private var showsAll = false
+    fileprivate static let end = "the end of the talk"
+    public init(_ talk: Talk, place: Whereabouts, open: Int = 0) { self.talk = talk; self.place = place; self.open = open }
+
+    public var body: some View {
+        if !talk.discussions.isEmpty || !session.post.waiting(on: talk.subject, thread: nil).isEmpty {
+            Section {} header: { TalkHeader(open: open, quiet: talk.discussions.contains { $0.notes.first?.system == true }, showsAll: $showsAll) }.listSectionSpacing(0)
+            ForEach(talk.discussions) { ThreadSection($0, in: talk, place: place, showsAll: showsAll) }
+            WaitingLetters(talk, place: place)
+            Section { Color.clear.frame(height: 1).id(Self.end).accessibilityHidden(true) }.listRowBackground(Color.clear).listRowInsets(.init()).listSectionSpacing(0)
+        } else if let failure = talk.failure, talk.asked { Trouble(failure, retry: talk.load) }
+    }
+}
+
+public extension View {
+    /// Shows a person the comment they have just written.
+    func follows(_ talk: Talk?) -> some View {
+        ScrollViewReader { page in
+            onChange(of: talk?.written) { old, _ in
+                guard old != nil else { return }
+                withAnimation { page.scrollTo(Conversation.end, anchor: .bottom) }
+            }
+        }
+    }
+}
+
 /// One thread as a group of the page's list; GitLab's own remarks stand on the ground between them.
-public struct ThreadSection: View {
+private struct ThreadSection: View {
     var talk: Talk
     var thread: Discussion
     var place: Whereabouts

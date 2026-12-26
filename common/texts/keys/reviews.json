@@ -32,9 +32,6 @@
   "reviews.emptyProject": {
     "about": "A project's empty list"
   },
-  "mr.talk": {
-    "about": "Tab: description and discussion"
-  },
   "mr.changesTab": {
     "about": "Tab: the diff"
   },

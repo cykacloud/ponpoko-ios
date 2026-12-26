@@ -49,7 +49,6 @@ private struct MergeRequestPage: View {
     var review: Review
     var whole: Review.Whole
     @Binding var sheet: MergeRequestSheet?
-    @State private var showsAll = false
     @State private var wide = false
 
     private var mr: MergeRequest { whole.mr }
@@ -102,8 +101,9 @@ private struct MergeRequestPage: View {
                 SubjectCheers(review.talk).listRowSeparator(.hidden)
             }
             PeoplePart(review: review, mr: mr)
-            talk
+            Conversation(review.talk, place: review.place, open: review.talk.open)
         }
+        .follows(review.talk)
         .listSectionSpacing(20)
         .refreshable { await review.load() }
         .task(id: mr.sha) { await review.loadFiles(); await review.loadCommits() }
@@ -115,16 +115,6 @@ private struct MergeRequestPage: View {
 
     private func door(_ title: String, _ icon: Icon, _ color: Color, _ part: MergeRequestPart, @ViewBuilder _ value: () -> some View) -> some View {
         NavigationLink(value: Place.mergeRequestPart(review.project, review.iid, part)) { HStack { TileLabel(title, icon, color); value().foregroundStyle(.secondary).monospacedDigit() } }.accessibilityElement(children: .combine)
-    }
-
-    /// Threads and GitLab's own remarks in the order they came, with the quiet ones folded.
-    @ViewBuilder private var talk: some View {
-        let quiet = review.talk.discussions.contains { $0.notes.first?.system == true }
-        if !review.talk.discussions.isEmpty {
-            Section {} header: { TalkHeader(open: review.talk.open, quiet: quiet, showsAll: $showsAll) }.listSectionSpacing(0)
-            ForEach(review.talk.discussions) { ThreadSection($0, in: review.talk, place: review.place, showsAll: showsAll) }
-            WaitingLetters(review.talk, place: review.place)
-        } else if let failure = review.talk.failure, review.talk.asked { Trouble(failure, retry: review.talk.load) }
     }
 
     private func menu(_ mr: MergeRequest) -> some View {

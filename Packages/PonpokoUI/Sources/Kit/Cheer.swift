@@ -89,7 +89,7 @@ struct LetterView: View {
 }
 
 /// Letters under a whole page, for those that answer no thread.
-public struct WaitingLetters: View {
+struct WaitingLetters: View {
     @Environment(Session.self) private var session
     var talk: Talk
     var place: Whereabouts

@@ -13,20 +13,12 @@ extension T {
     public static var aboutVersion: String { say("about.version") }
     /// Blue
     public static var accentBlue: String { say("accent.blue") }
-    /// Ember
-    public static var accentEmber: String { say("accent.ember") }
     /// Graphite
     public static var accentGraphite: String { say("accent.graphite") }
     /// Green
     public static var accentGreen: String { say("accent.green") }
     /// Indigo
     public static var accentIndigo: String { say("accent.indigo") }
-    /// Lagoon
-    public static var accentLagoon: String { say("accent.lagoon") }
-    /// Moss
-    public static var accentMoss: String { say("accent.moss") }
-    /// Ocean
-    public static var accentOcean: String { say("accent.ocean") }
     /// Orange
     public static var accentOrange: String { say("accent.orange") }
     /// Pink
@@ -35,14 +27,8 @@ extension T {
     public static var accentPurple: String { say("accent.purple") }
     /// Red
     public static var accentRed: String { say("accent.red") }
-    /// Rose
-    public static var accentRose: String { say("accent.rose") }
-    /// Sunset
-    public static var accentSunset: String { say("accent.sunset") }
     /// Teal
     public static var accentTeal: String { say("accent.teal") }
-    /// Violet
-    public static var accentViolet: String { say("accent.violet") }
     /// Everyone
     public static var activityAll: String { say("activity.all") }
     /// Nothing here yet
@@ -145,8 +131,6 @@ extension T {
     public static var commonBrowser: String { say("common.browser") }
     /// Cancel
     public static var commonCancel: String { say("common.cancel") }
-    /// Close
-    public static var commonClose: String { say("common.close") }
     /// Code
     public static var commonCode: String { say("common.code") }
     /// Copied
@@ -361,8 +345,6 @@ extension T {
     public static var fileEdited: String { say("file.edited") }
     /// History
     public static var fileHistory: String { say("file.history") }
-    /// Don't wrap lines
-    public static var fileNoWrap: String { say("file.noWrap") }
     /// Only files in a branch can be edited.
     public static var fileNotBranch: String { say("file.notBranch") }
     /// Open
@@ -655,8 +637,6 @@ extension T {
     public static var mrSquash: String { say("mr.squash") }
     /// External checks haven't passed.
     public static var mrStatusChecks: String { say("mr.statusChecks") }
-    /// Overview
-    public static var mrTalk: String { say("mr.talk") }
     /// Title
     public static var mrTitle: String { say("mr.title") }
     /// Make a draft
@@ -771,8 +751,6 @@ extension T {
     public static var projectState: String { say("project.state") }
     /// Tags
     public static var projectTags: String { say("project.tags") }
-    /// Unstar
-    public static var projectUnstar: String { say("project.unstar") }
     /// Updated
     public static var projectUpdated: String { say("project.updated") }
     /// Explore
@@ -831,6 +809,8 @@ extension T {
     public static var searchHint: String { say("search.hint") }
     /// Projects, merge requests, issues, code and people. A pasted link opens right away.
     public static var searchHintText: String { say("search.hintText") }
+    /// See all
+    public static var searchMore: String { say("search.more") }
     /// Nothing found
     public static var searchNothing: String { say("search.nothing") }
     /// Open {what}
@@ -843,8 +823,6 @@ extension T {
     public static var searchRecent: String { say("search.recent") }
     /// Search
     public static var searchTitle: String { say("search.title") }
-    /// About
-    public static var settingsAbout: String { say("settings.about") }
     /// About Ponpoko
     public static var settingsAboutApp: String { say("settings.aboutApp") }
     /// Colour
@@ -853,16 +831,12 @@ extension T {
     public static var settingsAccess: String { say("settings.access") }
     /// Account
     public static var settingsAccount: String { say("settings.account") }
-    /// Accounts
-    public static var settingsAccounts: String { say("settings.accounts") }
     /// Add an account
     public static var settingsAdd: String { say("settings.add") }
     /// Appearance
     public static var settingsAppearance: String { say("settings.appearance") }
     /// Automatic
     public static var settingsAutomatic: String { say("settings.automatic") }
-    /// Coloured backdrop
-    public static var settingsBackdrop: String { say("settings.backdrop") }
     /// Code
     public static var settingsCode: String { say("settings.code") }
     /// Letter size
@@ -907,16 +881,12 @@ extension T {
     public static var settingsLight: String { say("settings.light") }
     /// Open with Face ID or passcode
     public static var settingsLock: String { say("settings.lock") }
-    /// How it looks
-    public static var settingsLook: String { say("settings.look") }
     /// Other accounts
     public static var settingsOthers: String { say("settings.others") }
     /// Profile
     public static var settingsProfile: String { say("settings.profile") }
     /// Only reading
     public static var settingsReadOnly: String { say("settings.readOnly") }
-    /// Safety and storage
-    public static var settingsSafety: String { say("settings.safety") }
     /// Server
     public static var settingsServer: String { say("settings.server") }
     /// Storage
@@ -931,8 +901,6 @@ extension T {
     public static var settingsTheme: String { say("settings.theme") }
     /// Settings
     public static var settingsTitle: String { say("settings.title") }
-    /// Token works until {day}
-    public static func settingsTokenUntil(day: String) -> String { say("settings.tokenUntil", ["day": day]) }
     /// Version
     public static var settingsVersion: String { say("settings.version") }
     /// What's new
@@ -947,8 +915,6 @@ extension T {
     public static var signInClientID: String { say("signIn.clientID") }
     /// An administrator or you create an application on this GitLab: not confidential, scope api, redirect {redirect}
     public static func signInClientText(redirect: String) -> String { say("signIn.clientText", ["redirect": redirect]) }
-    /// Continue
-    public static var signInContinue: String { say("signIn.continue") }
     /// Create a token
     public static var signInCreate: String { say("signIn.create") }
     /// Sign in

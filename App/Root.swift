@@ -29,8 +29,8 @@ struct Root: View {
                     .id("\(session.id) \(work.words)")
             } else { WelcomeScreen().id(work.words) }
         }
-        .overlay(alignment: .bottom) { NoticeView().padding(.bottom, 96) }
-        .overlay { Lock() }
+        .background { Notices() }
+        .background { Lock() }
         .task {
             #if DEBUG
             if Launch.arguments.contains("-demo"), work.session?.account.demo != true { work.enterDemo() }
@@ -80,7 +80,6 @@ struct Main: View {
         .sheet(item: $settings) { router in
             Way(router) { Destination.section(.settings).toolbar { ToolbarItem(placement: .cancellationAction) { CloseButton() } } }
                 .environment(\.destinations, Destinations(place: { AnyView(Destination.view($0)) }, section: { AnyView(Destination.section($0)) }))
-                .overlay(alignment: .bottom) { NoticeView().padding(.bottom, 24) }
         }
         .onAppear(perform: start)
         .onChange(of: opened) { if let place = opened { router(tab).open(place); opened = nil } }

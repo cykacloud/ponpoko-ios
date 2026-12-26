@@ -95,8 +95,8 @@ struct Sandbox {
     }
 
     @Test func anIssue() async throws {
-        try await gitlab.run(Calls.createIssue(project, title: "The compass drifts", description: "- [ ] look"))
-        let issue = try #require(try await gitlab.get(Calls.issues(in: project, state: "opened")).first)
+        let issue = try await gitlab.get(Calls.createIssue(project, title: "The compass drifts", description: "- [ ] look"))
+        #expect(try await gitlab.get(Calls.issues(in: project, state: "opened")).contains { $0.iid == issue.iid })
         let on = Calls.Subject.issue(project, issue.iid)
         _ = try await gitlab.get(Calls.comment(on, "seen"))
         try await gitlab.run(Calls.update(project, issue: issue.iid, ["description": "- [x] look", "state_event": "close"]))

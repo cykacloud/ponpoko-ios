@@ -7,6 +7,7 @@ import Texts
 
 /// One thing of a feed, laid out as a letter in Mail: where it is and when, what it is, a few quiet marks under it.
 public struct FeedRow<Lead: View, Foot: View>: View {
+    @Environment(\.dynamicTypeSize) private var type
     var over: String
     var date: Date?
     var title: String
@@ -29,13 +30,15 @@ public struct FeedRow<Lead: View, Foot: View>: View {
         HStack(alignment: .top, spacing: 12) {
             lead
             VStack(alignment: .leading, spacing: 2) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                // with the largest letters there is no room for both in a line
+                let line = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
+                line {
                     Text(over).truncationMode(.middle)
-                    Spacer(minLength: 0)
+                    if !type.isAccessibilitySize { Spacer(minLength: 0) }
                     if let date { Text(Ago.words(date)).layoutPriority(1) }
                 }
                 .font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
-                Text(title).font(.headline).foregroundStyle(dim ? .secondary : .primary).lineLimit(2).multilineTextAlignment(.leading)
+                Text(title).font(.headline).foregroundStyle(dim ? .secondary : .primary).lineLimit(type.isAccessibilitySize ? 4 : 2).multilineTextAlignment(.leading)
                 if let text, !text.isEmpty { Text(text).font(.subheadline).foregroundStyle(.secondary).lineLimit(2).multilineTextAlignment(.leading) }
                 foot.padding(.top, 2)
             }
@@ -146,12 +149,14 @@ public struct IssueRow: View {
                     .foregroundStyle(open ? Theme.ok : Theme.merged)
                     .accessibilityHidden(false).accessibilityLabel(open ? T.stateOpen : T.stateClosed)
             } foot: {
-                Flow(spacing: 8) {
-                    if issue.confidential == true { Mark(T.issueConfidential, .eyeOff, Theme.warn) }
-                    if let due = issue.dueDate { Mark(Day.words(due), .calendar, Day.isPast(due) && open ? Theme.bad : .secondary) }
-                    if let n = issue.userNotesCount, n > 0 { Meta(String(n), .message) }
-                    ForEach((issue.labels ?? []).prefix(3), id: \.key) { LabelChip($0) }
-                    if let people = issue.assignees, !people.isEmpty { Faces(people, size: 20) }
+                HStack(alignment: .bottom, spacing: 8) {
+                    Flow(spacing: 8) {
+                        if issue.confidential == true { Mark(T.issueConfidential, .eyeOff, Theme.warn) }
+                        if let due = issue.dueDate { Mark(Day.words(due), .calendar, Day.isPast(due) && open ? Theme.bad : .secondary) }
+                        if let n = issue.userNotesCount, n > 0 { Meta(String(n), .message) }
+                        ForEach((issue.labels ?? []).prefix(3), id: \.key) { LabelChip($0) }
+                    }
+                    if let people = issue.assignees, !people.isEmpty { Spacer(minLength: 0); Faces(people, size: 22) }
                 }
             }
         }
@@ -161,6 +166,7 @@ public struct IssueRow: View {
 
 /// A row with a picture on the left, a name and a line under it.
 public struct NamedRow<Lead: View, Trail: View>: View {
+    @Environment(\.dynamicTypeSize) private var type
     var title: String
     var text: String
     var lead: Lead
@@ -170,11 +176,12 @@ public struct NamedRow<Lead: View, Trail: View>: View {
         HStack(spacing: 12) {
             lead
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.body).foregroundStyle(.primary).lineLimit(1)
-                if !text.isEmpty { Text(text).font(.subheadline).foregroundStyle(.secondary).lineLimit(1) }
+                Text(title).font(.body).foregroundStyle(.primary).lineLimit(type.isAccessibilitySize ? 3 : 1)
+                if !text.isEmpty { Text(text).font(.subheadline).foregroundStyle(.secondary).lineLimit(type.isAccessibilitySize ? 2 : 1) }
+                if type.isAccessibilitySize { trail }
             }
             Spacer(minLength: 0)
-            trail
+            if !type.isAccessibilitySize { trail }
         }
         .contentShape(.rect)
     }
@@ -316,6 +323,10 @@ public struct Categories<Value: Hashable>: View {
     public init(_ selection: Binding<Value>, _ options: [Option]) { _selection = selection; self.options = options }
 
     public var body: some View {
+        if type.isAccessibilitySize { ScrollView(.horizontal) { row }.scrollIndicators(.hidden) } else { row.frame(maxWidth: 560) }
+    }
+
+    private var row: some View {
         HStack(spacing: 8) {
             ForEach(options) { o in
                 let on = o.value == selection
@@ -324,13 +335,13 @@ public struct Categories<Value: Hashable>: View {
                         Image(icon: o.icon).font(.system(size: 15, weight: .semibold))
                         if on {
                             Text(o.title).font(.subheadline.weight(.semibold)).lineLimit(1).transition(.opacity)
-                            if let n = o.count, n > 0, !type.isAccessibilitySize { Text(n.formatted(.number.locale(T.locale))).font(.subheadline.weight(.semibold)).opacity(0.75).monospacedDigit() }
+                            if let n = o.count, n > 0 { Text(n.formatted(.number.locale(T.locale))).font(.subheadline.weight(.semibold)).opacity(0.75).monospacedDigit() }
                         }
                     }
                     .foregroundStyle(on ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
-                    .padding(.horizontal, on ? 16 : 4)
-                    .frame(maxWidth: on ? nil : .infinity, minHeight: 38)
-                    .fixedSize(horizontal: on && !type.isAccessibilitySize, vertical: false)
+                    .padding(.horizontal, on || type.isAccessibilitySize ? 16 : 4)
+                    .frame(maxWidth: on ? nil : .infinity, minHeight: 40)
+                    .fixedSize(horizontal: on, vertical: false)
                     .background(on ? AnyShapeStyle(o.color) : AnyShapeStyle(Color(uiColor: .secondarySystemFill)), in: .capsule)
                     .contentShape(.capsule)
                 }
@@ -338,7 +349,6 @@ public struct Categories<Value: Hashable>: View {
                 .accessibilityLabel(o.title).accessibilityValue(o.count.map(String.init) ?? "").accessibilityAddTraits(on ? .isSelected : [])
             }
         }
-        .frame(maxWidth: 560)
         .padding(.horizontal, 16)
     }
 }

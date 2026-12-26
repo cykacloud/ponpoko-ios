@@ -9,7 +9,6 @@
   "welcome.addressWrong": "Это не похоже на адрес",
   "signIn.browser": "Войти через браузер",
   "signIn.browserText": "Вход на странице самого GitLab. Пароль приложение не видит.",
-  "signIn.continue": "Продолжить",
   "signIn.token": "По токену доступа",
   "signIn.tokenText": "Создайте токен на GitLab, скопируйте и вставьте сюда.",
   "signIn.readOnly": "Только чтение",

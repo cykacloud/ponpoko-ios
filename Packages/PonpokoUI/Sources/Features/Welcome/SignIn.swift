@@ -31,22 +31,15 @@ public struct WelcomeScreen: View {
                         point(.rocket, .orange, T.welcomePipelines, T.welcomePipelinesText)
                         point(.code, .teal, T.welcomeCode, T.welcomeCodeText)
                     }
+                    // large letters need the whole screen for themselves
+                    if type.isAccessibilitySize { ways.padding(.horizontal, -32) }
                 }
                 .padding(.horizontal, 32).padding(.top, 48).padding(.bottom, 24)
                 .page(480)
             }
             .scrollBounceBehavior(.basedOnSize)
             .background { Sunset() }
-            .safeAreaBar(edge: .bottom) {
-                VStack(spacing: 12) {
-                    Button { path = [.enter(Invitation(instance: .gitlabCom))] } label: { Text(T.welcomeCloud).frame(maxWidth: .infinity) }.buttonStyle(.glassProminent).tint(Theme.accent)
-                    Button { path = [.address] } label: { Text(T.welcomeOwn).frame(maxWidth: .infinity) }.buttonStyle(.glass)
-                    Button(T.welcomeDemo) { work.enterDemo() }.buttonStyle(.plain).foregroundStyle(Theme.accent).font(.body).fontWeight(.regular).padding(.vertical, 4)
-                }
-                .controlSize(.large).fontWeight(.semibold)
-                .padding(.horizontal, 32).padding(.bottom, 8)
-                .frame(maxWidth: 480)
-            }
+            .safeAreaBar(edge: .bottom) { if !type.isAccessibilitySize { ways } }
             .navigationDestination(for: Step.self) { step in
                 switch step {
                 case .address: AddressScreen { path.append(.enter(Invitation(instance: $0))) }
@@ -54,6 +47,17 @@ public struct WelcomeScreen: View {
                 }
             }
         }
+    }
+
+    private var ways: some View {
+        VStack(spacing: 12) {
+            Button { path = [.enter(Invitation(instance: .gitlabCom))] } label: { Text(T.welcomeCloud).frame(maxWidth: .infinity) }.buttonStyle(.glassProminent).tint(Theme.accent)
+            Button { path = [.address] } label: { Text(T.welcomeOwn).frame(maxWidth: .infinity) }.buttonStyle(.glass)
+            Button(T.welcomeDemo) { work.enterDemo() }.buttonStyle(.plain).foregroundStyle(Theme.accent).font(.body).fontWeight(.regular).padding(.vertical, 4)
+        }
+        .controlSize(.large).fontWeight(.semibold)
+        .padding(.horizontal, 32).padding(.bottom, 8)
+        .frame(maxWidth: 480)
     }
 
     private func point(_ icon: Icon, _ color: Color, _ title: String, _ text: String) -> some View {

@@ -224,7 +224,7 @@ public enum Calls {
     public static func issue(_ id: ProjectID, _ iid: Int) -> Endpoint<[Issue]> {
         Endpoint(.get, ["projects", id.raw, "issues"], query: ["iids[]": String(iid), "with_labels_details": "true", "scope": "all"])
     }
-    public static func createIssue(_ id: ProjectID, title: String, description: String) -> Endpoint<Nothing> {
+    public static func createIssue(_ id: ProjectID, title: String, description: String) -> Endpoint<Issue> {
         Endpoint(.post, ["projects", id.raw, "issues"], body: ["title": .string(title), "description": .string(description)])
     }
     public static func update(_ id: ProjectID, issue iid: Int, _ fields: [String: JSON]) -> Endpoint<Nothing> {

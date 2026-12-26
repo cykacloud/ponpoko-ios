@@ -12,13 +12,16 @@ struct Lock: View {
     @State private var left: Date?
     @State private var asking = false
 
+    private var shut: Bool { work.preferences.locked && (!open || phase == .background || phase == .inactive && !asking) }
+
     var body: some View {
-        ZStack {
-            if work.preferences.locked, !open || phase == .background || phase == .inactive && !asking {
-                Backdrop()
-                VStack(spacing: 22) {
-                    Sign(size: 92)
-                    if !open, phase == .active, !asking { Button { Task { await ask() } } label: { Label(T.lockOpen, .faceid) }.mainButton() }
+        // in a window of its own: a sheet left open would stay over anything drawn here
+        Above(UIWindow.Level.alert.rawValue + 1, shown: shut, touches: true) {
+            ZStack {
+                Color(uiColor: .systemBackground).ignoresSafeArea()
+                VStack(spacing: 24) {
+                    Sign(size: 96)
+                    if !open, phase == .active, !asking { Button { Task { await ask() } } label: { Label(T.lockOpen, .faceid) }.buttonStyle(.glassProminent).controlSize(.large).tint(Theme.accent) }
                 }
             }
         }
@@ -28,7 +31,7 @@ struct Lock: View {
             case .background: left = left ?? .now
             case .active:
                 // a glance at another app doesn't lock
-                if let left, left.timeIntervalSinceNow < -60 { open = false }
+                if let left, left.timeIntervalSinceNow < -60 { open = false; UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
                 left = nil
                 if !open, !asking { Task { await ask() } }
             default: break

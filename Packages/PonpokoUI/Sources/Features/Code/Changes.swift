@@ -34,7 +34,6 @@ public struct ChangesSheet: View {
             }
             .toolbar { ToolbarItem(placement: .cancellationAction) { CloseButton() } }
         }
-        .overlay(alignment: .bottom) { NoticeView().padding(.bottom, 80) }
     }
 }
 
@@ -69,11 +68,11 @@ private struct CommitForm: View {
                 TextField(set.suggestion, text: $message, axis: .vertical).lineLimit(2...10).focused($typing).accessibilityLabel(T.commitMessage)
             } header: { Text(T.commitMessage) }
             Section {
+                Toggle(T.commitNewBranch, isOn: $newBranch.animation()).disabled(closed == true)
                 if newBranch {
                     TextField(T.branchName, text: $name).textInputAutocapitalization(.never).autocorrectionDisabled().onChange(of: name) { let clean = NewBranch.clean(name); if clean != name { name = clean } }
                     Toggle(T.commitOpensRequest, isOn: $opensRequest)
                 } else { LabeledContent(T.commitBranch) { Text(branch).lineLimit(1).truncationMode(.middle) } }
-                Toggle(T.commitNewBranch, isOn: $newBranch.animation()).disabled(closed == true)
             } footer: { if closed == true { Text(T.commitClosed(branch: branch)) } }
             if let lint, !lint.valid || !lint.warnings.isEmpty {
                 Section {
@@ -90,7 +89,7 @@ private struct CommitForm: View {
                 .confirmationDialog(T.changesDiscardAsk, isPresented: $asksDiscard, titleVisibility: .visible) { Button(T.changesDiscard, role: .destructive) { session.desk.drop(set); dismiss() } }
         }
         .safeAreaInset(edge: .bottom) {
-            Button(action: commit) { SwiftUI.Group { if committing?.busy == true { ProgressView().tint(.white) } else { Text(newBranch ? T.commitTo(branch: name.isEmpty ? "…" : name) : T.commitTo(branch: branch)).lineLimit(1).truncationMode(.middle) } }.frame(maxWidth: .infinity) }
+            Button(action: commit) { SwiftUI.Group { if committing?.busy == true { ProgressView().tint(.white) } else { Text(newBranch ? T.commitTo(branch: name.isEmpty ? "…" : name) : T.commitTo(branch: branch)).lineLimit(2).truncationMode(.middle) } }.frame(maxWidth: .infinity) }
                 .buttonStyle(.glassProminent).controlSize(.large).tint(Theme.accent).fontWeight(.semibold)
                 .disabled(committing?.busy == true || target.isEmpty || set.isEmpty)
                 .padding(.horizontal, 20).padding(.bottom, 8).frame(maxWidth: 560)

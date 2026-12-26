@@ -10,7 +10,6 @@
   "reviews.emptyAssigned": "На вас ничего не назначено",
   "reviews.emptyCreated": "У вас нет открытых мердж-реквестов",
   "reviews.emptyProject": "Здесь нет мердж-реквестов",
-  "mr.talk": "Обзор",
   "mr.changesTab": "Изменения",
   "mr.commits": "Коммиты",
   "mr.pipelines": "Пайплайны",

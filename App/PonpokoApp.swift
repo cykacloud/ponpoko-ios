@@ -28,6 +28,7 @@ struct PonpokoApp: App {
                 .preferredColorScheme(work.preferences.look == .system ? nil : work.preferences.look == .dark ? .dark : .light)
                 .environment(\.locale, T.locale)
                 .tint(Theme.accent)
+                .background { WindowTint(color: Theme.accent) }
                 .onOpenURL(perform: open)
                 .sheet(item: $invitation) { i in
                     NavigationStack { SignInScreen(i) { invitation = nil }.toolbar { ToolbarItem(placement: .cancellationAction) { CloseButton() } } }.environment(work)
@@ -46,6 +47,17 @@ struct PonpokoApp: App {
             return
         }
     }
+}
+
+/// The colour of what the system draws by itself: the confirming tick of a sheet, alerts, the marks of selected text.
+private struct WindowTint: UIViewRepresentable {
+    var color: Color
+    final class Finder: UIView {
+        var color = UIColor.systemIndigo { didSet { window?.tintColor = color } }
+        override func didMoveToWindow() { window?.tintColor = color }
+    }
+    func makeUIView(context: Context) -> Finder { let v = Finder(); v.isUserInteractionEnabled = false; return v }
+    func updateUIView(_ view: Finder, context: Context) { view.color = UIColor(color) }
 }
 
 extension Invitation: @retroactive Identifiable { public var id: String { instance.origin } }

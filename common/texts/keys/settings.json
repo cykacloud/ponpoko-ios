@@ -2,9 +2,6 @@
   "settings.title": {
     "about": "Tab and title"
   },
-  "settings.accounts": {
-    "about": "Heading"
-  },
   "settings.add": {
     "about": "Button"
   },
@@ -20,14 +17,8 @@
   "settings.demo": {
     "about": "Under the demo account"
   },
-  "settings.tokenUntil": {
-    "about": "Under an account"
-  },
   "settings.readOnly": {
     "about": "Under an account"
-  },
-  "settings.look": {
-    "about": "Heading"
   },
   "settings.appearance": {
     "about": "A page"
@@ -44,17 +35,11 @@
   "settings.language": {
     "about": "A page"
   },
-  "settings.safety": {
-    "about": "Heading"
-  },
   "settings.lock": {
     "about": "Switch"
   },
   "settings.storage": {
     "about": "A page"
-  },
-  "settings.about": {
-    "about": "Heading"
   },
   "settings.whatsNew": {
     "about": "A page"
@@ -77,9 +62,6 @@
   "settings.accent": {
     "about": "Heading"
   },
-  "settings.backdrop": {
-    "about": "Switch"
-  },
   "settings.compact": {
     "about": "Switch"
   },
@@ -97,27 +79,6 @@
   },
   "settings.ligatures": {
     "about": "Switch: -> drawn as an arrow"
-  },
-  "accent.sunset": {
-    "about": "Name of a colour"
-  },
-  "accent.ember": {
-    "about": "Name of a colour"
-  },
-  "accent.rose": {
-    "about": "Name of a colour"
-  },
-  "accent.violet": {
-    "about": "Name of a colour"
-  },
-  "accent.ocean": {
-    "about": "Name of a colour"
-  },
-  "accent.lagoon": {
-    "about": "Name of a colour"
-  },
-  "accent.moss": {
-    "about": "Name of a colour"
   },
   "accent.graphite": {
     "about": "Name of a colour"

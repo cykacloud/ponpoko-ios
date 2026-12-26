@@ -10,7 +10,6 @@
   "reviews.emptyAssigned": "Nothing is assigned to you",
   "reviews.emptyCreated": "You have no open merge requests",
   "reviews.emptyProject": "No merge requests here",
-  "mr.talk": "Overview",
   "mr.changesTab": "Changes",
   "mr.commits": "Commits",
   "mr.pipelines": "Pipelines",

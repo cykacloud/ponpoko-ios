@@ -1,7 +1,33 @@
 [
   {
+    "version": "0.2.0",
+    "date": "2026-12-26",
+    "notes": {
+      "en": [
+        "A new look in the system's own style: its font, symbols, colours and glass, and settings like those of iOS.",
+        "Files open in a real editor: colours for over twenty languages, a row of keys, find and replace, commenting and moving lines.",
+        "Changes gather from many files and go out as one commit, into the branch or a new one, with a merge request at once.",
+        "If somebody has changed the same file meanwhile, nothing is overwritten: the app shows both versions and lets you choose.",
+        "Conflicts of a merge request are resolved right on the phone.",
+        "Branches, tags, comparing, blame, reverting and cherry-picking commits.",
+        "A project can be taken offline, with search through its code. Comments written without a connection are sent later.",
+        "Reactions under merge requests, issues and comments."
+      ],
+      "ru": [
+        "Новый вид в стиле самой системы: её шрифт, символы, цвета и стекло, а настройки как в iOS.",
+        "Файлы открываются в настоящем редакторе: подсветка двух десятков языков, ряд клавиш, поиск и замена, комментирование и перенос строк.",
+        "Правки собираются из многих файлов и уходят одним коммитом: в ту же ветку или в новую, сразу с мердж-реквестом.",
+        "Если кто-то успел изменить тот же файл, ничего не затрётся: приложение покажет обе версии и даст выбрать.",
+        "Конфликты мердж-реквеста решаются прямо на телефоне.",
+        "Ветки, теги, сравнение, blame, откат и cherry-pick коммитов.",
+        "Проект можно забрать с собой и искать по коду без сети. Комментарии, написанные без связи, отправятся позже.",
+        "Реакции под мердж-реквестами, задачами и комментариями."
+      ]
+    }
+  },
+  {
     "version": "0.1.0",
-    "date": "2026-12-31",
+    "date": "2026-12-26",
     "notes": {
       "en": [
         "Sign in to gitlab.com and to your own GitLab, with several accounts at once.",

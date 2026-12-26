@@ -1,0 +1,78 @@
+<div align="center">
+
+<img src="assets/banner.svg" width="100%" alt="Ponpoko: your GitLab, on iPhone and iPad" />
+
+**A native GitLab client for iPhone and iPad.**
+
+gitlab.com and any GitLab of your own, several accounts at once.<br>
+SwiftUI, no trackers, no server in between.
+
+[releases](https://github.com/cykacloud/ponpoko-ios/releases) · [docs](docs) · [contributing](CONTRIBUTING.md) · [GPL-3.0](LICENSE)
+
+</div>
+
+## What it does
+
+| | |
+|---|---|
+| **Merge requests** | read the changes with colours, comment on lines, collect a review and send it whole, approve, merge, resolve conflicts |
+| **Code** | browse, search, blame, compare; a real editor that knows over twenty languages; changes to many files go out as one commit |
+| **Pipelines** | live jobs and logs that jump to the first error, retry, run by hand, run with variables |
+| **Inbox and issues** | to-dos with swipes, issues with labels, checklists, comments and reactions |
+| **Offline** | what you have opened stays readable, a project can be taken along whole, comments wait for a connection |
+| **Yours** | tabs, cards of the home screen, swipes, colours, code themes and fonts, app icons |
+
+**Nothing gets overwritten.** Before a commit the app checks whether somebody has
+changed the same files since you opened them. If they have, it merges what it can
+and asks about the rest.
+
+**Your token stays with you.** It lives in the Keychain of the device and goes only
+to your GitLab. The app has no analytics and no server of ours. Besides your GitLab it
+asks GitHub whether there is a newer version, and loads pictures from where pages and
+avatars point to.
+
+## Install
+
+The app isn't in the App Store. Each [release](https://github.com/cykacloud/ponpoko-ios/releases) has an unsigned
+`.ipa` that you sign with your own Apple ID or certificate:
+
+| | |
+|---|---|
+| **AltStore, SideStore** | add the source `https://github.com/cykacloud/ponpoko-ios/releases/latest/download/source.json`, updates come by themselves |
+| **Sideloadly and others** | give them the `.ipa` |
+| **Xcode** | build it yourself, see below |
+
+It needs iOS 26 or later.
+
+## Build
+
+Xcode 27 and [XcodeGen](https://github.com/yonaskolb/XcodeGen):
+
+```bash
+xcodegen generate && open Ponpoko.xcodeproj
+```
+
+| | |
+|---|---|
+| `scripts/build.sh` | builds for the simulator and prints only what is wrong |
+| `scripts/test.sh` | the tests of everything without a screen, on the Mac itself |
+| `scripts/taps.sh` | goes through the app as a person does, on made-up data |
+| `scripts/shots.sh` | pictures of every screen |
+| `scripts/ipa.sh` | the unsigned `.ipa` |
+
+The demo on the first screen works without any account, so you can try most of the
+app, and work on it, without a GitLab at hand.
+
+## Languages
+
+English and Russian for now. Texts are plain JSON in [`common/texts`](common/texts), and
+[adding a language](docs/translating.md) takes no Swift.
+
+## Licence
+
+The code is under [GPL-3.0](LICENSE). The name Ponpoko and its icon are not part of
+that: a fork needs its own.
+
+Ponpoko is an independent, unofficial client for GitLab™. It is not made, sponsored
+or endorsed by GitLab Inc. GITLAB is a trademark of GitLab Inc. in the United States
+and other countries and regions.

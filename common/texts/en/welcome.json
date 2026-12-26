@@ -9,7 +9,6 @@
   "welcome.addressWrong": "This doesn't look like an address",
   "signIn.browser": "Continue in the browser",
   "signIn.browserText": "Sign in on GitLab's own page. The app never sees the password.",
-  "signIn.continue": "Continue",
   "signIn.token": "With an access token",
   "signIn.tokenText": "Create a token on GitLab, copy it and paste it here.",
   "signIn.readOnly": "Only reading",

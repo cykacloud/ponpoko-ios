@@ -18,7 +18,6 @@
   "project.public": "Public",
   "project.forkOf": "Fork of {project}",
   "project.star": "Star",
-  "project.unstar": "Unstar",
   "project.starredDone": "Starred",
   "project.copySSH": "Copy SSH address",
   "project.copyHTTP": "Copy HTTPS address",

@@ -60,7 +60,17 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: Ember Rose Violet Ocean Moss Night Paper
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+  Taps:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: Taps
+    dependencies: [{ target: Ponpoko }]
+    settings:
+      base: { GENERATE_INFOPLIST_FILE: YES, SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated, PRODUCT_BUNDLE_IDENTIFIER: cloud.cyka.ponpoko.taps }
 schemes:
+  Taps:
+    build: { targets: { Ponpoko: all, Taps: [test] } }
+    test: { config: Debug, targets: [Taps] }
   Ponpoko:
     build: { targets: { Ponpoko: all } }
     run: { config: Debug }

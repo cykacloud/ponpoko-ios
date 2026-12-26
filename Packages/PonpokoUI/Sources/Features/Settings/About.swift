@@ -114,7 +114,15 @@ struct AboutScreen: View {
 
 private struct LicencesScreen: View {
     private struct Item: Identifiable { var id: String; var licence: String; var file: String }
-    private let items = [Item(id: "swift-markdown", licence: "Apache 2.0", file: "swift-markdown-Apache-2.0"), Item(id: "gemoji", licence: "MIT", file: "gemoji-MIT"), Item(id: "JetBrains Mono", licence: "OFL 1.1", file: "JetBrainsMono-OFL")]
+    private let items = [
+        Item(id: "swift-markdown", licence: "Apache 2.0", file: "swift-markdown-Apache-2.0"),
+        Item(id: "Runestone", licence: "MIT", file: "Runestone-MIT"),
+        Item(id: "TreeSitterLanguages", licence: "MIT", file: "TreeSitterLanguages-MIT"),
+        Item(id: "tree-sitter", licence: "MIT", file: "tree-sitter-MIT"),
+        Item(id: "tree-sitter grammars", licence: "MIT, ISC", file: "tree-sitter-grammars-MIT"),
+        Item(id: "gemoji", licence: "MIT", file: "gemoji-MIT"),
+        Item(id: "JetBrains Mono", licence: "OFL 1.1", file: "JetBrainsMono-OFL"),
+    ]
 
     var body: some View {
         Grouped {
