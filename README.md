@@ -9,6 +9,13 @@ SwiftUI, no trackers, no server in between.
 
 [releases](https://github.com/cykacloud/ponpoko-ios/releases) · [docs](docs) · [contributing](CONTRIBUTING.md) · [GPL-3.0](LICENSE)
 
+<br><br>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screens-dark.webp" />
+  <img src="assets/screens-light.webp" width="100%" alt="The home screen, a merge request, its changes and the code editor" />
+</picture>
+
 </div>
 
 ## What it does
