@@ -64,7 +64,7 @@ public struct SpaceReviewsScreen: View {
             ListEnd(pages, retry: load) { Blank(.gitPullRequest, asked.isEmpty ? T.reviewsEmptyProject : T.searchNothing) }
         }
         .refreshable { await load() }
-        .searchable(text: $search, prompt: T.reviewsSearch)
+        .finds($search, T.reviewsSearch)
         .topBar { Segments($state, [("opened", T.reviewsOpen), ("merged", T.reviewsMerged), ("closed", T.reviewsClosed), ("all", T.commonAll)]) }
         .screen(T.reviewsTitle)
         .toolbar { if session.canWrite, !space.isGroup { ToolbarItem { Button { writing = true } label: { Image(icon: .plus) }.accessibilityLabel(T.mrNew) } } }

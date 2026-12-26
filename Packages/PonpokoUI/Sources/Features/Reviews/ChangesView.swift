@@ -117,7 +117,7 @@ private struct FileList: View {
                     .accessibilityElement(children: .combine)
                 }
             }
-            .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always))
+            .finds($search)
             .screen(T.mrFilesTitle)
             .toolbar { ToolbarItem(placement: .cancellationAction) { CloseButton() } }
         }

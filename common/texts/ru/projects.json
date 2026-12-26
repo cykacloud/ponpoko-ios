@@ -28,5 +28,20 @@
   "project.stars": "Звёзды",
   "project.forks": "Форки",
   "project.updated": "Обновлён",
-  "compare.title": "Сравнить"
+  "compare.title": "Сравнить",
+  "grove.open": "Показывает, что внутри",
+  "grove.page": "Открыть группу {name}",
+  "grove.count": {
+    "one": "{count} проект",
+    "few": "{count} проекта",
+    "many": "{count} проектов",
+    "other": "{count} проекта"
+  },
+  "grove.pin": "Закрепить сверху",
+  "grove.unpin": "Открепить",
+  "grove.pinned": "Закреплённые",
+  "grove.rest": "Все группы",
+  "grove.unfold": "Развернуть всё",
+  "grove.fold": "Свернуть всё",
+  "grove.inside": "Внутри"
 }

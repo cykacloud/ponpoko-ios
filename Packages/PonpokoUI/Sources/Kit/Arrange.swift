@@ -5,13 +5,13 @@ import Vault
 
 public extension Preferences.Place {
     var title: String {
-        switch self { case .home: T.homeTitle; case .inbox: T.inboxTitle; case .reviews: T.reviewsTab; case .issues: T.issuesTitle; case .projects: T.projectsTitle; case .pipelines: T.pipelinesTab; case .activity: T.homeActivity; case .snippets: T.snippetsTitle; case .settings: T.settingsTitle }
+        switch self { case .home: T.homeTitle; case .inbox: T.inboxTitle; case .reviews: T.reviewsTab; case .issues: T.issuesTitle; case .projects: T.projectsTitle; case .pipelines: T.pipelinesTab; case .activity: T.homeActivity; case .snippets: T.snippetsTitle; case .profile: T.profileTitle; case .settings: T.settingsTitle }
     }
     var icon: Icon {
-        switch self { case .home: .home; case .inbox: .inbox; case .reviews: .gitPullRequest; case .issues: .circleDot; case .projects: .folders; case .pipelines: .rocket; case .activity: .activity; case .snippets: .snippet; case .settings: .settings }
+        switch self { case .home: .home; case .inbox: .inbox; case .reviews: .gitPullRequest; case .issues: .circleDot; case .projects: .folders; case .pipelines: .rocket; case .activity: .activity; case .snippets: .snippet; case .profile: .userFilled; case .settings: .settings }
     }
     var color: Color {
-        switch self { case .home: .blue; case .inbox: .blue; case .reviews: .indigo; case .issues: .green; case .projects: .orange; case .pipelines: .teal; case .activity: .pink; case .snippets: .purple; case .settings: .gray }
+        switch self { case .home: .blue; case .inbox: .blue; case .reviews: .indigo; case .issues: .green; case .projects: .orange; case .pipelines: .teal; case .activity: .pink; case .snippets: .purple; case .profile: .indigo; case .settings: .gray }
     }
 }
 
@@ -22,7 +22,7 @@ public extension Preferences.Card {
 }
 
 /// Two lists, what is shown and what isn't: rows move, leave and come back, as in the system's Control Centre settings.
-public struct Arranging<Item: Hashable>: View {
+public struct Arranging<Item: Hashable, Extra: View>: View {
     var shownTitle: String
     var hiddenTitle: String
     var note: String?
@@ -31,8 +31,9 @@ public struct Arranging<Item: Hashable>: View {
     var least: Int
     @Binding var shown: [Item]
     var look: (Item) -> (String, Icon, Color)
+    var extra: Extra
 
-    public init(_ shownTitle: String, _ hiddenTitle: String, note: String? = nil, all: [Item], most: Int = .max, least: Int = 0, shown: Binding<[Item]>, look: @escaping (Item) -> (String, Icon, Color)) {
+    public init(_ shownTitle: String, _ hiddenTitle: String, note: String? = nil, all: [Item], most: Int = .max, least: Int = 0, shown: Binding<[Item]>, look: @escaping (Item) -> (String, Icon, Color), @ViewBuilder extra: () -> Extra = { EmptyView() }) {
         self.shownTitle = shownTitle
         self.hiddenTitle = hiddenTitle
         self.note = note
@@ -41,6 +42,7 @@ public struct Arranging<Item: Hashable>: View {
         self.least = least
         _shown = shown
         self.look = look
+        self.extra = extra()
     }
 
     public var body: some View {
@@ -52,6 +54,7 @@ public struct Arranging<Item: Hashable>: View {
                     .onDelete { if shown.count - $0.count >= least { shown.remove(atOffsets: $0) } }
                     .deleteDisabled(shown.count <= least)
             }
+            extra
             if !hidden.isEmpty {
                 Part(hiddenTitle) {
                     ForEach(hidden, id: \.self) { item in

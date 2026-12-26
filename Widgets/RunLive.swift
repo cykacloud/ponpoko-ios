@@ -16,7 +16,7 @@ struct RunLive: Widget {
             let status = Status(c.state.status)
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) { RunMark(c.state, size: 44).padding(.leading, 4) }
-                DynamicIslandExpandedRegion(.trailing) { RunTime(c.state).font(.title3.weight(.semibold)).frame(maxWidth: 80, alignment: .trailing).padding(.trailing, 4) }
+                DynamicIslandExpandedRegion(.trailing) { RunTime(c.state).font(.title3.weight(.semibold)).lineLimit(1).dynamicTypeSize(...DynamicTypeSize.large).frame(maxWidth: 88, alignment: .trailing).padding(.trailing, 4) }
                 DynamicIslandExpandedRegion(.center) {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(c.attributes.hidden ? T.widgetsRunTitle : c.attributes.name).font(.headline).lineLimit(1)
@@ -31,7 +31,7 @@ struct RunLive: Widget {
                     }
                     .padding(.top, 8)
                 }
-            } compactLeading: { RunMark(c.state, size: 22).padding(.leading, 2) } compactTrailing: { RunTime(c.state).font(.footnote.weight(.semibold)).frame(maxWidth: 48, alignment: .trailing) } minimal: { RunMark(c.state, size: 22) }
+            } compactLeading: { RunMark(c.state, size: 22).padding(.leading, 2) } compactTrailing: { RunTime(c.state).font(.footnote.weight(.semibold)).lineLimit(1).dynamicTypeSize(...DynamicTypeSize.large).frame(maxWidth: 48, alignment: .trailing) } minimal: { RunMark(c.state, size: 22) }
                 .widgetURL(c.attributes.address).keylineTint(status.color)
         }
     }

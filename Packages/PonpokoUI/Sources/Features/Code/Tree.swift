@@ -58,7 +58,7 @@ public struct TreeScreen: View {
             }
             .refreshable { await load() }
         }
-        .searchable(text: $search, prompt: T.treeSearch)
+        .finds($search, T.treeSearch)
         .searchScopes($scope, activation: .onSearchPresentation) { Text(T.treeHere).tag(Scope.folder); Text(T.treeEverywhere).tag(Scope.everywhere) }
         .screen(path.split(separator: "/").last.map(String.init) ?? T.projectFiles)
         .navigationSubtitle(whole.value?.ref ?? ref ?? "")

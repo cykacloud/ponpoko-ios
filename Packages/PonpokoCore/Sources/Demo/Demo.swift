@@ -106,12 +106,16 @@ struct World: @unchecked Sendable {
             return list("people").first { "\($0["id"]!)" == path[1] }.map { json($0) } ?? .nothing
         case "events": return page(list("events"), query)
         case "todos": return todos(method, path, query)
-        case "namespaces": return json(["id": 10, "name": path.last!, "kind": path.last == "hoshi" ? "group" : "user", "full_path": path.last!])
+        case "namespaces": return json(["id": 10, "name": path.last!, "kind": list("groups").contains { $0["full_path"] as? String == path.last } ? "group" : "user", "full_path": path.last!])
         case "groups":
-            if path.count == 1 { return page([all["group"] as! Map], query) }
-            guard path.count > 2 else { return json(all["group"]!) }
-            if path[2] == "projects" { return page(list("projects"), query) }
-            if path[2] == "subgroups" { return json([Map]()) }
+            let groups = list("groups"), word = query["search"]?.lowercased()
+            if path.count == 1 { return page(groups.filter { g in (query["top_level_only"] == nil || g["parent_id"] is NSNull) && (word == nil || (g["full_path"] as! String).contains(word!)) }, query) }
+            guard let group = groups.first(where: { $0["full_path"] as? String == path[1] || "\($0["id"]!)" == path[1] }) else { return .nothing }
+            guard path.count > 2 else { return json(group) }
+            let here = group["full_path"] as! String
+            if path[2] == "projects" { return page(list("projects").filter { p in let home = (p["namespace"] as! Map)["full_path"] as! String; return home == here || (query["include_subgroups"] != nil && home.hasPrefix(here + "/")) }, query) }
+            if path[2] == "subgroups" { return page(groups.filter { $0["parent_id"] as? Int == group["id"] as? Int }, query) }
+            if path[2] == "descendant_groups" { return page(groups.filter { ($0["full_path"] as! String).hasPrefix(here + "/") }, query) }
             return path[2] == "epics" ? epic(method, path, query, body) : planning(method, nil, path, query, body)
         case "snippets": return snippet(method, nil, Array(path.dropFirst()), query, body)
         case "merge_requests":

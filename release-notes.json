@@ -1,5 +1,41 @@
 [
   {
+    "version": "0.4.0",
+    "date": "2026-12-27",
+    "notes": {
+      "en": [
+        "Widgets for the home and the lock screen: inbox, merge requests to review, a pipeline, activity, and the answer to a query of your own.",
+        "Follow a pipeline: it stays on the lock screen and in the Dynamic Island, stage by stage, until it is over.",
+        "Groups are a tree now: open one in place, down to any depth, search inside it, and pin what you need. Every part of a path can be tapped.",
+        "A tap on your picture opens your own page: what you have been doing, your accounts one tap apart, and the settings. A long press switches or adds an account.",
+        "Lists hold still. Search fields are always there, the tab bar stays (Settings, Tabs, if you liked it folding), and nothing jumps under your finger.",
+        "Commit titles take the whole width, rows are closer together, and long-pressing Back lists screens by their names.",
+        "Notifications about new to-dos, with a reply and Done right in them. There is no server in between: the app asks your GitLab itself when iOS wakes it.",
+        "Share from any app into Ponpoko: a picture, a file, a link or a log becomes an issue or a comment.",
+        "Pictures and files go into comments and descriptions too.",
+        "Queries in GLQL: write one or start with a ready one, and its answer stands on the home screen. Queries inside wikis and issues show their answers as well.",
+        "Siri and Shortcuts: what waits for you, how the pipeline is, start one, make an issue, open a project.",
+        "Projects, issues and merge requests in the search of iOS, buttons for Control Centre, and actions on a long press of the icon.",
+        "The home screen shows your week."
+      ],
+      "ru": [
+        "Виджеты для домашнего экрана и экрана блокировки: входящие, мердж-реквесты на ревью, пайплайн, активность и ответ на ваш собственный запрос.",
+        "За пайплайном можно следить: он остаётся на экране блокировки и в Dynamic Island, стадия за стадией, пока не закончится.",
+        "Группы теперь деревом: раскрываются на месте на любую глубину, внутри можно искать, нужное закрепить. Каждая часть пути нажимается.",
+        "По нажатию на аватар открывается ваш профиль: чем вы занимались, аккаунты в одно касание и настройки. По долгому нажатию можно сменить или добавить аккаунт.",
+        "Списки не дёргаются. Поля поиска всегда на виду, панель вкладок не прячется (вернуть можно в «Настройки → Вкладки»), под пальцем ничего не прыгает.",
+        "Заголовки коммитов во всю ширину, строки плотнее, а по долгому нажатию на «Назад» экраны названы по именам.",
+        "Уведомления о новых делах, ответить и закрыть дело можно прямо в них. Сервера посередине нет: приложение само спрашивает ваш GitLab, когда iOS его будит.",
+        "«Поделиться» из любого приложения: картинка, файл, ссылка или лог становятся задачей или комментарием.",
+        "Картинки и файлы прикрепляются и к комментариям, и к описаниям.",
+        "Запросы на GLQL: напишите свой или начните с готового, ответ будет стоять на главной. Запросы внутри wiki и задач тоже показывают ответы.",
+        "Siri и «Команды»: что ждёт, как там пайплайн, запустить его, создать задачу, открыть проект.",
+        "Проекты, задачи и мердж-реквесты в поиске iOS, кнопки для Пункта управления и действия по долгому нажатию на иконку.",
+        "На главной видна ваша неделя."
+      ]
+    }
+  },
+  {
     "version": "0.3.0",
     "date": "2026-12-26",
     "notes": {

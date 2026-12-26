@@ -23,5 +23,6 @@
   "talk.emojiSearch": "Поиск по-английски: heart",
   "talk.attach": "Вложить",
   "talk.attachPhoto": "Фото или видео",
-  "talk.attachFile": "Файл"
+  "talk.attachFile": "Файл",
+  "talk.field": "Комментарий…"
 }

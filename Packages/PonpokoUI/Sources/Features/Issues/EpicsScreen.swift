@@ -96,11 +96,10 @@ public struct EpicScreen: View {
                 if let talk { Conversation(talk, place: place) }
             }
             .follows(talk)
-            .listSectionSpacing(20)
             .refreshable { await load() }
             .toolbar {
                 if session.canWrite {
-                    ToolbarItem(placement: .bottomBar) { Button { sheet = .comment } label: { Label(T.talkComment, .edit) } }
+                    ToolbarItem(placement: .bottomBar) { CommentField { sheet = .comment } }
                     ToolbarSpacer(.flexible, placement: .bottomBar)
                     ToolbarItem(placement: .bottomBar) { Button { Task { await set(["state_event": open ? "close" : "reopen"]) } } label: { Text(open ? T.issueClose : T.issueReopen).fontWeight(.semibold) } }
                 }

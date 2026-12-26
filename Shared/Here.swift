@@ -127,7 +127,13 @@ enum AppSection: String, AppEnum {
     case home, inbox, reviews, issues, projects, pipelines, search
     static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "entity.section")
     static let caseDisplayRepresentations: [AppSection: DisplayRepresentation] = [
-        .home: "section.home", .inbox: "section.inbox", .reviews: "section.reviews", .issues: "section.issues", .projects: "section.projects", .pipelines: "section.pipelines", .search: "section.search",
+        .home: DisplayRepresentation(title: "section.home", image: .init(systemName: "house.fill")),
+        .inbox: DisplayRepresentation(title: "section.inbox", image: .init(systemName: "tray.fill")),
+        .reviews: DisplayRepresentation(title: "section.reviews", image: .init(systemName: "arrow.triangle.merge")),
+        .issues: DisplayRepresentation(title: "section.issues", image: .init(systemName: "smallcircle.filled.circle")),
+        .projects: DisplayRepresentation(title: "section.projects", image: .init(systemName: "square.stack.3d.up.fill")),
+        .pipelines: DisplayRepresentation(title: "section.pipelines", image: .init(systemName: "flowchart.fill")),
+        .search: DisplayRepresentation(title: "section.search", image: .init(systemName: "magnifyingglass")),
     ]
     var door: Door { self == .search ? .search : .section(Preferences.Place(rawValue: rawValue) ?? .home, account: nil) }
 }

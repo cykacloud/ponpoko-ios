@@ -4,7 +4,6 @@
   "questions.edit": "Edit query",
   "questions.name": "Name",
   "questions.group": "Group",
-  "questions.where": "Where",
   "questions.text": "Query in GLQL",
   "questions.sort": "Sort by",
   "questions.sort.updated": "Recently updated",

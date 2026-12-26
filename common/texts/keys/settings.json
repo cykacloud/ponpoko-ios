@@ -149,9 +149,6 @@
   "settings.account": {
     "about": "Title of the page about the open account"
   },
-  "settings.profile": {
-    "about": "Row: opens the person's own page"
-  },
   "settings.server": {
     "about": "Row: the GitLab the account is on"
   },
@@ -166,9 +163,6 @@
   },
   "settings.expires": {
     "about": "Row: the day the token stops working"
-  },
-  "settings.others": {
-    "about": "Header over the other accounts"
   },
   "settings.automatic": {
     "about": "Switch under the pictures of light and dark: follow the system"
@@ -238,5 +232,23 @@
   },
   "settings.on": {
     "about": "Next to a row of the settings: this is turned on"
+  },
+  "profile.title": {
+    "about": "The person's own page: who they are, their accounts, the way to the settings. Also a tab"
+  },
+  "profile.accounts": {
+    "about": "Heading over the accounts signed in on this device"
+  },
+  "profile.page": {
+    "about": "Row: the person's page as others see it, with everything they did"
+  },
+  "profile.actions": {
+    "about": "Said over the grid of days: how many things the person did in these weeks"
+  },
+  "tabs.folds": {
+    "about": "Switch: the tab bar becomes a small button while a list is scrolled down"
+  },
+  "tabs.foldsText": {
+    "about": "Under the switch"
   }
 }

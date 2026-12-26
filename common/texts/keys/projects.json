@@ -88,5 +88,35 @@
   },
   "compare.title": {
     "about": "Row and title: compare two branches"
+  },
+  "grove.open": {
+    "about": "Hint of a group's row in the tree of groups: a tap shows what is in it, right here"
+  },
+  "grove.page": {
+    "about": "Button on a group's row: opens the group's own page"
+  },
+  "grove.count": {
+    "about": "Said by VoiceOver on a group's row: how many projects are in it, with those of its subgroups"
+  },
+  "grove.pin": {
+    "about": "Keeps a group at the top of the list of projects"
+  },
+  "grove.unpin": {
+    "about": "Takes a group away from the top"
+  },
+  "grove.pinned": {
+    "about": "Heading over the groups kept at the top"
+  },
+  "grove.rest": {
+    "about": "Heading over all the other groups, when some are pinned"
+  },
+  "grove.unfold": {
+    "about": "Opens every group of the tree"
+  },
+  "grove.fold": {
+    "about": "Closes every group of the tree"
+  },
+  "grove.inside": {
+    "about": "Heading over the subgroups and projects of one group"
   }
 }

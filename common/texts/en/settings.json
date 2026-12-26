@@ -49,13 +49,11 @@
   "lock.reason": "To open your GitLab",
   "settings.home": "Home screen",
   "settings.account": "Account",
-  "settings.profile": "Profile",
   "settings.server": "Server",
   "settings.version": "Version",
   "settings.access": "Access",
   "settings.full": "Full",
   "settings.expires": "Token expires",
-  "settings.others": "Other accounts",
   "settings.automatic": "Automatic",
   "settings.icon": "App icon",
   "settings.font": "Font",
@@ -78,5 +76,14 @@
   "icon.night": "Night",
   "icon.paper": "Paper",
   "settings.languageHint": "Opens the system’s settings",
-  "settings.on": "On"
+  "settings.on": "On",
+  "profile.title": "Profile",
+  "profile.accounts": "Accounts",
+  "profile.page": "Public profile",
+  "profile.actions": {
+    "one": "{count} action in {weeks} weeks",
+    "other": "{count} actions in {weeks} weeks"
+  },
+  "tabs.folds": "Shrink while scrolling",
+  "tabs.foldsText": "When off, the tab bar always stays in its place."
 }

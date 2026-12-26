@@ -228,7 +228,7 @@ public struct SignInScreen: View {
                 Section { Button(client == nil ? T.signInSetClient : T.signInChangeClient) { typedClient = client ?? ""; asksClient = true } }
             }
         }
-        .screen("")
+        .page(named: instance.name)
         .alert(T.signInSetClient, isPresented: $asksClient) {
             TextField(T.signInClientID, text: $typedClient)
             Button(T.commonSave) { client = typedClient.isEmpty ? nil : typedClient; Clients.set(client, for: instance) }

@@ -43,7 +43,6 @@ public struct PipelineScreen: View {
                     if let start = flow.pipeline.startedAt ?? flow.pipeline.createdAt { ValueRow(T.pipelineWhen, Ago.full(start)) }
                 }
             }
-            .listSectionSpacing(20)
             .refreshable { await load() }
             .toolbar {
                 if session.canWrite, flow.retryable || flow.cancelable {

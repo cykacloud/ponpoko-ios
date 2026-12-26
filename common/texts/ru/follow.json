@@ -5,7 +5,6 @@
   "follow.over": "Он уже закончился",
   "follow.jobs": "задач: {done} из {all}",
   "follow.stage": "{stage} · {done} из {all}",
-  "follow.due": "Готов примерно через",
   "follow.refresh": "Обновить",
   "follow.asked": "Проверено {time}",
   "follow.waiting": "Ждёт раннера"

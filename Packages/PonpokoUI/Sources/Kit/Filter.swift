@@ -107,7 +107,7 @@ public extension IssueFilter.Order {
 public extension View {
     /// A search field that asks a moment after the last letter.
     func looks(for text: Binding<String>, prompt: String, _ asked: Binding<String>) -> some View {
-        searchable(text: text, prompt: prompt)
+        finds(text, prompt)
             .task(id: text.wrappedValue) { if (try? await Task.sleep(for: .milliseconds(text.wrappedValue.isEmpty ? 0 : 350))) != nil, asked.wrappedValue != text.wrappedValue { asked.wrappedValue = text.wrappedValue } }
     }
 }

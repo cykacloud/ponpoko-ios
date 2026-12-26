@@ -12,9 +12,9 @@ public struct DaysGrid: View {
     var now: Date
     public init(_ days: Days, tint: Color, now: Date = .now) { self.days = days; self.tint = tint; self.now = now }
 
-    static let gap: CGFloat = 4
+    nonisolated static let gap: CGFloat = 4
 
-    public static func weeks(_ size: CGSize) -> Int { let side = (size.height - 6 * gap) / 7; return max(1, Int((size.width + gap) / (side + gap))) }
+    public nonisolated static func weeks(_ size: CGSize) -> Int { let side = (size.height - 6 * gap) / 7; return max(1, Int((size.width + gap) / (side + gap))) }
 
     public var body: some View {
         Canvas { context, size in

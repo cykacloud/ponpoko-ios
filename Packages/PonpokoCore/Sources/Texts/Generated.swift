@@ -465,8 +465,6 @@ extension T {
     public static var filterWithMilestone: String { say("filter.withMilestone") }
     /// Checked {time}
     public static func followAsked(time: String) -> String { say("follow.asked", ["time": time]) }
-    /// Ready in about
-    public static var followDue: String { say("follow.due") }
     /// {done} of {all} jobs
     public static func followJobs(all: String, done: String) -> String { say("follow.jobs", ["all": all, "done": done]) }
     /// It's over already
@@ -485,6 +483,26 @@ extension T {
     public static var followWaiting: String { say("follow.waiting") }
     /// Subgroups
     public static var groupSubgroups: String { say("group.subgroups") }
+    /// {count} projects
+    public static func groveCount(count: Int) -> String { say("grove.count", count: count, [:]) }
+    /// Collapse all
+    public static var groveFold: String { say("grove.fold") }
+    /// Inside
+    public static var groveInside: String { say("grove.inside") }
+    /// Shows what is inside
+    public static var groveOpen: String { say("grove.open") }
+    /// Open group {name}
+    public static func grovePage(name: String) -> String { say("grove.page", ["name": name]) }
+    /// Pin to top
+    public static var grovePin: String { say("grove.pin") }
+    /// Pinned
+    public static var grovePinned: String { say("grove.pinned") }
+    /// All groups
+    public static var groveRest: String { say("grove.rest") }
+    /// Expand all
+    public static var groveUnfold: String { say("grove.unfold") }
+    /// Unpin
+    public static var groveUnpin: String { say("grove.unpin") }
     /// Activity
     public static var homeActivity: String { say("home.activity") }
     /// Arrange cards
@@ -1027,6 +1045,14 @@ extension T {
     public static func postSent(count: Int) -> String { say("post.sent", count: count, [:]) }
     /// Will be sent when you are online
     public static var postWaits: String { say("post.waits") }
+    /// Accounts
+    public static var profileAccounts: String { say("profile.accounts") }
+    /// {count} actions in {weeks} weeks
+    public static func profileActions(count: Int, weeks: String) -> String { say("profile.actions", count: count, ["weeks": weeks]) }
+    /// Public profile
+    public static var profilePage: String { say("profile.page") }
+    /// Profile
+    public static var profileTitle: String { say("profile.title") }
     /// {done} of {all}
     public static func progressDone(all: String, done: String) -> String { say("progress.done", ["all": all, "done": done]) }
     /// Progress
@@ -1147,8 +1173,6 @@ extension T {
     public static var questionsText: String { say("questions.text") }
     /// Queries
     public static var questionsTitle: String { say("questions.title") }
-    /// Where
-    public static var questionsWhere: String { say("questions.where") }
     /// Assigned
     public static var reviewsAssigned: String { say("reviews.assigned") }
     /// Closed
@@ -1263,10 +1287,6 @@ extension T {
     public static var settingsLock: String { say("settings.lock") }
     /// On
     public static var settingsOn: String { say("settings.on") }
-    /// Other accounts
-    public static var settingsOthers: String { say("settings.others") }
-    /// Profile
-    public static var settingsProfile: String { say("settings.profile") }
     /// Only reading
     public static var settingsReadOnly: String { say("settings.readOnly") }
     /// Server
@@ -1431,6 +1451,10 @@ extension T {
     public static var swipesRight: String { say("swipes.right") }
     /// What a swipe over a row of the inbox does.
     public static var swipesText: String { say("swipes.text") }
+    /// Shrink while scrolling
+    public static var tabsFolds: String { say("tabs.folds") }
+    /// When off, the tab bar always stays in its place.
+    public static var tabsFoldsText: String { say("tabs.foldsText") }
     /// Not in the tab bar
     public static var tabsHidden: String { say("tabs.hidden") }
     /// In the tab bar
@@ -1473,6 +1497,8 @@ extension T {
     public static var talkEdit: String { say("talk.edit") }
     /// Search emoji by name
     public static var talkEmojiSearch: String { say("talk.emojiSearch") }
+    /// Comment…
+    public static var talkField: String { say("talk.field") }
     /// Internal
     public static var talkInternal: String { say("talk.internal") }
     /// Italic

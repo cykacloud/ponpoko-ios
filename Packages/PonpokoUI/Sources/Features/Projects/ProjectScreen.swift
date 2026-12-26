@@ -54,10 +54,9 @@ public struct ProjectScreen: View {
                 }
                 if let readme = whole.readme { Part(p.readmePath ?? "README") { ProseView(readme, in: Whereabouts(project: p.pathWithNamespace, ref: p.defaultBranch, folder: folder(p.readmePath))).padding(.vertical, 8) } }
             }
-            .listSectionSpacing(20)
             .refreshable { await load() }
         }
-        .screen("")
+        .page(named: whole.value?.project.name ?? id.raw.split(separator: "/").last.map(String.init) ?? id.raw)
         .toolbar { if let p = whole.value?.project { ToolbarItem { menu(p) } } }
         .task { await load() }
     }
@@ -68,7 +67,7 @@ public struct ProjectScreen: View {
     private func header(_ p: Project) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             PageTop(p.name) { Avatar(p.name, p.avatarUrl, size: 104, square: true) } under: {
-                if let space = p.namespace, let path = space.fullPath { Button { router.open(space.kind == "user" ? Place.user(path) : .group(path)) } label: { Text(path).font(.subheadline).foregroundStyle(.secondary).lineLimit(2) }.buttonStyle(.plain) }
+                if let space = p.namespace, let path = space.fullPath { Steps(path: path, isPerson: space.kind == "user") }
                 if session.canWrite {
                     Button { Task { await star(p) } } label: { Label(starred == true ? T.projectStarred : T.projectStar, starred == true ? .starFilled : .star).font(.subheadline.weight(.semibold)).contentTransition(.symbolEffect(.replace)) }
                         .buttonStyle(.bordered).buttonBorderShape(.capsule).tint(starred == true ? .yellow : Theme.accent)

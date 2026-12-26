@@ -6,7 +6,7 @@ import GitLabAPI
 public struct Preferences: Codable, Sendable, Hashable {
     public enum Look: String, Codable, Sendable, CaseIterable { case system, light, dark }
     public enum Density: String, Codable, Sendable, CaseIterable { case roomy, compact }
-    public enum Place: String, Codable, Sendable, CaseIterable { case home, inbox, reviews, issues, projects, pipelines, activity, snippets, settings }
+    public enum Place: String, Codable, Sendable, CaseIterable { case home, inbox, reviews, issues, projects, pipelines, activity, snippets, profile, settings }
     public enum Card: String, Codable, Sendable, CaseIterable { case attention, reviews, mine, issues, pipelines, projects, activity, places, questions }
     /// What shows a followed pipeline on the lock screen: the system's own card of a running task, or ours with stages.
     public enum Following: String, Codable, Sendable, CaseIterable { case system, own }
@@ -28,6 +28,8 @@ public struct Preferences: Codable, Sendable, Hashable {
     /// The cards there were when this was saved: one that came later is shown until it is put away.
     private var known = Card.allCases
     public var start = Place.home
+    /// The tab bar shrinks to a button while a list moves. Off: it is in the same place all the time.
+    public var folds = false
     public var leading = Swipe.done
     public var trailing = Swipe.copyLink
     public var locked = false
@@ -48,7 +50,7 @@ public struct Preferences: Codable, Sendable, Hashable {
     public static let mostTabs = 4
 
     enum CodingKeys: String, CodingKey {
-        case look, accent, glow, density, haptics, codeTheme, codeFace, codeSize, codeWraps, ligatures, tabs, cards, start, leading, trailing, locked, icon, known, notifies, news, badge, following, searchable, shows
+        case look, accent, glow, density, haptics, codeTheme, codeFace, codeSize, codeWraps, ligatures, tabs, cards, start, leading, trailing, locked, icon, known, notifies, news, badge, following, searchable, shows, folds
     }
 
     public init(from decoder: any Decoder) throws {
@@ -57,7 +59,7 @@ public struct Preferences: Codable, Sendable, Hashable {
         read(.look, &look); read(.accent, &accent); read(.glow, &glow); read(.density, &density); read(.haptics, &haptics)
         read(.codeTheme, &codeTheme); read(.codeFace, &codeFace); read(.codeSize, &codeSize); read(.codeWraps, &codeWraps); read(.ligatures, &ligatures)
         read(.start, &start); read(.leading, &leading); read(.trailing, &trailing); read(.locked, &locked)
-        read(.notifies, &notifies); read(.badge, &badge); read(.following, &following); read(.searchable, &searchable); read(.shows, &shows)
+        read(.notifies, &notifies); read(.badge, &badge); read(.following, &following); read(.searchable, &searchable); read(.shows, &shows); read(.folds, &folds)
         if let raw = try? c.decode([String].self, forKey: .news) { news = Self.unique(raw.compactMap(Todo.Kind.init(rawValue:))) }
         icon = try? c.decodeIfPresent(String.self, forKey: .icon)
         // a list keeps the entries this version knows

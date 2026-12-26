@@ -23,5 +23,6 @@
   "talk.emojiSearch": "Search emoji by name",
   "talk.attach": "Attach",
   "talk.attachPhoto": "Photo or video",
-  "talk.attachFile": "File"
+  "talk.attachFile": "File",
+  "talk.field": "Comment…"
 }

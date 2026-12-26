@@ -9,6 +9,8 @@ import Texts
 
 public enum AppInfo {
     public static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+    /// From TestFlight or the App Store: updates come from there, and GitHub isn't asked.
+    static let isFromApple = Bundle.main.object(forInfoDictionaryKey: "PonpokoStore") as? String == "YES"
     static let source = URL(string: "https://github.com/cykacloud/ponpoko-ios")!
     static let issues = URL(string: "https://github.com/cykacloud/ponpoko-ios/issues")!
     static let releases = URL(string: "https://github.com/cykacloud/ponpoko-ios/releases/latest")!
@@ -27,6 +29,7 @@ public final class Updates {
     private struct Feed: Decodable { var apps: [App]; struct App: Decodable { var versions: [Version] }; struct Version: Decodable { var version: String } }
 
     public func check(now: Bool = false) async {
+        if AppInfo.isFromApple { return }
         if !now, let asked, asked.timeIntervalSinceNow > -6 * 3600 { return }
         var request = URLRequest(url: AppInfo.feed, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
         request.setValue("Ponpoko", forHTTPHeaderField: "User-Agent")
@@ -92,7 +95,7 @@ struct AboutScreen: View {
             }
             Section {
                 ValueRow(T.aboutVersion, AppInfo.version)
-                if let new = updates.newer { Link(T.updateNew(version: new.version), destination: new.page) } else {
+                if let new = updates.newer { Link(T.updateNew(version: new.version), destination: new.page) } else if !AppInfo.isFromApple {
                     Button { checking = true; Task { await updates.check(now: true); checking = false } } label: { HStack { Text(T.updateCheck); Spacer(); if checking { ProgressView() } } }.disabled(checking)
                 }
             }

@@ -113,6 +113,30 @@ final class OutsideTaps: Taps {
     }
 }
 
+/// What the system itself knows about the app.
+final class SystemTaps: Taps {
+    private let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+
+    /// The app's own shortcuts stand in Shortcuts without anybody adding them, and answer there.
+    func testShortcuts() {
+        start()
+        see("Inbox", .button)
+        let shortcuts = XCUIApplication(bundleIdentifier: "com.apple.shortcuts")
+        shortcuts.launch()
+        for word in ["Continue", "Not Now"] { let b = shortcuts.buttons[word].firstMatch; if b.waitForExistence(timeout: 2) { b.tap() } }
+        sleep(2)
+        shot("library", of: shortcuts)
+        let mine = shortcuts.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Ponpoko'")).firstMatch
+        for _ in 0..<3 where !mine.exists { shortcuts.swipeUp() }
+        XCTAssert(mine.waitForExistence(timeout: 4))
+        mine.tap()
+        sleep(2)
+        shot("ours", of: shortcuts)
+        // running one takes a signature with a team, which a simulator doesn't have
+        XCTAssert(shortcuts.descendants(matching: .any).matching(NSPredicate(format: "label == 'Inbox'")).firstMatch.exists)
+    }
+}
+
 /// Questions in GLQL: made, shown on the home screen, changed and thrown away.
 final class QueryTaps: Taps {
     func testQuery() {

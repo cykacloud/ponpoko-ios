@@ -62,7 +62,7 @@ public struct HomeScreen: View {
         async let d: Void = cards.contains(.projects) ? projects.load("home projects", session) { try await $0.page(Calls.projects(.mine), 1, size: 12).items } : ()
         async let e: Void = cards.contains(.issues) || cards.contains(.attention) ? issues.load("home issues", session) { try await $0.page(Calls.issues(.assigned, IssueFilter()), 1, size: 20).items } : ()
         async let f: Void = cards.contains(.activity) ? events.load("home week", session) { try await $0.page(Calls.events(of: me), 1, size: 3).items } : ()
-        async let g: Void = cards.contains(.activity) ? days.load("home days", session) { [known = days.value] in try await $0.days(of: me, 7, known: known) } : ()
+        async let g: Void = cards.contains(.activity) ? days.load("home days", session) { try await $0.days(of: me, 7, known: days.value) } : ()
         _ = await (a, b, c, d, e, f, g)
         Finder.keep((projects.value ?? []).map(Finder.Thing.init) + (issues.value ?? []).map(Finder.Thing.init) + ((reviews.value?.toReview ?? []) + (reviews.value?.created ?? [])).map(Finder.Thing.init), session)
     }
@@ -145,7 +145,7 @@ public struct HomeScreen: View {
 
     /// Sections that have no tab of their own.
     @ViewBuilder private var places: some View {
-        let rest = Preferences.Place.allCases.filter { !work.preferences.tabs.contains($0) && $0 != .settings && $0 != .home }
+        let rest = Preferences.Place.allCases.filter { !work.preferences.tabs.contains($0) && $0 != .settings && $0 != .profile && $0 != .home }
         if !rest.isEmpty {
             VStack(spacing: 0) {
                 ForEach(rest, id: \.self) { place in
@@ -346,12 +346,12 @@ private struct SignedOutCard: View {
                 IconDisc(.key, .orange)
                 VStack(alignment: .leading, spacing: 4) { Text(T.errorSignedOut).font(.headline); Text(T.errorSignedOutText).font(.subheadline).foregroundStyle(.secondary) }
             }
-            Button { sections?(.settings) } label: { Text(T.homeSignInAgain).frame(maxWidth: .infinity) }.mainButton()
+            Button { sections?(.profile) } label: { Text(T.homeSignInAgain).frame(maxWidth: .infinity) }.mainButton()
         }
     }
 }
 
-/// The open account's picture: a tap opens the settings, a long press the other accounts.
+/// The open account's picture: a tap opens the person's own page, a long press the other accounts.
 struct AccountButton: View {
     @Environment(Session.self) private var session
     @Environment(Workspace.self) private var work
@@ -364,8 +364,11 @@ struct AccountButton: View {
                     Text("@\(a.user.username) · \(a.instance.name)")
                 }
             }
-        } label: { Avatar(session.me, size: 36) } primaryAction: { sections?(.settings) }
-            .accessibilityLabel(T.settingsTitle).accessibilityValue(session.me.name)
+            Divider()
+            Button { work.addsAccount = true } label: { Label(T.settingsAdd, .plus) }
+            Button { sections?(.settings) } label: { Label(T.settingsTitle, .settings) }
+        } label: { Avatar(session.me, size: 36) } primaryAction: { sections?(.profile) }
+            .accessibilityLabel(T.profileTitle).accessibilityValue(session.me.name)
     }
 }
 

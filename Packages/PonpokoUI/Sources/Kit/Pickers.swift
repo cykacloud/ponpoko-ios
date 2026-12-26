@@ -38,7 +38,7 @@ public struct PeoplePicker: View {
                     } else { Skeleton() }
                 }
             }
-            .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always))
+            .finds($search)
             .screen(title)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { CloseButton() }
@@ -98,7 +98,7 @@ public struct LabelsPicker: View {
                     }
                 } else { Skeleton() }
             }
-            .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always))
+            .finds($search)
             .screen(T.mrLabels)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { CloseButton() }
@@ -153,7 +153,7 @@ public struct BranchPicker: View {
                     ListEnd(branches, retry: load) { Blank(.gitBranch, T.searchNothing) }
                 }
             }
-            .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always))
+            .finds($search)
             .topBar { if withTags { Segments($showsTags, [(false, T.projectBranches), (true, T.projectTags)]) } }
             .screen(title)
             .toolbar { ToolbarItem(placement: .cancellationAction) { CloseButton() } }
@@ -222,7 +222,7 @@ public struct Choosing<Item: Codable & Sendable & Identifiable, Row: View>: View
                 }
             }
             .disabled(busy)
-            .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always))
+            .finds($search)
             .screen(title)
             .toolbar { ToolbarItem(placement: .cancellationAction) { CloseButton() } }
         }

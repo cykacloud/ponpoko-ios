@@ -22,6 +22,9 @@ screens=(
   "pipelines|-section pipelines"
   "activity|-section activity"
   "settings|-section settings"
+  "profile|-section profile"
+  "subgroup|-open https://gitlab.example/groups/hoshi/instruments"
+  "deep-project|-open https://gitlab.example/hoshi/instruments/mounts/firmware/tracker"
   "search|-section search"
   "set-account|-section settings -page account"
   "set-home|-section settings -page home"
@@ -82,6 +85,8 @@ xcrun simctl boot "$device" 2>/dev/null || true
 xcrun simctl bootstatus "$device" > /dev/null
 xcrun simctl ui "$device" appearance "$theme"
 xcrun simctl ui "$device" content_size "$size"
+# the next one to use the simulator expects letters of the usual size
+trap 'xcrun simctl ui "$device" content_size large' EXIT
 xcrun simctl status_bar "$device" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 > /dev/null 2>&1 || true
 xcrun simctl install "$device" "$app"
 mkdir -p "$out"

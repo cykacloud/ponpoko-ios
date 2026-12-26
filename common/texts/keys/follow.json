@@ -17,9 +17,6 @@
   "follow.stage": {
     "about": "The stage a pipeline is at and how many jobs are done"
   },
-  "follow.due": {
-    "about": "When a pipeline should be ready; the time stands after it"
-  },
   "follow.refresh": {
     "about": "Button on the lock screen card of a pipeline: ask the server now"
   },

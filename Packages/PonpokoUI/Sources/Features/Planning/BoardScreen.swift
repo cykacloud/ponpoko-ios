@@ -301,7 +301,7 @@ private struct NewColumn: View {
                 } else { Skeleton() }
             }
             .disabled(busy)
-            .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always))
+            .finds($search)
             .screen(T.boardAddColumn)
             .toolbar { ToolbarItem(placement: .cancellationAction) { CloseButton() } }
             .task { found = (try? await session.gitlab.all(Calls.labels(in: space))) ?? [] }

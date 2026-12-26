@@ -104,7 +104,7 @@ public struct JobScreen: View {
         .foregroundStyle(theme.ink)
         .screen(job.value?.name ?? T.jobTitle)
         .ownBar()
-        .searchable(text: $search, isPresented: $searching, prompt: T.jobSearch)
+        .searchable(text: $search, isPresented: $searching, placement: .navigationBarDrawer(displayMode: .always), prompt: T.jobSearch)
         .toolbar { ToolbarItem { menu } }
         .sheet(isPresented: $playing) { PlaySheet { variables in await act(.play, variables) } }
         .keeping([.job(id)], every: going ? 4 : nil) { await load() }

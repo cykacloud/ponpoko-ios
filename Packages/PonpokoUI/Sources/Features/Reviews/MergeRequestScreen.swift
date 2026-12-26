@@ -71,7 +71,7 @@ private struct MergeRequestPage: View {
     }
 
     @ToolbarContentBuilder private var bottom: some ToolbarContent {
-        ToolbarItem(placement: .bottomBar) { Button { sheet = .comment } label: { Label(T.talkComment, .edit) } }
+        ToolbarItem(placement: .bottomBar) { CommentField { sheet = .comment } }
         ToolbarSpacer(.flexible, placement: .bottomBar)
         if mr.state == "opened" {
             if !review.drafts.isEmpty || wide {
@@ -104,7 +104,6 @@ private struct MergeRequestPage: View {
             Conversation(review.talk, place: review.place, open: review.talk.open)
         }
         .follows(review.talk)
-        .listSectionSpacing(20)
         .refreshable { await review.load() }
         .task(id: mr.sha) { await review.loadFiles(); await review.loadCommits() }
     }

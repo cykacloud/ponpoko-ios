@@ -67,7 +67,7 @@ public struct FileScreen: View {
                 .background(Color(uiColor: .systemBackground))
             } else if let source, source.grammar.colours || editing {
                 SourceView(source)
-                    .ignoresSafeArea(.container)
+                    .underBar()
                     .overlay { if !source.ready { ProgressView().controlSize(.large) } }
                     .safeAreaInset(edge: .bottom, spacing: 0) { if editing, source.isTyping { KeyRow(source).transition(.move(edge: .bottom).combined(with: .opacity)) } }
                     .animation(.snappy, value: source.isTyping)

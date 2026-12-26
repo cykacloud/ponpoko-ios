@@ -9,6 +9,15 @@ import UIKit
 import Texts
 import Vault
 
+/// Which groups stand open in the tree of projects, which are kept at the top, and which list was looked at last.
+public nonisolated struct Grounds: Codable, Sendable, Equatable {
+    /// nil until the person has opened or closed something.
+    public var open: Set<String>?
+    public var pinned: [String] = []
+    public var list: String?
+    public init() {}
+}
+
 /// One open account: who it is, how to ask its server, what is kept from it.
 @Observable
 public final class Session: Identifiable {
@@ -27,6 +36,9 @@ public final class Session: Identifiable {
     /// Questions in GLQL the person keeps: cards of the home screen and widgets.
     public var questions: [Question] { didSet { if questions != oldValue { keepQuestions() } } }
     @ObservationIgnored private let questionShelves: [Shelf<[Question]>]
+    /// How the person has left the tree of groups.
+    public var grounds: Grounds { didSet { if grounds != oldValue { try? groundsShelf?.write(grounds) } } }
+    @ObservationIgnored private let groundsShelf: Shelf<Grounds>?
     @ObservationIgnored private let cache: Cache?
     @ObservationIgnored private var paths: [Int: String] = [:]
 
@@ -39,6 +51,7 @@ public final class Session: Identifiable {
     /// What an account keeps on the device besides answers of its server.
     static func desk(_ id: UUID, in folder: URL) -> Shelf<[ChangeSet]> { Shelf("changes-" + id.uuidString, in: folder) }
     static func post(_ id: UUID, in folder: URL) -> Shelf<[Letter]> { Shelf("post-" + id.uuidString, in: folder) }
+    static func grounds(_ id: UUID, in folder: URL) -> Shelf<Grounds> { Shelf("grounds-" + id.uuidString, in: folder) }
 
     init(_ account: Account, gitlab: GitLab, cache: Cache?, folder: URL, common: Common?) {
         self.account = account
@@ -49,6 +62,8 @@ public final class Session: Identifiable {
         desk = Desk(account.demo ? nil : Self.desk(account.id, in: folder))
         post = Post(account.demo ? nil : Self.post(account.id, in: folder), gitlab)
         offline = Offline(Library(account: account.id, in: folder), gitlab)
+        groundsShelf = account.demo ? nil : Self.grounds(account.id, in: folder)
+        grounds = groundsShelf?.read() ?? Grounds()
         // the first is the one that is read, the second is for widgets
         questionShelves = [folder, common?.folder].compactMap(\.self).map { Question.shelf(account.id, in: $0) }
         questions = questionShelves[0].read() ?? (account.demo ? Self.samples : [])
@@ -99,6 +114,8 @@ public final class Workspace {
     public var notice: Notice?
     /// Where a link, a widget, a notification or Siri wants to go. The open screen takes it from here.
     public var door: Door?
+    /// Somebody asked to add an account from a place that has no sheet for it.
+    public var addsAccount = false
 
     @ObservationIgnored public let cache: Cache?
     @ObservationIgnored private let folder: URL
@@ -188,6 +205,7 @@ public final class Workspace {
         if let cache { Task { await cache.forget(account.id) } }
         Session.desk(account.id, in: folder).remove()
         Session.post(account.id, in: folder).remove()
+        Session.grounds(account.id, in: folder).remove()
         Library(account: account.id, in: folder).removeAll()
         for place in [folder, common?.folder].compactMap(\.self) { Question.shelf(account.id, in: place).remove() }
         if let common { Glimpses(in: common.folder).forget(account.id) }

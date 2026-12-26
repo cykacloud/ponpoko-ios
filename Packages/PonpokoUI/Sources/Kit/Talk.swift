@@ -408,3 +408,14 @@ public struct LineEditor: View {
         .onAppear { focused = true }
     }
 }
+
+/// Where a comment is written, in sight all the time. It looks like the field it leads to, which needs the whole screen.
+public struct CommentField: View {
+    @Environment(\.horizontalSizeClass) private var width
+    var write: () -> Void
+    public init(write: @escaping () -> Void) { self.write = write }
+    public var body: some View {
+        Button(action: write) { Text(T.talkField).foregroundStyle(Color(uiColor: .secondaryLabel)).lineLimit(1).frame(width: width == .regular ? 320 : 168, alignment: .leading).padding(.horizontal, 4).contentShape(.rect) }
+            .accessibilityLabel(T.talkComment)
+    }
+}

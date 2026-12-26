@@ -1,8 +1,10 @@
 import Design
 import GitLabAPI
+import Glance
 import Kit
 import LocalAuthentication
 import Markup
+import Rounds
 import SwiftUI
 import Texts
 import Vault
@@ -37,6 +39,8 @@ public struct SettingsScreen<SignIn: View>: View {
     @Environment(Workspace.self) private var work
     @Environment(Session.self) private var session
     @State private var updates = Updates.shared
+    @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.pushed) private var pushed
     @Environment(Router.self) private var router
     @State private var asked = SettingsPage.asked
     /// Adding an account is another feature's screen.
@@ -46,10 +50,11 @@ public struct SettingsScreen<SignIn: View>: View {
 
     public var body: some View {
         Grouped {
-            Section {
+            // from the person's own page the way back leads there
+            if !pushed { Section {
                 NavigationLink(value: SettingsPage.account) { me }
                 if session.signedOut { NavigationLink(value: SettingsPage.account) { Label(T.homeSignInAgain, .key).foregroundStyle(Theme.warn) } }
-            }
+            } }
             if let new = updates.newer {
                 Section {
                     Link(destination: new.page) {
@@ -97,13 +102,13 @@ public struct SettingsScreen<SignIn: View>: View {
 
     private var me: some View {
         HStack(spacing: 16) {
-            Avatar(session.me, size: 60)
+            Avatar(session.me, size: type.isAccessibilitySize ? 40 : 60)
             VStack(alignment: .leading, spacing: 2) {
-                Text(session.me.name).font(.title3.weight(.semibold)).lineLimit(1)
+                Text(session.me.name).font(.title3.weight(.semibold)).lineLimit(type.isAccessibilitySize ? 2 : 1)
                 Text(session.account.demo ? T.settingsDemo : "@\(session.me.username) · \(session.instance.name)").font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer(minLength: 0)
-            Faces(work.book.accounts.filter { $0.id != session.id }.map(\.user), size: 26)
+            if !type.isAccessibilitySize { Faces(work.book.accounts.filter { $0.id != session.id }.map(\.user), size: 26) }
         }
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
@@ -125,7 +130,7 @@ public struct SettingsScreen<SignIn: View>: View {
 
     @ViewBuilder private func view(_ page: SettingsPage) -> some View {
         switch page {
-        case .account: AccountScreen(signIn: signIn)
+        case .account: ProfileScreen(showsSettings: false, signIn: signIn)
         case .appearance: AppearanceSettings().screen(T.settingsAppearance)
         case .home: ArrangeCards().screen(T.settingsHome)
         case .tabs: TabSettings().screen(T.settingsTabs)
@@ -147,55 +152,84 @@ public struct SettingsScreen<SignIn: View>: View {
     }
 }
 
-/// The open account as the system shows an Apple Account, and the others under it.
-private struct AccountScreen<SignIn: View>: View {
+/// The person: who they are and what they have been doing, their accounts one tap apart, and the way to the settings.
+public struct ProfileScreen<SignIn: View>: View {
     @Environment(Workspace.self) private var work
     @Environment(Session.self) private var session
+    @Environment(Router.self) private var router
+    @Environment(\.sections) private var sections
     var signIn: (Instance?) -> SignIn
+    /// The settings have their own way here, and needn't be offered again.
+    var showsSettings: Bool
+    @State private var days = Loaded<Days>()
     @State private var adding = false
     @State private var again: Instance?
     @State private var leaving: Account?
+    /// As many as there is room for.
+    @State private var weeks = 0
 
-    var body: some View {
-        let account = session.account, others = work.book.accounts.filter { $0.id != session.id }
+    public init(showsSettings: Bool = true, @ViewBuilder signIn: @escaping (Instance?) -> SignIn) { self.showsSettings = showsSettings; self.signIn = signIn }
+
+    public var body: some View {
+        let account = session.account
         Grouped {
-            Section {
-                VStack(spacing: 4) {
-                    Avatar(account.user, size: 96).padding(.bottom, 8)
-                    Text(account.user.name).font(.title.weight(.bold)).multilineTextAlignment(.center)
-                    Text("@" + account.user.username).foregroundStyle(.secondary)
+            Section { head(account) }.listRowBackground(Color.clear).listRowInsets(.init(top: 4, leading: 4, bottom: 4, trailing: 4))
+            if session.signedOut { Section { Button(T.homeSignInAgain) { again = session.instance } } footer: { Text(T.errorSignedOutText) } }
+            Section(T.profileAccounts) {
+                ForEach(work.book.accounts) { a in
+                    Button { if a.id != session.id { Haptics.tap(); work.open(a) } } label: {
+                        NamedRow(a.user.name, a.demo ? T.settingsDemo : "@\(a.user.username) · \(a.instance.name)") { Avatar(a.user, size: 32) } trail: { if a.id == session.id { Image(icon: .check).fontWeight(.semibold).foregroundStyle(Theme.accent) } }
+                    }
+                    .foregroundStyle(.primary)
+                    .accessibilityAddTraits(a.id == session.id ? .isSelected : [])
+                    .swipeActions { Button(T.settingsLeave, role: .destructive) { leaving = a } }
+                    .contextMenu { Button(role: .destructive) { leaving = a } label: { Label(T.settingsLeave, .logout) } }
                 }
-                .frame(maxWidth: .infinity)
-                .accessibilityElement(children: .combine)
-                .listRowBackground(Color.clear)
+                Button { adding = true } label: { Label(T.settingsAdd, .plus) }
             }
             Section {
-                NavigationLink(value: Place.user(account.user.username)) { TileLabel(T.settingsProfile, .user, .blue) }
-                ValueRow(T.settingsServer, account.instance.name)
-                if !account.demo {
+                NavigationLink(value: Place.user(account.user.username)) { TileLabel(T.profilePage, .user, .blue) }
+                NavigationLink(value: Preferences.Place.activity) { TileLabel(T.homeActivity, .activity, .pink) }
+                if showsSettings { NavigationLink(value: Preferences.Place.settings) { TileLabel(T.settingsTitle, .settings, .gray) } }
+            }
+            if !account.demo {
+                Section {
+                    ValueRow(T.settingsServer, account.instance.name)
                     ValueRow(T.settingsVersion, "GitLab \(account.server.version)")
                     ValueRow(T.settingsAccess, account.server.canWrite ? T.settingsFull : T.settingsReadOnly)
                     if let expires = account.server.expires { LabeledContent(T.settingsExpires) { Text(Day.words(expires)).foregroundStyle(soon(expires) ? Theme.warn : .secondary) } }
                 }
             }
-            if session.signedOut { Section { Button(T.homeSignInAgain) { again = session.instance } } footer: { Text(T.errorSignedOutText) } }
-            Part(T.settingsOthers) {
-                ForEach(others) { a in
-                    Button { Haptics.tap(); work.open(a) } label: { NamedRow(a.user.name, a.demo ? T.settingsDemo : "@\(a.user.username) · \(a.instance.name)") { Avatar(a.user, size: 40) } }
-                        .foregroundStyle(.primary)
-                        .swipeActions { Button(T.settingsLeave, role: .destructive) { leaving = a } }
-                        .contextMenu { Button(role: .destructive) { leaving = a } label: { Label(T.settingsLeave, .logout) } }
-                }
-                Button { adding = true } label: { Label(T.settingsAdd, .plus) }
-            }
             Section { Button(T.settingsLeave, role: .destructive) { leaving = session.account }.frame(maxWidth: .infinity) }
         }
-        .screen(T.settingsAccount)
+        .screen(T.profileTitle)
+        .task(id: weeks) {
+            // months of a busy person are counted in a few goes, the newest first
+            guard weeks > 0 else { return }
+            for _ in 0..<5 {
+                await days.load("profile days", session) { try await $0.days(of: account.user.id, weeks * 7, known: days.value) }
+                if Task.isCancelled || days.failure != nil || days.value?.knows(weeks * 7) == true { break }
+            }
+        }
         .sheet(isPresented: $adding) { signIn(nil) }
         .sheet(item: $again) { signIn($0) }
         .confirmationDialog(leaving.map { T.settingsLeaveAsk(name: $0.user.name) } ?? "", isPresented: Binding { leaving != nil } set: { if !$0 { leaving = nil } }, titleVisibility: .visible, presenting: leaving) { a in
             Button(T.settingsLeave, role: .destructive) { work.leave(a) }
         } message: { _ in Text(T.settingsLeaveText) }
+    }
+
+    private func head(_ account: Account) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            PageTop(account.user.name) { Avatar(account.user, size: 72) } under: { Text(account.demo ? T.settingsDemo : "@\(account.user.username)").font(.subheadline).foregroundStyle(.secondary) }
+            if days.value != nil || days.failure == nil {
+                VStack(alignment: .leading, spacing: 8) {
+                    DaysGrid(days.value ?? Days(), tint: Theme.accent).frame(height: 116).frame(maxWidth: 680, alignment: .leading)
+                        .onGeometryChange(for: Int.self) { DaysGrid.weeks($0.size) } action: { weeks = $0 }
+                    Text(days.value.flatMap { $0.knows(weeks * 7) ? T.profileActions(count: $0.total(weeks * 7), weeks: String(weeks)) : nil } ?? " ").font(.footnote).foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
     }
 
     private func soon(_ day: String) -> Bool { Day.date(day).map { $0.timeIntervalSinceNow < 14 * 86400 } ?? false }
@@ -402,7 +436,9 @@ struct TabSettings: View {
     @Environment(Workspace.self) private var work
     var body: some View {
         @Bindable var work = work
-        Arranging(T.tabsShown, T.tabsHidden, note: T.tabsText(count: Preferences.mostTabs), all: Preferences.Place.allCases, most: Preferences.mostTabs, least: 1, shown: $work.preferences.tabs) { ($0.title, $0.icon, $0.color) }
+        Arranging(T.tabsShown, T.tabsHidden, note: T.tabsText(count: Preferences.mostTabs), all: Preferences.Place.allCases, most: Preferences.mostTabs, least: 1, shown: $work.preferences.tabs) { ($0.title, $0.icon, $0.color) } extra: {
+            Section { Toggle(T.tabsFolds, isOn: $work.preferences.folds) } footer: { Text(T.tabsFoldsText) }
+        }
     }
 }
 

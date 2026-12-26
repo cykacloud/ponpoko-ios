@@ -280,17 +280,17 @@ public struct CommitRow: View {
     public init(_ commit: Commit, project: ProjectID) { self.commit = commit; self.project = project }
     public var body: some View {
         PlaceLink(.commit(project, commit.id), web: commit.webUrl.flatMap(URL.init(string:))) {
-            HStack(alignment: .top, spacing: 12) {
-                Avatar(commit.authorName ?? "?", nil, size: 32)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(commit.title ?? commit.id).font(.body).foregroundStyle(.primary).lineLimit(2).multilineTextAlignment(.leading)
-                    HStack(spacing: 4) {
-                        Text([commit.authorName, (commit.authoredDate ?? commit.createdAt).map { Ago.words($0) }].compactMap { $0 }.joined(separator: " · ")).lineLimit(1)
-                        Spacer(minLength: 8)
-                        Text(commit.shortId ?? String(commit.id.prefix(8))).font(Mono.footnote)
-                    }
-                    .font(.subheadline).foregroundStyle(.secondary)
+            // the words have the whole width, who and when stand under them
+            VStack(alignment: .leading, spacing: 4) {
+                Text(commit.title ?? commit.id).font(.body).foregroundStyle(.primary).lineLimit(3).multilineTextAlignment(.leading)
+                HStack(spacing: 6) {
+                    Avatar(commit.authorName ?? "?", nil, size: 20)
+                    Text(commit.authorName ?? "").lineLimit(1)
+                    if let date = commit.authoredDate ?? commit.createdAt { Text("· " + Ago.words(date)).lineLimit(1).layoutPriority(1) }
+                    Spacer(minLength: 8)
+                    Text(commit.shortId ?? String(commit.id.prefix(8))).font(Mono.footnote).lineLimit(1).layoutPriority(1)
                 }
+                .font(.subheadline).foregroundStyle(.secondary)
             }
             .contentShape(.rect)
         }
@@ -311,6 +311,7 @@ public struct DoorRow: View {
 
 /// What a row of Settings holds: a tile, a name, a value.
 public struct TileLabel: View {
+    @Environment(\.dynamicTypeSize) private var type
     var title: String
     var icon: Icon
     var color: Color
@@ -319,9 +320,14 @@ public struct TileLabel: View {
     public var body: some View {
         HStack(spacing: 16) {
             IconTile(icon, color)
-            Text(title).foregroundStyle(.primary)
-            Spacer(minLength: 0)
-            if let value { Text(value).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle) }
+            // the largest letters leave no room for two in a line
+            let line = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: 16))
+            line {
+                Text(title).foregroundStyle(.primary)
+                if !type.isAccessibilitySize { Spacer(minLength: 0) }
+                if let value { Text(value).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle) }
+            }
+            if type.isAccessibilitySize { Spacer(minLength: 0) }
         }
         .accessibilityElement(children: .combine)
     }
@@ -386,11 +392,20 @@ public struct Categories<Value: Hashable>: View {
 }
 
 public extension View {
-    /// What chooses the list's part stays over it, and the list goes under.
-    func topBar(@ViewBuilder _ bar: () -> some View) -> some View { safeAreaBar(edge: .top) { bar().padding(.bottom, 8) } }
+    /// What chooses the list's part stays over it, and the list goes under, out of sight: rows that shine through a title and
+    /// the clock are only in the way.
+    func topBar(@ViewBuilder _ bar: () -> some View) -> some View { safeAreaBar(edge: .top) { bar().padding(.bottom, 8) }.scrollEdgeEffectStyle(.hard, for: .top) }
+
+    /// A search field that stays. One that hides as the list moves changes the height of the bar, the list jumps after it, and
+    /// near the top the two never come to rest.
+    func finds(_ text: Binding<String>, _ prompt: String? = nil) -> some View { searchable(text: text, placement: .navigationBarDrawer(displayMode: .always), prompt: prompt.map(Text.init(verbatim:))) }
 
     /// A screen of the app: its name in the bar.
     func screen(_ title: String, large: Bool = false) -> some View { modifier(Titled(title: title, large: large)) }
+
+    /// A page that has its name in large letters of its own: the bar takes it over when they have gone up. The name is there
+    /// all the time for the list of screens behind the back button.
+    func page(named title: String) -> some View { modifier(Headed(title: title)) }
 
     /// A screen with buttons of its own at the foot: on a phone two bars, one over another, would take a third of it.
     func ownBar() -> some View { modifier(OwnBar()) }
@@ -471,9 +486,19 @@ private struct Titled: ViewModifier {
     func body(content: Content) -> some View { content.navigationTitle(title).toolbarTitleDisplayMode(large && !pushed ? .inlineLarge : .inline) }
 }
 
+private struct Headed: ViewModifier {
+    @State private var passed = false
+    var title: String
+    func body(content: Content) -> some View {
+        content.navigationTitle(title).toolbarTitleDisplayMode(.inline)
+            .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 96 } action: { _, now in withAnimation(.easeOut(duration: 0.2)) { passed = now } }
+            .toolbar { ToolbarItem(placement: .principal) { Text(title).font(.headline).lineLimit(1).opacity(passed ? 1 : 0).accessibilityHidden(!passed) } }
+    }
+}
+
 private struct OwnBar: ViewModifier {
     @Environment(\.horizontalSizeClass) private var width
-    func body(content: Content) -> some View { content.toolbarVisibility(width == .compact ? .hidden : .automatic, for: .tabBar) }
+    func body(content: Content) -> some View { content.toolbarVisibility(width == .compact ? .hidden : .automatic, for: .tabBar).scrollEdgeEffectStyle(.hard, for: .bottom) }
 }
 
 /// Words found in a file, with the lines around them.

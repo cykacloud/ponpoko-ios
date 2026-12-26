@@ -49,13 +49,11 @@
   "lock.reason": "Чтобы открыть ваш GitLab",
   "settings.home": "Главный экран",
   "settings.account": "Аккаунт",
-  "settings.profile": "Профиль",
   "settings.server": "Сервер",
   "settings.version": "Версия",
   "settings.access": "Доступ",
   "settings.full": "Полный",
   "settings.expires": "Токен истекает",
-  "settings.others": "Другие аккаунты",
   "settings.automatic": "Автоматически",
   "settings.icon": "Иконка",
   "settings.font": "Шрифт",
@@ -78,5 +76,16 @@
   "icon.night": "Ночь",
   "icon.paper": "Бумага",
   "settings.languageHint": "Откроет настройки iOS",
-  "settings.on": "Вкл."
+  "settings.on": "Вкл.",
+  "profile.title": "Профиль",
+  "profile.accounts": "Аккаунты",
+  "profile.page": "Публичный профиль",
+  "profile.actions": {
+    "one": "{count} действие за {weeks} нед.",
+    "few": "{count} действия за {weeks} нед.",
+    "many": "{count} действий за {weeks} нед.",
+    "other": "{count} действия за {weeks} нед."
+  },
+  "tabs.folds": "Сворачивать при прокрутке",
+  "tabs.foldsText": "Если выключено, панель вкладок всегда стоит на месте."
 }

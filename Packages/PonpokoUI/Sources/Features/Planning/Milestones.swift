@@ -110,7 +110,6 @@ public struct MilestoneScreen: View {
                 if !whole.issues.isEmpty { Section { progress(m, whole.issues, done) } }
                 contents(whole, done)
             }
-            .listSectionSpacing(20)
             .refreshable { await load() }
         }
         .screen(T.mrMilestone)

@@ -28,6 +28,9 @@ public struct Days: Codable, Sendable, Hashable {
     /// Those not counted yet, and those that weren't over.
     func missing(_ count: Int, now: Date) -> [String] { Self.last(count, now: now).filter { counts[$0] == nil || $0 >= (until ?? "") } }
 
+    /// Whether all of the last days have been counted.
+    public func knows(_ count: Int, now: Date = .now) -> Bool { Self.last(count, now: now).allSatisfy { counts[$0] != nil } }
+
     public func total(_ count: Int, now: Date = .now) -> Int { Self.last(count, now: now).reduce(0) { $0 + (counts[$1] ?? 0) } }
 
     /// 0…4 as on GitLab: how a day stands to the person's own busy ones.

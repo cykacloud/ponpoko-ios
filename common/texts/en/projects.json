@@ -28,5 +28,18 @@
   "project.stars": "Stars",
   "project.forks": "Forks",
   "project.updated": "Updated",
-  "compare.title": "Compare"
+  "compare.title": "Compare",
+  "grove.open": "Shows what is inside",
+  "grove.page": "Open group {name}",
+  "grove.count": {
+    "one": "{count} project",
+    "other": "{count} projects"
+  },
+  "grove.pin": "Pin to top",
+  "grove.unpin": "Unpin",
+  "grove.pinned": "Pinned",
+  "grove.rest": "All groups",
+  "grove.unfold": "Expand all",
+  "grove.fold": "Collapse all",
+  "grove.inside": "Inside"
 }

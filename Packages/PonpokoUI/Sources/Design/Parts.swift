@@ -39,9 +39,11 @@ public struct Grouped<Content: View>: View {
     public init(glow: Color? = nil, @ViewBuilder content: () -> Content) { self.glow = glow; self.content = content() }
 
     public var body: some View {
-        List { content }
+        // left to itself a list gives a row 15 points over and under, and a row with a tile comes out taller than in Settings
+        List { content.listRowInsets(.vertical, Look.shared.compact ? 6 : 10) }
             .listStyle(.insetGrouped)
-            .environment(\.defaultMinListRowHeight, Look.shared.compact ? 40 : 52)
+            .listSectionSpacing(Look.shared.compact ? 16 : 20)
+            .environment(\.defaultMinListRowHeight, Look.shared.compact ? 40 : 48)
             .scrollContentBackground(.hidden)
             .background { Backdrop(glow) }
     }

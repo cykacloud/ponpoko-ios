@@ -73,5 +73,8 @@
   },
   "talk.attachFile": {
     "about": "One of the two things to attach"
+  },
+  "talk.field": {
+    "about": "Looks like an empty text field at the foot of an issue or a merge request; a tap opens the editor"
   }
 }

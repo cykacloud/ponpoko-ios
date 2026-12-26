@@ -49,6 +49,8 @@ struct Root: View {
 
 struct Main: View {
     enum Tab: Hashable { case place(Preferences.Place), search }
+    /// A section in a sheet of its own.
+    struct Over: Identifiable { let id = UUID(); let place: Preferences.Place; let router = Router() }
 
     @Environment(Workspace.self) private var work
     @Environment(Session.self) private var session
@@ -56,7 +58,7 @@ struct Main: View {
     @Environment(\.scenePhase) private var phase
     @State private var tab = Tab.place(.home)
     @State private var routers: [Tab: Router] = [:]
-    @State private var settings: Router?
+    @State private var over: Over?
     @State private var showsChanges = false
     @State private var writesIssue = false
     #if DEBUG
@@ -78,7 +80,7 @@ struct Main: View {
             SwiftUI.Tab(value: Tab.search, role: .search) { way(.search) { SearchScreen() } } label: { Label { Text(T.searchTitle) } icon: { Image(icon: .search) } }
         }
         .tabViewStyle(.sidebarAdaptable)
-        .tabBarMinimizeBehavior(.onScrollDown)
+        .tabBarMinimizeBehavior(work.preferences.folds ? .onScrollDown : .never)
         .modifier(ChangesBar(count: session.desk.count) { showsChanges = true })
         .sheet(isPresented: $showsChanges) { ChangesSheet { router(tab).open($0) } }
         .sheet(isPresented: $writesIssue) { NewIssue(project: nil) { router(tab).open(.issue(ProjectID(path: $0.path), $0.iid)) } }
@@ -87,9 +89,10 @@ struct Main: View {
         #endif
         .environment(\.destinations, Destination.all)
         .environment(\.sections, Sections(show))
-        .sheet(item: $settings) { router in
+        .sheet(isPresented: Bindable(work).addsAccount) { AddAccount() }
+        .sheet(item: $over) { over in
             // the large title stands where a sheet has its cross, and the system would fold the cross into a menu
-            Way(router) { Destination.section(.settings).toolbar { ToolbarItem(placement: .topBarTrailing) { CloseButton() } } }
+            Way(over.router) { Destination.section(over.place).toolbar { ToolbarItem(placement: .topBarTrailing) { CloseButton() } } }
                 .environment(\.destinations, Destination.all)
         }
         .onAppear(perform: start)
@@ -108,8 +111,8 @@ struct Main: View {
     private func way(_ tab: Tab, @ViewBuilder _ root: () -> some View) -> some View { Way(router(tab)) { root() } }
 
     private func show(_ place: Preferences.Place) {
-        // the settings come over whatever is open, as an account does in the App Store
-        if places.contains(place) { tab = .place(place) } else if place == .settings { settings = Router() } else { router(tab).open(place) }
+        // the person and the settings come over whatever is open, as an account does in the App Store
+        if places.contains(place) { tab = .place(place) } else if place == .settings || place == .profile { over = Over(place: place) } else { router(tab).open(place) }
     }
 
     /// Goes where a link, a widget, a notification or Siri has asked to.
@@ -132,7 +135,7 @@ struct Main: View {
         case .newIssue: writesIssue = true
         case let .question(id, account): guard mine(account) else { return }; if let question = session.questions.first(where: { $0.id == id }) { router(tab).open(question) }
         }
-        settings = nil
+        over = nil
         work.door = nil
     }
 
@@ -249,6 +252,7 @@ enum Destination {
         case .pipelines: PipelinesScreen()
         case .activity: ActivityScreen()
         case .snippets: SnippetsScreen(large: true)
+        case .profile: ProfileScreen { AddAccount(instance: $0) }
         case .settings: SettingsScreen { AddAccount(instance: $0) }
         }
     }

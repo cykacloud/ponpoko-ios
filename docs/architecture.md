@@ -1,10 +1,14 @@
 # How it is built
 
-Two local packages and a thin app around them.
+Two local packages, a thin app around them and two extensions beside it.
 
 ```
 App                      Root.swift: tabs, and which feature draws which place
+Widgets                  widgets, the followed pipeline's card, buttons of Control Centre
+Share                    the form in the system's share sheet
+Shared                   what the app and the extensions both compile: names in intents, texts the system reads itself
 Packages/PonpokoUI       screens (iOS only)
+  Signs, Glance          icons, colours and small views light enough for an extension
   Design                 colours, type, icons, small parts
   Kit                    session, loading, navigation, rows, Markdown and diffs drawn
   Editor                 the code editor, over Runestone and tree-sitter
@@ -12,6 +16,7 @@ Packages/PonpokoUI       screens (iOS only)
 Packages/PonpokoCore     no screens; builds and tests on a Mac in seconds
   GitLabAPI              requests, models, live updates, versions of GitLab
   Vault                  accounts, the Keychain, kept screens, change sets, copies of projects, the outbox
+  Rounds                 what happens outside the app: news, glimpses for widgets, the way back into a screen
   Markup                 Markdown, diffs, code colours, logs, three-way merge
   Texts                  generated from common/texts
   Demo                   a made-up GitLab that answers in place of a server
@@ -43,6 +48,16 @@ where both have changed the same lines. Nothing is thrown away until the commit 
 Every screen keeps its last answer and shows it at once, with a line saying how old it is. A project can be taken along as
 an archive, read and searched on the device. Comments and finished to-dos go into the `Outbox` and are sent when there is
 a connection.
+
+## Outside the app
+
+The app and its extensions share an App Group: a folder and a part of the Keychain. `Outpost` opens them for an extension,
+which then asks GitLab itself; the last answers lie there as `Glimpses`, so a widget has something to show without a
+connection. A tap leads back through a `Door`, an address like `ponpoko://section?name=inbox`. Where the group is missing,
+because the app was signed without it, the app keeps working by itself and says why widgets can't.
+
+`Courier` looks for new to-dos when iOS wakes the app, tells about each of them once, and takes back what has been dealt with
+elsewhere. A followed pipeline is asked about for as long as the system lets the app run.
 
 ## The demo server
 

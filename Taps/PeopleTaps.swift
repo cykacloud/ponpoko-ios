@@ -110,28 +110,28 @@ final class PeopleTaps: Taps {
         shot("home")
     }
 
-    /// The way from the settings to a person's page and on, and adding an account: everything in the settings' own sheet.
-    func testAccountInSettings() {
+    /// From the picture to the person's own page and everywhere it leads, in one sheet.
+    func testAccount() {
         start()
-        tap("Settings")
-        tap("Sora Lindqvist, Made-up data")
-        shot("account")
         tap("Profile")
+        tap("Public profile")
         see("@sora", .staticText)
-        shot("profile")
+        shot("page")
         back()
         tap("Add an account")
         see("GitLab.com")
-        shot("add")
+        // there are two sheets with a bar each now, and the upper one is meant
+        func upper(_ button: String) { app.buttons.matching(NSPredicate(format: "label == %@ OR identifier == %@", button, button)).allElementsBoundByIndex.last(where: \.isHittable)?.tap() }
         tap("My own GitLab")
         shot("address")
-        back()
+        upper("BackButton")
         tap("GitLab.com")
         shot("cloud")
-        back()
-        tap("Close")
+        upper("BackButton")
+        see("My own GitLab")
+        upper("Close")
         gone("GitLab.com")
-        back()
+        tap("Settings")
         see("Language, English")
         shot("settings")
     }

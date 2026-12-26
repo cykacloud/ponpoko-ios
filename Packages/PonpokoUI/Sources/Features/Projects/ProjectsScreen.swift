@@ -5,47 +5,77 @@ import Markup
 import SwiftUI
 import Texts
 
-/// Projects and groups the person belongs to, and everything the instance shows.
+/// Projects by the groups they are in, the latest ones, the starred ones, and everything the instance shows.
 public struct ProjectsScreen: View {
     @Environment(Session.self) private var session
     @State private var projects = Pages<Project>()
-    @State private var groups = Pages<GitLabAPI.Group>()
-    @State private var tab = Tab.mine
+    @State private var grove = Loaded<Grove>()
+    @State private var top: Grove.Node?
     @State private var search = ""
     @State private var asked = ""
-    enum Tab: Hashable { case mine, starred, groups, all }
+    enum Tab: String { case groups, mine, starred, all }
 
     public init() {}
     private struct Key: Hashable { var tab: Tab; var search: String }
 
+    private var tab: Tab { session.grounds.list.flatMap(Tab.init(rawValue:)) ?? .groups }
+    private var open: Set<String> { session.grounds.open ?? first }
+    /// Before anything was opened by hand: all of a few, and only the names of many.
+    private var first: Set<String> {
+        guard let top else { return [] }
+        let all = Set(top.paths)
+        return top.rows(open: all).count <= 24 ? all : top.groups.count == 1 ? Set(top.groups.map(\.path)) : []
+    }
+
     public var body: some View {
         Feed {
-            if tab == .groups {
-                OldNote(from: groups.from, failure: groups.failure)
-                ForEach(groups.items) { GroupRow(group: $0) }
-                ListEnd(groups, retry: load) { Blank(.usersGroup, asked.isEmpty ? T.projectsEmptyGroups : T.searchNothing) }
-            } else {
+            if tab == .groups { tree } else {
                 OldNote(from: projects.from, failure: projects.failure)
                 ForEach(projects.items) { ProjectRow($0) }
                 ListEnd(projects, retry: load) { Blank(tab == .starred ? .star : .folders, asked.isEmpty ? (tab == .starred ? T.projectsEmptyStarred : T.projectsEmpty) : T.searchNothing) }
             }
         }
         .refreshable { await load() }
-        .searchable(text: $search, prompt: T.projectsSearch)
-        .topBar { Categories($tab, [.init(.mine, T.projectsMine, .userFilled, .blue), .init(.starred, T.projectsStarred, .starFilled, .yellow), .init(.groups, T.projectsGroups, .usersGroup, .purple), .init(.all, T.projectsAll, .world, .teal)]) }
+        .finds($search, T.projectsSearch)
+        .topBar {
+            Categories(Binding { tab } set: { session.grounds.list = $0.rawValue }, [.init(.groups, T.projectsGroups, .usersGroup, .purple), .init(.mine, T.projectsMine, .userFilled, .blue), .init(.starred, T.projectsStarred, .starFilled, .yellow), .init(.all, T.projectsAll, .world, .teal)])
+        }
         .screen(T.projectsTitle, large: true)
+        .toolbar {
+            if tab == .groups, let top, !top.paths.isEmpty {
+                ToolbarItem {
+                    Menu {
+                        Button { withAnimation(.snappy) { session.grounds.open = Set(top.paths) } } label: { Label(T.groveUnfold, .unfold) }
+                        Button { withAnimation(.snappy) { session.grounds.open = [] } } label: { Label(T.groveFold, .fold) }
+                    } label: { Image(icon: .dots) }
+                        .accessibilityLabel(T.commonMore)
+                }
+            }
+        }
         .task(id: search) { if (try? await Task.sleep(for: .milliseconds(search.isEmpty ? 0 : 350))) != nil { asked = search } }
-        .task(id: Key(tab: tab, search: asked)) { projects.clear(); groups.clear(); await load() }
+        // the tree is all here already: only the other lists ask the server for a word
+        .task(id: Key(tab: tab, search: tab == .groups ? "" : asked)) { projects.clear(); await load() }
+        .onChange(of: grove.value, initial: true) { top = grove.value?.planted() }
+    }
+
+    @ViewBuilder private var tree: some View {
+        OldNote(from: grove.from, failure: grove.value == nil ? nil : grove.failure)
+        if let top {
+            let pinned = search.isEmpty ? session.grounds.pinned.compactMap(top.find) : []
+            if !pinned.isEmpty {
+                Section(T.grovePinned) { GroveRows(node: Grove.Node(path: "", name: "", groups: pinned), mark: "pinned ", open: open) }
+                Section(T.groveRest) { GroveRows(node: top, open: open) }
+            } else {
+                GroveRows(node: top, word: search, open: open)
+                if top.rows(open: open, word: search).isEmpty { Blank(.usersGroup, search.isEmpty ? T.projectsEmptyGroups : T.searchNothing).listRowSeparator(.hidden) }
+            }
+        } else if let failure = grove.failure, !grove.busy { Trouble(failure, retry: load).listRowSeparator(.hidden) } else { Skeleton() }
     }
 
     private func load() async {
-        let word = asked.isEmpty ? nil : asked
-        if tab == .groups {
-            await groups.load(word == nil ? "groups" : nil, session) { try await Slice($0.page(Calls.groups(search: word), Int($1 ?? "1") ?? 1)) }
-        } else {
-            let list: Calls.ProjectList = tab == .mine ? .mine : tab == .starred ? .starred : .all
-            await projects.load(word == nil ? "projects \(list.rawValue)" : nil, session) { try await Slice($0.page(Calls.projects(list, search: word), Int($1 ?? "1") ?? 1)) }
-        }
+        if tab == .groups { await grove.load("grove", session) { try await $0.grove() }; return }
+        let word = asked.isEmpty ? nil : asked, list: Calls.ProjectList = tab == .mine ? .mine : tab == .starred ? .starred : .all
+        await projects.load(word == nil ? "projects \(list.rawValue)" : nil, session) { try await Slice($0.page(Calls.projects(list, search: word), Int($1 ?? "1") ?? 1)) }
     }
 }
 
@@ -69,6 +99,9 @@ public struct GroupScreen: View {
     @Environment(Router.self) private var router
     var path: String
     @State private var whole = Loaded<Whole>()
+    /// Everything under it, to the bottom. Of a group with thousands of projects the lists below come page by page instead.
+    @State private var inside = Loaded<Grove>()
+    @State private var top: Grove.Node?
     @State private var projects = Pages<Project>()
 
     public init(_ path: String) { self.path = path }
@@ -86,16 +119,23 @@ public struct GroupScreen: View {
                     DoorRow(T.milestonesTitle, .flag, .red, to: .milestones(.group(g.fullPath)))
                     if whole.wiki == true { DoorRow(T.wikiTitle, .wiki, .brown, to: .wiki(.group(g.fullPath), nil)) }
                 }
-                if !whole.subgroups.isEmpty { Part(T.groupSubgroups) { ForEach(whole.subgroups) { GroupRow(group: $0) } } }
-                Part(T.projectsTitle) {
-                    ForEach(projects.items) { ProjectRow($0) }
-                    ListEnd(projects, retry: load) { Text(T.projectsEmpty).foregroundStyle(.secondary) }
+                if let top, inside.value?.cut == false {
+                    Part(T.groveInside) {
+                        GroveRows(node: top, open: session.grounds.open ?? [])
+                        if top.count == 0, top.groups.isEmpty { Text(T.projectsEmpty).foregroundStyle(.secondary) }
+                    }
+                } else if inside.value == nil, inside.failure == nil { Part(T.groveInside) { ProgressView().frame(maxWidth: .infinity) } } else {
+                    if !whole.subgroups.isEmpty { Part(T.groupSubgroups) { ForEach(whole.subgroups) { GroupRow(group: $0) } } }
+                    Part(T.projectsTitle) {
+                        ForEach(projects.items) { ProjectRow($0) }
+                        ListEnd(projects, retry: load) { Text(T.projectsEmpty).foregroundStyle(.secondary) }
+                    }
                 }
             }
-            .listSectionSpacing(20)
             .refreshable { await load() }
         }
-        .screen("")
+        .page(named: whole.value?.group.name ?? path.split(separator: "/").last.map(String.init) ?? path)
+        .onChange(of: inside.value, initial: true) { top = inside.value?.planted() }
         .toolbar { if let url = whole.value.flatMap({ URL(string: $0.group.webUrl) }) { ToolbarItem { Menu { WebActions(url) } label: { Image(icon: .dots) }.accessibilityLabel(T.commonMore) } } }
         .task { await load() }
     }
@@ -103,11 +143,7 @@ public struct GroupScreen: View {
     private func header(_ g: GitLabAPI.Group) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             PageTop(g.name) { Avatar(g.name, g.avatarUrl, size: 104, square: true) } under: {
-                // a subgroup leads back up to what it is in
-                if let cut = g.fullPath.lastIndex(of: "/") {
-                    let above = String(g.fullPath[..<cut])
-                    Button { router.open(.group(above)) } label: { Text(above).font(.subheadline).foregroundStyle(.secondary).lineLimit(2) }.buttonStyle(.plain)
-                } else { Text(g.fullPath).font(.subheadline).foregroundStyle(.secondary).lineLimit(1) }
+                if let cut = g.fullPath.lastIndex(of: "/") { Steps(path: String(g.fullPath[..<cut])) } else { Text(g.fullPath).font(.subheadline).foregroundStyle(.secondary).lineLimit(1) }
                 let (word, icon): (String, Icon) = switch g.visibility { case "public": (T.projectPublic, .world); case "internal": (T.projectInternal, .shield); default: (T.projectPrivate, .lock) }
                 Meta(word, icon).padding(.top, 8)
             }
@@ -125,7 +161,10 @@ public struct GroupScreen: View {
             async let wiki = try? gitlab.page(Calls.wiki(.group(group.fullPath)), 1, size: 1)
             return await Whole(group: group, subgroups: subgroups ?? [], epics: epics != nil, wiki: wiki != nil)
         }
-        guard let id = whole.value?.group.id else { return }
+        guard let group = whole.value?.group else { return }
+        await inside.load("grove \(path)", session) { try await $0.grove(under: group) }
+        guard inside.value?.cut != false else { return }
+        let id = group.id
         await projects.load("group projects \(path)", session) { try await Slice($0.page(Calls.projects(group: id), Int($1 ?? "1") ?? 1)) }
     }
 }
@@ -150,7 +189,7 @@ public struct UserScreen: View {
             }
             .refreshable { await load() }
         }
-        .screen("")
+        .page(named: user.value?.name ?? username)
         .toolbar { if let url = user.value?.webUrl.flatMap(URL.init(string:)) { ToolbarItem { Menu { WebActions(url) } label: { Image(icon: .dots) }.accessibilityLabel(T.commonMore) } } }
         .task { await load() }
     }

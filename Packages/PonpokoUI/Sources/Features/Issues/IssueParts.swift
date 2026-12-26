@@ -223,7 +223,7 @@ struct LinkSheet: View {
                 }
             }
             .disabled(busy)
-            .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: T.linkSearch)
+            .finds($search, T.linkSearch)
             .screen(T.linkAdd)
             .toolbar { ToolbarItem(placement: .cancellationAction) { CloseButton() } }
         }

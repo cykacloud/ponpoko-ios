@@ -28,7 +28,10 @@ SwiftUI, no trackers, no server in between.
 | **Inbox** | to-dos with swipes, comments and reactions |
 | **Issues** | links, subtasks, time, dates and weight, one filter everywhere; a branch or a merge request started from an issue |
 | **Planning** | boards with dragging, milestones with a burndown, epics where the group's plan has them |
+| **Projects and groups** | a tree that opens in place to any depth, with search and pins; every part of a path is a way there |
 | **Wikis and snippets** | read, write and edit, with highlighting |
+| **Queries** | GLQL, written by you or started from a ready one; answers stand on the home screen, in a widget and inside pages |
+| **Outside the app** | widgets, a followed pipeline on the lock screen and in the Dynamic Island, notifications you can answer, the share sheet, Siri and Shortcuts, Spotlight, Control Centre |
 | **Offline** | what you have opened stays readable, a project can be taken along whole, comments wait for a connection |
 | **Yours** | tabs, cards of the home screen, swipes, colours, code themes and fonts, app icons |
 
@@ -36,10 +39,14 @@ SwiftUI, no trackers, no server in between.
 changed the same files since you opened them. If they have, it merges what it can
 and asks about the rest.
 
-**Your token stays with you.** It lives in the Keychain of the device and goes only
-to your GitLab. The app has no analytics and no server of ours. Besides your GitLab it
+**Your token stays with you.** It lives in the Keychain of the device, where only the app,
+its widgets and its share sheet can read it, and goes only to your GitLab. The app has no analytics and no server of ours. Besides your GitLab it
 asks GitHub whether there is a newer version, and loads pictures from where pages and
 avatars point to.
+
+**Notifications without a server.** Push would need somebody in the middle who sees your
+work. Instead iOS wakes the app now and then, and it asks your GitLab itself. News can
+come late: from minutes to a few hours, as the system decides.
 
 ## Install
 
@@ -53,6 +60,11 @@ The app isn't in the App Store. Each [release](https://github.com/cykacloud/ponp
 | **Xcode** | build it yourself, see below |
 
 It needs iOS 26 or later.
+
+Widgets and the share sheet are extensions: they are signed along with the app and need its
+App Group, `group.cloud.cyka.ponpoko`. Most signing tools do that by themselves. With a free
+Apple ID each extension counts as one more app, and if the tool offers to leave them out,
+everything else works without them.
 
 ## Build
 

@@ -24,7 +24,7 @@ public struct RunCard<Button: View>: View {
                     Text(about.hidden ? status.word : [status.word, about.ref].compactMap(\.self).joined(separator: " · ")).font(.subheadline).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                 }
                 Spacer(minLength: 0)
-                RunTime(state).font(.title2.weight(.semibold)).frame(maxWidth: 88, alignment: .trailing)
+                RunTime(state).font(.title2.weight(.semibold)).lineLimit(1).dynamicTypeSize(...DynamicTypeSize.xLarge).frame(maxWidth: 104, alignment: .trailing)
             }
             Stages(states: state.stages)
             HStack(spacing: 8) {

@@ -40,7 +40,7 @@ private struct IndexScreen: View {
                 }
             }
             .refreshable { await load() }
-            .searchable(text: $search, prompt: T.wikiSearch)
+            .finds($search, T.wikiSearch)
         }
         .screen(T.wikiTitle)
         .navigationSubtitle(space.raw.split(separator: "/").last.map(String.init) ?? "")
@@ -95,7 +95,7 @@ private struct PageScreen: View {
                 }
             }
         }
-        .screen("")
+        .page(named: page.value?.title ?? WikiText.title(slug))
         .toolbar {
             if session.canWrite, let page = page.value, page.format == "markdown" { ToolbarItem { Button { writing = Draft(slug: page.slug, title: page.slug, text: page.content ?? "", format: page.format) } label: { Image(icon: .pencil) }.accessibilityLabel(T.commonEdit) } }
             ToolbarItem {

@@ -14,9 +14,6 @@
   "questions.group": {
     "about": "Field: the group the query looks in"
   },
-  "questions.where": {
-    "about": "Field: project or group the query looks in"
-  },
   "questions.text": {
     "about": "Name of the field with the query itself in GitLab's language GLQL"
   },

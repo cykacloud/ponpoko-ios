@@ -17,7 +17,7 @@ public struct HandEditor: View {
     public var body: some View {
         NavigationStack {
             SourceView(source)
-                .ignoresSafeArea(.container)
+                .underBar()
                 .safeAreaInset(edge: .bottom, spacing: 0) { if source.isTyping { KeyRow(source) } }
                 .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
                 .toolbar {

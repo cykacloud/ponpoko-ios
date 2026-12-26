@@ -31,7 +31,7 @@ public struct BranchesScreen: View {
             ListEnd(pages, retry: load) { Blank(.gitBranch, T.searchNothing) }
         }
         .refreshable { await load() }
-        .searchable(text: $search)
+        .finds($search)
         .screen(T.projectBranches)
         .toolbar { if session.canWrite { ToolbarItem { Button { making = Start(id: main) } label: { Image(icon: .plus) }.accessibilityLabel(T.branchNew) } } }
         .sheet(item: $making) { from in NewBranch(project: project, from: from.id) { await load() } }
@@ -150,7 +150,7 @@ public struct TagsScreen: View {
             ListEnd(pages, retry: load) { Blank(.tag, search.isEmpty ? T.tagsEmpty : T.searchNothing) }
         }
         .refreshable { await load() }
-        .searchable(text: $search)
+        .finds($search)
         .screen(T.projectTags)
         .toolbar { if session.canWrite { ToolbarItem { Button { making = true } label: { Image(icon: .plus) }.accessibilityLabel(T.tagNew) } } }
         .sheet(isPresented: $making) { NewTag(project: project) { await load() } }
