@@ -19,8 +19,21 @@ import Testing
         #expect(place("https://git.example.org/a/b") == .project("a/b"))
         #expect(place("https://git.example.org/someone") == .owner("someone"))
         #expect(place("https://git.example.org/groups/a/b") == .group("a/b"))
-        #expect(place("https://git.example.org/groups/a/-/boards") == nil)
         #expect(place("https://git.example.org/a/b/-/settings/ci_cd") == nil)
+        #expect(place("https://git.example.org/a/b/-/boards/4") == .board(.project("a/b"), 4))
+        #expect(place("https://git.example.org/groups/a/b/-/boards") == .board(.group("a/b"), nil))
+        #expect(place("https://git.example.org/groups/a/-/milestones/2") == .milestone(.group("a"), 2))
+        #expect(place("https://git.example.org/a/b/-/milestones") == .milestones(.project("a/b")))
+        #expect(place("https://git.example.org/a/b/-/wikis/guide/how%20to") == .wiki(.project("a/b"), "guide/how to"))
+        #expect(place("https://git.example.org/a/b/-/wikis/pages") == .wiki(.project("a/b"), nil))
+        #expect(place("https://git.example.org/groups/a/-/epics/9#note_1") == .epic("a", 9))
+        #expect(place("https://git.example.org/groups/a/-/work_items/9") == .epic("a", 9))
+        #expect(place("https://git.example.org/groups/a/-/issues") == .groupIssues("a"))
+        #expect(place("https://git.example.org/groups/a/-/merge_requests") == .groupMergeRequests("a"))
+        #expect(place("https://git.example.org/-/snippets/3") == .snippet(nil, 3))
+        #expect(place("https://git.example.org/a/b/-/snippets/3") == .snippet("a/b", 3))
+        #expect(place("https://git.example.org/dashboard/snippets") == nil && place("https://git.example.org/-/snippets") == .snippets(nil))
+        #expect(place("https://git.example.org/groups/a/-/settings") == nil)
         #expect(place("https://git.example.org/help") == nil)
         #expect(place("https://elsewhere.org/a/b/-/issues/7") == nil)
     }
@@ -70,13 +83,24 @@ import Testing
         let todos = try await gitlab.page(Calls.todos(done: true)); print("todos", todos.items.count)
         let events = try await gitlab.page(Calls.events(of: me.id)); print("events", events.items.count)
         let projects = try await gitlab.page(Calls.projects(.mine)); print("projects", projects.items.count)
-        _ = try await gitlab.page(Calls.groups())
-        _ = try await gitlab.page(Calls.issues(.all))
+        for g in try await gitlab.page(Calls.groups()).items.prefix(3) { try await read(g) }
+        _ = try await gitlab.page(Calls.issues(.all, IssueFilter()))
         let found: [Project] = try await gitlab.page(Calls.search("a", scope: "projects")).items; print("found", found.count)
         try await withThrowingTaskGroup(of: Void.self) { group in
             for p in projects.items.prefix(3) { group.addTask { try await read(p) } }
             try await group.waitForAll()
         }
+    }
+
+    func read(_ g: GitLabAPI.Group) async throws {
+        let space = Space.group(g.fullPath)
+        let boards = try await gitlab.boards(in: space, path: g.fullPath)
+        if let b = boards.first { for c in try await gitlab.board(in: space, path: g.fullPath, b.id).columns { _ = try await gitlab.cards(in: space, path: g.fullPath, b.id, column: c.id, IssueFilter()) } }
+        let stones = try await gitlab.milestones(in: space, path: g.fullPath, state: nil).items, issues = try await gitlab.page(Calls.issues(in: space, IssueFilter(state: "all"))).items
+        _ = try await gitlab.page(Calls.labels(in: space))
+        _ = try await gitlab.page(Calls.members(in: space))
+        let mrs = try await gitlab.mergeRequests(group: g.fullPath, state: "all").items
+        print("group", boards.count, stones.count, issues.count, mrs.count)
     }
 
     func read(_ p: Project) async throws {
@@ -103,5 +127,32 @@ import Testing
                 let (log, _) = try await gitlab.text(Calls.log(id, job: job.id))
                 print("log", log.utf8.count)
             }
+    }
+}
+
+/// What nobody has to sign in for on gitlab.com: the only place with epics to look at. `PONPOKO_PUBLIC` turns it on.
+@Suite(.enabled(if: ProcessInfo.processInfo.environment["PONPOKO_PUBLIC"] != nil)) struct PublicServerTests {
+    let gitlab = GitLab(Instance(url: URL(string: "https://gitlab.com")!), credential: nil)
+
+    @Test func epics() async throws {
+        let list = try await gitlab.page(Calls.epics("gitlab-org"), 1, size: 20).items
+        #expect(list.count == 20 && list.contains { $0.labels?.isEmpty == false } && list.allSatisfy { $0.group?.hasPrefix("gitlab-org") == true })
+        let one = try await gitlab.get(Calls.epic(#require(list[0].group), list[0].iid))
+        #expect(one.id == list[0].id)
+        _ = try await gitlab.cheers(#require(one.group), .epic(#require(one.group), id: one.id, iid: one.iid))
+    }
+
+    @Test func planning() async throws {
+        let space = Space.group("gitlab-org"), path = "gitlab-org"
+        let board = try await gitlab.board(in: space, path: path, #require(gitlab.boards(in: space, path: path).first).id)
+        #expect(board.columns.count > 1)
+        _ = try await gitlab.cards(in: space, path: path, board.id, column: board.columns[1].id, IssueFilter())
+        #expect(try await gitlab.milestones(in: space, path: path, state: "active").items.contains { ($0.all ?? 0) > 0 })
+        #expect(try await gitlab.page(Calls.issues(in: space, IssueFilter()), 1, size: 5).items.count == 5)
+        #expect(try await gitlab.mergeRequests(group: path, state: "opened").items.count > 5)
+        let runner = Space.project("gitlab-org/gitlab-runner")
+        #expect(try await !gitlab.milestones(in: runner, path: "gitlab-org/gitlab-runner", state: nil).items.isEmpty)
+        let issue = try await #require(gitlab.page(Calls.issues(in: runner, IssueFilter()), 1, size: 1).items.first)
+        _ = try await gitlab.family("gitlab-org/gitlab-runner", issue.iid)
     }
 }

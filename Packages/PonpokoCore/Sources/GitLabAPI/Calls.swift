@@ -1,6 +1,7 @@
 import Foundation
 
-// Every REST call of the app, by area. A screen never writes a path of its own.
+// Every REST call of the app, by area; boards, milestones, wikis, snippets and epics are in Planning.swift. A screen never
+// writes a path of its own.
 
 /// A project is named by its number or its whole path: GitLab takes either.
 public struct ProjectID: Sendable, Hashable, Codable, ExpressibleByStringLiteral, ExpressibleByIntegerLiteral {
@@ -150,10 +151,13 @@ public enum Calls {
 
     public enum Subject: Sendable, Hashable, Codable {
         case mergeRequest(ProjectID, Int), issue(ProjectID, Int)
+        /// A group's; the server wants both of its numbers, the one over the whole server first.
+        case epic(String, id: Int, iid: Int)
         var path: [String] {
             switch self {
             case let .mergeRequest(p, iid): ["projects", p.raw, "merge_requests", String(iid)]
             case let .issue(p, iid): ["projects", p.raw, "issues", String(iid)]
+            case let .epic(g, id, _): ["groups", g, "epics", String(id)]
             }
         }
     }
@@ -171,7 +175,11 @@ public enum Calls {
     public static func resolve(_ on: Subject, _ discussion: String, _ yes: Bool) -> Endpoint<Nothing> {
         Endpoint(.put, on.path + ["discussions", discussion], body: ["resolved": .bool(yes)])
     }
-    public static func reactions(_ on: Subject) -> Endpoint<[Reaction]> { Endpoint(.get, on.path + ["award_emoji"]) }
+    public static func reactions(_ on: Subject) -> Endpoint<[Reaction]> {
+        // here an epic goes by its number in the group
+        if case let .epic(g, _, iid) = on { return Endpoint(.get, ["groups", g, "epics", String(iid), "award_emoji"]) }
+        return Endpoint(.get, on.path + ["award_emoji"])
+    }
     public static func apply(suggestion id: Int) -> Endpoint<Nothing> { Endpoint(.put, ["suggestions", String(id), "apply"]) }
 
     // a review nobody sees until it is sent
@@ -214,18 +222,9 @@ public enum Calls {
 
     // MARK: issues
 
-    public static func issues(_ scope: Scope, state: String = "opened") -> Endpoint<[Issue]> {
-        Endpoint(.get, ["issues"], query: ["scope": scope.rawValue, "state": state, "order_by": "updated_at", "with_labels_details": "true"])
-    }
-    public static func issues(in id: ProjectID, state: String, search: String? = nil) -> Endpoint<[Issue]> {
-        Endpoint(.get, ["projects", id.raw, "issues"], query: ["state": state, "order_by": "updated_at", "with_labels_details": "true", "search": search])
-    }
     /// A list of one: only lists bring the labels' colours.
     public static func issue(_ id: ProjectID, _ iid: Int) -> Endpoint<[Issue]> {
         Endpoint(.get, ["projects", id.raw, "issues"], query: ["iids[]": String(iid), "with_labels_details": "true", "scope": "all"])
-    }
-    public static func createIssue(_ id: ProjectID, title: String, description: String) -> Endpoint<Issue> {
-        Endpoint(.post, ["projects", id.raw, "issues"], body: ["title": .string(title), "description": .string(description)])
     }
     public static func update(_ id: ProjectID, issue iid: Int, _ fields: [String: JSON]) -> Endpoint<Nothing> {
         Endpoint(.put, ["projects", id.raw, "issues", String(iid)], body: fields)

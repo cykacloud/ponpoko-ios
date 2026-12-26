@@ -297,19 +297,21 @@ public extension GitLab {
     }
 
     @concurrent func cheers(_ project: String, _ on: Calls.Subject) async throws -> Cheers {
-        struct Answer: Decodable, Sendable { var project: P?; struct P: Decodable, Sendable { var mergeRequest: S?; var issue: S? } }
+        struct Answer: Decodable, Sendable { var project: P?; var group: G?; struct P: Decodable, Sendable { var mergeRequest: S?; var issue: S? }; struct G: Decodable, Sendable { var epic: S? } }
         struct Who: Decodable, Sendable { var username: String }
         struct Award: Decodable, Sendable { var name: String; var user: Who }
         struct N: Decodable, Sendable { var id: String; var awardEmoji: Graph.Nodes<Award>? }
         struct S: Decodable, Sendable { var id: String; var awardEmoji: Graph.Nodes<Award>?; var notes: Graph.Nodes<N>? }
         let award = "awardEmoji(first: 50) { nodes { name user { username } } }", notes = "notes(filter: ONLY_COMMENTS, first: 100) { nodes { id \(award) } }"
-        let (field, iid) = switch on { case let .mergeRequest(_, n): ("mergeRequest(iid: $iid) { id \(award) \(notes) }", n); case let .issue(_, n): ("issue(iid: $iid) { id \(notes) }", n) }
-        async let asked = graphQL("query Cheers($path: ID!, $iid: String!) { project(fullPath: $path) { \(field) } }", ["path": .string(project), "iid": .string(String(iid))], as: Answer.self)
-        // an issue tells its own only in REST
+        let (field, iid) = switch on { case let .mergeRequest(_, n): ("mergeRequest(iid: $iid) { id \(award) \(notes) }", n); case let .issue(_, n): ("issue(iid: $iid) { id \(notes) }", n); case let .epic(_, _, n): ("epic(iid: $iid) { id \(notes) }", n) }
+        var grouped = false
+        if case .epic = on { grouped = true }
+        async let asked = graphQL("query Cheers($path: ID!, $iid: \(grouped ? "ID" : "String!")) { \(grouped ? "group" : "project")(fullPath: $path) { \(field) } }", ["path": .string(project), "iid": .string(String(iid))], as: Answer.self)
+        // an issue and an epic tell their own only in REST
         var own: [(String, String)]?
-        if case .issue = on { own = try await all(Calls.reactions(on)).map { ($0.name, $0.user?.username ?? "") } }
+        if case .mergeRequest = on {} else { own = try await all(Calls.reactions(on)).map { ($0.name, $0.user?.username ?? "") } }
         let a = try await asked
-        guard let found = a.project?.mergeRequest ?? a.project?.issue else { throw Failure.notFound }
+        guard let found = a.project?.mergeRequest ?? a.project?.issue ?? a.group?.epic else { throw Failure.notFound }
         func pairs(_ list: Graph.Nodes<Award>?) -> [(String, String)] { (list?.nodes ?? []).map { ($0.name, $0.user.username) } }
         return Cheers(subject: found.id, own: Cheers.gathered(own ?? pairs(found.awardEmoji)),
                       notes: Dictionary((found.notes?.nodes ?? []).filter { $0.awardEmoji?.nodes.isEmpty == false }.map { (Graph.number($0.id), Cheers.gathered(pairs($0.awardEmoji))) }) { a, _ in a })

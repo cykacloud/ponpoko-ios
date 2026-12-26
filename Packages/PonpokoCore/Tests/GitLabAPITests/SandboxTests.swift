@@ -95,13 +95,124 @@ struct Sandbox {
     }
 
     @Test func anIssue() async throws {
-        let issue = try await gitlab.get(Calls.createIssue(project, title: "The compass drifts", description: "- [ ] look"))
-        #expect(try await gitlab.get(Calls.issues(in: project, state: "opened")).contains { $0.iid == issue.iid })
+        let issue = try await gitlab.get(Calls.createIssue(project, title: "The compass drifts", description: "- [ ] look", [:]))
+        #expect(try await gitlab.get(Calls.issues(in: .project(project), IssueFilter())).contains { $0.iid == issue.iid })
         let on = Calls.Subject.issue(project, issue.iid)
         _ = try await gitlab.get(Calls.comment(on, "seen"))
         try await gitlab.run(Calls.update(project, issue: issue.iid, ["description": "- [x] look", "state_event": "close"]))
         #expect(try await gitlab.get(Calls.issue(project, issue.iid)).first?.state == "closed")
         #expect(try await gitlab.get(Calls.discussions(on)).contains { $0.notes.first?.body == "seen" })
+    }
+}
+
+/// Issues with all that is around them, boards, milestones, wikis, snippets.
+extension Sandbox {
+    @Test func whatIsAroundAnIssue() async throws {
+        let path = try await gitlab.get(Calls.project(project)).pathWithNamespace, me = try await gitlab.get(Calls.me), mark = "m\(Int(Date.now.timeIntervalSince1970))"
+        let here = Space.project(project)
+        let stone = try await gitlab.get(Calls.createMilestone(in: here, ["title": .string(mark), "due_date": "2027-02-01", "description": "All of it"]))
+        let issue = try await gitlab.get(Calls.createIssue(project, title: "Around \(mark)", description: "", ["assignee_ids": [.int(me.id)], "labels": .string(mark), "milestone_id": .int(stone.id), "due_date": "2027-01-20", "confidential": true]))
+        let other = try await gitlab.get(Calls.createIssue(project, title: "Another \(mark)", description: "", [:]))
+        #expect(issue.milestone?.title == mark && issue.dueDate == "2027-01-20" && issue.confidential == true)
+
+        var filter = IssueFilter()
+        filter.labels = [mark]; filter.milestone = mark; filter.assignee = .user(me); filter.author = me; filter.confidential = true
+        #expect(try await gitlab.get(Calls.issues(in: here, filter)).map(\.iid) == [issue.iid])
+        #expect(try await gitlab.get(Calls.issues(.all, filter)).map(\.iid) == [issue.iid])
+        for order in IssueFilter.Order.allCases { filter.order = order; #expect(try await gitlab.get(Calls.issues(in: here, filter)).count == 1) }
+        filter = IssueFilter(); filter.assignee = .nobody; filter.milestone = "None"; filter.search = mark
+        #expect(try await gitlab.get(Calls.issues(in: here, filter)).map(\.iid) == [other.iid])
+
+        try await gitlab.run(Calls.link(project, issue: issue.iid, to: path, other.iid))
+        let links = try await gitlab.get(Calls.links(project, issue: issue.iid))
+        #expect(links.map(\.issue.iid) == [other.iid])
+        try await gitlab.run(Calls.unlink(project, issue: issue.iid, links[0].linkId))
+        #expect(try await gitlab.get(Calls.spend(project, issue: issue.iid, "1h 30m")).totalTimeSpent == 5400)
+        #expect(try await gitlab.get(Calls.estimate(project, issue: issue.iid, "2h")).humanTimeEstimate == "2h")
+        #expect(try await gitlab.get(Calls.estimate(project, issue: issue.iid, nil)).timeEstimate == 0)
+        #expect(try await gitlab.get(Calls.spend(project, issue: issue.iid, nil)).totalTimeSpent == 0)
+        try await gitlab.run(Calls.subscribe(project, issue: issue.iid, false))
+        #expect(try await gitlab.get(Calls.issue(project, issue.iid)).count == 1)
+        try await gitlab.run(Calls.todo(project, issue: issue.iid))
+        _ = try await gitlab.get(Calls.mergeRequests(project, issue: issue.iid))
+
+        var family = try await gitlab.family(path, issue.iid)
+        #expect(family.children.isEmpty && family.taskType != nil)
+        try await gitlab.addTask(to: family, in: path, title: "A part")
+        family = try await gitlab.family(path, issue.iid)
+        let task = try #require(family.children.first)
+        try await gitlab.set(task, open: false)
+        family = try await gitlab.family(path, issue.iid)
+        #expect(family.children.first?.open == false)
+        #expect(try await gitlab.family(path, task.iid).parent?.iid == issue.iid)
+        try await gitlab.part(task)
+        #expect(try await gitlab.family(path, issue.iid).children.isEmpty)
+
+        // the milestone counts what it has
+        let stones = try await gitlab.milestones(in: here, path: path, state: "active", search: mark).items
+        #expect(stones.first?.all == 1 && stones.first?.closed == 0 && stones.first?.id == stone.id)
+        #expect(try await gitlab.get(Calls.milestone(in: here, #require(stone.iid))).first?.title == mark)
+        #expect(try await gitlab.get(Calls.issueCounts(in: here, milestone: mark)).statistics.counts.opened == 1)
+        _ = try await gitlab.get(Calls.mergeRequests(in: here, milestone: mark))
+        #expect(try await gitlab.get(Calls.update(in: here, milestone: stone.id, ["state_event": "close"])).state == "closed")
+        try await gitlab.run(Calls.delete(in: here, milestone: stone.id))
+        for iid in [issue.iid, other.iid, task.iid] { try await gitlab.run(Calls.delete(project, issue: iid)) }
+    }
+
+    @Test func aBoard() async throws {
+        let path = try await gitlab.get(Calls.project(project)).pathWithNamespace, mark = "b\(Int(Date.now.timeIntervalSince1970))", here = Space.project(project)
+        var issues: [GitLabAPI.Issue] = []
+        for n in 1...3 { issues.append(try await gitlab.get(Calls.createIssue(project, title: "\(mark) \(n)", description: "", n < 3 ? ["labels": .string(mark)] : ["labels": .string(mark + "-2")]))) }
+        let id = try await gitlab.createBoard(in: here, path: path, name: mark), labels = try await gitlab.all(Calls.labels(project))
+        #expect(try await gitlab.boards(in: here, path: path).contains { $0.id == id && $0.name == mark })
+        for name in [mark, mark + "-2"] { try await gitlab.addColumn(to: id, label: #require(labels.first { $0.name == name }), in: here) }
+        var board = try await gitlab.board(in: here, path: path, id)
+        #expect(board.columns.map(\.type) == ["backlog", "label", "label", "closed"])
+        func cards(_ i: Int) async throws -> [Int] { try await gitlab.cards(in: here, path: path, id, column: board.columns[i].id, IssueFilter()).cards.items.map(\.iid) }
+        #expect(try await Set(cards(1)) == [issues[0].iid, issues[1].iid])
+        // between two others of the next column, then the first of the column
+        try await gitlab.move(issues[0], project: path, on: id, from: board.columns[1], to: board.columns[2], over: issues[2])
+        #expect(try await cards(2) == [issues[2].iid, issues[0].iid])
+        try await gitlab.move(issues[1], project: path, on: id, from: board.columns[1], to: board.columns[2], over: issues[2], under: issues[0])
+        #expect(try await cards(2) == [issues[2].iid, issues[1].iid, issues[0].iid])
+        try await gitlab.move(issues[0], project: path, on: id, from: board.columns[2], to: board.columns[2], under: issues[2])
+        #expect(try await cards(2) == [issues[0].iid, issues[2].iid, issues[1].iid])
+        try await gitlab.move(issues[0], project: path, on: id, from: board.columns[2], to: board.columns[3])
+        #expect(try await gitlab.get(Calls.issue(project, issues[0].iid)).first?.state == "closed")
+        var filter = IssueFilter()
+        filter.search = "\(mark) 2"
+        #expect(try await gitlab.cards(in: here, path: path, id, column: board.columns[2].id, filter).cards.items.map(\.iid) == [issues[1].iid])
+        try await gitlab.move(column: board.columns[2].id, to: 0)
+        board = try await gitlab.board(in: here, path: path, id)
+        #expect(board.columns[1].title == mark + "-2" && board.columns[1].count == 2)
+        try await gitlab.delete(column: board.columns[1].id)
+        try await gitlab.rename(board: id, mark + "!")
+        #expect(try await gitlab.board(in: here, path: path, id).name == mark + "!")
+        try await gitlab.delete(board: id)
+        for i in issues { try await gitlab.run(Calls.delete(project, issue: i.iid)) }
+    }
+
+    @Test func aWikiAndASnippet() async throws {
+        let here = Space.project(project), mark = "w\(Int(Date.now.timeIntervalSince1970))"
+        let page = try await gitlab.get(Calls.createWiki(here, title: "\(mark)/first page", "# One"))
+        #expect(page.folder == mark)
+        #expect(try await gitlab.get(Calls.wiki(here)).contains { $0.slug == page.slug })
+        #expect(try await gitlab.get(Calls.wiki(here, page.slug)).content == "# One")
+        #expect(try await gitlab.get(Calls.wiki(here, page.slug, drawn: true)).content?.contains("<h1") == true)
+        let moved = try await gitlab.get(Calls.update(here, wiki: page.slug, title: "\(mark)/second", "# Two", format: page.format))
+        #expect(moved.slug == "\(mark)/second")
+        try await gitlab.run(Calls.delete(here, wiki: moved.slug))
+
+        for home in [project, nil] {
+            let made = try await gitlab.get(Calls.createSnippet(home, title: mark, description: "", visibility: "private", [("a b.txt", "one\n"), ("c.py", "print(1)\n")]))
+            #expect(try await gitlab.page(Calls.snippets(home)).items.contains { $0.id == made.id })
+            let whole = try await gitlab.get(Calls.snippet(home, made.id))
+            #expect(whole.parts.map(\.path) == ["a b.txt", "c.py"])
+            #expect(try await gitlab.text(Calls.text(home, snippet: made.id, whole.parts[0])).0 == "one\n")
+            let changed = try await gitlab.get(Calls.update(home, snippet: made.id, title: mark + "!", description: "d", visibility: "private", [.move(from: "a b.txt", to: "a.txt", "two\n"), .delete("c.py"), .create("d.txt", "3\n")]))
+            #expect(changed.title == mark + "!" && changed.parts.map(\.path) == ["a.txt", "d.txt"])
+            try await gitlab.run(Calls.delete(home, snippet: made.id))
+        }
     }
 }
 

@@ -20,7 +20,7 @@ import Testing
         #expect(try await gitlab.all(Calls.diffs(sky, 214)).count == 4)
         #expect(try await gitlab.all(Calls.discussions(.mergeRequest(sky, 214))).filter(\.resolvable).count == 3)
         #expect(try await gitlab.get(Calls.issue(sky, 31)).first?.title.contains("satellites") == true)
-        #expect(try await gitlab.page(Calls.issues(.assigned)).items.count == 3)
+        #expect(try await gitlab.page(Calls.issues(.assigned, IssueFilter())).items.count == 3)
         #expect(try await gitlab.all(Calls.tree(sky, path: "Sources/Sky", ref: "main")).map(\.name) == ["SkyRenderer.swift"])
         #expect(try await gitlab.get(Calls.file(sky, "README.md", ref: "main")).data != nil)
         #expect(try await gitlab.text(Calls.log(sky, job: 612)).0.contains("Job failed"))
@@ -75,5 +75,109 @@ import Testing
         #expect(conflicts.status == "has_conflicts" && conflicts.files.map { $0.places?.count } == [2, 1])
         try await gitlab.resolve("hoshi/website", 41, conflicts.files.map { f in (f, .sides(f.places!.map { ($0.id, true) })) }, message: nil)
         #expect(try await gitlab.conflicts("hoshi/website", 41).files.isEmpty)
+    }
+
+    @Test func narrowsAListOfIssues() async throws {
+        let here = Space.project(sky)
+        var filter = IssueFilter()
+        filter.labels = ["type::feature", "next"]
+        #expect(try await gitlab.page(Calls.issues(in: here, filter)).items.map(\.iid) == [96, 98])
+        filter.milestone = "3.2 Tiles"
+        #expect(filter.count == 3)
+        #expect(try await gitlab.page(Calls.issues(in: .group("hoshi"), filter)).items.map(\.iid) == [96])
+        filter = IssueFilter(state: "all")
+        filter.assignee = .nobody
+        #expect(try await gitlab.page(Calls.issues(in: here, filter)).items.allSatisfy { $0.assignees?.isEmpty != false })
+        filter = IssueFilter()
+        filter.order = .due
+        #expect(try await gitlab.page(Calls.issues(in: here, filter)).items.prefix(3).map(\.iid) == [92, 31, 98])
+    }
+
+    @Test func keepsEverythingAroundAnIssue() async throws {
+        let one = try await gitlab.get(Calls.createIssue(sky, title: "Eclipses", description: "", ["labels": "next", "assignee_ids": [1], "milestone_id": 2, "due_date": "2027-08-02"]))
+        #expect(one.labels?.map(\.name) == ["next"] && one.assignees?.first?.username == "sora" && one.milestone?.title == "3.3 Satellites" && one.dueDate == "2027-08-02")
+        try await gitlab.run(Calls.link(sky, issue: one.iid, to: "hoshi/planetarium", 31))
+        let links = try await gitlab.get(Calls.links(sky, issue: one.iid))
+        #expect(links.map(\.issue.iid) == [31] && links.first?.type == "relates_to")
+        try await gitlab.run(Calls.unlink(sky, issue: one.iid, links[0].linkId))
+        #expect(try await gitlab.get(Calls.links(sky, issue: one.iid)).isEmpty)
+        #expect(try await gitlab.get(Calls.spend(sky, issue: one.iid, "1h 30m")).humanTotalTimeSpent == "1h 30m")
+        #expect(try await gitlab.get(Calls.estimate(sky, issue: one.iid, "2d")).timeEstimate == 57600)
+        #expect(try await gitlab.get(Calls.issue(sky, one.iid)).first?.timeStats?.totalTimeSpent == 5400)
+        #expect(try await gitlab.get(Calls.mergeRequests(sky, issue: 31)).map(\.iid) == [215])
+
+        var family = try await gitlab.family("hoshi/planetarium", 31)
+        #expect(family.children.map(\.open) == [false, true, true] && family.parent == nil)
+        try await gitlab.addTask(to: family, in: "hoshi/planetarium", title: "Name the brightest ones")
+        try await gitlab.set(family.children[1], open: false)
+        family = try await gitlab.family("hoshi/planetarium", 31)
+        #expect(family.children.map(\.open) == [false, false, true, true])
+        #expect(try await gitlab.family("hoshi/planetarium", 104).parent?.iid == 31)
+        try await gitlab.part(family.children[0])
+        #expect(try await gitlab.family("hoshi/planetarium", 31).children.count == 3)
+        try await gitlab.run(Calls.delete(sky, issue: one.iid))
+        #expect(try await gitlab.get(Calls.issue(sky, one.iid)).isEmpty)
+    }
+
+    @Test func movesCardsOnABoard() async throws {
+        let here = Space.project(sky), path = "hoshi/planetarium"
+        let boards = try await gitlab.boards(in: here, path: path)
+        #expect(boards.map(\.name) == ["Development", "Bugs"])
+        var board = try await gitlab.board(in: here, path: path, boards[0].id)
+        #expect(board.columns.map(\.title) == ["Open", "next", "doing", "in review", "Closed"] && board.columns.map(\.own) == [false, true, true, true, false])
+        func cards(_ i: Int) async throws -> [GitLabAPI.Issue] { try await gitlab.cards(in: here, path: path, board.id, column: board.columns[i].id, IssueFilter()).cards.items }
+        let doing = try await cards(2), next = try await cards(1)
+        #expect(doing.map(\.iid) == [31, 97] && next.count == 3 && doing.count == board.columns[2].count)
+        try await gitlab.move(next[0], project: path, on: board.id, from: board.columns[1], to: board.columns[2], over: doing[0], under: doing[1])
+        #expect(try await cards(2).map(\.iid) == [31, next[0].iid, 97])
+        try await gitlab.move(doing[1], project: path, on: board.id, from: board.columns[2], to: board.columns[4])
+        #expect(try await gitlab.get(Calls.issue(sky, 97)).first?.state == "closed")
+        try await gitlab.addColumn(to: board.id, label: gitlab.all(Calls.labels(sky)).first { $0.name == "accessibility" }!, in: here)
+        board = try await gitlab.board(in: here, path: path, board.id)
+        #expect(board.columns.map(\.title) == ["Open", "next", "doing", "in review", "accessibility", "Closed"])
+        try await gitlab.move(column: board.columns[4].id, to: 0)
+        #expect(try await gitlab.board(in: here, path: path, board.id).columns[1].title == "accessibility")
+        try await gitlab.delete(column: board.columns[4].id)
+        let new = try await gitlab.createBoard(in: here, path: path, name: "Later")
+        try await gitlab.rename(board: new, "Someday")
+        #expect(try await gitlab.boards(in: here, path: path).last?.name == "Someday")
+        try await gitlab.delete(board: new)
+        #expect(try await gitlab.boards(in: here, path: path).count == 2)
+    }
+
+    @Test func hasMilestonesWikisAndSnippets() async throws {
+        let here = Space.project(sky)
+        let stones = try await gitlab.milestones(in: here, path: "hoshi/planetarium", state: "active").items
+        #expect(stones.map(\.title) == ["3.2 Tiles", "3.3 Satellites", "Winter sky"] && stones[0].all == 5 && stones[0].closed == 2)
+        #expect(stones[0].webUrl == "https://gitlab.example/hoshi/planetarium/-/milestones/4")
+        #expect(try await gitlab.get(Calls.milestone(in: here, 4)).first?.description?.contains("tiles") == true)
+        let made = try await gitlab.get(Calls.createMilestone(in: here, ["title": "4.0", "due_date": "2027-06-01"]))
+        _ = try await gitlab.get(Calls.update(in: here, milestone: made.id, ["state_event": "close"]))
+        #expect(try await gitlab.page(Calls.milestones(in: here, state: "closed")).items.map(\.title) == ["4.0", "3.1 Moon"])
+
+        #expect(try await gitlab.get(Calls.wiki(here)).map(\.slug) == ["catalog", "guide/observing", "guide/translating", "home"])
+        #expect(try await gitlab.get(Calls.wiki(here, "guide/observing")).content?.contains("North Star") == true)
+        let page = try await gitlab.get(Calls.createWiki(here, title: "guide/red light", "Easy on the eyes"))
+        #expect(page.slug == "guide/red-light" && page.title == "red light" && page.folder == "guide")
+        try await gitlab.run(Calls.delete(here, wiki: page.slug))
+
+        let mine = try await gitlab.page(Calls.snippets(nil)).items
+        #expect(mine.map(\.parts.count) == [1, 2])
+        #expect(try await gitlab.text(Calls.text(nil, snippet: mine[1].id, mine[1].parts[1])).0.hasPrefix("curl"))
+        let new = try await gitlab.get(Calls.createSnippet(sky, title: "a", description: "", visibility: "private", [("a.txt", "1"), ("b.txt", "2")]))
+        let changed = try await gitlab.get(Calls.update(sky, snippet: new.id, title: "b", description: "", visibility: "public", [.move(from: "a.txt", to: "c.txt", "3"), .delete("b.txt")]))
+        #expect(changed.title == "b" && changed.parts.map(\.path) == ["c.txt"])
+        #expect(try await gitlab.text(Calls.text(sky, snippet: new.id, changed.parts[0])).0 == "3")
+    }
+
+    @Test func hasEpics() async throws {
+        #expect(try await gitlab.page(Calls.epics("hoshi")).items.map(\.iid) == [3, 4, 6, 5])
+        #expect(try await gitlab.get(Calls.epics("hoshi", in: 4)).map(\.title) == ["Comets"])
+        #expect(try await gitlab.get(Calls.issues("hoshi", in: 4)).count == 3)
+        let on = Calls.Subject.epic("hoshi", id: 404, iid: 4)
+        #expect(try await gitlab.all(Calls.discussions(on)).count == 1)
+        #expect(try await gitlab.cheers("hoshi", on).own.count == 2)
+        try await gitlab.run(Calls.update("hoshi", epic: 4, ["due_date_fixed": "2027-09-01", "due_date_is_fixed": true]))
+        #expect(try await gitlab.get(Calls.epic("hoshi", 4)).dueDate == "2027-09-01")
     }
 }

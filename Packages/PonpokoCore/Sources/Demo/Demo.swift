@@ -106,7 +106,13 @@ struct World: @unchecked Sendable {
         case "events": return page(list("events"), query)
         case "todos": return todos(method, path, query)
         case "namespaces": return json(["id": 10, "name": path.last!, "kind": path.last == "hoshi" ? "group" : "user", "full_path": path.last!])
-        case "groups": return path.count == 1 ? page([all["group"] as! Map], query) : path.last == "projects" ? page(list("projects"), query) : path.last == "subgroups" ? json([Map]()) : json(all["group"]!)
+        case "groups":
+            if path.count == 1 { return page([all["group"] as! Map], query) }
+            guard path.count > 2 else { return json(all["group"]!) }
+            if path[2] == "projects" { return page(list("projects"), query) }
+            if path[2] == "subgroups" { return json([Map]()) }
+            return path[2] == "epics" ? epic(method, path, query, body) : planning(method, nil, path, query, body)
+        case "snippets": return snippet(method, nil, Array(path.dropFirst()), query, body)
         case "merge_requests":
             let mine = person(me)["id"] as! Int
             return page(list("mrs").filter { m in
@@ -115,9 +121,7 @@ struct World: @unchecked Sendable {
             }, query)
         case "issues":
             let mine = person(me)["id"] as! Int
-            return page(list("issues").filter { i in
-                (i["state"] as? String) == (query["state"] ?? "opened") && (query["scope"] == "created_by_me" ? ((i["author"] as? Map)?["id"] as? Int) == mine : holds(i["assignees"], mine))
-            }, query)
+            return page(sifted(list("issues").filter { i in query["scope"] == "created_by_me" ? ((i["author"] as? Map)?["id"] as? Int) == mine : query["scope"] == "all" || holds(i["assignees"], mine) }, query), query)
         case "search": return found(query)
         case "projects":
             if path.count == 1 {
@@ -130,7 +134,7 @@ struct World: @unchecked Sendable {
         }
     }
 
-    private func holds(_ people: Any?, _ id: Int) -> Bool { (people as? [Map])?.contains { $0["id"] as? Int == id } ?? false }
+    func holds(_ people: Any?, _ id: Int) -> Bool { (people as? [Map])?.contains { $0["id"] as? Int == id } ?? false }
 
     private mutating func todos(_ method: String, _ path: [String], _ query: [String: String]) -> Answer {
         var todos = list("todos")
@@ -169,15 +173,12 @@ struct World: @unchecked Sendable {
         case "star", "unstar": return json(p)
         case "labels": return page(list("labels"), query)
         case "events": return page(list("events"), query)
-        case "merge_requests" where path.count == 3, "issues" where path.count == 3:
-            if method == "POST" { return path[2] == "issues" ? create(p, body) : createMergeRequest(p, body) }
-            let word = query["search"]?.lowercased()
-            return page(list(path[2] == "issues" ? "issues" : "mrs").filter { m in
-                m["project_id"] as? Int == id && (query["iids[]"] == nil || "\(m["iid"]!)" == query["iids[]"]) && (query["state"] == nil || query["state"] == "all" || m["state"] as? String == query["state"])
-                    && (word == nil || (m["title"] as! String).lowercased().contains(word!))
-            }, query)
+        case "merge_requests" where path.count == 3:
+            if method == "POST" { return createMergeRequest(p, body) }
+            return page(sifted(list("mrs").filter { $0["project_id"] as? Int == id }, query), query)
         case "merge_requests": return mergeRequest(method, name, path, query, body)
-        case "issues": return issue(method, name, path, query, body)
+        case "issues", "issues_statistics", "milestones", "wikis": return planning(method, p, path, query, body)
+        case "snippets": return snippet(method, id, Array(path.dropFirst(3)), query, body)
         case "pipelines", "pipeline": return pipelines(method, id, name, path, query)
         case "jobs": return job(method, path)
         case "repository": return repository(method, name, path, query, body)
@@ -185,15 +186,6 @@ struct World: @unchecked Sendable {
         case "ci": return lint(body)
         default: return .nothing
         }
-    }
-
-    private mutating func create(_ p: Map, _ body: Map) -> Answer {
-        next += 1
-        let iid = (list("issues").compactMap { $0["iid"] as? Int }.max() ?? 0) + 1, name = p["path_with_namespace"] as! String, time = Date.now.formatted(.iso8601)
-        let new: Map = ["id": next, "iid": iid, "project_id": p["id"]!, "title": body["title"] ?? "", "description": body["description"] ?? "", "state": "opened", "created_at": time, "updated_at": time, "author": person(me), "assignees": [Map](), "labels": [Map](),
-                        "user_notes_count": 0, "web_url": "https://gitlab.example/\(name)/-/issues/\(iid)", "references": ["short": "#\(iid)", "relative": "#\(iid)", "full": "\(name)#\(iid)"]]
-        all["issues"] = [new] + list("issues")
-        return json(new)
     }
 
     // MARK: merge requests and issues
@@ -251,17 +243,7 @@ struct World: @unchecked Sendable {
         }
     }
 
-    private mutating func issue(_ method: String, _ project: String, _ path: [String], _ query: [String: String], _ body: Map) -> Answer {
-        let full = "\(project)#\(path[3])"
-        if path.count > 4 { return path[4] == "award_emoji" ? reactions(on: full) : talk(full, method, path, body) }
-        guard method == "PUT" else { return list("issues").first { ($0["references"] as? Map)?["full"] as? String == full }.map { json($0) } ?? .nothing }
-        return edit("issues", full) { i in
-            if let text = body["description"] { i["description"] = text }
-            if let event = body["state_event"] as? String { i["state"] = event == "close" ? "closed" : "opened" }
-        }
-    }
-
-    private mutating func talk(_ full: String, _ method: String, _ path: [String], _ body: Map) -> Answer {
+    mutating func talk(_ full: String, _ method: String, _ path: [String], _ body: Map) -> Answer {
         var talks = all["talk"] as! [String: [Map]]
         var threads = talks[full] ?? []
         defer { talks[full] = threads; all["talk"] = talks }
@@ -369,7 +351,8 @@ struct World: @unchecked Sendable {
 
     // MARK: GraphQL
 
-    private func graphPerson(_ p: Map) -> Map { ["id": "gid://gitlab/User/\(p["id"]!)", "username": p["username"]!, "name": p["name"]!, "avatarUrl": NSNull()] }
+    static var last: Map { ["hasNextPage": false, "endCursor": NSNull()] }
+    func graphPerson(_ p: Map) -> Map { ["id": "gid://gitlab/User/\(p["id"]!)", "username": p["username"]!, "name": p["name"]!, "avatarUrl": NSNull()] }
 
     private func row(_ m: Map) -> Map {
         let full = (m["references"] as! Map)["full"] as! String
@@ -421,6 +404,7 @@ struct World: @unchecked Sendable {
             }]
             return json(["data": ["project": ["pipeline": p]]])
         case "Cheers":
+            if query.contains("epic(iid") { return json(["data": ["group": ["epic": cheers("\(variables["path"] ?? "")&\(variables["iid"] ?? "")", "Epic")]]]) }
             let issue = query.contains("issue(iid"), full = "\(variables["path"] ?? "")\(issue ? "#" : "!")\(variables["iid"] ?? "")"
             return json(["data": ["project": [issue ? "issue" : "mergeRequest": cheers(full, issue ? "Issue" : "MergeRequest")]]])
         case "Cheer": return cheer(variables["id"] as? String ?? "", variables["name"] as? String ?? "")
@@ -429,7 +413,10 @@ struct World: @unchecked Sendable {
             let input = variables["input"] as? Map ?? [:]
             _ = edit("mrs", "\(input["projectPath"] ?? "")!\(input["iid"] ?? "")") { $0["has_conflicts"] = false; $0["detailed_merge_status"] = "mergeable" }
             return json(["data": ["mergeRequestResolveConflicts": ["errors": [String]()]]])
-        default: return json(["errors": [["message": "The demo doesn't know \(name)"]]])
+        case "GroupReviews":
+            let state = variables["state"] as? String
+            return json(["data": ["group": ["mergeRequests": ["nodes": mrs.filter { state == nil || $0["state"] as? String == state }.map(row), "pageInfo": Self.last]]]])
+        default: return plans(String(name), variables) ?? json(["errors": [["message": "The demo doesn't know \(name)"]]])
         }
     }
 }

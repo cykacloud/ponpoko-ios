@@ -56,6 +56,7 @@ public struct Project: Codable, Sendable, Hashable, Identifiable {
     public var mergeRequestsEnabled: Bool?
     public var jobsEnabled: Bool?
     public var wikiEnabled: Bool?
+    public var snippetsEnabled: Bool?
     public var emptyRepo: Bool?
     public var namespace: Namespace?
     public var forkedFromProject: Parent?
@@ -132,9 +133,38 @@ public struct Milestone: Codable, Sendable, Hashable, Identifiable {
     public var state: String?
     public var dueDate: String?
     public var webUrl: String?
+    public var description: String?
+    public var startDate: String?
+    public var expired: Bool?
+    public var projectId: Int?
+    public var groupId: Int?
+    /// How many issues it has and how many of them are closed, where the list was asked for them.
+    public var all: Int?
+    public var closed: Int?
+
+    public init(id: Int, iid: Int? = nil, title: String, state: String? = nil, dueDate: String? = nil, webUrl: String? = nil, startDate: String? = nil, expired: Bool? = nil, all: Int? = nil, closed: Int? = nil) {
+        self.id = id
+        self.iid = iid
+        self.title = title
+        self.state = state
+        self.dueDate = dueDate
+        self.webUrl = webUrl
+        self.startDate = startDate
+        self.expired = expired
+        self.all = all
+        self.closed = closed
+    }
 }
 
 public struct References: Codable, Sendable, Hashable { public var short: String?; public var relative: String?; public var full: String? }
+
+/// Time in seconds, and as the server says it.
+public struct TimeStats: Codable, Sendable, Hashable {
+    public var timeEstimate: Int?
+    public var totalTimeSpent: Int?
+    public var humanTimeEstimate: String?
+    public var humanTotalTimeSpent: String?
+}
 
 public struct Todo: Codable, Sendable, Hashable, Identifiable {
     public var id: Int
@@ -207,6 +237,19 @@ public struct Issue: Codable, Sendable, Hashable, Identifiable {
     public var references: References?
     public var issueType: String?
     public var weight: Int?
+    public var startDate: String?
+    public var timeStats: TimeStats?
+    public var subscribed: Bool?
+    public var closedBy: User?
+    public var movedToId: Int?
+    public var mergeRequestsCount: Int?
+    public var hasTasks: Bool?
+    public var epic: InEpic?
+
+    public struct InEpic: Codable, Sendable, Hashable { public var id: Int; public var iid: Int; public var title: String; public var url: String?; public var groupId: Int? }
+
+    /// `group/project`, where it lives.
+    public var path: String { references?.full?.split(separator: "#").first.map(String.init) ?? String(projectId) }
 }
 
 public struct MergeRequest: Codable, Sendable, Hashable, Identifiable {

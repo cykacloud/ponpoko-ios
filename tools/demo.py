@@ -24,7 +24,16 @@ ME = "sora"
 LABELS = {n: {"id": i + 1, "name": n, "color": c, "text_color": "#FFFFFF", "description": d} for i, (n, c, d) in enumerate([
     ("type::feature", "#6D2FDB", "Something new"), ("type::bug", "#D92D2D", "Something broken"), ("sky map", "#1D5FD1", "The map itself"),
     ("performance", "#C2410C", ""), ("accessibility", "#0B7285", ""), ("good first issue", "#15803D", "A place to begin"), ("priority::high", "#BE185D", "")])}
+for n, c, d in [("next", "#1068BF", "Chosen for the coming weeks"), ("doing", "#D9822B", "Somebody is on it"), ("in review", "#8E44AD", "Waits for another pair of eyes")]:
+    LABELS[n] = {"id": len(LABELS) + 1, "name": n, "color": c, "text_color": "#FFFFFF", "description": d}
 L = lambda *n: [LABELS[x] for x in n]
+def milestone(i, iid, title, start, due, state="active", about="", group=False):
+    where = "groups/hoshi" if group else "hoshi/planetarium"
+    return {"id": i, "iid": iid, "title": title, "description": about, "state": state, "start_date": start, "due_date": due, "expired": False, "created_at": "~-60d", "web_url": f"{HOST}/{where}/-/milestones/{iid}", **({"group_id": 10} if group else {"project_id": 101})}
+MILESTONES = [milestone(1, 4, "3.2 Tiles", "~d-18", "~d+12", about="The sky in tiles: **120 frames a second** on every phone we support.\n\n- [x] Split the catalog\n- [x] Draw only what is seen\n- [ ] Try the slowest iPad"),
+              milestone(2, 5, "3.3 Satellites", "~d+13", "~d+47", about="Everything that moves and isn't a star."),
+              milestone(3, 1, "Winter sky", "~d-25", "~d+66", about="All of Hoshi at once: the app, the site and the catalog.", group=True), milestone(4, 3, "3.1 Moon", "~d-90", "~d-32", state="closed", about="Phases, craters and the terminator.")]
+STONES = {m["title"]: m for m in MILESTONES}
 
 GROUP = {"id": 10, "name": "Hoshi", "full_path": "hoshi", "full_name": "Hoshi", "description": "A planetarium for every pocket", "avatar_url": None, "web_url": f"{HOST}/groups/hoshi", "visibility": "public", "parent_id": None}
 projects = {}
@@ -243,7 +252,7 @@ mrs = []
 def mr(path, iid, title, author, source, updated, *, state="opened", draft=False, reviewers=(), assignees=(), labels=(), pipeline="success", status="mergeable", approved=False, conflicts=False, notes=0, added=0, removed=0, description="", created="~-3d"):
     p = projects[path]
     mrs.append({"id": 5000 + iid + p["id"] * 10, "iid": iid, "project_id": p["id"], "title": title, "description": description, "state": state, "draft": draft, "created_at": created, "updated_at": updated,
-        "merged_at": updated if state == "merged" else None, "author": P(author), "assignees": [P(a) for a in assignees], "reviewers": [P(r) for r in reviewers], "labels": L(*labels), "milestone": {"id": 1, "iid": 4, "title": "3.2 Tiles", "state": "active"} if iid == 214 else None,
+        "merged_at": updated if state == "merged" else None, "author": P(author), "assignees": [P(a) for a in assignees], "reviewers": [P(r) for r in reviewers], "labels": L(*labels), "milestone": STONES["3.2 Tiles"] if iid == 214 else None,
         "source_branch": source, "target_branch": "main", "user_notes_count": notes, "has_conflicts": conflicts, "detailed_merge_status": status, "blocking_discussions_resolved": True, "merge_when_pipeline_succeeds": False,
         "squash": True, "force_remove_source_branch": True, "changes_count": str(len(DIFFS) if iid == 214 else 2), "sha": SHA(HEAD), "web_url": f"{HOST}/{path}/-/merge_requests/{iid}",
         "references": {"short": f"!{iid}", "relative": f"!{iid}", "full": f"{path}!{iid}"}, "head_pipeline": None if pipeline is None else {"id": 9000 + iid, "iid": iid, "project_id": p["id"], "status": pipeline, "ref": source, "sha": SHA(HEAD), "created_at": updated, "duration": 412.0},
@@ -270,15 +279,119 @@ mr("hoshi/planetarium", 208, "Names of constellations in twelve languages", "ine
 mr("hoshi/planetarium", 201, "Try drawing with RealityKit", "mika", "realitykit", "~-14d", state="closed", status="not_open", added=890, removed=310, created="~-30d")
 
 issues = []
-def issue(path, iid, title, author, updated, *, state="opened", assignees=(), labels=(), due=None, notes=0, description="", confidential=False, created="~-6d"):
-    p = projects[path]
-    issues.append({"id": 7000 + iid + p["id"] * 10, "iid": iid, "project_id": p["id"], "title": title, "description": description, "state": state, "created_at": created, "updated_at": updated, "closed_at": None, "author": P(author), "assignees": [P(a) for a in assignees], "labels": L(*labels),
-        "milestone": {"id": 1, "iid": 4, "title": "3.2 Tiles", "state": "active"} if iid in (87, 31) else None, "due_date": due, "user_notes_count": notes, "upvotes": 3, "confidential": confidential, "web_url": f"{HOST}/{path}/-/issues/{iid}", "references": {"short": f"#{iid}", "relative": f"#{iid}", "full": f"{path}#{iid}"}, "issue_type": "issue"})
-issue("hoshi/planetarium", 31, "Show satellites and the space station", "ines", "~-3h", assignees=["sora"], labels=["type::feature", "sky map"], notes=8, due="~d+9", created="~-40d", description="People keep asking what that bright moving thing is.\n\n- [x] Where the orbits come from\n- [x] Predict the next pass\n- [ ] Draw the path, see !215\n- [ ] Remind five minutes before")
-issue("hoshi/planetarium", 92, "The compass drifts next to a magnetic case", "juno", "~-5h", assignees=["sora"], labels=["type::bug", "priority::high"], notes=4, due="~d-1", description="With a MagSafe wallet on, north is off by up to 20°.\n\nSteps:\n\n1. Put on the wallet\n2. Point at Polaris\n3. Watch it wander")
-issue("hoshi/planetarium", 87, "The sky stutters on older phones", "ines", "~-1d", assignees=["mika"], labels=["performance", "sky map"], notes=11, description="Below 40 frames a second on an iPhone 15.")
+def issue(path, iid, title, author, updated, *, state="opened", assignees=(), labels=(), due=None, notes=0, description="", confidential=False, created="~-6d", milestone=None, weight=None, kind="issue", spent=(0, 0)):
+    p, (planned, used) = projects[path], spent
+    said = lambda s: None if not s else " ".join(f"{n}{u}" for n, u in [(s // 28800, "d"), (s % 28800 // 3600, "h"), (s % 3600 // 60, "m")] if n)
+    issues.append({"id": 7000 + iid + p["id"] * 10, "iid": iid, "project_id": p["id"], "title": title, "description": description, "state": state, "created_at": created, "updated_at": updated, "closed_at": updated if state == "closed" else None, "author": P(author), "assignees": [P(a) for a in assignees], "labels": L(*labels),
+        "milestone": STONES[milestone] if milestone else None, "due_date": due, "start_date": None, "user_notes_count": notes, "upvotes": 3, "confidential": confidential, "web_url": f"{HOST}/{path}/-/issues/{iid}", "references": {"short": f"#{iid}", "relative": f"#{iid}", "full": f"{path}#{iid}"}, "issue_type": kind, "weight": weight,
+        "subscribed": "sora" in (author, *assignees), "time_stats": {"time_estimate": planned, "total_time_spent": used, "human_time_estimate": said(planned), "human_total_time_spent": said(used)}})
+issue("hoshi/planetarium", 31, "Show satellites and the space station", "ines", "~-3h", assignees=["sora"], labels=["type::feature", "sky map", "doing"], milestone="3.2 Tiles", weight=5, spent=(86400, 36000), notes=8, due="~d+9", created="~-40d", description="People keep asking what that bright moving thing is.\n\n- [x] Where the orbits come from\n- [x] Predict the next pass\n- [ ] Draw the path, see !215\n- [ ] Remind five minutes before")
+issue("hoshi/planetarium", 92, "The compass drifts next to a magnetic case", "juno", "~-5h", assignees=["sora"], labels=["type::bug", "priority::high", "next"], weight=3, notes=4, due="~d-1", description="With a MagSafe wallet on, north is off by up to 20°.\n\nSteps:\n\n1. Put on the wallet\n2. Point at Polaris\n3. Watch it wander")
+issue("hoshi/planetarium", 87, "The sky stutters on older phones", "ines", "~-1d", assignees=["mika"], labels=["performance", "sky map", "in review"], milestone="3.2 Tiles", weight=8, notes=11, description="Below 40 frames a second on an iPhone 15.")
 issue("hoshi/ephemeris", 12, "Rings of Saturn are wrong in 2025", "sora", "~-6h", assignees=["taro"], labels=["type::bug"], notes=3)
 issue("hoshi/planetarium", 95, "Explain what the colours of stars mean", "sora", "~-2d", assignees=["sora"], labels=["good first issue"], notes=0, description="A small card: blue is hot, red is cool.")
+
+issue("hoshi/planetarium", 96, "Dim the map while eyes get used to the dark", "juno", "~-9h", assignees=["juno"], labels=["type::feature", "next"], milestone="3.2 Tiles", weight=2, notes=2, description="It takes twenty minutes, and one bright screen starts them over.")
+issue("hoshi/planetarium", 97, "Say when the Moon is too bright for faint stars", "ines", "~-11h", assignees=["taro"], labels=["type::feature", "sky map", "doing"], weight=3, notes=1)
+issue("hoshi/planetarium", 98, "A widget with tonight's planets", "sora", "~-1d", assignees=["mika"], labels=["type::feature", "next"], milestone="3.3 Satellites", weight=5, due="~d+30")
+issue("hoshi/planetarium", 99, "VoiceOver reads the sky by directions", "juno", "~-1d", assignees=["juno", "ines"], labels=["accessibility", "in review"], milestone="Winter sky", weight=5, notes=6)
+issue("hoshi/planetarium", 100, "Meteor showers in the calendar", "ines", "~-2d", labels=["type::feature"], milestone="3.3 Satellites", notes=3)
+issue("hoshi/planetarium", 101, "Read observations from a CSV file", "taro", "~-3d", labels=["good first issue"])
+issue("hoshi/planetarium", 102, "Old telescopes lose the connection after an hour", "ines", "~-4d", labels=["type::bug"], notes=2, confidential=True)
+issue("hoshi/planetarium", 84, "Names of constellations overlap from far away", "juno", "~-2d", state="closed", assignees=["ines"], labels=["type::bug"], milestone="3.2 Tiles", weight=2, notes=5)
+issue("hoshi/planetarium", 79, "The app forgets the chosen city", "taro", "~-6d", state="closed", assignees=["mika"], labels=["type::bug"], milestone="3.2 Tiles", weight=1, notes=2)
+# parts of the first one
+issue("hoshi/planetarium", 103, "Read fresh orbits from NORAD", "sora", "~-5d", state="closed", assignees=["mika"], kind="task")
+issue("hoshi/planetarium", 104, "Draw the path across the sky", "sora", "~-9h", assignees=["mika"], kind="task")
+issue("hoshi/planetarium", 105, "Predict passes without a connection", "sora", "~-1d", kind="task")
+FAMILY = {"hoshi/planetarium#31": [103, 104, 105]}
+LINKS = {"hoshi/planetarium#31": [("relates_to", 98), ("is_blocked_by", 87)], "hoshi/planetarium#87": [("blocks", 31)], "hoshi/planetarium#98": [("relates_to", 31)]}
+LINKS = {k: [{"link": 900 + n * 10 + i, "type": t, "iid": iid} for i, (t, iid) in enumerate(v)] for n, (k, v) in enumerate(LINKS.items())}
+CLOSING = {"hoshi/planetarium#31": [215], "hoshi/planetarium#87": [214]}
+BOARDS = [{"id": 1, "name": "Development", "lists": [{"id": 11, "type": "backlog", "title": "Open"}, {"id": 12, "type": "label", "title": "next"}, {"id": 13, "type": "label", "title": "doing"}, {"id": 14, "type": "label", "title": "in review"}, {"id": 15, "type": "closed", "title": "Closed"}]},
+          {"id": 2, "name": "Bugs", "lists": [{"id": 21, "type": "backlog", "title": "Open"}, {"id": 22, "type": "label", "title": "priority::high"}, {"id": 23, "type": "closed", "title": "Closed"}]}]
+
+# ---- epics
+epics = []
+def epic(iid, title, author, updated, about="", labels=(), start=None, due=None, state="opened", parent=None, items=()):
+    epics.append({"id": 400 + iid, "iid": iid, "group_id": 10, "parent_id": 400 + parent if parent else None, "parent_iid": parent, "title": title, "description": about, "state": state, "confidential": False, "author": P(author), "start_date": start, "due_date": due, "labels": L(*labels),
+        "created_at": "~-50d", "updated_at": updated, "web_url": f"{HOST}/groups/hoshi/-/epics/{iid}", "references": {"short": f"&{iid}", "relative": f"&{iid}", "full": f"hoshi&{iid}"}, "color": "#1068BF", "_items": list(items)})
+epic(3, "The whole sky at 120 frames a second", "mika", "~-9m", "Every phone since 2023 can do it, and the sky should be the *smoothest* thing on it.\n\nMeasured on the slowest device we support, over the Milky Way.", ["performance", "sky map"], "~d-30", "~d+12", items=[87, 96, 84])
+epic(4, "Follow everything that moves", "sora", "~-3h", "Satellites, the space station, planets and comets.", ["type::feature"], "~d-10", "~d+60", items=[31, 98, 100])
+epic(5, "Comets", "ines", "~-4d", "Two or three bright ones a year, and people hear of them from the news.", ["type::feature"], parent=4)
+epic(6, "A sky for everybody", "juno", "~-1d", "Larger text, VoiceOver, red light, less motion.", ["accessibility"], "~d-40", "~d+66", items=[99])
+epic(2, "The Moon", "ines", "~-32d", "", [], "~d-90", "~d-32", state="closed")
+
+# ---- wikis and snippets
+WIKI = [("home", "Home", """Everything about Planetarium that doesn't fit into its code.
+
+- [How to look at the sky](guide/observing), for people who have never done it
+- [Translating names](guide/translating) of constellations
+- [The catalog's format](catalog), byte by byte
+
+> [!note]
+> Dates here are in UTC, and so are the tests.
+
+## Who to ask
+
+| About | Person |
+| --- | --- |
+| The renderer | @mika |
+| The design | @juno |
+| Builds and servers | @taro |
+"""), ("guide/observing", "Observing", """Go where it is dark, and give your eyes **twenty minutes**.
+
+1. Switch the app to red light.
+2. Find the North Star: the compass can be wrong by a few degrees, the star can't.
+3. Start with what is bright. Fainter stars come by themselves.
+
+```swift
+let limit = Star.nakedEye // 6.5 in a really dark place, 3 in a city
+```
+
+Back to [the first page](../home).
+"""), ("guide/translating", "Translating", """Names live in `Names.xcstrings`, one row per constellation.
+
+- [x] English, Japanese, Swahili
+- [ ] Icelandic
+- [ ] Yoruba
+"""), ("catalog", "Catalog", """A star takes **16 bytes**, brightest first.
+
+| Bytes | What |
+| --- | --- |
+| 0–3 | Right ascension, `Float` |
+| 4–7 | Declination, `Float` |
+| 8–11 | Magnitude, `Float` |
+| 12–15 | Hipparcos number, `UInt32` |
+""")]
+WIKI = [{"slug": s_, "title": t, "format": "markdown", "content": c} for s_, t, c in WIKI]
+def snippet(i, title, author, about, visibility, updated, files, project=None):
+    where = f"{HOST}/hoshi/planetarium/-/snippets/{i}" if project else f"{HOST}/-/snippets/{i}"
+    return {"id": i, "title": title, "description": about, "visibility": visibility, "author": P(author), "created_at": updated, "updated_at": updated, "project_id": 101 if project else None, "web_url": where, "file_name": files[0][0],
+            "files": [{"path": n, "raw_url": f"{where}/raw/main/{n}"} for n, _ in files], "_texts": dict(files)}
+SNIPPETS = [snippet(51, "How bright a star looks", ME, "Magnitudes go backwards and by a logarithm. This turns one into light.", "internal", "~-2d", [("Magnitude.swift", """import Foundation
+
+/// A difference of five magnitudes is a hundred times the light.
+func brightness(of magnitude: Double, against reference: Double = 0) -> Double {
+    pow(100, (reference - magnitude) / 5)
+}
+
+print(brightness(of: 6.5)) // 0.0025 of Vega
+""")]), snippet(52, "Pack the catalog by hand", ME, "When CI is down and you need the file **now**.", "private", "~-9d", [("pack.py", """import csv, struct, sys
+
+rows = sorted(csv.DictReader(open(sys.argv[1])), key=lambda r: float(r["mag"]))
+with open("stars.bin", "wb") as out:
+    for r in rows:
+        out.write(struct.pack("<fffI", float(r["ra"]), float(r["dec"]), float(r["mag"]), int(r["hip"])))
+print(len(rows), "stars")
+"""), ("run.sh", "curl -LO https://example.org/hipparcos.csv\npython3 pack.py hipparcos.csv\n")]),
+    snippet(53, "Altitude and azimuth of a star", "mika", "The short version, good to a tenth of a degree.", "public", "~-5d", [("horizon.rs", """pub fn horizontal(ra: f64, dec: f64, lat: f64, sidereal: f64) -> (f64, f64) {
+    let h = sidereal - ra;
+    let alt = (dec.sin() * lat.sin() + dec.cos() * lat.cos() * h.cos()).asin();
+    let az = (-h.sin()).atan2(dec.tan() * lat.cos() - lat.sin() * h.cos());
+    (alt, az.rem_euclid(std::f64::consts::TAU))
+}
+""")], True)]
 
 # ---- pipelines
 def job(i, name, stage, status, mins=None, dur=None, allow=False):
@@ -334,6 +447,7 @@ TALK = {"hoshi/planetarium!214": [
     thread(6, note("juno", "Should the test say why 288?", "~-5h", resolvable=True, resolved=True), note("mika", "360 / 15 × 180 / 15. Added to the doc comment.", "~-4h", resolvable=True, resolved=True))],
   "hoshi/planetarium!215": [thread(7, note("mika", "The path looks wonderful. The test is off by one second, I think the leap second is counted twice.", "~-30m"), single=True)],
   "hoshi/planetarium#31": [thread(8, note("ines", "NORAD publishes fresh orbits every day, and they are free to use.", "~-8d"), single=True), thread(9, note("sora", "Then a pass can be predicted on the phone, without our server. I'll try it in !215.", "~-3d"), note("taro", "Even better: nothing for me to run :smile:", "~-3d"))],
+  "hoshi&4": [thread(11, note("taro", "NASA has a list of comets with an address that doesn't change. I'll ask if we may use it.", "~-2d"), single=True)],
   "hoshi/planetarium#92": [thread(10, note("taro", "iOS tells how sure the compass is. We could ask to take the case off when it isn't.", "~-6h"), single=True)]}
 
 commits = [{"id": SHA(h), "short_id": h[:8], "title": t, "message": t + "\n" + (b and "\n" + b), "author_name": P(a)["name"], "author_email": f"{a}@hoshi.example", "authored_date": d, "created_at": d, "web_url": f"{HOST}/hoshi/planetarium/-/commit/{SHA(h)}", "parent_ids": [SHA(BASE)], "stats": {"additions": 52, "deletions": 17, "total": 69}}
@@ -365,7 +479,7 @@ def tree(path):
     return out
 branches = [{"name": n, "merged": m, "protected": p, "default": p, "can_push": True, "commit": commits[c]} for n, m, p, c in [("main", False, True, 3), ("sky-tiles", False, False, 0), ("iss-pass", False, False, 1), ("red-light", False, False, 2), ("names", True, False, 3)]]
 
-world = {"me": ME, "people": list(people.values()), "projects": list(projects.values()), "group": GROUP, "mrs": mrs, "issues": issues, "diffs": DIFFS, "talk": TALK, "commits": commits, "branches": branches, "todos": TODOS, "events": EVENTS, "labels": list(LABELS.values()),
+world = {"me": ME, "people": list(people.values()), "projects": list(projects.values()), "group": GROUP, "mrs": mrs, "issues": issues, "diffs": DIFFS, "talk": TALK, "commits": commits, "branches": branches, "todos": TODOS, "events": EVENTS, "labels": list(LABELS.values()), "milestones": MILESTONES, "epics": epics, "wiki": WIKI, "snippets": SNIPPETS, "boards": BOARDS, "family": FAMILY, "links": LINKS, "closing": CLOSING,
          "flows": list(FLOWS.values()), "logs": {"612": LOG_FAIL, "": LOG_OK}, "trees": {p: tree(p) for p in ["", "Sources", "Sources/Sky", "Tests"]},
          "files": {k: {"file_name": k.split("/")[-1], "file_path": k, "size": len(v.encode()), "encoding": "base64", "content": base64.b64encode(v.encode()).decode(), "ref": "main", "blob_id": "b", "commit_id": SHA(BASE), "last_commit_id": SHA(BASE), "execute_filemode": False} for k, v in FILES.items()}}
 text = json.dumps(world, ensure_ascii=False, separators=(",", ":"), sort_keys=True) + "\n"

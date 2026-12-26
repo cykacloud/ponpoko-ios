@@ -139,7 +139,7 @@ extension World {
 
     // MARK: emoji
 
-    private func subject(_ full: String) -> Map? { (list("mrs") + list("issues")).first { ($0["references"] as? Map)?["full"] as? String == full } }
+    private func subject(_ full: String) -> Map? { (list("mrs") + list("issues") + list("epics")).first { ($0["references"] as? Map)?["full"] as? String == full } }
     func reactions(on full: String) -> Answer { json((reactions["\(subject(full)?["id"] ?? 0)"] ?? first("\(subject(full)?["id"] ?? 0)")).enumerated().map { i, r in ["id": i + 1, "name": r["name"]!, "user": person(r["user"] as! String)] as Map }) }
 
     func cheers(_ full: String, _ kind: String) -> Map {

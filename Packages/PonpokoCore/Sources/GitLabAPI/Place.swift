@@ -14,6 +14,20 @@ public enum Place: Sendable, Hashable, Codable {
     case mergeRequests(ProjectID)
     case issue(ProjectID, Int)
     case issues(ProjectID)
+    case groupIssues(String)
+    case groupMergeRequests(String)
+    /// Without a number: all the boards, or the only one.
+    case board(Space, Int?)
+    case milestones(Space)
+    /// By its number inside the project or the group, as in addresses.
+    case milestone(Space, Int)
+    /// A page of a wiki; without one, all of them.
+    case wiki(Space, String?)
+    /// Without a project: the person's own.
+    case snippets(ProjectID?)
+    case snippet(ProjectID?, Int)
+    case epics(String)
+    case epic(String, Int)
     case pipeline(ProjectID, Int)
     case pipelines(ProjectID)
     case job(ProjectID, Int)
@@ -37,8 +51,25 @@ public enum Place: Sendable, Hashable, Codable {
         parts.removeFirst(base.count)
         guard let first = parts.first else { return nil }
         if first == "groups", parts.count > 1 {
-            if let i = parts.firstIndex(of: "-") { guard i == parts.count - 1 else { return nil } }
-            self = .group(parts.dropFirst().filter { $0 != "-" }.joined(separator: "/"))
+            let cut = parts.firstIndex(of: "-") ?? parts.count
+            guard cut > 1 else { return nil }
+            let group = parts[1..<cut].joined(separator: "/"), rest = Array(parts.dropFirst(cut + 1))
+            guard let what = rest.first else { self = .group(group); return }
+            switch what {
+            case "issues" where rest.count == 1, "work_items" where rest.count == 1: self = .groupIssues(group)
+            case "merge_requests" where rest.count == 1: self = .groupMergeRequests(group)
+            case "epics" where rest.count == 1: self = .epics(group)
+            // what a group has for itself in the new lists is an epic
+            case "epics", "work_items": guard let n = Int(rest[1]) else { return nil }; self = .epic(group, n)
+            default: guard let shared = Self.shared(.group(group), rest) else { return nil }; self = shared
+            }
+            return
+        }
+        if first == "snippets" || first == "-" && parts.dropFirst().first == "snippets" {
+            let rest = parts.drop { $0 == "-" }.dropFirst()
+            guard let word = rest.first else { self = .snippets(nil); return }
+            guard let n = Int(word), rest.count == 1 else { return nil }
+            self = .snippet(nil, n)
             return
         }
         if first == "users", parts.count == 2 { self = .user(parts[1]); return }
@@ -78,6 +109,21 @@ public enum Place: Sendable, Hashable, Codable {
         case "issues", "work_items": guard let number else { return nil }; self = .issue(project, number)
         case "pipelines": guard let number else { return nil }; self = .pipeline(project, number)
         case "jobs": guard let number else { return nil }; self = .job(project, number)
+        case "snippets" where rest.count == 1: self = .snippets(project)
+        case "snippets" where rest.count == 2: guard let number else { return nil }; self = .snippet(project, number)
+        default: guard let shared = Self.shared(.project(project), rest) else { return nil }; self = shared
+        }
+    }
+
+    /// Pages that a project and a group both have.
+    private static func shared(_ space: Space, _ rest: [String]) -> Place? {
+        let number = rest.count > 1 ? Int(rest[1]) : nil
+        switch rest.first {
+        case "boards": return rest.count == 1 ? .board(space, nil) : number.map { .board(space, $0) }
+        case "milestones": return rest.count == 1 ? .milestones(space) : number.map { .milestone(space, $0) }
+        case "wikis":
+            guard rest.count > 1, rest[1] != "pages" else { return .wiki(space, nil) }
+            return ["uploads", "-"].contains(rest[1]) || rest.last == "history" ? nil : .wiki(space, rest.dropFirst().joined(separator: "/"))
         default: return nil
         }
     }

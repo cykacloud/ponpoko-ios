@@ -38,12 +38,13 @@ public struct Endpoint<Answer: Sendable>: Sendable {
 }
 
 /// A value of a request's body.
-public enum JSON: Sendable, Hashable, Encodable, ExpressibleByStringLiteral, ExpressibleByBooleanLiteral, ExpressibleByIntegerLiteral, ExpressibleByDictionaryLiteral {
+public enum JSON: Sendable, Hashable, Encodable, ExpressibleByStringLiteral, ExpressibleByBooleanLiteral, ExpressibleByIntegerLiteral, ExpressibleByDictionaryLiteral, ExpressibleByArrayLiteral {
     case string(String), int(Int), bool(Bool), list([JSON]), map([String: JSON]), null
 
     public init(stringLiteral value: String) { self = .string(value) }
     public init(booleanLiteral value: Bool) { self = .bool(value) }
     public init(integerLiteral value: Int) { self = .int(value) }
+    public init(arrayLiteral elements: JSON...) { self = .list(elements) }
     public init(dictionaryLiteral elements: (String, JSON)...) { self = .map(Dictionary(elements) { $1 }) }
 
     public func encode(to encoder: any Encoder) throws {
