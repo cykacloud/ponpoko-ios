@@ -96,11 +96,12 @@ struct World: @unchecked Sendable {
         let query = Dictionary((parts.queryItems ?? []).map { ($0.name, $0.value ?? "") }) { _, b in b }
         let method = request.httpMethod ?? "GET"
         switch path.first {
-        case "user": return json(person(me))
+        case "user": return path.count > 1 ? json(["id": 15, "token": "glrt-" + String(repeating: "demo", count: 4)]) : json(person(me))
+        case "runners": return runner(method, path, query, body)
         case "metadata", "version": return json(["version": "19.7.0-ee", "enterprise": true])
         case "personal_access_tokens": return json(["id": 1, "name": "demo", "scopes": ["api"], "active": true])
         case "users":
-            if path.count == 1 { return json(list("people").filter { query["username"] == nil || $0["username"] as? String == query["username"] }) }
+            if path.count == 1 { return json(list("people").filter { (query["username"] == nil || $0["username"] as? String == query["username"]) && (query["search"] == nil || ($0["name"] as! String).lowercased().contains(query["search"]!.lowercased())) }) }
             if path.count == 3, query["before"] != nil { return busy(query) }
             if path.count == 3 { return page(list("events").map { e in var e = e; e["author"] = list("people").first { "\($0["id"]!)" == path[1] }; return e }, query) }
             return list("people").first { "\($0["id"]!)" == path[1] }.map { json($0) } ?? .nothing
@@ -111,8 +112,9 @@ struct World: @unchecked Sendable {
             let groups = list("groups"), word = query["search"]?.lowercased()
             if path.count == 1 { return page(groups.filter { g in (query["top_level_only"] == nil || g["parent_id"] is NSNull) && (word == nil || (g["full_path"] as! String).contains(word!)) }, query) }
             guard let group = groups.first(where: { $0["full_path"] as? String == path[1] || "\($0["id"]!)" == path[1] }) else { return .nothing }
-            guard path.count > 2 else { return json(group) }
+            guard path.count > 2 else { return whole(method, "group", group, body) }
             let here = group["full_path"] as! String
+            if let answer = given(method, in: here, path, query, body) { return answer }
             if path[2] == "projects" { return page(list("projects").filter { p in let home = (p["namespace"] as! Map)["full_path"] as! String; return home == here || (query["include_subgroups"] != nil && home.hasPrefix(here + "/")) }, query) }
             if path[2] == "subgroups" { return page(groups.filter { $0["parent_id"] as? Int == group["id"] as? Int }, query) }
             if path[2] == "descendant_groups" { return page(groups.filter { ($0["full_path"] as! String).hasPrefix(here + "/") }, query) }
@@ -174,7 +176,8 @@ struct World: @unchecked Sendable {
     private mutating func project(_ method: String, _ path: [String], _ query: [String: String], _ body: Map) -> Answer {
         guard let p = list("projects").first(where: { "\($0["id"]!)" == path[1] || $0["path_with_namespace"] as? String == path[1] }) else { return .nothing }
         let id = p["id"] as! Int, name = p["path_with_namespace"] as! String
-        guard path.count > 2 else { return json(p) }
+        guard path.count > 2 else { return whole(method, "project", p, body) }
+        if let answer = given(method, in: name, path, query, body) { return answer }
         switch path[2] {
         case "star", "unstar": return json(p)
         case "labels": return page(list("labels"), query)
@@ -426,7 +429,7 @@ struct World: @unchecked Sendable {
         case "GroupReviews":
             let state = variables["state"] as? String
             return json(["data": ["group": ["mergeRequests": ["nodes": mrs.filter { state == nil || $0["state"] as? String == state }.map(row), "pageInfo": Self.last]]]])
-        default: return plans(String(name), variables) ?? json(["errors": [["message": "The demo doesn't know \(name)"]]])
+        default: return plans(String(name), variables) ?? setups(String(name), query, variables) ?? json(["errors": [["message": "The demo doesn't know \(name)"]]])
         }
     }
 }

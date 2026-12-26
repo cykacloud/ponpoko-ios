@@ -110,6 +110,8 @@ public final class GitLab: Sendable {
         return found
     }
 
+    func signed(_ request: URLRequest) async throws -> URLRequest { try await keeper.signed(request) }
+
     /// Signed headers for the live channel, which can't tell a stale token from a lost connection: the kept one is read again.
     func header() async throws -> (name: String, value: String)? {
         await keeper.reread()

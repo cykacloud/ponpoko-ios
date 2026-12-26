@@ -49,6 +49,22 @@ project(103, "star-catalog", "Star Catalog", "118 218 stars, packed and versione
 project(104, "infrastructure", "Infrastructure", "Everything that runs, as code.", 12, 2, "~-1d", ["terraform"], visibility="private")
 project(105, "website", "Website", "hoshi.example", 23, 0, "~-3d", ["astro"])
 
+GROUPS = [GROUP]
+def group(i, path, name, about="", parent=None, visibility="public"):
+    GROUPS.append({"id": i, "name": name, "full_path": path, "full_name": (f"{parent['full_name']} / " if parent else "") + name, "description": about, "avatar_url": None, "web_url": f"{HOST}/groups/{path}", "visibility": visibility, "parent_id": parent and parent["id"]})
+    return GROUPS[-1]
+instruments = group(20, "hoshi/instruments", "Instruments", "Everything that turns, focuses and exposes", GROUP)
+mounts = group(21, "hoshi/instruments/mounts", "Mounts", parent=instruments)
+firmware = group(22, "hoshi/instruments/mounts/firmware", "Firmware", "What runs on the boards", mounts)
+schools = group(24, "hoshi/outreach/schools", "Schools", "Astronomy for classes", outreach := group(23, "hoshi/outreach", "Outreach", parent=GROUP))
+club = group(30, "night-sky-club", "Night Sky Club", "We meet when it is clear", visibility="private")
+SORA = {"id": 1, "name": P(ME)["name"], "full_path": ME, "kind": "user"}
+for i, (home, name, about, ago) in enumerate([(instruments, "Camera Driver", "Long exposures without a computer beside", "~-2d"), (mounts, "Mount Simulator", "A telescope that is only software", "~-3d"), (firmware, "Tracker", "Follows the sky, one step at a time", "~-3d"), (firmware, "Focuser", "", "~-5d"), (firmware, "Bootloader", "", "~-9d"),
+                                              (schools, "Lesson Plans", "Ten evenings under the stars", "~-6d"), (schools, "Worksheets", "", "~-12d"), (club, "Meetups", "Where and when", "~-4d"), (club, "Newsletter", "", "~-8d"), (SORA, "Dotfiles", "", "~-11d"), (SORA, "Sketches", "Ideas that never made it", "~-20d")]):
+    slug, inside = name.lower().replace(" ", "-"), home["full_path"]
+    project(110 + i, slug, name, about, 3, 0, ago, path_with_namespace=f"{inside}/{slug}", name_with_namespace=f"{home['name']} / {name}", web_url=f"{HOST}/{inside}/{slug}", readme_url=None, http_url_to_repo=f"{HOST}/{inside}/{slug}.git", ssh_url_to_repo=f"git@gitlab.example:{inside}/{slug}.git",
+            visibility="private" if home in (club, SORA) else "public", namespace={"id": home["id"], "name": home["name"], "path": inside.split("/")[-1], "kind": home.get("kind", "group"), "full_path": inside})
+
 # ---- the code of the main merge request: real files, so the diffs are real too
 SKY_OLD = '''import MetalKit
 import simd
@@ -364,6 +380,17 @@ Back to [the first page](../home).
 | 8–11 | Magnitude, `Float` |
 | 12–15 | Hipparcos number, `UInt32` |
 """)]
+WIKI.append(("triage", "Triage", """What the next release waits for. The list is alive: it is asked for every time the page opens.
+
+```glql
+title: Bugs that are open
+fields: title, assignee, labels, updated
+limit: 4
+query: type = Issue AND state = opened AND label = ~"type::bug"
+```
+
+Whoever is free takes the first one.
+"""))
 WIKI = [{"slug": s_, "title": t, "format": "markdown", "content": c} for s_, t, c in WIKI]
 def snippet(i, title, author, about, visibility, updated, files, project=None):
     where = f"{HOST}/hoshi/planetarium/-/snippets/{i}" if project else f"{HOST}/-/snippets/{i}"
@@ -479,7 +506,92 @@ def tree(path):
     return out
 branches = [{"name": n, "merged": m, "protected": p, "default": p, "can_push": True, "commit": commits[c]} for n, m, p, c in [("main", False, True, 3), ("sky-tiles", False, False, 0), ("iss-pass", False, False, 1), ("red-light", False, False, 2), ("names", True, False, 3)]]
 
-world = {"me": ME, "people": list(people.values()), "projects": list(projects.values()), "group": GROUP, "mrs": mrs, "issues": issues, "diffs": DIFFS, "talk": TALK, "commits": commits, "branches": branches, "todos": TODOS, "events": EVENTS, "labels": list(LABELS.values()), "milestones": MILESTONES, "epics": epics, "wiki": WIKI, "snippets": SNIPPETS, "boards": BOARDS, "family": FAMILY, "links": LINKS, "closing": CLOSING,
+# What projects give out and how they are set up. `_in` says whose a thing is; without it, the planetarium's.
+def job(i, name, sha, status="success"):
+    return {"id": i, "name": name, "stage": "deploy", "status": status, "ref": "main", "commit": next(c for c in commits if c["id"] == sha) if sha else None, "web_url": f"{HOST}/hoshi/planetarium/-/jobs/{i}", "user": P("taro")}
+def deployment(i, env, env_id, ref, sha, who, ago, status="success", tag=False):
+    return {"id": 700 + i, "iid": i, "ref": ref, "tag": tag, "sha": sha, "status": status, "created_at": ago, "updated_at": ago, "user": P(who), "environment": {"id": env_id, "name": env}, "deployable": job(800 + i, f"deploy: {env.split('/')[0]}", sha, "running" if status == "running" else status)}
+C = [c["id"] for c in commits]
+def environment(i, name, tier, url, state="available", stops=None, about=None):
+    return {"id": i, "name": name, "slug": name.replace("/", "-"), "tier": tier, "external_url": url, "state": state, "auto_stop_at": stops, "description": about, "created_at": "~-200d", "updated_at": "~-1d"}
+def release(tag, name, text, ago, who, sha, links=(), **more):
+    page = f"{HOST}/hoshi/planetarium/-"
+    return {"tag_name": tag, "name": name, "description": text, "created_at": ago, "released_at": ago, "upcoming_release": False, "author": P(who), "commit": next(c for c in commits if c["id"] == sha), "milestones": [],
+            "assets": {"count": 2 + len(links), "sources": [{"format": f, "url": f"{page}/archive/{tag}/planetarium-{tag}.{f}"} for f in ("zip", "tar.gz")],
+                       "links": [{"id": 100 * (i + 1) + len(tag), "name": n, "url": u, "direct_asset_url": f"{page}/releases/{tag}/downloads/{n}", "link_type": k} for i, (n, u, k) in enumerate(links)]}, **more}
+def variable(key, value, scope="*", about=None, masked=False, protected=False, hidden=False, file=False, **more):
+    return {"key": key, "value": None if hidden else value, "variable_type": "file" if file else "env_var", "environment_scope": scope, "description": about, "masked": masked, "protected": protected, "hidden": hidden, "raw": False, **more}
+def runner(i, about, kind, status="online", busy=False, tags=(), paused=False, **more):
+    return {"id": i, "description": about, "name": "gitlab-runner", "paused": paused, "active": not paused, "is_shared": kind == "instance_type", "runner_type": kind, "online": status == "online", "status": status, "job_execution_status": "active" if busy else "idle",
+            "created_at": "~-300d", "contacted_at": "~-1m" if status == "online" else "~-9d", "tag_list": list(tags), "run_untagged": not tags, "locked": kind == "project_type", "maximum_timeout": 3600, "access_level": "not_protected", "version": "19.7.0", "platform": "darwin" if "mac" in about.lower() else "linux", "architecture": "arm64",
+            "maintenance_note": None, "projects": [{"id": 101, "name": "Planetarium", "path_with_namespace": "hoshi/planetarium"}] if kind == "project_type" else [], **more}
+def guard(i, name, push, merge, force=False):
+    words = {0: "No one", 30: "Developers + Maintainers", 40: "Maintainers"}
+    step = lambda n, v: [{"id": n, "access_level": v, "access_level_description": words[v], "user_id": None, "group_id": None, "deploy_key_id": None}]
+    return {"id": i, "name": name, "push_access_levels": step(i * 10, push), "merge_access_levels": step(i * 10 + 1, merge), "allow_force_push": force, "code_owner_approval_required": False, "inherited": False}
+def hook(i, url, name, events, broken=False, **more):
+    return {"id": i, "url": url, "name": name, "description": "", "enable_ssl_verification": True, "push_events_branch_filter": "", "alert_status": "temporarily_disabled" if broken else "executable", "disabled_until": "~3h" if broken else None, "token_present": True, "created_at": "~-120d", **{e: True for e in events}, **more}
+def delivery(i, trigger, status, ago, took, data, answer="ok"):
+    return {"id": i, "url": "https://chat.example/hooks/sky", "trigger": trigger, "request_headers": {"Content-Type": "application/json", "X-Gitlab-Event": trigger.replace("_", " ").title()}, "request_data": data, "response_headers": {"Content-Type": "text/plain"}, "response_body": answer, "response_status": status, "execution_duration": took, "created_at": ago}
+def image(i, name, tags, ago):
+    path = "hoshi/planetarium" + (f"/{name}" if name else "")
+    return {"id": i, "name": name, "path": path, "project_id": 101, "location": f"registry.gitlab.example/{path}", "created_at": ago, "tags_count": tags, "status": None}
+def image_tag(repo, name, ago, size, digest):
+    path = "hoshi/planetarium" + ("/tiles" if repo == 1 else "")
+    return {"_repo": repo, "name": name, "path": f"{path}:{name}", "location": f"registry.gitlab.example/{path}:{name}", "revision": digest * 8, "short_revision": digest, "digest": "sha256:" + digest * 8, "created_at": ago, "total_size": size}
+def package(i, name, version, kind, ago, who="taro", tags=(), **more):
+    return {"id": i, "name": name, "version": version, "package_type": kind, "status": "default", "created_at": ago, "last_downloaded_at": "~-2h", "project_id": 101, "project_path": "hoshi/planetarium", "tags": [{"name": t} for t in tags], "pipeline": None, **more}
+def package_file(i, of, name, size, ago):
+    return {"_package": of, "id": i, "package_id": of, "file_name": name, "size": size, "created_at": ago, "file_sha256": SHA(name.encode().hex().ljust(8, "0")[:8])}
+def flag(name, about, active, strategies):
+    return {"name": name, "description": about, "active": active, "version": "new_version_flag", "created_at": "~-60d", "updated_at": "~-2d", "strategies": [{"id": 10 * len(name) + i, "name": k, "parameters": p, "scopes": [{"id": 1, "environment_scope": s} for s in scopes], "user_list": None} for i, (k, p, scopes) in enumerate(strategies)]}
+
+SETUP = {
+    "releases": [
+        release("v3.1.2", "3.1.2", "### Fixed\n\n- The compass no longer drifts after a call\n- The moon rises on time south of the equator\n\nThanks to @juno for the recordings.", "~-6d", "sora", C[2], [("Planetarium-3.1.2.ipa", "https://gitlab.example/api/v4/projects/101/packages/generic/planetarium/3.1.2/Planetarium-3.1.2.ipa", "package"), ("How to install", "https://hoshi.example/install", "runbook")]),
+        release("v3.1.1", "3.1.1", "- Phases are right again in the Southern Hemisphere", "~-20d", "taro", C[1]),
+        release("v3.1.0", "Moon", "## The moon\n\nPhases, craters and the terminator, drawn from a real map of heights.\n\n- Craters have names\n- The terminator moves as you watch\n- A quiet mode for the red light", "~-32d", "sora", C[1], [("Planetarium-3.1.0.ipa", "https://gitlab.example/api/v4/projects/101/packages/generic/planetarium/3.1.0/Planetarium-3.1.0.ipa", "package")]),
+        release("v3.2.0", "Tiles", "The sky in tiles.", "~12d", "sora", C[0], upcoming_release=True)],
+    "environments": [environment(31, "production", "production", "https://sky.hoshi.example", about="What everybody sees"), environment(32, "staging", "staging", "https://staging.hoshi.example"),
+                     environment(33, "review/sky-tiles", "development", "https://sky-tiles.review.hoshi.example", stops="~20h"), environment(34, "review/iss-pass", "development", "https://iss-pass.review.hoshi.example", stops="~44h"),
+                     environment(35, "review/moon-phase", "development", None, state="stopped"), environment(36, "docs", "other", "https://docs.hoshi.example")],
+    "deployments": [deployment(48, "production", 31, "v3.1.2", C[2], "sora", "~-6d", tag=True), deployment(41, "production", 31, "v3.1.1", C[1], "taro", "~-20d", tag=True), deployment(39, "production", 31, "main", C[0], "taro", "~-21d", status="failed"), deployment(33, "production", 31, "v3.1.0", C[1], "sora", "~-32d", tag=True),
+                    deployment(52, "staging", 32, "main", C[0], "mika", "~-40m"), deployment(51, "staging", 32, "main", C[1], "mika", "~-9h"), deployment(50, "staging", 32, "main", C[2], "sora", "~-2d"),
+                    deployment(53, "review/sky-tiles", 33, "sky-tiles", C[0], "sora", "~-9m"), deployment(47, "review/iss-pass", 34, "iss-pass", C[1], "juno", "~-1d"), deployment(20, "review/moon-phase", 35, "moon-phase", C[1], "juno", "~-33d"), deployment(44, "docs", 36, "main", C[2], "ines", "~-3d")],
+    "packages": [package(61, "planetarium", "3.1.2", "generic", "~-6d"), package(62, "@hoshi/sky-math", "2.4.0", "npm", "~-9d", tags=["latest"]), package(63, "example.hoshi.ephemeris", "1.8.3", "maven", "~-15d"), package(64, "star-catalog", "2026.12", "pypi", "~-18d"), package(65, "planetarium", "3.1.0", "generic", "~-32d")],
+    "package_files": [package_file(1, 61, "Planetarium-3.1.2.ipa", 18_340_112, "~-6d"), package_file(2, 61, "Planetarium-3.1.2.dSYM.zip", 42_004_881, "~-6d"), package_file(3, 62, "sky-math-2.4.0.tgz", 48_210, "~-9d"), package_file(4, 63, "ephemeris-1.8.3.jar", 912_004, "~-15d"), package_file(5, 63, "ephemeris-1.8.3.pom", 2_104, "~-15d"),
+                      package_file(6, 64, "star_catalog-2026.12-py3-none-any.whl", 7_204_118, "~-18d"), package_file(7, 65, "Planetarium-3.1.0.ipa", 18_102_400, "~-32d")],
+    "images": [image(1, "tiles", 4, "~-240d"), image(2, "", 2, "~-300d")],
+    "image_tags": [image_tag(1, "latest", "~-40m", 84_120_330, "9b7e51d0"), image_tag(1, "3.2.0-beta.4", "~-40m", 84_120_330, "9b7e51d0"), image_tag(1, "3.1.2", "~-6d", 82_004_112, "4c1f02ab"), image_tag(1, "3.1.1", "~-20d", 81_950_020, "77aa10fe"), image_tag(2, "latest", "~-2d", 41_200_500, "e01c9d3b"), image_tag(2, "main", "~-2d", 41_200_500, "e01c9d3b")],
+    "members": [{"user": "sora", "level": 40, "from": "hoshi"}, {"user": "mika", "level": 50, "from": "hoshi"}, {"user": "taro", "level": 40}, {"user": "juno", "level": 30}, {"user": "ines", "level": 20, "expires": "~d+40"}],
+    "invitations": [{"invite_email": "noor@observatory.example", "access_level": 30, "created_at": "~-2d", "expires_at": None, "created_by_name": "Sora Lindqvist"}],
+    "askers": [{"id": 41, "username": "pavel", "name": "Pavel Aldrin", "avatar_url": None, "requested_at": "~-5h"}],
+    "variables": [variable("APP_STORE_KEY", "", hidden=True, masked=True, protected=True, about="Signs what goes to the store"), variable("SKY_API", "https://api.hoshi.example", "production", about="Where the app asks for tiles"), variable("SKY_API", "https://staging-api.hoshi.example", "staging"),
+                  variable("GOOGLE_MAP_TILES", "tls-41c0a7f2", masked=True), variable("EXPORT_OPTIONS", "<plist version=\"1.0\">\n<dict/>\n</plist>", file=True), variable("SENTRY_DSN", "https://sentry.hoshi.example/4", _in="hoshi", about="One for all of Hoshi")],
+    "schedules": [{"id": 5, "description": "Nightly build", "ref": "refs/heads/main", "cron": "0 3 * * *", "cron_timezone": "Atlantic/Reykjavik", "next_run_at": "~7h", "active": True, "owner": P("sora"), "last_pipeline": {"id": 9103, "iid": 1835, "status": "success", "ref": "main", "sha": C[1]}, "variables": [{"key": "DEEP", "value": "yes", "variable_type": "env_var", "raw": False}]},
+                  {"id": 6, "description": "Fresh star catalog", "ref": "refs/heads/main", "cron": "30 6 * * 1", "cron_timezone": "UTC", "next_run_at": "~3d", "active": True, "owner": P("taro"), "last_pipeline": {"id": 9076, "iid": 1830, "status": "failed", "ref": "main", "sha": C[2]}, "variables": []},
+                  {"id": 7, "description": "Screens of every device", "ref": "refs/heads/red-light", "cron": "0 0 1 * *", "cron_timezone": "UTC", "next_run_at": "~20d", "active": False, "owner": P("juno"), "last_pipeline": None, "variables": []}],
+    "triggers": [{"id": 3, "token": "glptt-41c0a7f29d3b", "description": "The site, when its texts change", "last_used": "~-3d", "expires_at": None, "owner": P("sora")}, {"id": 4, "token": "glptt-77aa", "description": "Star catalog", "last_used": None, "expires_at": None, "owner": P("taro")}],
+    "runners": [runner(11, "Mac mini in the dome", "project_type", busy=True, tags=["macos", "xcode"]), runner(12, "Old Mac Pro", "project_type", status="offline", tags=["macos"]), runner(13, "hoshi-linux-1", "group_type", tags=["docker"], _in="*"), runner(14, "shared-linux", "instance_type", _in="*")],
+    "protected_branches": [guard(1, "main", 40, 40), guard(2, "release/*", 0, 40), guard(3, "sky-*", 30, 30, True)],
+    "protected_tags": [{"name": "v*", "create_access_levels": [{"id": 1, "access_level": 40, "access_level_description": "Maintainers"}]}],
+    "hooks": [hook(21, "https://chat.example/hooks/sky", "Team chat", ["merge_requests_events", "pipeline_events", "note_events", "releases_events"]), hook(22, "https://dome.hoshi.example/gitlab", "Screen in the dome", ["pipeline_events", "deployment_events"], broken=True)],
+    "deliveries": [delivery(901, "pipeline_events", "200", "~-9m", 0.21, {"object_kind": "pipeline", "object_attributes": {"id": 9214, "status": "success", "ref": "main"}}), delivery(900, "note_events", "200", "~-2h", 0.18, {"object_kind": "note", "user": {"username": "juno"}}), delivery(899, "merge_request_events", "502", "~-5h", 10.0, {"object_kind": "merge_request", "object_attributes": {"iid": 214, "action": "open"}}, "Bad Gateway")],
+    "deploy_keys": [{"id": 51, "title": "Mac mini in the dome", "key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDemoDemoDemoDemoDemoDemoDemoDemoDemoDemoDemo dome", "fingerprint_sha256": "SHA256:4c1f02ab77aa10fe9b7e51d0e01c9d3b", "created_at": "~-200d", "expires_at": None, "can_push": True}, {"id": 52, "title": "Site builder", "key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDemoDemoDemoDemoDemoDemoDemoDemoDemoDemoSite site", "fingerprint_sha256": "SHA256:77aa10fe9b7e51d0e01c9d3b4c1f02ab", "created_at": "~-90d", "expires_at": None, "can_push": False}],
+    "deploy_tokens": [{"id": 71, "name": "Cluster pulls images", "username": "gitlab+deploy-token-71", "expires_at": None, "scopes": ["read_registry"], "revoked": False, "expired": False}],
+    "access_tokens": [{"id": 81, "name": "Release bot", "scopes": ["api"], "access_level": 40, "active": True, "revoked": False, "created_at": "~-40d", "last_used_at": "~-6d", "expires_at": "~d+20"}],
+    "flags": [flag("new_sky_tiles", "The sky drawn in tiles", True, [("flexibleRollout", {"rollout": "35", "stickiness": "default", "groupId": "default"}, ["production"]), ("default", {}, ["staging"])]), flag("satellites", "The station and its passes", False, [("userWithId", {"userIds": "sora,juno"}, ["*"])]), flag("red_light", "Night colours for observers", True, [("default", {}, ["*"])])],
+    "states": [{"id": 1, "name": "dome", "locked_at": None, "locked_by": None, "updated_at": "~-6d", "serial": 41}, {"id": 2, "name": "staging", "locked_at": "~-25m", "locked_by": "taro", "updated_at": "~-25m", "serial": 118}],
+    "pages": {"url": "https://hoshi.gitlab-pages.example/planetarium", "is_unique_domain_enabled": False, "force_https": True, "primary_domain": None, "deployments": [{"created_at": "~-3d", "url": "https://hoshi.gitlab-pages.example/planetarium", "path_prefix": None, "root_directory": "public"}]},
+    "domains": [{"domain": "docs.hoshi.example", "url": "https://docs.hoshi.example", "verified": True, "auto_ssl_enabled": True}],
+    # over what a project's answer has anyway
+    "project": {**{f"{k}_access_level": v for k, v in {"issues": "enabled", "repository": "enabled", "merge_requests": "enabled", "forking": "enabled", "builds": "enabled", "wiki": "enabled", "snippets": "enabled", "pages": "enabled", "container_registry": "enabled", "package_registry": "enabled", "releases": "enabled", "environments": "enabled", "feature_flags": "enabled", "infrastructure": "enabled", "monitor": "private", "analytics": "enabled", "requirements": "disabled", "security_and_compliance": "private"}.items()},
+                "packages_enabled": True, "container_registry_enabled": True, "merge_method": "merge", "squash_option": "default_off", "remove_source_branch_after_merge": True, "only_allow_merge_if_pipeline_succeeds": True, "allow_merge_on_skipped_pipeline": False, "only_allow_merge_if_all_discussions_are_resolved": True, "printing_merge_request_link_enabled": True,
+                "resolve_outdated_diff_discussions": False, "shared_runners_enabled": True, "group_runners_enabled": True, "ci_config_path": "", "build_timeout": 3600, "ci_default_git_depth": 20, "auto_cancel_pending_pipelines": "enabled", "auto_devops_enabled": False, "keep_latest_artifact": True, "public_jobs": True, "request_access_enabled": True, "lfs_enabled": True, "autoclose_referenced_issues": True, "emails_enabled": True, "ci_job_token_scope_enabled": False, "shared_with_groups": []},
+    "group": {"request_access_enabled": True, "share_with_group_lock": False, "lfs_enabled": True, "emails_enabled": True, "mentions_disabled": False, "require_two_factor_authentication": False, "project_creation_level": "developer", "subgroup_creation_level": "maintainer", "default_branch": "main", "shared_runners_setting": "enabled", "auto_devops_enabled": None, "shared_with_groups": [], "path": "hoshi", "marked_for_deletion_on": None},
+}
+
+world = {"me": ME, "people": list(people.values()), "projects": list(projects.values()), "group": GROUP, "groups": GROUPS, "mrs": mrs, "issues": issues, "diffs": DIFFS, "talk": TALK, "commits": commits, "branches": branches, "todos": TODOS, "events": EVENTS, "labels": list(LABELS.values()), "milestones": MILESTONES, "epics": epics, "wiki": WIKI, "snippets": SNIPPETS, "boards": BOARDS, "family": FAMILY, "links": LINKS, "closing": CLOSING, "setup": SETUP,
          "flows": list(FLOWS.values()), "logs": {"612": LOG_FAIL, "": LOG_OK}, "trees": {p: tree(p) for p in ["", "Sources", "Sources/Sky", "Tests"]},
          "files": {k: {"file_name": k.split("/")[-1], "file_path": k, "size": len(v.encode()), "encoding": "base64", "content": base64.b64encode(v.encode()).decode(), "ref": "main", "blob_id": "b", "commit_id": SHA(BASE), "last_commit_id": SHA(BASE), "execute_filemode": False} for k, v in FILES.items()}}
 text = json.dumps(world, ensure_ascii=False, separators=(",", ":"), sort_keys=True) + "\n"

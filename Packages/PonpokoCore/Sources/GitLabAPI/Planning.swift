@@ -415,11 +415,11 @@ public extension GitLab {
         return (list.issuesCount ?? items.count, Slice(items, next: issues.pageInfo.flatMap { $0.hasNextPage ? $0.endCursor : nil }))
     }
 
-    private struct Said: Decodable, Sendable { var errors: [String] }
-    private struct Told: Decodable, Sendable { var done: Said? }
+    struct Said: Decodable, Sendable { var errors: [String] }
+    struct Told: Decodable, Sendable { var done: Said? }
 
     /// A change that answers only with what went wrong.
-    private func tell(_ name: String, _ mutation: String, _ type: String, _ input: [String: JSON]) async throws {
+    func tell(_ name: String, _ mutation: String, _ type: String, _ input: [String: JSON]) async throws {
         let a = try await graphQL("mutation \(name)($input: \(type)!) { done: \(mutation)(input: $input) { errors } }", ["input": .map(input)], as: Told.self)
         if let first = a.done?.errors.first { throw Failure.invalid(message: first) }
     }

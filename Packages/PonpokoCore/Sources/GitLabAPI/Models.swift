@@ -62,6 +62,21 @@ public struct Project: Codable, Sendable, Hashable, Identifiable {
     public var forkedFromProject: Parent?
     public var permissions: Permissions?
     public var statistics: Statistics?
+    // what the project uses: enabled, private (its people only), disabled
+    public var releasesAccessLevel: String?
+    public var environmentsAccessLevel: String?
+    public var featureFlagsAccessLevel: String?
+    public var infrastructureAccessLevel: String?
+    public var pagesAccessLevel: String?
+    public var containerRegistryAccessLevel: String?
+    public var packageRegistryAccessLevel: String?
+    public var packagesEnabled: Bool?
+    public var containerRegistryEnabled: Bool?
+    public var sharedWithGroups: [SharedGroup]?
+    public var markedForDeletionOn: String?
+
+    /// A server that doesn't say hasn't switched it off either.
+    public func uses(_ level: KeyPath<Project, String?>) -> Bool { self[keyPath: level] != "disabled" }
 
     public struct Parent: Codable, Sendable, Hashable { public var id: Int; public var pathWithNamespace: String }
     public struct Statistics: Codable, Sendable, Hashable { public var commitCount: Int?; public var repositorySize: Int? }
@@ -98,6 +113,8 @@ public struct Group: Codable, Sendable, Hashable, Identifiable {
     public var webUrl: String
     public var visibility: String?
     public var parentId: Int?
+    public var sharedWithGroups: [SharedGroup]?
+    public var markedForDeletionOn: String?
 }
 
 public struct Label: Codable, Sendable, Hashable, Identifiable {
@@ -462,6 +479,9 @@ public struct Job: Codable, Sendable, Hashable, Identifiable {
     public var runner: Runner?
     public var commit: Commit?
 
+    /// What a list of deployments knows of the job behind one: the commit and nothing else.
+    init(commit: Commit) { (id, name, stage, status) = (0, "", "", ""); self.commit = commit }
+
     public struct File: Codable, Sendable, Hashable { public var filename: String?; public var size: Int? }
     public struct Short: Codable, Sendable, Hashable { public var id: Int; public var projectId: Int?; public var ref: String?; public var status: String? }
     public struct Runner: Codable, Sendable, Hashable { public var id: Int; public var description: String? }
@@ -482,7 +502,7 @@ public struct Commit: Codable, Sendable, Hashable, Identifiable {
     public var lastPipeline: Pipeline?
     /// Nothing was left to commit: somebody had done the same.
     public static let empty = Commit(id: "")
-    private init(id: String) { self.id = id }
+    init(id: String, shortId: String? = nil, title: String? = nil) { self.id = id; self.shortId = shortId; self.title = title }
     public struct Stats: Codable, Sendable, Hashable { public var additions: Int; public var deletions: Int; public var total: Int }
 }
 

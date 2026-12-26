@@ -30,6 +30,30 @@ import Testing
         #expect(!code.isEmpty)
     }
 
+    /// Every list of what a project gives out and is set up with, and a change to each.
+    @Test func givesOutAndIsSetUp() async throws {
+        let space = Space.project(sky)
+        #expect(try await gitlab.page(Calls.releases(sky)).items.first?.assets?.links?.count == 2)
+        #expect(try await gitlab.environments(sky.raw).items.first { $0.name == "production" }?.lastDeployment?.ref == "v3.1.2")
+        #expect(try await gitlab.get(Calls.environment(sky, 32)).lastDeployment?.iid == 52)
+        #expect(try await gitlab.page(Calls.deployments(sky, environment: "production")).items.map(\.iid) == [48, 41, 39, 33])
+        #expect(try await gitlab.all(Calls.files(sky, package: 61)).count == 2)
+        #expect(try await gitlab.get(Calls.tag(sky, images: 1, "latest")).totalSize == 84_120_330)
+        #expect(try await gitlab.members(in: space, path: sky.raw).items.map(\.level) == [50, 40, 40, 30, 20])
+        #expect(try await gitlab.level(in: space, path: sky.raw) == 50)
+        #expect(try await gitlab.terraform(sky.raw).map(\.serial) == [41, 118])
+        #expect(try await gitlab.get(Calls.settings(space)).text("merge_method") == "merge")
+        #expect(try await gitlab.page(Calls.variables(in: .group("hoshi"))).items.count == 1)
+        _ = try await gitlab.get(Calls.createVariable(in: space, ["key": "NEW", "value": "1", "environment_scope": "*", "masked_and_hidden": true]))
+        #expect(try await gitlab.page(Calls.variables(in: space)).items.first?.value == nil)
+        let flag = try await gitlab.get(Calls.update(sky, flag: "satellites", ["active": true]))
+        #expect(flag.active && flag.strategies?.first?.kind == .people)
+        #expect(try await gitlab.get(Calls.update(space, settings: ["merge_method": "ff"])).text("merge_method") == "ff")
+        #expect(try await gitlab.get(Calls.runner(11)).tagList == ["macos", "xcode"])
+        for page in [try await gitlab.page(Calls.hooks(in: space)).items.count, try await gitlab.page(Calls.schedules(sky)).items.count, try await gitlab.page(Calls.triggers(sky)).items.count, try await gitlab.page(Calls.protectedBranches(sky)).items.count,
+                     try await gitlab.page(Calls.deployKeys(sky)).items.count, try await gitlab.page(Calls.askers(in: space)).items.count, try await gitlab.page(Calls.invitations(in: space)).items.count, try await gitlab.page(Calls.accessTokens(in: space)).items.count] { #expect(page > 0) }
+    }
+
     @Test func remembersAReview() async throws {
         let on = Calls.Subject.mergeRequest(sky, 214)
         let before = try await gitlab.all(Calls.discussions(on)).count

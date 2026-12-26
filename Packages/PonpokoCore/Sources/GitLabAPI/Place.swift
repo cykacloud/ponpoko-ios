@@ -41,6 +41,20 @@ public enum Place: Sendable, Hashable, Codable {
     case blame(ProjectID, ref: String, path: String)
     case tree(ProjectID, ref: String?, path: String)
     case file(ProjectID, ref: String, path: String, line: Int?)
+    case releases(ProjectID)
+    /// By its tag.
+    case release(ProjectID, String)
+    case environments(ProjectID)
+    case environment(ProjectID, Int)
+    case packages(Space)
+    case package(ProjectID, Int)
+    case images(Space)
+    case image(ProjectID, Int)
+    case members(Space)
+    /// How a project or a group is set up; without a part, the list of them.
+    case manage(Space, ManagePart?)
+    case hook(Space, Int)
+    case runner(Space, Int)
 
     /// nil for another host and for pages the app has no screen for: those open in the browser.
     public init?(url: URL, on instance: Instance) {
@@ -109,6 +123,17 @@ public enum Place: Sendable, Hashable, Codable {
         case "issues", "work_items": guard let number else { return nil }; self = .issue(project, number)
         case "pipelines": guard let number else { return nil }; self = .pipeline(project, number)
         case "jobs": guard let number else { return nil }; self = .job(project, number)
+        case "releases" where rest.count == 1: self = .releases(project)
+        // a tag may have slashes in its name; `/evidences` and `/downloads` after it are files
+        case "releases" where !["permalink"].contains(rest[1]) && !rest.contains("downloads") && !rest.contains("evidences"): self = .release(project, rest.dropFirst().filter { $0 != "edit" }.joined(separator: "/"))
+        case "environments" where rest.count == 1: self = .environments(project)
+        case "environments": guard let number else { return nil }; self = .environment(project, number)
+        case "packages" where rest.count > 1: guard let number else { return nil }; self = .package(project, number)
+        case "container_registry" where rest.count > 1: guard let number else { return nil }; self = .image(project, number)
+        case "pipeline_schedules": self = .manage(.project(project), .schedules)
+        case "feature_flags": self = .manage(.project(project), .flags)
+        case "terraform": self = .manage(.project(project), .terraform)
+        case "pages": self = .manage(.project(project), .pages)
         case "snippets" where rest.count == 1: self = .snippets(project)
         case "snippets" where rest.count == 2: guard let number else { return nil }; self = .snippet(project, number)
         default: guard let shared = Self.shared(.project(project), rest) else { return nil }; self = shared
@@ -124,6 +149,19 @@ public enum Place: Sendable, Hashable, Codable {
         case "wikis":
             guard rest.count > 1, rest[1] != "pages" else { return .wiki(space, nil) }
             return ["uploads", "-"].contains(rest[1]) || rest.last == "history" ? nil : .wiki(space, rest.dropFirst().joined(separator: "/"))
+        case "packages" where rest.count == 1: return .packages(space)
+        case "container_registry" where rest.count == 1, "container_registries" where rest.count == 1: return .images(space)
+        case "project_members", "group_members": return .members(space)
+        case "hooks": return number.map { .hook(space, $0) } ?? .manage(space, .hooks)
+        case "runners": return number.map { .runner(space, $0) } ?? .manage(space, .runners)
+        case "settings":
+            switch rest.count > 1 ? rest[1] : "" {
+            case "ci_cd": return .manage(space, .variables)
+            case "repository": return space.isGroup ? .manage(space, .deployTokens) : .manage(space, .branches)
+            case "access_tokens": return .manage(space, .accessTokens)
+            case "merge_requests": return .manage(space, .merging)
+            default: return .manage(space, nil)
+            }
         default: return nil
         }
     }
@@ -143,6 +181,27 @@ public enum Place: Sendable, Hashable, Codable {
         case let .blame(p, ref, path): splits(ref, path).filter { !$0.1.isEmpty }.map { .blame(p, ref: $0.0, path: $0.1) }
         case let .tree(p, ref?, path): splits(ref, path).map { .tree(p, ref: $0.0, path: $0.1) }
         default: []
+        }
+    }
+}
+
+/// The parts of what a project and a group are set up with.
+public enum ManagePart: String, Sendable, Hashable, Codable, CaseIterable {
+    case general, features, merging, ci, variables, schedules, triggers, runners, branches, tags, hooks, deployKeys, deployTokens, accessTokens, flags, terraform, pages
+    /// The page of the web with the same.
+    public func address(_ space: Space) -> String {
+        switch self {
+        case .general, .features: space.isGroup ? "-/edit" : "edit"
+        case .merging: "-/settings/merge_requests"
+        case .ci, .variables, .triggers: "-/settings/ci_cd"
+        case .runners: space.isGroup ? "-/runners" : "-/settings/ci_cd"
+        case .schedules: "-/pipeline_schedules"
+        case .branches, .tags, .deployKeys, .deployTokens: "-/settings/repository"
+        case .hooks: "-/hooks"
+        case .accessTokens: "-/settings/access_tokens"
+        case .flags: "-/feature_flags"
+        case .terraform: "-/terraform"
+        case .pages: "-/pages"
         }
     }
 }
