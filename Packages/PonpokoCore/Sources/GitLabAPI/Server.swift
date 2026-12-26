@@ -21,7 +21,7 @@ public struct Server: Codable, Sendable, Hashable {
     }
 
     static let since: [Feature: Version] = [
-        .draftReviews: "15.10", .live: "17.0", .livePipelines: "17.10", .glql: "18.3", .readConflicts: "19.4", .resolveConflicts: "19.6",
+        .draftReviews: "15.10", .live: "17.0", .livePipelines: "17.10", .glql: "18.7", .readConflicts: "19.4", .resolveConflicts: "19.6",
         .snoozeTodos: "17.9", .workItems: "17.0",
     ]
 

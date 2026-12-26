@@ -193,6 +193,21 @@ public struct Todo: Codable, Sendable, Hashable, Identifiable {
     }
 }
 
+public extension Todo {
+    /// What a to-do is about, as people sort them.
+    enum Kind: String, Codable, Sendable, CaseIterable { case mentions, reviews, assigned, builds, other }
+
+    var kind: Kind {
+        switch actionName {
+        case "mentioned", "directly_addressed": .mentions
+        case "review_requested", "approval_required", "review_submitted", "added_approver": .reviews
+        case "assigned", "marked": .assigned
+        case "build_failed", "unmergeable", "merge_train_removed": .builds
+        default: .other
+        }
+    }
+}
+
 public struct Event: Codable, Sendable, Hashable, Identifiable {
     public var id: Int
     public var projectId: Int?
@@ -575,3 +590,6 @@ public struct Reaction: Codable, Sendable, Hashable, Identifiable {
     public var name: String
     public var user: User?
 }
+
+/// A file put into a project's uploads.
+public struct Upload: Codable, Sendable, Hashable { public var markdown: String; public var url: String?; public var fullPath: String? }

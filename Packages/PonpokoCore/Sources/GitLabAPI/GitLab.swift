@@ -6,12 +6,12 @@ public final class GitLab: Sendable {
     public let transport: any Transport
     private let keeper: Keeper
 
-    /// `saved` is called when an OAuth pair was exchanged for a new one: the old one no longer works, so it has to be
-    /// stored before anything else happens.
-    public init(_ instance: Instance, credential: Credential?, transport: any Transport = Wire(), saved: @escaping @Sendable (Credential) async -> Void = { _ in }) {
+    /// `kept` is where the credential is stored: an OAuth pair exchanged for a new one no longer works, so the new one goes
+    /// there before anything else happens, and one that a widget has already exchanged is taken from there.
+    public init(_ instance: Instance, credential: Credential?, transport: any Transport = Wire(), kept: Kept? = nil) {
         self.instance = instance
         self.transport = transport
-        keeper = Keeper(credential: credential, instance: instance, transport: transport, saved: saved)
+        keeper = Keeper(credential: credential, instance: instance, transport: transport, kept: kept)
     }
 
     // MARK: asking
@@ -78,6 +78,23 @@ public final class GitLab: Sendable {
         return data
     }
 
+    /// Puts a file into a project's uploads. What comes back goes into a text as it is: a picture or a link.
+    @concurrent public func upload(_ file: Data, name: String, type: String, to project: ProjectID) async throws -> Upload {
+        let mark = "ponpoko-" + UUID().uuidString
+        let safe = name.replacing(/[\r\n"\\]/, with: "_")
+        var body = Data("--\(mark)\r\nContent-Disposition: form-data; name=\"file\"; filename=\"\(safe)\"\r\nContent-Type: \(type)\r\n\r\n".utf8)
+        body.append(file)
+        body.append(Data("\r\n--\(mark)--\r\n".utf8))
+        let (data, _) = try await send { [body] in
+            var r = try self.request(Endpoint<Upload>(.post, ["projects", project.raw, "uploads"]))
+            r.httpBody = body
+            r.timeoutInterval = 180
+            r.setValue("multipart/form-data; boundary=\(mark)", forHTTPHeaderField: "Content-Type")
+            return r
+        }
+        return try Self.read(Upload.self, from: data)
+    }
+
     @concurrent public func graphQL<A: Decodable & Sendable>(_ query: String, _ variables: [String: JSON] = [:], as type: A.Type = A.self) async throws -> A {
         let body = try JSONEncoder().encode(JSON.map(["query": .string(query), "variables": .map(variables)]))
         let (data, _) = try await send {
@@ -93,8 +110,11 @@ public final class GitLab: Sendable {
         return found
     }
 
-    /// Signed headers for the live channel.
-    func header() async throws -> (name: String, value: String)? { try await keeper.fresh()?.header }
+    /// Signed headers for the live channel, which can't tell a stale token from a lost connection: the kept one is read again.
+    func header() async throws -> (name: String, value: String)? {
+        await keeper.reread()
+        return try await keeper.fresh()?.header
+    }
 
     // MARK: inside
 
@@ -170,19 +190,34 @@ private struct GraphAnswer<D: Decodable>: Decodable {
     struct Problem: Decodable { var message: String }
 }
 
+/// The place a credential is stored in, as the client needs it. The app, its widgets and its other parts are separate
+/// processes with one place between them.
+public struct Kept: Sendable {
+    public var read: @Sendable () async -> Credential?
+    public var write: @Sendable (Credential) async -> Void
+    /// Runs the work while nobody else, in this process or another, runs theirs.
+    public var alone: @Sendable (@escaping @Sendable () async throws -> Void) async throws -> Void
+
+    public init(read: @escaping @Sendable () async -> Credential?, write: @escaping @Sendable (Credential) async -> Void, alone: @escaping @Sendable (@escaping @Sendable () async throws -> Void) async throws -> Void = { try await $0() }) {
+        self.read = read
+        self.write = write
+        self.alone = alone
+    }
+}
+
 /// Holds the credential and renews it, once however many requests find it expired.
 actor Keeper {
     private var credential: Credential?
     private let instance: Instance
     private let transport: any Transport
-    private let saved: @Sendable (Credential) async -> Void
+    private let kept: Kept?
     private var renewing: Task<Void, any Error>?
 
-    init(credential: Credential?, instance: Instance, transport: any Transport, saved: @escaping @Sendable (Credential) async -> Void) {
+    init(credential: Credential?, instance: Instance, transport: any Transport, kept: Kept?) {
         self.credential = credential
         self.instance = instance
         self.transport = transport
-        self.saved = saved
+        self.kept = kept
     }
 
     func fresh() async throws -> Credential? {
@@ -205,19 +240,34 @@ actor Keeper {
         return true
     }
 
+    /// Takes what is stored now, when another process has changed it.
+    func reread() async {
+        guard renewing == nil, case .oauth = credential, let found = await kept?.read() else { return }
+        credential = found
+    }
+
     private func exchange() async throws {
         if let renewing { return try await renewing.value }
         guard case let .oauth(old) = credential else { return }
-        let task = Task { [instance, transport] in
-            // no second attempt: GitLab takes a refresh token once, and a repeated one signs the person out everywhere
-            let new = try await OAuth.refresh(old, at: instance, through: transport)
-            self.keep(.oauth(new))
-            await self.saved(.oauth(new))
+        let task = Task { [instance, transport, kept] in
+            let work: @Sendable () async throws -> Void = {
+                var last = old
+                // a widget, or the app itself, was here first
+                if case let .oauth(found)? = await kept?.read(), found != old {
+                    if found.expires.timeIntervalSinceNow > 60 { return await self.hold(.oauth(found)) }
+                    last = found
+                }
+                // no second attempt: GitLab takes a refresh token once, and a repeated one signs the person out everywhere
+                let new = try await OAuth.refresh(last, at: instance, through: transport)
+                await kept?.write(.oauth(new))
+                await self.hold(.oauth(new))
+            }
+            if let kept { try await kept.alone(work) } else { try await work() }
         }
         renewing = task
         defer { renewing = nil }
         try await task.value
     }
 
-    private func keep(_ new: Credential) { credential = new }
+    private func hold(_ new: Credential) { credential = new }
 }

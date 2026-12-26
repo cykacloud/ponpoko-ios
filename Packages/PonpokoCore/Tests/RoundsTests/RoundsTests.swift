@@ -1,0 +1,141 @@
+import Demo
+import Foundation
+@testable import GitLabAPI
+@testable import Rounds
+import Synchronization
+import Testing
+@testable import Vault
+
+private let now = try! Date("2026-12-26T12:00:00Z", strategy: .iso8601)
+
+private func todo(_ id: Int, _ action: String = "mentioned", state: String = "pending", body: String = "look **here**") -> Todo {
+    let text = #"{"id":\#(id),"action_name":"\#(action)","target_type":"Issue","target_url":"https://a.b/g/p/-/issues/1","body":"\#(body)","state":"\#(state)","created_at":"2026-12-26T10:00:00Z","author":{"id":1,"username":"a","name":"Ann"},"project":{"id":1,"name":"p","path_with_namespace":"g/p"},"target":{"iid":1,"title":"Stars","references":{"full":"g/p#1"}}}"#
+    return try! GitLab.read(Todo.self, from: Data(text.utf8))
+}
+
+private func flow(_ status: String, jobs: [String], started: TimeInterval?) -> Flow {
+    let p = Pipeline(id: 5, status: status, ref: "main", sha: "a", startedAt: started.map { now.addingTimeInterval(-$0) })
+    return Flow(pipeline: p, stages: [.init(name: "test", status: status, jobs: jobs.enumerated().map { .init(id: $0, name: "j", status: $1, allowFailure: false, playable: false, retryable: false, cancelable: false) })], downstream: [], cancelable: true, retryable: false)
+}
+
+@Suite struct MemoryTests {
+    @Test func theFirstLookOnlyLearns() {
+        var m = Memory(), a = UUID()
+        #expect(m.fresh([todo(7), todo(5)], of: a).isEmpty)
+        #expect(m.fresh([todo(9), todo(8), todo(7)], of: a).map(\.id) == [8, 9])
+        #expect(m.fresh([todo(9), todo(8)], of: a).isEmpty)
+        a = UUID()
+        #expect(m.fresh([], of: a).isEmpty)
+        #expect(m.fresh([todo(1)], of: a).map(\.id) == [1])
+    }
+
+    @Test func whatWasSeenInTheListIsNoNews() {
+        var m = Memory(); let a = UUID()
+        m.saw([todo(4)], of: a)
+        m.saw([todo(2)], of: a)
+        #expect(m.fresh([todo(6), todo(5, state: "done"), todo(4)], of: a).map(\.id) == [6])
+    }
+
+    @Test func aLockedAppSaysNothingOfTheWork() {
+        let a = UUID(), open = News(todo(3), of: a, hidden: false) { $0.replacing("*", with: "") }, shut = News(todo(3), of: a, hidden: true) { $0 }
+        #expect(open.title == "Ann" && open.subtitle == "Stars" && open.body == "look here" && open.thread == "g/p")
+        for text in [shut.title, shut.subtitle, shut.body, shut.thread] { #expect(!text.contains("Ann") && !text.contains("Stars") && !text.contains("g/p") && !text.contains("look")) }
+        var run = Followed(account: a, run: Run(project: "g/p", name: "p", flow: flow("failed", jobs: [], started: nil)))
+        run.title = "Secret"
+        let hidden = News(run, address: "https://a.b", length: "1:00", hidden: true)
+        #expect(hidden.subtitle.isEmpty && hidden.body.isEmpty && !hidden.thread.contains("g/p"))
+        #expect(News(run, address: "", length: "1:00", hidden: false).body == "Secret · 1:00")
+        #expect(News.short("refs/merge-requests/12/head") == "!12")
+    }
+}
+
+@Suite struct ShareTests {
+    @Test func itAlwaysMovesAndNeverClaimsTheEnd() {
+        let f = flow("running", jobs: ["success", "running", "created", "manual"], started: 0)
+        var last = 0.0
+        for second in stride(from: 0.0, through: 3000, by: 20) {
+            let share = f.share(typical: 600, now: now.addingTimeInterval(second))
+            #expect(share >= last && share < 1)
+            last = share
+        }
+        #expect(last > 0.95)
+        #expect(f.share(typical: 600, now: now.addingTimeInterval(300)) == 0.5)
+        #expect(f.finished == 1 && f.counted.count == 3)
+        #expect(flow("success", jobs: ["success"], started: 10).share(typical: nil) == 1)
+        #expect(abs(f.share(typical: nil, now: now) - 1.0 / 3) < 0.01)
+    }
+    @Test func itSaysWhenOnlyWhileThatIsAhead() {
+        let f = flow("running", jobs: ["running"], started: 100)
+        #expect(f.due(typical: 300, now: now) == now.addingTimeInterval(200))
+        #expect(f.due(typical: 50, now: now) == nil && f.due(typical: nil, now: now) == nil)
+    }
+}
+
+private final class Script: Transport {
+    let asked = Mutex<[URLRequest]>([])
+    let answer: @Sendable (URLRequest) -> (Int, String, [String: String])
+    init(_ answer: @escaping @Sendable (URLRequest) -> (Int, String, [String: String])) { self.answer = answer }
+    func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        asked.withLock { $0.append(request) }
+        let (status, body, headers) = answer(request)
+        return (Data(body.utf8), HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: headers)!)
+    }
+    func download(_ request: URLRequest) async throws -> (URL, HTTPURLResponse) { throw Failure.offline }
+    static func query(_ r: URLRequest) -> [String: String] { Dictionary((URLComponents(url: r.url!, resolvingAgainstBaseURL: false)?.queryItems ?? []).map { ($0.name, $0.value ?? "") }) { $1 } }
+}
+
+@Suite struct DaysTests {
+    private func gitlab(_ s: Script) -> GitLab { GitLab(Instance(url: URL(string: "https://a.b")!), credential: .token("t"), transport: s) }
+    private func event(_ day: String) -> String { #"{"id":1,"action_name":"pushed to","created_at":"\#(day)T09:00:00Z"}"# }
+
+    @Test func fewEventsAreCountedInOneGo() async throws {
+        let s = Script { _ in (200, "[" + [event("2026-12-26"), event("2026-12-24"), event("2026-12-24")].joined(separator: ",") + "]", ["x-total": "3", "x-next-page": ""]) }
+        let days = try await gitlab(s).days(of: 1, 30, known: nil, now: now)
+        #expect(s.asked.withLock { $0.count } == 1)
+        #expect(days.counts.count == 30 && days.counts["2026-12-24"] == 2 && days.counts["2026-12-26"] == 1 && days.counts["2026-12-25"] == 0)
+        #expect(days.total(3, now: now) == 3)
+        let q = Script.query(s.asked.withLock { $0[0] })
+        #expect(q["after"] == "2026-11-26" && q["before"] == "2026-12-27")
+    }
+
+    @Test func manyAreCountedDayByDayAndOnlyOnce() async throws {
+        let s = Script { r in Script.query(r)["per_page"] == "100" ? (200, "[]", ["x-total": "7000", "x-next-page": "2"]) : (200, "[]", ["x-total": "9"]) }
+        let first = try await gitlab(s).days(of: 1, 40, known: nil, most: 25, now: now)
+        #expect(first.counts.count == 25 && first.counts["2026-12-26"] == 9 && first.counts["2026-11-20"] == nil)
+        let second = try await gitlab(s).days(of: 1, 40, known: first, most: 25, now: now)
+        #expect(second.counts.count == 40)
+        s.asked.withLock { $0 = [] }
+        // the next day only that day and the one that wasn't over are asked for
+        _ = try await gitlab(s).days(of: 1, 40, known: second, now: now.addingTimeInterval(86400))
+        #expect(s.asked.withLock { $0.map { Script.query($0)["after"] }.sorted { $0! < $1! } } == ["2026-12-25", "2026-12-26"])
+    }
+
+    @Test func levelsStandToThePersonsOwnDays() {
+        let d = Days(counts: ["2026-12-20": 1, "2026-12-21": 10, "2026-12-22": 20, "2026-12-23": 0])
+        #expect(["2026-12-23", "2026-12-20", "2026-12-21", "2026-12-22", "2026-12-24"].map(d.level) == [0, 1, 2, 4, 0])
+    }
+}
+
+@Suite struct GlimpseTests {
+    @Test func theLastAnswerStandsInForAMissingOne() async throws {
+        let g = Glimpses(in: .temporaryDirectory.appending(path: UUID().uuidString)), a = UUID()
+        let part = Glimpses.Part.run(project: "g/p/with/a/long/path", ref: "feature/x")
+        let none: (value: Days?, at: Date?, failure: Failure?) = await g.fresh(part, of: a) { throw Failure.offline }
+        #expect(none.value == nil && none.failure == .offline)
+        _ = await g.fresh(part, of: a) { Days(counts: ["2026-12-26": 1]) }
+        let old: (value: Days?, at: Date?, failure: Failure?) = await g.fresh(part, of: a) { throw Failure.signedOut }
+        #expect(old.value?.counts["2026-12-26"] == 1 && old.at != nil && old.failure == .signedOut)
+        g.forget(a)
+        #expect(g.kept(part, of: a, as: Days.self) == nil)
+    }
+
+    @Test func theDemoHasEverythingAWidgetNeeds() async throws {
+        let g = GitLab(Demo.instance, credential: nil, transport: Demo(delay: .zero))
+        #expect(try await g.waiting().count > 0)
+        let run = try #require(try await g.run(in: nil, ref: nil))
+        #expect(!run.flow.stages.isEmpty && !run.name.isEmpty)
+        #expect(try await g.run(in: "hoshi/planetarium", ref: nil)?.project == "hoshi/planetarium")
+        #expect(try await g.typical("hoshi/planetarium", ref: "main") ?? 0 > 0)
+        #expect(try await g.days(of: Demo.me.id, 120, known: nil).counts.values.contains { $0 > 0 })
+    }
+}

@@ -1,0 +1,8 @@
+{
+  "news.hidden": "Something new",
+  "news.run.good": "Pipeline passed",
+  "news.run.bad": "Pipeline failed",
+  "news.run.stopped": "Pipeline stopped",
+  "news.run.manual": "Pipeline is waiting for you",
+  "news.run.over": "Pipeline is over"
+}

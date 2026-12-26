@@ -1,4 +1,5 @@
 import Foundation
+import GitLabAPI
 
 /// Everything a person can set, in one value: it is saved whole, exported to a file and brought to another device.
 /// A field this version doesn't know is skipped, and one an older file lacks gets its default.
@@ -6,7 +7,9 @@ public struct Preferences: Codable, Sendable, Hashable {
     public enum Look: String, Codable, Sendable, CaseIterable { case system, light, dark }
     public enum Density: String, Codable, Sendable, CaseIterable { case roomy, compact }
     public enum Place: String, Codable, Sendable, CaseIterable { case home, inbox, reviews, issues, projects, pipelines, activity, snippets, settings }
-    public enum Card: String, Codable, Sendable, CaseIterable { case attention, reviews, mine, issues, pipelines, projects, activity, places }
+    public enum Card: String, Codable, Sendable, CaseIterable { case attention, reviews, mine, issues, pipelines, projects, activity, places, questions }
+    /// What shows a followed pipeline on the lock screen: the system's own card of a running task, or ours with stages.
+    public enum Following: String, Codable, Sendable, CaseIterable { case system, own }
     public enum Swipe: String, Codable, Sendable, CaseIterable { case done, copyLink, browser, share, none }
 
     public var look = Look.system
@@ -21,7 +24,7 @@ public struct Preferences: Codable, Sendable, Hashable {
     public var codeWraps = false
     public var ligatures = true
     public var tabs: [Place] = [.home, .inbox, .reviews, .projects]
-    public var cards: [Card] = [.attention, .reviews, .mine, .pipelines, .projects, .activity, .places]
+    public var cards: [Card] = [.attention, .reviews, .mine, .questions, .pipelines, .projects, .activity, .places]
     /// The cards there were when this was saved: one that came later is shown until it is put away.
     private var known = Card.allCases
     public var start = Place.home
@@ -29,13 +32,20 @@ public struct Preferences: Codable, Sendable, Hashable {
     public var trailing = Swipe.copyLink
     public var locked = false
     public var icon: String?
+    /// Whether the app looks for news while it is closed. Off until the person asks for it.
+    public var notifies = false
+    public var news = Todo.Kind.allCases
+    public var badge = true
+    public var following = Following.system
+    /// Titles of what was opened lately, in the system's search on this device.
+    public var searchable = true
 
     public init() {}
 
     public static let mostTabs = 4
 
     enum CodingKeys: String, CodingKey {
-        case look, accent, glow, density, haptics, codeTheme, codeFace, codeSize, codeWraps, ligatures, tabs, cards, start, leading, trailing, locked, icon, known
+        case look, accent, glow, density, haptics, codeTheme, codeFace, codeSize, codeWraps, ligatures, tabs, cards, start, leading, trailing, locked, icon, known, notifies, news, badge, following, searchable
     }
 
     public init(from decoder: any Decoder) throws {
@@ -44,6 +54,8 @@ public struct Preferences: Codable, Sendable, Hashable {
         read(.look, &look); read(.accent, &accent); read(.glow, &glow); read(.density, &density); read(.haptics, &haptics)
         read(.codeTheme, &codeTheme); read(.codeFace, &codeFace); read(.codeSize, &codeSize); read(.codeWraps, &codeWraps); read(.ligatures, &ligatures)
         read(.start, &start); read(.leading, &leading); read(.trailing, &trailing); read(.locked, &locked)
+        read(.notifies, &notifies); read(.badge, &badge); read(.following, &following); read(.searchable, &searchable)
+        if let raw = try? c.decode([String].self, forKey: .news) { news = Self.unique(raw.compactMap(Todo.Kind.init(rawValue:))) }
         icon = try? c.decodeIfPresent(String.self, forKey: .icon)
         // a list keeps the entries this version knows
         if let raw = try? c.decode([String].self, forKey: .tabs) { tabs = Self.unique(raw.compactMap(Place.init(rawValue:))) }

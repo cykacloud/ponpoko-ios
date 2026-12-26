@@ -60,7 +60,7 @@ struct Requests {
         }
         let saved = Mutex<[Credential]>([])
         let old = OAuthTokens(access: "old", refresh: "r1", expires: Date(timeIntervalSinceNow: 3600), client: "c", redirect: "ponpoko://oauth")
-        let g = GitLab(lab, credential: .oauth(old), transport: script) { c in saved.withLock { $0.append(c) } }
+        let g = GitLab(lab, credential: .oauth(old), transport: script, kept: Kept(read: { nil }, write: { c in saved.withLock { $0.append(c) } }))
         try await withThrowingTaskGroup(of: User.self) { group in
             for _ in 0..<8 { group.addTask { try await g.get(Calls.me) } }
             for try await u in group { #expect(u.id == 1) }

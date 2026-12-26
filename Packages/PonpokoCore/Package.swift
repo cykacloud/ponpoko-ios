@@ -19,6 +19,7 @@ let package = Package(
         .library(name: "Vault", targets: ["Vault"]),
         .library(name: "Markup", targets: ["Markup"]),
         .library(name: "Texts", targets: ["Texts"]),
+        .library(name: "Rounds", targets: ["Rounds"]),
         .library(name: "Demo", targets: ["Demo"]),
     ],
     dependencies: [
@@ -29,9 +30,12 @@ let package = Package(
         .target(name: "Vault", dependencies: ["GitLabAPI"], swiftSettings: strict),
         .target(name: "Markup", dependencies: [.product(name: "Markdown", package: "swift-markdown")], resources: [.process("Resources")], swiftSettings: strict),
         .target(name: "Texts", resources: [.process("Resources")], swiftSettings: strict),
+        // what is asked for while the app isn't open: for widgets, for notifications, for a pipeline that is followed
+        .target(name: "Rounds", dependencies: ["GitLabAPI", "Vault", "Texts"], swiftSettings: strict),
         .target(name: "Demo", dependencies: ["GitLabAPI"], resources: [.process("Resources")], swiftSettings: strict),
         .testTarget(name: "GitLabAPITests", dependencies: ["GitLabAPI", "Demo"], swiftSettings: strict),
         .testTarget(name: "VaultTests", dependencies: ["Vault", "Demo"], swiftSettings: strict),
+        .testTarget(name: "RoundsTests", dependencies: ["Rounds", "Demo"], swiftSettings: strict),
         .testTarget(name: "MarkupTests", dependencies: ["Markup"], swiftSettings: strict),
         .testTarget(name: "TextsTests", dependencies: ["Texts"], swiftSettings: strict),
     ]

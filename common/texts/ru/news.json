@@ -1,0 +1,8 @@
+{
+  "news.hidden": "Есть новое",
+  "news.run.good": "Пайплайн прошёл",
+  "news.run.bad": "Пайплайн упал",
+  "news.run.stopped": "Пайплайн остановлен",
+  "news.run.manual": "Пайплайн ждёт вас",
+  "news.run.over": "Пайплайн закончился"
+}

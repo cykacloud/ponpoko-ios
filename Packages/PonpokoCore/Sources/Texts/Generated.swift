@@ -835,6 +835,18 @@ extension T {
     public static var mrWaitPipeline: String { say("mr.waitPipeline") }
     /// Merges by itself after the pipeline
     public static var mrWillMerge: String { say("mr.willMerge") }
+    /// Something new
+    public static var newsHidden: String { say("news.hidden") }
+    /// Pipeline failed
+    public static var newsRunBad: String { say("news.run.bad") }
+    /// Pipeline passed
+    public static var newsRunGood: String { say("news.run.good") }
+    /// Pipeline is waiting for you
+    public static var newsRunManual: String { say("news.run.manual") }
+    /// Pipeline is over
+    public static var newsRunOver: String { say("news.run.over") }
+    /// Pipeline stopped
+    public static var newsRunStopped: String { say("news.run.stopped") }
     /// Downloading…
     public static var offlineComing: String { say("offline.coming") }
     /// Downloaded {time}

@@ -22,6 +22,8 @@ public enum Calls {
     public static func user(_ id: Int) -> Endpoint<User> { Endpoint(.get, ["users", String(id)]) }
     /// `after` is a day, and that day itself isn't among them.
     public static func events(of user: Int, after: String? = nil) -> Endpoint<[Event]> { Endpoint(.get, ["users", String(user), "events"], query: after.map { ["after": $0] } ?? [:]) }
+    /// Between two days, neither of them included.
+    public static func events(of user: Int, between after: String, and before: String) -> Endpoint<[Event]> { Endpoint(.get, ["users", String(user), "events"], query: ["after": after, "before": before]) }
     public static var events: Endpoint<[Event]> { Endpoint(.get, ["events"], query: ["scope": "all"]) }
 
     // MARK: to-dos

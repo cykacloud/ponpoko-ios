@@ -101,6 +101,7 @@ struct World: @unchecked Sendable {
         case "personal_access_tokens": return json(["id": 1, "name": "demo", "scopes": ["api"], "active": true])
         case "users":
             if path.count == 1 { return json(list("people").filter { query["username"] == nil || $0["username"] as? String == query["username"] }) }
+            if path.count == 3, query["before"] != nil { return busy(query) }
             if path.count == 3 { return page(list("events").map { e in var e = e; e["author"] = list("people").first { "\($0["id"]!)" == path[1] }; return e }, query) }
             return list("people").first { "\($0["id"]!)" == path[1] }.map { json($0) } ?? .nothing
         case "events": return page(list("events"), query)
@@ -129,6 +130,7 @@ struct World: @unchecked Sendable {
                 return page(list("projects").filter { p in (word == nil || (p["path_with_namespace"] as! String).lowercased().contains(word!)) && (query["starred"] == nil || (p["star_count"] as! Int) > 300) }, query)
             }
             return project(method, path, query, body)
+        case "glql": return glql(body["glql_yaml"] as? String ?? "")
         case "suggestions": return json(["applied": true])
         default: return .nothing
         }
@@ -184,6 +186,7 @@ struct World: @unchecked Sendable {
         case "repository": return repository(method, name, path, query, body)
         case "members": return page(list("people").filter { query["search"] == nil || ($0["name"] as! String).lowercased().contains(query["search"]!.lowercased()) }, query)
         case "ci": return lint(body)
+        case "uploads": return json(["markdown": "![photo](/uploads/00000000000000000000000000000000/photo.jpg)", "url": "/uploads/00000000000000000000000000000000/photo.jpg"])
         default: return .nothing
         }
     }
@@ -313,7 +316,7 @@ struct World: @unchecked Sendable {
             all["flows"] = flows
             return json(pipeline(flows[i]))
         }
-        let own = list("flows").filter { $0["project"] as? String == name && (query["status"] == nil || $0["status"] as? String == query["status"]) }
+        let own = list("flows").filter { $0["project"] as? String == name && (query["ref"] == nil || $0["ref"] as? String == query["ref"]) && (query["status"] == nil || $0["status"] as? String == query["status"]) }
         if path.count == 3 { return page(own.map(pipeline), query) }
         return own.first { "\($0["id"]!)" == path[3] }.map { json(pipeline($0)) } ?? .nothing
     }
@@ -403,6 +406,9 @@ struct World: @unchecked Sendable {
                 }]]
             }]
             return json(["data": ["project": ["pipeline": p]]])
+        case "Typical":
+            let times: Map = ["nodes": [["duration": 412], ["duration": 388], ["duration": 431]]]
+            return json(["data": ["project": ["own": times, "all": times]]])
         case "Cheers":
             if query.contains("epic(iid") { return json(["data": ["group": ["epic": cheers("\(variables["path"] ?? "")&\(variables["iid"] ?? "")", "Epic")]]]) }
             let issue = query.contains("issue(iid"), full = "\(variables["path"] ?? "")\(issue ? "#" : "!")\(variables["iid"] ?? "")"

@@ -1,0 +1,20 @@
+{
+  "news.hidden": {
+    "about": "title of a notification while the app is locked with Face ID"
+  },
+  "news.run.good": {
+    "about": "title of a notification: a followed pipeline succeeded"
+  },
+  "news.run.bad": {
+    "about": "title of a notification: a followed pipeline failed"
+  },
+  "news.run.stopped": {
+    "about": "title of a notification: a followed pipeline was cancelled"
+  },
+  "news.run.manual": {
+    "about": "title of a notification: a followed pipeline waits for a manual job"
+  },
+  "news.run.over": {
+    "about": "title of a notification: a followed pipeline ended some other way"
+  }
+}

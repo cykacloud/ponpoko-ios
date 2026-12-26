@@ -37,9 +37,9 @@ public struct Endpoint<Answer: Sendable>: Sendable {
     }
 }
 
-/// A value of a request's body.
-public enum JSON: Sendable, Hashable, Encodable, ExpressibleByStringLiteral, ExpressibleByBooleanLiteral, ExpressibleByIntegerLiteral, ExpressibleByDictionaryLiteral, ExpressibleByArrayLiteral {
-    case string(String), int(Int), bool(Bool), list([JSON]), map([String: JSON]), null
+/// A value of a request's body, or of an answer whose shape nobody knows beforehand.
+public enum JSON: Sendable, Hashable, Codable, ExpressibleByStringLiteral, ExpressibleByBooleanLiteral, ExpressibleByIntegerLiteral, ExpressibleByDictionaryLiteral, ExpressibleByArrayLiteral {
+    case string(String), int(Int), double(Double), bool(Bool), list([JSON]), map([String: JSON]), null
 
     public init(stringLiteral value: String) { self = .string(value) }
     public init(booleanLiteral value: Bool) { self = .bool(value) }
@@ -52,11 +52,22 @@ public enum JSON: Sendable, Hashable, Encodable, ExpressibleByStringLiteral, Exp
         switch self {
         case let .string(v): try c.encode(v)
         case let .int(v): try c.encode(v)
+        case let .double(v): try c.encode(v)
         case let .bool(v): try c.encode(v)
         case let .list(v): try c.encode(v)
         case let .map(v): try c.encode(v)
         case .null: try c.encodeNil()
         }
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.singleValueContainer()
+        if c.decodeNil() { self = .null } else if let v = try? c.decode(String.self) { self = .string(v) } else if let v = try? c.decode(Bool.self) { self = .bool(v) } else if let v = try? c.decode(Int.self) { self = .int(v) } else if let v = try? c.decode(Double.self) { self = .double(v) } else if let v = try? c.decode([JSON].self) { self = .list(v) } else { self = .map(try c.decode([String: JSON].self)) }
+    }
+
+    public subscript(_ key: String) -> JSON? { if case let .map(m) = self, let v = m[key], v != .null { v } else { nil } }
+    public var text: String? {
+        switch self { case let .string(v): v; case let .int(v): String(v); case let .double(v): v.formatted(); default: nil }
     }
 }
 
