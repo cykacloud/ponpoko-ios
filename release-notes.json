@@ -1,5 +1,35 @@
 [
   {
+    "version": "0.3.0",
+    "date": "2026-12-26",
+    "notes": {
+      "en": [
+        "Issues in full: links to others, subtasks, time spent, weight, dates, milestones, and merge requests or branches started from an issue.",
+        "Boards of projects and groups: drag a card to another list, make and reorder lists, narrow the board down with a filter.",
+        "Milestones with their progress and a burndown chart.",
+        "Wikis: pages in folders, writing and editing, links like [[Page]].",
+        "Snippets, your own and a project's, with several files and highlighting.",
+        "Epics where the plan of the group has them.",
+        "One filter for every list of issues and merge requests: author, assignee, labels, milestone, order.",
+        "READMEs show their pictures and badges, projects and groups their avatars.",
+        "The download is several times smaller.",
+        "The language follows the settings of iOS."
+      ],
+      "ru": [
+        "Задачи целиком: связи, подзадачи, учёт времени, вес, сроки, вехи, а ещё ветка или мердж-реквест прямо из задачи.",
+        "Доски проектов и групп: карточки перетаскиваются между списками, списки создаются и меняются местами, доска сужается фильтром.",
+        "Вехи с прогрессом и графиком сгорания.",
+        "Wiki: страницы по папкам, создание и правка, ссылки вида [[Страница]].",
+        "Сниппеты, свои и проекта, из нескольких файлов и с подсветкой.",
+        "Эпики, если они есть в тарифе группы.",
+        "Один фильтр для всех списков задач и мердж-реквестов: автор, исполнитель, метки, веха, порядок.",
+        "В README видны картинки и значки, у проектов и групп видны аватары.",
+        "Приложение стало в несколько раз легче.",
+        "Язык берётся из настроек iOS."
+      ]
+    }
+  },
+  {
     "version": "0.2.0",
     "date": "2026-12-26",
     "notes": {

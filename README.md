@@ -25,7 +25,10 @@ SwiftUI, no trackers, no server in between.
 | **Merge requests** | read the changes with colours, comment on lines, collect a review and send it whole, approve, merge, resolve conflicts |
 | **Code** | browse, search, blame, compare; a real editor that knows over twenty languages; changes to many files go out as one commit |
 | **Pipelines** | live jobs and logs that jump to the first error, retry, run by hand, run with variables |
-| **Inbox and issues** | to-dos with swipes, issues with labels, checklists, comments and reactions |
+| **Inbox** | to-dos with swipes, comments and reactions |
+| **Issues** | links, subtasks, time, dates and weight, one filter everywhere; a branch or a merge request started from an issue |
+| **Planning** | boards with dragging, milestones with a burndown, epics where the group's plan has them |
+| **Wikis and snippets** | read, write and edit, with highlighting |
 | **Offline** | what you have opened stays readable, a project can be taken along whole, comments wait for a connection |
 | **Yours** | tabs, cards of the home screen, swipes, colours, code themes and fonts, app icons |
 

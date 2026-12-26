@@ -8,7 +8,7 @@ Packages/PonpokoUI       screens (iOS only)
   Design                 colours, type, icons, small parts
   Kit                    session, loading, navigation, rows, Markdown and diffs drawn
   Editor                 the code editor, over Runestone and tree-sitter
-  Features/*             Home, Inbox, Reviews, Issues, Projects, Code, Pipelines, Search, Settings, Welcome
+  Features/*             Home, Inbox, Reviews, Issues, Planning, Projects, Code, Wiki, Snippets, Pipelines, Search, Settings, Welcome
 Packages/PonpokoCore     no screens; builds and tests on a Mac in seconds
   GitLabAPI              requests, models, live updates, versions of GitLab
   Vault                  accounts, the Keychain, kept screens, change sets, copies of projects, the outbox
