@@ -55,4 +55,5 @@ your name on them, they come back here with the next push, and the pull request 
 
 ## Licence
 
-What you send is under [GPL-3.0](LICENSE), like the rest.
+What you send is under [GPL-3.0](LICENSE), like the rest, together with the [permission for app stores](LICENSE-APP-STORE.md):
+by opening a pull request you give it for your changes too. The code stays yours.

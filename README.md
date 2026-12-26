@@ -92,8 +92,9 @@ English and Russian for now. Texts are plain JSON in [`common/texts`](common/tex
 
 ## Licence
 
-The code is under [GPL-3.0](LICENSE). The name Ponpoko and its icon are not part of
-that: a fork needs its own.
+The code is under [GPL-3.0](LICENSE), with [one permission added](LICENSE-APP-STORE.md) so that
+the project can also publish the app in stores. The name Ponpoko and its icon are not
+part of that: a fork needs its own.
 
 Ponpoko is an independent, unofficial client for GitLab™. It is not made, sponsored
 or endorsed by GitLab Inc. GITLAB is a trademark of GitLab Inc. in the United States
