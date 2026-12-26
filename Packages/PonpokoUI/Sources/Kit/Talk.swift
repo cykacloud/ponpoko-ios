@@ -21,9 +21,12 @@ public final class Talk {
     public init(_ subject: Calls.Subject, _ session: Session, _ work: Workspace) { self.subject = subject; self.session = session; self.work = work }
 
     public var open: Int { discussions.count { $0.resolvable && !$0.resolved } }
-    public var project: ProjectID { switch subject { case let .mergeRequest(p, _), let .issue(p, _): p } }
+    /// The path GraphQL finds the thing under: a project's, or a group's for an epic.
+    private func home() async throws -> String {
+        switch subject { case let .mergeRequest(p, _), let .issue(p, _): try await session.path(of: p); case let .epic(g, _, _): g }
+    }
 
-    private var key: String { switch subject { case let .mergeRequest(p, n): "talk \(p.raw)!\(n)"; case let .issue(p, n): "talk \(p.raw)#\(n)" } }
+    private var key: String { switch subject { case let .mergeRequest(p, n): "talk \(p.raw)!\(n)"; case let .issue(p, n): "talk \(p.raw)#\(n)"; case let .epic(g, _, n): "talk \(g)&\(n)" } }
 
     public func load() async {
         if !asked, discussions.isEmpty, let (old, _) = await session.kept(key, as: [Discussion].self) { discussions = old }
@@ -33,7 +36,7 @@ public final class Talk {
             session.keep(discussions, as: key)
         } catch is CancellationError { return } catch { failure = error as? Failure ?? .unreadable("\(error)") }
         asked = true
-        if let found = try? await session.gitlab.cheers(session.path(of: project), subject) { cheers = found }
+        if let found = try? await session.gitlab.cheers(home(), subject) { cheers = found }
     }
 
     /// Shown at once, then as the server has it.
@@ -49,7 +52,7 @@ public final class Talk {
         withAnimation(.snappy) { cheers = all }
         Task { [session] in
             let done = await work.act(nil) { try await session.gitlab.cheer(thing, name) }
-            if let found = try? await session.gitlab.cheers(session.path(of: project), subject) { cheers = found } else if !done { cheers = nil }
+            if let found = try? await session.gitlab.cheers(home(), subject) { cheers = found } else if !done { cheers = nil }
         }
     }
 
@@ -262,7 +265,7 @@ public struct SystemLine: View {
     }
 }
 
-/// Where a comment is written: Markdown buttons over the keyboard, a look at the result, and a draft that survives.
+/// Where a comment is written, and a draft of it survives.
 public struct Composer: View {
     @Environment(\.dismiss) private var dismiss
     var title: String
@@ -271,10 +274,8 @@ public struct Composer: View {
     /// Another way to send, as "add to the review".
     var other: (String, (String) async -> Bool)?
     @State private var text: String
-    @State private var selection: TextSelection?
     @State private var preview = false
     @State private var busy = false
-    @FocusState private var focused: Bool
     private let key: String?
     private static var drafts: [String: String] = [:]
 
@@ -291,37 +292,19 @@ public struct Composer: View {
 
     public var body: some View {
         NavigationStack {
-            SwiftUI.Group {
-                if preview {
-                    ScrollView { ProseView(text, in: place).padding(18) }
-                } else {
-                    TextEditor(text: $text, selection: $selection)
-                        .font(.body).scrollContentBackground(.hidden).focused($focused).padding(.horizontal, 13)
-                        .overlay(alignment: .topLeading) { if text.isEmpty { Text(T.talkPlaceholder).font(.body).foregroundStyle(Theme.text3).padding(.horizontal, 18).padding(.top, 8).allowsHitTesting(false) } }
-                }
+            Scribe($text, preview: preview, place: place) {
+                if let other { Button { go(other.1) } label: { Label(other.0, .checklist).frame(maxWidth: .infinity) }.softButton(.large).disabled(empty || busy).padding(.horizontal, 16) }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .background(Theme.bg)
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { CloseButton() }
-                ToolbarItem { Button { preview.toggle(); focused = !preview } label: { Image(icon: preview ? .pencil : .eye) }.accessibilityLabel(preview ? T.commonEdit : T.talkPreview).disabled(empty) }
+                ToolbarItem { Button { preview.toggle() } label: { Image(icon: preview ? .pencil : .eye) }.accessibilityLabel(preview ? T.commonEdit : T.talkPreview).disabled(empty) }
                 ToolbarItem(placement: .confirmationAction) { ConfirmButton(T.talkSend, busy: busy) { go(send) }.disabled(empty) }
-            }
-            .safeAreaBar(edge: .bottom) {
-                VStack(spacing: 10) {
-                    if let other {
-                        Button { go(other.1) } label: { Label(other.0, .checklist).frame(maxWidth: .infinity) }.softButton(.large).disabled(empty || busy).padding(.horizontal, 16)
-                    }
-                    if !preview { tools }
-                }
-                .padding(.bottom, 8)
             }
         }
         .presentationDetents(other == nil ? [.medium, .large] : [.large])
         .interactiveDismissDisabled(busy)
-        .onAppear { focused = true }
         .onChange(of: text) { if let key { Self.drafts[key] = text } }
     }
 
@@ -331,50 +314,6 @@ public struct Composer: View {
             if await how(text) { if let key { Self.drafts[key] = nil }; dismiss() }
             busy = false
         }
-    }
-
-    private var tools: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 2) {
-                tool("**B**", T.talkBold) { wrap("**") }
-                tool("*I*", T.talkItalic) { wrap("*") }
-                icon(.code, T.commonCode) { wrap("`") }
-                icon(.link, T.talkLink) { wrap("[", "](https://)") }
-                icon(.list, T.talkList) { prefix("- ") }
-                icon(.checkbox, T.commonTask) { prefix("- [ ] ") }
-                icon(.message2, T.talkQuote) { prefix("> ") }
-                icon(.at, T.talkMention) { wrap("@", "") }
-                icon(.wand, T.talkSuggestion) { wrap("```suggestion:-0+0\n", "\n```") }
-            }
-            .padding(.horizontal, 6)
-        }
-        .glassEffect(.regular, in: .capsule)
-        .padding(.horizontal, 16)
-    }
-    private func tool(_ label: LocalizedStringKey, _ name: String, _ act: @escaping () -> Void) -> some View {
-        Button(action: act) { Text(label).font(.body).frame(width: 42, height: 42) }.buttonStyle(.plain).accessibilityLabel(name)
-    }
-    private func icon(_ icon: Icon, _ name: String, _ act: @escaping () -> Void) -> some View {
-        Button(action: act) { IconView(icon, size: 19).frame(width: 42, height: 42).contentShape(.rect) }.buttonStyle(.plain).accessibilityLabel(name)
-    }
-
-    private var range: Range<String.Index> {
-        guard case let .selection(r)? = selection?.indices, r.upperBound <= text.endIndex else { return text.endIndex..<text.endIndex }
-        return r
-    }
-
-    /// Puts signs around what is selected and leaves the cursor between them.
-    private func wrap(_ open: String, _ close: String? = nil) {
-        let r = range, inside = String(text[r]), start = text.distance(from: text.startIndex, to: r.lowerBound) + open.count
-        text.replaceSubrange(r, with: open + inside + (close ?? open))
-        let a = text.index(text.startIndex, offsetBy: start)
-        selection = TextSelection(range: a..<text.index(a, offsetBy: inside.count))
-    }
-    private func prefix(_ sign: String) {
-        let at = range.lowerBound, line = text[..<at].lastIndex(of: "\n").map(text.index(after:)) ?? text.startIndex
-        let cursor = text.distance(from: text.startIndex, to: at) + sign.count
-        text.insert(contentsOf: sign, at: line)
-        selection = TextSelection(insertionPoint: text.index(text.startIndex, offsetBy: cursor))
     }
 }
 

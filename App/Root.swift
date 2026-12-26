@@ -6,14 +6,17 @@ import Inbox
 import Issues
 import Kit
 import Pipelines
+import Planning
 import Projects
 import Reviews
 import Search
 import Settings
+import Snippets
 import SwiftUI
 import Texts
 import Vault
 import Welcome
+import Wiki
 
 /// Who is here: nobody yet, or somebody whose GitLab is open.
 struct Root: View {
@@ -173,9 +176,19 @@ enum Destination {
         case let .user(name): UserScreen(name)
         case let .mergeRequest(p, iid): MergeRequestScreen(p, iid)
         case let .mergeRequestPart(p, iid, part): MergeRequestScreen(p, iid, part)
-        case let .mergeRequests(p): ProjectReviewsScreen(p)
+        case let .mergeRequests(p): SpaceReviewsScreen(.project(p))
+        case let .groupMergeRequests(g): SpaceReviewsScreen(.group(g))
         case let .issue(p, iid): IssueScreen(p, iid)
-        case let .issues(p): ProjectIssuesScreen(p)
+        case let .issues(p): SpaceIssuesScreen(.project(p))
+        case let .groupIssues(g): SpaceIssuesScreen(.group(g))
+        case let .epics(g): EpicsScreen(g)
+        case let .epic(g, iid): EpicScreen(g, iid)
+        case let .board(space, id): BoardScreen(space, id)
+        case let .milestones(space): MilestonesScreen(space)
+        case let .milestone(space, iid): MilestoneScreen(space, iid)
+        case let .wiki(space, slug): WikiScreen(space, slug)
+        case let .snippets(p): SnippetsScreen(p)
+        case let .snippet(p, id): SnippetScreen(p, id)
         case let .pipeline(p, id): PipelineScreen(p, id)
         case let .pipelines(p): ProjectPipelinesScreen(p)
         case let .job(p, id): JobScreen(p, id)
@@ -199,6 +212,7 @@ enum Destination {
         case .projects: ProjectsScreen()
         case .pipelines: PipelinesScreen()
         case .activity: ActivityScreen()
+        case .snippets: SnippetsScreen(large: true)
         case .settings: SettingsScreen { AddAccount(instance: $0) }
         }
     }

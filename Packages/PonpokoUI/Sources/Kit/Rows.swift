@@ -139,15 +139,13 @@ public struct IssueRow: View {
     var showsProject: Bool
     public init(_ issue: Issue, showsProject: Bool = true) { self.issue = issue; self.showsProject = showsProject }
 
-    private var path: String { issue.references?.full?.split(separator: "#").first.map(String.init) ?? String(issue.projectId) }
+    private var path: String { issue.path }
     private var open: Bool { issue.state == "opened" }
 
     public var body: some View {
         PlaceLink(.issue(ProjectID(path: path), issue.iid), web: URL(string: issue.webUrl)) {
             FeedRow(issue.title, over: showsProject ? "\(path.split(separator: "/").last ?? "") #\(issue.iid)" : "#\(issue.iid)", date: issue.updatedAt ?? issue.createdAt, dim: !open) {
-                IconView(open ? .circleDot : .circleCheckFilled, size: 26)
-                    .foregroundStyle(open ? Theme.ok : Theme.merged)
-                    .accessibilityHidden(false).accessibilityLabel(open ? T.stateOpen : T.stateClosed)
+                IssueMark(issue)
             } foot: {
                 HStack(alignment: .bottom, spacing: 8) {
                     Flow(spacing: 8) {
@@ -161,6 +159,48 @@ public struct IssueRow: View {
             }
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// An epic in a group's list.
+public struct EpicRow: View {
+    var epic: Epic
+    var group: String
+    public init(_ epic: Epic, group: String) { self.epic = epic; self.group = group }
+    public var body: some View {
+        let home = epic.group ?? group, open = epic.state == "opened"
+        PlaceLink(.epic(home, epic.iid), web: URL(string: epic.webUrl)) {
+            FeedRow(epic.title, over: home == group ? "&\(epic.iid)" : "\(home.split(separator: "/").last ?? "") &\(epic.iid)", date: epic.updatedAt ?? epic.createdAt, dim: !open) {
+                IconView(open ? .epic : .circleCheckFilled, size: 26).foregroundStyle(open ? .orange : Theme.merged).accessibilityHidden(false).accessibilityLabel(open ? T.stateOpen : T.stateClosed)
+            } foot: {
+                Flow(spacing: 8) {
+                    if let span = Day.span(epic.startDate, epic.dueDate) { Mark(span, .calendar, epic.dueDate.map(Day.isPast) == true && open ? Theme.bad : .secondary) }
+                    ForEach((epic.labels ?? []).prefix(3), id: \.key) { LabelChip($0) }
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The head of a project's, a group's or a person's page: the picture beside the name, and over it when the letters are large.
+public struct PageTop<Lead: View, Under: View>: View {
+    @Environment(\.dynamicTypeSize) private var type
+    var title: String
+    var lead: Lead
+    var under: Under
+    public init(_ title: String, @ViewBuilder lead: () -> Lead, @ViewBuilder under: () -> Under) { self.title = title; self.lead = lead(); self.under = under() }
+    public var body: some View {
+        let line = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16)) : AnyLayout(HStackLayout(alignment: .center, spacing: 16))
+        line {
+            // the picture is large as it is
+            lead.dynamicTypeSize(...DynamicTypeSize.large)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.title2.weight(.bold)).lineLimit(type.isAccessibilitySize ? 6 : 3).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+                under
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 }
 
@@ -358,7 +398,7 @@ public extension View {
     func topBar(@ViewBuilder _ bar: () -> some View) -> some View { safeAreaBar(edge: .top) { bar().padding(.bottom, 8) } }
 
     /// A screen of the app: its name in the bar.
-    func screen(_ title: String, large: Bool = false) -> some View { navigationTitle(title).toolbarTitleDisplayMode(large ? .inlineLarge : .inline) }
+    func screen(_ title: String, large: Bool = false) -> some View { modifier(Titled(title: title, large: large)) }
 
     /// A screen with buttons of its own at the foot: on a phone two bars, one over another, would take a third of it.
     func ownBar() -> some View { modifier(OwnBar()) }
@@ -430,6 +470,13 @@ public struct EventRow: View {
         if let sha = event.pushData?.commitTo { return .commit(id, sha) }
         return .project(id)
     }
+}
+
+private struct Titled: ViewModifier {
+    @Environment(\.pushed) private var pushed
+    var title: String
+    var large: Bool
+    func body(content: Content) -> some View { content.navigationTitle(title).toolbarTitleDisplayMode(large && !pushed ? .inlineLarge : .inline) }
 }
 
 private struct OwnBar: ViewModifier {

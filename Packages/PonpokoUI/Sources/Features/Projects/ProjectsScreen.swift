@@ -61,10 +61,12 @@ struct GroupRow: View {
     }
 }
 
-/// A group: its subgroups and projects.
+/// A group: what is planned in it, its subgroups and projects.
 public struct GroupScreen: View {
-    nonisolated struct Whole: Codable, Sendable { var group: GitLabAPI.Group; var subgroups: [GitLabAPI.Group] }
+    /// Epics and a wiki of its own a group has only on a paid tier: the server is asked once whether they are there.
+    nonisolated struct Whole: Codable, Sendable { var group: GitLabAPI.Group; var subgroups: [GitLabAPI.Group]; var epics: Bool?; var wiki: Bool? }
     @Environment(Session.self) private var session
+    @Environment(Router.self) private var router
     var path: String
     @State private var whole = Loaded<Whole>()
     @State private var projects = Pages<Project>()
@@ -73,36 +75,55 @@ public struct GroupScreen: View {
 
     public var body: some View {
         Showing(whole, retry: load) { whole in
-            Grouped {
+            let g = whole.group
+            Grouped(glow: Avatar.color(of: g.name)) {
+                Section { header(g) }.pageHead()
                 Section {
-                    HStack(spacing: 14) {
-                        Avatar(whole.group.name, whole.group.avatarUrl, size: 60, square: true)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(whole.group.name).font(.title3.weight(.bold))
-                            Text(whole.group.fullPath).font(.footnote).foregroundStyle(Theme.text2)
-                        }
-                    }
-                    .padding(.vertical, 6)
-                    if let about = whole.group.description, !about.isEmpty { ProseView(about, in: Whereabouts(project: nil)) }
+                    DoorRow(T.issuesTitle, .circleDot, .green, to: .groupIssues(g.fullPath))
+                    DoorRow(T.reviewsTitle, .gitPullRequest, .purple, to: .groupMergeRequests(g.fullPath))
+                    DoorRow(T.boardsTitle, .board, .cyan, to: .board(.group(g.fullPath), nil))
+                    if whole.epics == true { DoorRow(T.epicsTitle, .epic, .orange, to: .epics(g.fullPath)) }
+                    DoorRow(T.milestonesTitle, .flag, .red, to: .milestones(.group(g.fullPath)))
+                    if whole.wiki == true { DoorRow(T.wikiTitle, .wiki, .brown, to: .wiki(.group(g.fullPath), nil)) }
                 }
                 if !whole.subgroups.isEmpty { Part(T.groupSubgroups) { ForEach(whole.subgroups) { GroupRow(group: $0) } } }
                 Part(T.projectsTitle) {
                     ForEach(projects.items) { ProjectRow($0) }
-                    ListEnd(projects, retry: load) { Text(T.projectsEmpty).font(.subheadline).foregroundStyle(Theme.text2) }
+                    ListEnd(projects, retry: load) { Text(T.projectsEmpty).foregroundStyle(.secondary) }
                 }
             }
+            .listSectionSpacing(20)
             .refreshable { await load() }
         }
-        .screen(whole.value?.group.name ?? "")
+        .screen("")
         .toolbar { if let url = whole.value.flatMap({ URL(string: $0.group.webUrl) }) { ToolbarItem { Menu { WebActions(url) } label: { Image(icon: .dots) }.accessibilityLabel(T.commonMore) } } }
         .task { await load() }
+    }
+
+    private func header(_ g: GitLabAPI.Group) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            PageTop(g.name) { Avatar(g.name, g.avatarUrl, size: 104, square: true) } under: {
+                // a subgroup leads back up to what it is in
+                if let cut = g.fullPath.lastIndex(of: "/") {
+                    let above = String(g.fullPath[..<cut])
+                    Button { router.open(.group(above)) } label: { Text(above).font(.subheadline).foregroundStyle(.secondary).lineLimit(2) }.buttonStyle(.plain)
+                } else { Text(g.fullPath).font(.subheadline).foregroundStyle(.secondary).lineLimit(1) }
+                let (word, icon): (String, Icon) = switch g.visibility { case "public": (T.projectPublic, .world); case "internal": (T.projectInternal, .shield); default: (T.projectPrivate, .lock) }
+                Meta(word, icon).padding(.top, 8)
+            }
+            if let about = g.description, !about.isEmpty { ProseView(about, in: Whereabouts(project: nil, group: g.fullPath)) }
+        }
+        .padding(.bottom, 4)
     }
 
     private func load() async {
         let path = path
         await whole.load("group \(path)", session) { gitlab in
             let group = try await gitlab.get(Endpoint<GitLabAPI.Group>(.get, ["groups", path], query: ["with_projects": "false"]))
-            return Whole(group: group, subgroups: (try? await gitlab.all(Calls.subgroups(group.id), most: 200)) ?? [])
+            async let subgroups = try? gitlab.all(Calls.subgroups(group.id), most: 200)
+            async let epics = try? gitlab.page(Calls.epics(group.fullPath), 1, size: 1)
+            async let wiki = try? gitlab.page(Calls.wiki(.group(group.fullPath)), 1, size: 1)
+            return await Whole(group: group, subgroups: subgroups ?? [], epics: epics != nil, wiki: wiki != nil)
         }
         guard let id = whole.value?.group.id else { return }
         await projects.load("group projects \(path)", session) { try await Slice($0.page(Calls.projects(group: id), Int($1 ?? "1") ?? 1)) }
@@ -120,30 +141,28 @@ public struct UserScreen: View {
 
     public var body: some View {
         Showing(user, retry: load) { user in
-            Grouped {
-                Section {
-                    HStack(spacing: 15) {
-                        Avatar(user, size: 68)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(user.name).font(.title2.weight(.bold))
-                            Text("@" + user.username).font(.subheadline).foregroundStyle(Theme.text2).textSelection(.enabled)
-                        }
-                    }
-                    .padding(.vertical, 6)
-                    if let bio = user.bio, !bio.isEmpty { Text(bio).font(.body) }
-                    if let job = user.jobTitle, !job.isEmpty { Meta(job, .user) }
-                    if let place = user.location, !place.isEmpty { Meta(place, .mapPin) }
-                }
+            Grouped(glow: Avatar.color(of: user.name)) {
+                Section { header(user) }.pageHead()
                 Part(T.homeActivity) {
                     ForEach(events.items) { EventRow($0) }
-                    ListEnd(events, retry: load) { Text(T.activityEmpty).font(.subheadline).foregroundStyle(Theme.text2) }
+                    ListEnd(events, retry: load) { Text(T.activityEmpty).foregroundStyle(.secondary) }
                 }
             }
             .refreshable { await load() }
         }
-        .screen("@" + username)
+        .screen("")
         .toolbar { if let url = user.value?.webUrl.flatMap(URL.init(string:)) { ToolbarItem { Menu { WebActions(url) } label: { Image(icon: .dots) }.accessibilityLabel(T.commonMore) } } }
         .task { await load() }
+    }
+
+    private func header(_ user: User) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            PageTop(user.name) { Avatar(user, size: 84) } under: { Text("@" + user.username).font(.subheadline).foregroundStyle(.secondary).textSelection(.enabled) }
+            if let bio = user.bio, !bio.isEmpty { Text(bio) }
+            let job = user.jobTitle.flatMap { $0.isEmpty ? nil : $0 }, place = user.location.flatMap { $0.isEmpty ? nil : $0 }
+            if job != nil || place != nil { Flow(spacing: 12) { if let job { Meta(job, .user) }; if let place { Meta(place, .mapPin) } } }
+        }
+        .padding(.bottom, 4)
     }
 
     private func load() async {

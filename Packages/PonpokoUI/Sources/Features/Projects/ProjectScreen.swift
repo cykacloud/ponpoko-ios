@@ -40,7 +40,17 @@ public struct ProjectScreen: View {
                 Section {
                     if p.mergeRequestsEnabled != false { DoorRow(T.reviewsTitle, .gitPullRequest, .purple, to: .mergeRequests(pid)) }
                     if p.issuesEnabled != false { DoorRow(T.issuesTitle, .circleDot, .green, value: p.openIssuesCount.flatMap { $0 > 0 ? String($0) : nil }, to: .issues(pid)) }
+                    if p.issuesEnabled != false {
+                        DoorRow(T.boardsTitle, .board, .cyan, to: .board(.project(pid), nil))
+                        DoorRow(T.milestonesTitle, .flag, .red, to: .milestones(.project(pid)))
+                    }
                     if p.jobsEnabled != false { DoorRow(T.pipelinesTitle, .rocket, .teal, to: .pipelines(pid)) }
+                }
+                if p.wikiEnabled != false || p.snippetsEnabled != false {
+                    Section {
+                        if p.wikiEnabled != false { DoorRow(T.wikiTitle, .wiki, .orange, to: .wiki(.project(pid), nil)) }
+                        if p.snippetsEnabled != false { DoorRow(T.snippetsTitle, .snippet, .purple, to: .snippets(pid)) }
+                    }
                 }
                 if let readme = whole.readme { Part(p.readmePath ?? "README") { ProseView(readme, in: Whereabouts(project: p.pathWithNamespace, ref: p.defaultBranch, folder: folder(p.readmePath))).padding(.vertical, 8) } }
             }
@@ -57,18 +67,13 @@ public struct ProjectScreen: View {
     /// Laid out as an app's page in the App Store.
     private func header(_ p: Project) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .top, spacing: 16) {
-                Avatar(p.name, p.avatarUrl, size: 104, square: true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(p.name).font(.title2.weight(.bold)).lineLimit(3).accessibilityAddTraits(.isHeader)
-                    if let space = p.namespace, let path = space.fullPath { Button { router.open(space.kind == "user" ? Place.user(path) : .group(path)) } label: { Text(path).font(.subheadline).foregroundStyle(.secondary).lineLimit(2) }.buttonStyle(.plain) }
-                    Spacer(minLength: 8)
-                    if session.canWrite {
-                        Button { Task { await star(p) } } label: { Label(starred == true ? T.projectStarred : T.projectStar, starred == true ? .starFilled : .star).font(.subheadline.weight(.semibold)).contentTransition(.symbolEffect(.replace)) }
-                            .buttonStyle(.bordered).buttonBorderShape(.capsule).tint(starred == true ? .yellow : Theme.accent)
-                    }
+            PageTop(p.name) { Avatar(p.name, p.avatarUrl, size: 104, square: true) } under: {
+                if let space = p.namespace, let path = space.fullPath { Button { router.open(space.kind == "user" ? Place.user(path) : .group(path)) } label: { Text(path).font(.subheadline).foregroundStyle(.secondary).lineLimit(2) }.buttonStyle(.plain) }
+                if session.canWrite {
+                    Button { Task { await star(p) } } label: { Label(starred == true ? T.projectStarred : T.projectStar, starred == true ? .starFilled : .star).font(.subheadline.weight(.semibold)).contentTransition(.symbolEffect(.replace)) }
+                        .buttonStyle(.bordered).buttonBorderShape(.capsule).tint(starred == true ? .yellow : Theme.accent)
+                        .padding(.top, 12)
                 }
-                Spacer(minLength: 0)
             }
             if let about = p.description, !about.isEmpty { ProseView(about, in: Whereabouts(project: p.pathWithNamespace)) }
             ScrollView(.horizontal, showsIndicators: false) {
@@ -91,18 +96,7 @@ public struct ProjectScreen: View {
         .padding(.bottom, 4)
     }
 
-    private func fact(_ title: String, _ icon: Icon, _ value: String, last: Bool = false) -> some View {
-        HStack(spacing: 0) {
-            VStack(spacing: 6) {
-                Text(title.uppercased(with: T.locale)).font(.caption2.weight(.semibold)).foregroundStyle(.tertiary)
-                Image(icon: icon).font(.title3.weight(.semibold)).foregroundStyle(.secondary).frame(height: 24)
-                Text(value).font(.footnote).foregroundStyle(.secondary)
-            }
-            .lineLimit(1).padding(.horizontal, 16).frame(minWidth: 88)
-            if !last { Divider().frame(height: 40) }
-        }
-        .accessibilityElement(children: .combine)
-    }
+    private func fact(_ title: String, _ icon: Icon, _ value: String, last: Bool = false) -> some View { Fact(title, icon, value, last: last) }
 
     private func menu(_ p: Project) -> some View {
         Menu {
@@ -132,5 +126,26 @@ public struct ProjectScreen: View {
         }
         // an address with several words may be a group's
         if whole.value == nil, whole.failure == .notFound, id.raw.contains("/"), (try? await session.gitlab.get(Endpoint<GitLabAPI.Namespace>(.get, ["namespaces", id.raw])).kind) == "group" { isGroup = true }
+    }
+}
+
+/// One of the short facts under a page's name, as in the App Store.
+struct Fact: View {
+    var title: String
+    var icon: Icon
+    var value: String
+    var last: Bool
+    init(_ title: String, _ icon: Icon, _ value: String, last: Bool = false) { self.title = title; self.icon = icon; self.value = value; self.last = last }
+    var body: some View {
+        HStack(spacing: 0) {
+            VStack(spacing: 6) {
+                Text(title.uppercased(with: T.locale)).font(.caption2.weight(.semibold)).foregroundStyle(.tertiary)
+                Image(icon: icon).font(.title3.weight(.semibold)).foregroundStyle(.secondary).frame(height: 24)
+                Text(value).font(.footnote).foregroundStyle(.secondary)
+            }
+            .lineLimit(1).padding(.horizontal, 16).frame(minWidth: 88)
+            if !last { Divider().frame(height: 40) }
+        }
+        .accessibilityElement(children: .combine)
     }
 }

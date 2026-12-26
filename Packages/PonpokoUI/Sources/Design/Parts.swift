@@ -287,7 +287,8 @@ public struct Flow: Layout {
         }
         for v in views {
             let s = v.sizeThatFits(ProposedViewSize(width: width, height: nil))
-            if x > 0, x + s.width > width { end(); x = 0; y += row + spacing; row = 0 }
+            // a width that was rounded on the way is the same width
+            if x > 0, x + s.width > width + 0.5 { end(); x = 0; y += row + spacing; row = 0 }
             points.append(CGPoint(x: x, y: y))
             sizes.append(s)
             x += s.width + spacing

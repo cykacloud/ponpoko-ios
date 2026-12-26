@@ -8,7 +8,7 @@ public struct PeoplePicker: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(Session.self) private var session
     var title: String
-    var project: ProjectID
+    var space: Space
     var done: ([User]) async -> Bool
     private let before: [User]
     @State private var chosen: [User]
@@ -16,9 +16,10 @@ public struct PeoplePicker: View {
     @State private var search = ""
     @State private var busy = false
 
-    public init(_ title: String, project: ProjectID, chosen: [User], done: @escaping ([User]) async -> Bool) {
+    public init(_ title: String, project: ProjectID, chosen: [User], done: @escaping ([User]) async -> Bool) { self.init(title, in: .project(project), chosen: chosen, done: done) }
+    public init(_ title: String, in space: Space, chosen: [User], done: @escaping ([User]) async -> Bool) {
         self.title = title
-        self.project = project
+        self.space = space
         self.done = done
         before = chosen
         _chosen = State(initialValue: chosen)
@@ -45,7 +46,7 @@ public struct PeoplePicker: View {
             }
             .task(id: search) {
                 if !search.isEmpty { guard (try? await Task.sleep(for: .milliseconds(300))) != nil else { return } }
-                if let people = try? await session.gitlab.page(Calls.members(project, search: search.isEmpty ? nil : search), 1, size: 50).items { found = people }
+                if let people = try? await session.gitlab.page(Calls.members(in: space, search: search.isEmpty ? nil : search), 1, size: 50).items { found = people }
             }
         }
         .presentationDetents([.medium, .large])
@@ -72,14 +73,15 @@ public struct Tick: View {
 public struct LabelsPicker: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(Session.self) private var session
-    var project: ProjectID
+    var space: Space
     var done: ([String]) async -> Bool
     @State private var chosen: [String]
     @State private var found: [GitLabAPI.Label]?
     @State private var search = ""
     @State private var busy = false
 
-    public init(project: ProjectID, chosen: [String], done: @escaping ([String]) async -> Bool) { self.project = project; self.done = done; _chosen = State(initialValue: chosen) }
+    public init(project: ProjectID, chosen: [String], done: @escaping ([String]) async -> Bool) { self.init(in: .project(project), chosen: chosen, done: done) }
+    public init(in space: Space, chosen: [String], done: @escaping ([String]) async -> Bool) { self.space = space; self.done = done; _chosen = State(initialValue: chosen) }
 
     public var body: some View {
         NavigationStack {
@@ -102,7 +104,7 @@ public struct LabelsPicker: View {
                 ToolbarItem(placement: .cancellationAction) { CloseButton() }
                 ToolbarItem(placement: .confirmationAction) { ConfirmButton(T.commonDone, busy: busy) { busy = true; Task { if await done(chosen) { dismiss() }; busy = false } } }
             }
-            .task { found = (try? await session.gitlab.all(Calls.labels(project))) ?? [] }
+            .task { found = (try? await session.gitlab.all(Calls.labels(in: space))) ?? [] }
         }
         .presentationDetents([.medium, .large])
     }
@@ -173,4 +175,154 @@ public struct BranchPicker: View {
             await branches.load(nil, session) { try await Slice($0.page(Calls.branches(project, search: search.isEmpty ? nil : search), Int($1 ?? "1") ?? 1)) }
         }
     }
+}
+
+/// One of a list that the server searches: a person, a milestone, a project, an issue. A tap is the choice.
+public struct Choosing<Item: Codable & Sendable & Identifiable, Row: View>: View where Item.ID: Sendable {
+    /// What stands over the list and isn't in it: nobody, no milestone.
+    public struct Extra: Identifiable {
+        var title: String
+        var icon: Icon
+        var chosen: Bool
+        var choose: () async -> Bool
+        public var id: String { title }
+        public init(_ title: String, _ icon: Icon, chosen: Bool = false, choose: @escaping () async -> Bool) { self.title = title; self.icon = icon; self.chosen = chosen; self.choose = choose }
+    }
+    @Environment(\.dismiss) private var dismiss
+    @Environment(Session.self) private var session
+    var title: String
+    var extras: [Extra]
+    var isChosen: (Item) -> Bool
+    var ask: (GitLab, String?, Int) async throws -> Page<Item>
+    var choose: (Item) async -> Bool
+    var row: (Item) -> Row
+    @State private var pages = Pages<Item>()
+    @State private var search = ""
+    @State private var busy = false
+
+    public init(_ title: String, extras: [Extra] = [], isChosen: @escaping (Item) -> Bool = { _ in false }, ask: @escaping (GitLab, String?, Int) async throws -> Page<Item>,
+                choose: @escaping (Item) async -> Bool, @ViewBuilder row: @escaping (Item) -> Row) {
+        self.title = title
+        self.extras = extras
+        self.isChosen = isChosen
+        self.ask = ask
+        self.choose = choose
+        self.row = row
+    }
+
+    public var body: some View {
+        NavigationStack {
+            Grouped {
+                if search.isEmpty, !extras.isEmpty {
+                    Section { ForEach(extras) { e in button(e.chosen, e.choose) { Label(e.title, e.icon).foregroundStyle(.primary, .secondary) } } }
+                }
+                Section {
+                    ForEach(pages.items) { item in button(isChosen(item), { await choose(item) }) { row(item) } }
+                    ListEnd(pages, retry: load) { Blank(.search, T.searchNothing) }
+                }
+            }
+            .disabled(busy)
+            .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always))
+            .screen(title)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { CloseButton() } }
+        }
+        .presentationDetents([.medium, .large])
+        .task(id: search) { if !search.isEmpty { guard (try? await Task.sleep(for: .milliseconds(300))) != nil else { return } }; await load() }
+    }
+
+    private func button(_ on: Bool, _ choose: @escaping () async -> Bool, @ViewBuilder _ label: () -> some View) -> some View {
+        Button { Haptics.tap(); busy = true; Task { if await choose() { dismiss() }; busy = false } } label: {
+            HStack { label(); Spacer(minLength: 8); if on { Image(icon: .check).fontWeight(.semibold).foregroundStyle(Theme.accent) } }.contentShape(.rect)
+        }
+        .foregroundStyle(.primary).accessibilityElement(children: .combine).accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    private func load() async {
+        let (ask, search) = (ask, search)
+        await pages.load(nil, session) { try await Slice(ask($0, search.isEmpty ? nil : search, Int($1 ?? "1") ?? 1)) }
+    }
+}
+
+public struct ProjectPicker: View {
+    var title: String
+    var chosen: String?
+    var group: String?
+    var choose: (Project) async -> Bool
+    public init(_ title: String = T.pickProject, chosen: String? = nil, group: String? = nil, choose: @escaping (Project) async -> Bool) { self.title = title; self.chosen = chosen; self.group = group; self.choose = choose }
+    public var body: some View {
+        Choosing(title, isChosen: { $0.pathWithNamespace == chosen }) { gitlab, word, n in
+            try await gitlab.page(group.map { Calls.projects(under: $0, search: word) } ?? Calls.projects(.mine, search: word), n)
+        } choose: { await choose($0) } row: { p in
+            NamedRow(p.name, p.namespace?.fullPath ?? p.pathWithNamespace) { Avatar(p.name, p.avatarUrl, size: 36, square: true) }
+        }
+    }
+}
+
+public struct MilestonePicker: View {
+    var space: Space
+    var chosen: String?
+    var extras: [Choosing<Milestone, AnyView>.Extra]
+    var choose: (Milestone?) async -> Bool
+    /// `extras` are there where a list is narrowed: any milestone, none.
+    public init(in space: Space, chosen: String?, extras: [Choosing<Milestone, AnyView>.Extra]? = nil, choose: @escaping (Milestone?) async -> Bool) {
+        self.space = space
+        self.chosen = chosen
+        self.choose = choose
+        self.extras = extras ?? [.init(T.milestoneNone, .x, chosen: chosen == nil) { await choose(nil) }]
+    }
+    public var body: some View {
+        Choosing(T.mrMilestone, extras: extras, isChosen: { $0.title == chosen }) { gitlab, word, n in try await gitlab.page(Calls.milestones(in: space, search: word), n) } choose: { await choose($0) } row: { m in
+            AnyView(NamedRow(m.title, Day.span(m.startDate, m.dueDate) ?? "") { IconView(.flag, size: 24).foregroundStyle(.secondary) })
+        }
+    }
+}
+
+/// An issue by its words, or by its number.
+public struct IssuePicker: View {
+    var title: String
+    var space: Space
+    var choose: (Issue) async -> Bool
+    public init(_ title: String, in space: Space, choose: @escaping (Issue) async -> Bool) { self.title = title; self.space = space; self.choose = choose }
+    public var body: some View {
+        Choosing(title) { gitlab, word, n in
+            if let word, let project = space.project, let iid = Int(word.drop { $0 == "#" }) { return Page(items: try await gitlab.get(Calls.issue(project, iid))) }
+            var filter = IssueFilter()
+            filter.search = word ?? ""
+            return try await gitlab.page(Calls.issues(in: space, filter), n)
+        } choose: { await choose($0) } row: { i in
+            NamedRow(i.title, space.isGroup ? "\(i.path.split(separator: "/").last ?? "") #\(i.iid)" : "#\(i.iid)") { IssueMark(i, size: 24) }
+        }
+    }
+}
+
+/// A day on a calendar, or none.
+public struct DayPicker: View {
+    @Environment(\.dismiss) private var dismiss
+    var title: String
+    var choose: (String?) async -> Bool
+    private let had: Bool
+    @State private var date: Date
+    @State private var busy = false
+    public init(_ title: String, chosen: String?, choose: @escaping (String?) async -> Bool) {
+        self.title = title
+        self.choose = choose
+        had = chosen != nil
+        _date = State(initialValue: chosen.flatMap(Day.local) ?? .now)
+    }
+
+    public var body: some View {
+        NavigationStack {
+            Grouped {
+                Section { DatePicker(title, selection: $date, displayedComponents: .date).datePickerStyle(.graphical).labelsHidden().environment(\.locale, T.locale) }
+                if had { Section { Button(T.dayClear, role: .destructive) { go(nil) }.frame(maxWidth: .infinity) } }
+            }
+            .screen(title)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { CloseButton() }
+                ToolbarItem(placement: .confirmationAction) { ConfirmButton(T.commonDone, busy: busy) { go(Day.text(date)) } }
+            }
+        }
+        .presentationDetents([.large])
+    }
+    private func go(_ day: String?) { busy = true; Task { if await choose(day) { dismiss() }; busy = false } }
 }

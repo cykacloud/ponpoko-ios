@@ -33,6 +33,18 @@ public enum Ago {
 public enum Day {
     public static func date(_ text: String) -> Date? { try? Date(text, strategy: .iso8601.year().month().day()) }
     public static func words(_ text: String) -> String { date(text)?.formatted(Date.FormatStyle(locale: T.locale, timeZone: .gmt).day().month()) ?? text }
+    /// The same day by the person's own clock, for a calendar on the screen.
+    public static func local(_ text: String) -> Date? { try? Date(text, strategy: Date.ISO8601FormatStyle(timeZone: .current).year().month().day()) }
+    public static func text(_ date: Date) -> String { date.formatted(Date.ISO8601FormatStyle(timeZone: .current).year().month().day()) }
+    /// 8 Dec – 7 Jan, or the one end that is known.
+    public static func span(_ from: String?, _ to: String?) -> String? {
+        switch (from, to) { case let (a?, b?): "\(words(a)) – \(words(b))"; case let (a?, nil): T.daySince(day: words(a)); case let (nil, b?): T.dayUntil(day: words(b)); default: nil }
+    }
+    /// Whole days from today; negative when it has passed.
+    public static func left(_ text: String) -> Int? {
+        let calendar = Calendar.current
+        return local(text).flatMap { calendar.dateComponents([.day], from: calendar.startOfDay(for: .now), to: calendar.startOfDay(for: $0)).day }
+    }
     public static func isPast(_ text: String) -> Bool { date(text).map { $0 < Calendar.current.startOfDay(for: .now) } ?? false }
 }
 
@@ -197,5 +209,30 @@ public struct LabelChip: View {
         .background(color.opacity(0.18), in: .capsule)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label.name)
+    }
+}
+
+/// An issue's state as a glyph: what is a part of another has a box instead of a ring.
+public struct IssueMark: View {
+    var open: Bool
+    var task: Bool
+    var size: CGFloat
+    public init(_ issue: Issue, size: CGFloat = 26) { self.init(open: issue.state == "opened", task: issue.issueType == "task", size: size) }
+    public init(open: Bool, task: Bool = false, size: CGFloat = 26) { self.open = open; self.task = task; self.size = size }
+    public var body: some View {
+        IconView(open ? (task ? .square : .circleDot) : (task ? .squareCheckFilled : .circleCheckFilled), size: size)
+            .foregroundStyle(open ? Theme.ok : Theme.merged)
+            .accessibilityHidden(false).accessibilityLabel(open ? T.stateOpen : T.stateClosed)
+    }
+}
+
+/// How much of something is done, as a line.
+public struct ProgressLine: View {
+    var done: Int
+    var all: Int
+    public init(_ done: Int, of all: Int) { self.done = done; self.all = all }
+    public var body: some View {
+        ProgressView(value: Double(min(done, all)), total: Double(max(all, 1))).tint(done == all && all > 0 ? Theme.merged : Theme.ok)
+            .accessibilityLabel(T.progressLabel).accessibilityValue(T.progressDone(all: String(all), done: String(done)))
     }
 }

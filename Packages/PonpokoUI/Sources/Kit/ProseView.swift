@@ -10,11 +10,20 @@ public struct Whereabouts: Hashable, Sendable {
     public var ref: String?
     /// The folder of the file the text is in.
     public var folder: String
-    public init(project: String?, ref: String? = nil, folder: String = "") { self.project = project; self.ref = ref; self.folder = folder }
+    /// A page of a wiki: other pages stand around it instead of files.
+    public var wiki: Space?
+    /// The group of a text that is in no project.
+    public var group: String?
+    public init(project: String?, ref: String? = nil, folder: String = "", wiki: Space? = nil, group: String? = nil) { self.project = project; self.ref = ref; self.folder = folder; self.wiki = wiki; self.group = group }
 
     func link(_ raw: String, on instance: Instance) -> URL? {
         if let url = URL(string: raw), url.scheme != nil { return url }
         if raw.hasPrefix("#") { return nil }
+        if let wiki, !raw.hasPrefix("/uploads/") {
+            var slug = resolve(String(raw.split(separator: "#").first ?? "")).removingPercentEncoding ?? raw
+            if slug.hasSuffix(".md") { slug.removeLast(3) }
+            return instance.page(wiki, "-/wikis/\(slug)")
+        }
         guard let project else { return URL(string: raw, relativeTo: instance.url)?.absoluteURL }
         if raw.hasPrefix("/uploads/") { return URL(string: instance.page(ProjectID(path: project)).absoluteString + raw) }
         guard let ref else { return URL(string: raw, relativeTo: instance.url)?.absoluteURL }
@@ -53,7 +62,9 @@ public struct Whereabouts: Hashable, Sendable {
         case .issue: return place.map { instance.page(ProjectID(path: $0), "-/issues/\(r.name)") }
         case .mergeRequest: return place.map { instance.page(ProjectID(path: $0), "-/merge_requests/\(r.name)") }
         case .snippet: return place.map { instance.page(ProjectID(path: $0), "-/snippets/\(r.name)") }
-        case .label, .milestone, .epic: return nil
+        // an epic is a group's, and the project's own group is meant when none is named
+        case .epic: return (r.project ?? group ?? project.map { $0.split(separator: "/").dropLast().joined(separator: "/") }).flatMap { $0.isEmpty ? nil : instance.page(.group($0), "-/epics/\(r.name)") }
+        case .label, .milestone: return nil
         }
     }
 }

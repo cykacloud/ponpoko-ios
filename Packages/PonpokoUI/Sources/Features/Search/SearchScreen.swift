@@ -70,8 +70,15 @@ public struct SearchScreen: View {
     private var direct: Place? {
         let word = text.trimmingCharacters(in: .whitespaces)
         if let url = URL(string: word), url.scheme?.hasPrefix("http") == true { return Place(url: url, on: session.instance) }
-        guard let m = word.wholeMatch(of: /([\w.\-]+(?:\/[\w.\-]+)+)([!#])(\d+)/), let n = Int(m.3) else { return nil }
-        return m.2 == "!" ? .mergeRequest(ProjectID(path: String(m.1)), n) : .issue(ProjectID(path: String(m.1)), n)
+        guard let m = word.wholeMatch(of: /([\w.\-]+(?:\/[\w.\-]+)*)?([!#&$])(\d+)/), let n = Int(m.3) else { return nil }
+        let home = m.1.map(String.init), project = home.flatMap { $0.contains("/") ? ProjectID(path: $0) : nil }
+        switch m.2 {
+        case "!": return project.map { .mergeRequest($0, n) }
+        case "#": return project.map { .issue($0, n) }
+        // an epic is a group's, and a group may be one word; a snippet may be nobody's
+        case "&": return home.map { .epic($0, n) }
+        default: return home == nil || project != nil ? .snippet(project, n) : nil
+        }
     }
 
     /// Before anything is typed: what was looked for, and where the person works.

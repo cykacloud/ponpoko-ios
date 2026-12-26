@@ -5,20 +5,20 @@ import Vault
 
 public extension Preferences.Place {
     var title: String {
-        switch self { case .home: T.homeTitle; case .inbox: T.inboxTitle; case .reviews: T.reviewsTab; case .issues: T.issuesTitle; case .projects: T.projectsTitle; case .pipelines: T.pipelinesTab; case .activity: T.homeActivity; case .settings: T.settingsTitle }
+        switch self { case .home: T.homeTitle; case .inbox: T.inboxTitle; case .reviews: T.reviewsTab; case .issues: T.issuesTitle; case .projects: T.projectsTitle; case .pipelines: T.pipelinesTab; case .activity: T.homeActivity; case .snippets: T.snippetsTitle; case .settings: T.settingsTitle }
     }
     var icon: Icon {
-        switch self { case .home: .home; case .inbox: .inbox; case .reviews: .gitPullRequest; case .issues: .circleDot; case .projects: .folders; case .pipelines: .rocket; case .activity: .activity; case .settings: .settings }
+        switch self { case .home: .home; case .inbox: .inbox; case .reviews: .gitPullRequest; case .issues: .circleDot; case .projects: .folders; case .pipelines: .rocket; case .activity: .activity; case .snippets: .snippet; case .settings: .settings }
     }
     var color: Color {
-        switch self { case .home: .blue; case .inbox: .blue; case .reviews: .indigo; case .issues: .green; case .projects: .orange; case .pipelines: .teal; case .activity: .pink; case .settings: .gray }
+        switch self { case .home: .blue; case .inbox: .blue; case .reviews: .indigo; case .issues: .green; case .projects: .orange; case .pipelines: .teal; case .activity: .pink; case .snippets: .purple; case .settings: .gray }
     }
 }
 
 public extension Preferences.Card {
-    var title: String { switch self { case .attention: T.homeAttention; case .reviews: T.reviewsToReview; case .mine: T.homeMine; case .issues: T.issuesTitle; case .pipelines: T.pipelinesTitle; case .projects: T.projectsTitle; case .activity: T.homeActivity } }
-    var icon: Icon { switch self { case .attention: .layoutGrid; case .reviews: .eye; case .mine: .gitPullRequest; case .issues: .circleDot; case .pipelines: .rocket; case .projects: .folders; case .activity: .activity } }
-    var color: Color { switch self { case .attention: .blue; case .reviews: .indigo; case .mine: .purple; case .issues: .green; case .pipelines: .teal; case .projects: .orange; case .activity: .pink } }
+    var title: String { switch self { case .attention: T.homeAttention; case .reviews: T.reviewsToReview; case .mine: T.homeMine; case .issues: T.issuesTitle; case .pipelines: T.pipelinesTitle; case .projects: T.projectsTitle; case .activity: T.homeActivity; case .places: T.homePlaces } }
+    var icon: Icon { switch self { case .attention: .layoutGrid; case .reviews: .eye; case .mine: .gitPullRequest; case .issues: .circleDot; case .pipelines: .rocket; case .projects: .folders; case .activity: .activity; case .places: .list } }
+    var color: Color { switch self { case .attention: .blue; case .reviews: .indigo; case .mine: .purple; case .issues: .green; case .pipelines: .teal; case .projects: .orange; case .activity: .pink; case .places: .gray } }
 }
 
 /// Two lists, what is shown and what isn't: rows move, leave and come back, as in the system's Control Centre settings.

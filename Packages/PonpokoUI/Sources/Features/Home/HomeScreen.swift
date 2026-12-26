@@ -11,6 +11,7 @@ public struct HomeScreen: View {
     @Environment(Session.self) private var session
     @Environment(Workspace.self) private var work
     @Environment(\.sections) private var sections
+    @Environment(\.horizontalSizeClass) private var width
     @State private var reviews = Loaded<Reviews>()
     @State private var pulses = Loaded<[Pulse]>()
     @State private var projects = Loaded<[Project]>()
@@ -58,7 +59,7 @@ public struct HomeScreen: View {
         async let b: Void = pulses.load("pulses", session) { try await $0.pulses(30) }
         async let c: Void = session.count()
         async let d: Void = cards.contains(.projects) ? projects.load("home projects", session) { try await $0.page(Calls.projects(.mine), 1, size: 12).items } : ()
-        async let e: Void = cards.contains(.issues) || cards.contains(.attention) ? issues.load("home issues", session) { try await $0.page(Calls.issues(.assigned), 1, size: 20).items } : ()
+        async let e: Void = cards.contains(.issues) || cards.contains(.attention) ? issues.load("home issues", session) { try await $0.page(Calls.issues(.assigned, IssueFilter()), 1, size: 20).items } : ()
         async let f: Void = cards.contains(.activity) ? events.load("home week", session) { try await $0.page(Calls.events(of: me, after: week), 1, size: 100).items } : ()
         _ = await (a, b, c, d, e, f)
     }
@@ -72,6 +73,8 @@ public struct HomeScreen: View {
         case .pipelines: list(T.pipelinesTitle, .pipelines, pulses.value, empty: T.pipelinesEmpty, most: 4) { PipelineRow($0.pipeline, project: $0.project, name: $0.name) }
         case .projects: icons
         case .activity: week
+        // the sidebar of an iPad has them all
+        case .places: if width == .compact { places }
         }
     }
 
@@ -133,6 +136,25 @@ public struct HomeScreen: View {
             }
             .contentMargins(.horizontal, 16, for: .scrollContent)
             .scrollClipDisabled()
+        }
+    }
+
+    /// Sections that have no tab of their own.
+    @ViewBuilder private var places: some View {
+        let rest = Preferences.Place.allCases.filter { !work.preferences.tabs.contains($0) && $0 != .settings && $0 != .home }
+        if !rest.isEmpty {
+            VStack(spacing: 0) {
+                ForEach(rest, id: \.self) { place in
+                    Button { sections?(place) } label: {
+                        HStack(spacing: 8) { TileLabel(place.title, place.icon, place.color); Image(icon: .chevronRight).font(.footnote.weight(.semibold)).foregroundStyle(.tertiary) }
+                            .padding(.horizontal, 16).frame(minHeight: 52).contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    if place != rest.last { Divider().padding(.leading, 62) }
+                }
+            }
+            .background(Theme.surface, in: .rect(cornerRadius: 24, style: .continuous))
+            .padding(.horizontal, 16)
         }
     }
 

@@ -12,9 +12,9 @@ let ui: [SwiftSetting] = [
 
 func core(_ name: String) -> Target.Dependency { .product(name: name, package: "PonpokoCore") }
 
-let features = ["Welcome", "Home", "Inbox", "Reviews", "Issues", "Projects", "Code", "Pipelines", "Search", "Settings"]
+let features = ["Welcome", "Home", "Inbox", "Reviews", "Issues", "Projects", "Code", "Pipelines", "Planning", "Wiki", "Snippets", "Search", "Settings"]
 /// Those that show or change code as an editor does.
-let coders: Set = ["Code", "Reviews"]
+let coders: Set = ["Code", "Reviews", "Snippets"]
 
 /// The editor's grammars. One that isn't here is still coloured when read, and plain when edited.
 let grammars = ["Bash", "C", "CPP", "CSharp", "CSS", "Go", "HTML", "Java", "JavaScript", "JSON", "Lua", "Markdown", "MarkdownInline", "PHP", "Python", "Ruby", "Rust", "SCSS", "SQL", "Svelte", "Swift", "TOML", "TSX", "TypeScript", "YAML"]

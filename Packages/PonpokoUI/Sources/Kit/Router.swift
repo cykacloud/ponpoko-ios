@@ -36,6 +36,8 @@ public struct Destinations {
 public extension EnvironmentValues {
     @Entry var destinations: Destinations?
     @Entry var sections: Sections?
+    /// A section opened over another one, with a way back: a large title would stand under the bar, not in it.
+    @Entry var pushed = false
     /// Where cards that places grow out of say who they are.
     @Entry var zoom: SwiftUI.Namespace.ID?
 }
@@ -56,7 +58,7 @@ public struct Way<Root: View>: View {
                 .navigationDestination(for: Place.self) { place in
                     if router.zoomed.contains(place) { destinations?.place(place).navigationTransition(.zoom(sourceID: place, in: zoom)) } else { destinations?.place(place) }
                 }
-                .navigationDestination(for: Preferences.Place.self) { destinations?.section($0) }
+                .navigationDestination(for: Preferences.Place.self) { destinations?.section($0).environment(\.pushed, true) }
         }
         .environment(router)
         .environment(\.zoom, zoom)
