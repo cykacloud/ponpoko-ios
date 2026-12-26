@@ -78,7 +78,8 @@ struct Main: View {
         .environment(\.destinations, Destinations(place: { AnyView(Destination.view($0)) }, section: { AnyView(Destination.section($0)) }))
         .environment(\.sections, Sections(show))
         .sheet(item: $settings) { router in
-            Way(router) { Destination.section(.settings).toolbar { ToolbarItem(placement: .cancellationAction) { CloseButton() } } }
+            // the large title stands where a sheet has its cross, and the system would fold the cross into a menu
+            Way(router) { Destination.section(.settings).toolbar { ToolbarItem(placement: .topBarTrailing) { CloseButton() } } }
                 .environment(\.destinations, Destinations(place: { AnyView(Destination.view($0)) }, section: { AnyView(Destination.section($0)) }))
         }
         .onAppear(perform: start)
