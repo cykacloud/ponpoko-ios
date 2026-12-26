@@ -275,9 +275,11 @@ public struct PipelineRow: View {
 }
 
 public struct CommitRow: View {
+    @Environment(\.dynamicTypeSize) private var type
     var commit: Commit
     var project: ProjectID
     public init(_ commit: Commit, project: ProjectID) { self.commit = commit; self.project = project }
+    private var date: Date? { commit.authoredDate ?? commit.createdAt }
     public var body: some View {
         PlaceLink(.commit(project, commit.id), web: commit.webUrl.flatMap(URL.init(string:))) {
             // the words have the whole width, who and when stand under them
@@ -286,11 +288,15 @@ public struct CommitRow: View {
                 HStack(spacing: 6) {
                     Avatar(commit.authorName ?? "?", nil, size: 20)
                     Text(commit.authorName ?? "").lineLimit(1)
-                    if let date = commit.authoredDate ?? commit.createdAt { Text("· " + Ago.words(date)).lineLimit(1).layoutPriority(1) }
-                    Spacer(minLength: 8)
-                    Text(commit.shortId ?? String(commit.id.prefix(8))).font(Mono.footnote).lineLimit(1).layoutPriority(1)
+                    if !type.isAccessibilitySize {
+                        if let date { Text("· " + Ago.words(date)).lineLimit(1).layoutPriority(1) }
+                        Spacer(minLength: 8)
+                        Text(commit.shortId ?? String(commit.id.prefix(8))).font(Mono.footnote).lineLimit(1).layoutPriority(1)
+                    }
                 }
                 .font(.subheadline).foregroundStyle(.secondary)
+                // the largest letters leave room for the name alone
+                if type.isAccessibilitySize, let date { Text(Ago.words(date)).font(.subheadline).foregroundStyle(.secondary) }
             }
             .contentShape(.rect)
         }

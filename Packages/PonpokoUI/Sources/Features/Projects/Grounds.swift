@@ -35,11 +35,12 @@ struct GroveRows: View {
 }
 
 /// How far a row stands in: past a few steps the name needs the room more.
-private func step(_ depth: Int) -> CGFloat { CGFloat(min(depth, 5)) * 20 }
+private func step(_ depth: Int, _ type: DynamicTypeSize) -> CGFloat { CGFloat(min(depth, 5)) * (type.isAccessibilitySize ? 8 : 20) }
 
 private struct GroupLine: View {
     @Environment(Session.self) private var session
     @Environment(Router.self) private var router
+    @Environment(\.dynamicTypeSize) private var type
     var group: Grove.Node
     var isOpen: Bool
     var depth: Int
@@ -54,9 +55,9 @@ private struct GroupLine: View {
                     Avatar(group.name, group.avatarUrl, size: 32, square: !group.isPerson)
                     Text(group.name).font(.body.weight(.medium)).foregroundStyle(.primary).lineLimit(2).multilineTextAlignment(.leading)
                     Spacer(minLength: 8)
-                    Text(String(group.count)).font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
+                    if !type.isAccessibilitySize { Text(String(group.count)).font(.subheadline).monospacedDigit().foregroundStyle(.secondary) }
                 }
-                .padding(.leading, step(depth))
+                .padding(.leading, step(depth, type))
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
@@ -82,21 +83,22 @@ private struct GroupLine: View {
 }
 
 private struct ProjectLine: View {
+    @Environment(\.dynamicTypeSize) private var type
     var project: Project
     var depth: Int
     var body: some View {
         PlaceLink(.project(ProjectID(path: project.pathWithNamespace)), web: URL(string: project.webUrl)) {
             HStack(spacing: 12) {
                 Avatar(project.name, project.avatarUrl, size: 28, square: true)
-                Text(project.name).font(.body).foregroundStyle(.primary).lineLimit(1)
+                Text(project.name).font(.body).foregroundStyle(.primary).lineLimit(type.isAccessibilitySize ? 3 : 1)
                 Spacer(minLength: 8)
                 HStack(spacing: 6) {
                     if project.visibility == "private" { Image(icon: .lock).accessibilityLabel(T.projectPrivate) }
-                    if let date = project.lastActivityAt { Text(Ago.words(date)).lineLimit(1) }
+                    if !type.isAccessibilitySize, let date = project.lastActivityAt { Text(Ago.words(date)).lineLimit(1) }
                 }
                 .font(.subheadline).imageScale(.small).foregroundStyle(.secondary)
             }
-            .padding(.leading, step(depth) + (depth > 0 ? 4 : 0))
+            .padding(.leading, step(depth, type) + (depth > 0 ? 4 : 0))
         }
         .accessibilityElement(children: .combine)
     }
