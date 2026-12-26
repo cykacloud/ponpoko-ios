@@ -111,7 +111,7 @@ struct AboutScreen: View {
 
 private struct LicencesScreen: View {
     private struct Item: Identifiable { var id: String; var file: String }
-    private let items = [Item(id: "swift-markdown · Apache 2.0", file: "swift-markdown-Apache-2.0"), Item(id: "Tabler Icons · MIT", file: "Tabler-MIT"), Item(id: "Onest · OFL 1.1", file: "Onest-OFL"), Item(id: "JetBrains Mono · OFL 1.1", file: "JetBrainsMono-OFL")]
+    private let items = [Item(id: "swift-markdown · Apache 2.0", file: "swift-markdown-Apache-2.0"), Item(id: "Tabler Icons · MIT", file: "Tabler-MIT"), Item(id: "gemoji · MIT", file: "gemoji-MIT"), Item(id: "Onest · OFL 1.1", file: "Onest-OFL"), Item(id: "JetBrains Mono · OFL 1.1", file: "JetBrainsMono-OFL")]
 
     var body: some View {
         GlassList {
