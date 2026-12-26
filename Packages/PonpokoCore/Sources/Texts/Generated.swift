@@ -869,6 +869,8 @@ extension T {
     public static var settingsIcon: String { say("settings.icon") }
     /// Language
     public static var settingsLanguage: String { say("settings.language") }
+    /// Opens the system’s settings
+    public static var settingsLanguageHint: String { say("settings.languageHint") }
     /// Sign out
     public static var settingsLeave: String { say("settings.leave") }
     /// Sign out of {name}?
@@ -893,8 +895,6 @@ extension T {
     public static var settingsStorage: String { say("settings.storage") }
     /// Swipes
     public static var settingsSwipes: String { say("settings.swipes") }
-    /// Automatic
-    public static var settingsSystem: String { say("settings.system") }
     /// Tabs
     public static var settingsTabs: String { say("settings.tabs") }
     /// Theme

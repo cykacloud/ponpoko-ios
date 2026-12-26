@@ -109,4 +109,30 @@ final class PeopleTaps: Taps {
         see("My merge requests", .any)
         shot("home")
     }
+
+    /// The way from the settings to a person's page and on, and adding an account: everything in the settings' own sheet.
+    func testAccountInSettings() {
+        start()
+        tap("Settings")
+        tap("Sora Lindqvist, Made-up data")
+        shot("account")
+        tap("Profile")
+        see("@sora", .staticText)
+        shot("profile")
+        back()
+        tap("Add an account")
+        see("GitLab.com")
+        shot("add")
+        tap("My own GitLab")
+        shot("address")
+        back()
+        tap("GitLab.com")
+        shot("cloud")
+        back()
+        tap("Close")
+        gone("GitLab.com")
+        back()
+        see("Language, English")
+        shot("settings")
+    }
 }

@@ -50,9 +50,6 @@
   "settings.theme": {
     "about": "Choice of light or dark"
   },
-  "settings.system": {
-    "about": "As the system has it: theme or language"
-  },
   "settings.light": {
     "about": "Theme"
   },
@@ -235,5 +232,8 @@
   },
   "icon.paper": {
     "about": "An app icon"
+  },
+  "settings.languageHint": {
+    "about": "said by VoiceOver on the language row: a tap leaves the app"
   }
 }

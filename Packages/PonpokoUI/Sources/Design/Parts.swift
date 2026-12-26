@@ -104,6 +104,14 @@ public struct Grouped<Content: View>: View {
     }
 }
 
+public extension View {
+    /// What stands on a page's ground above its groups. A section cuts its rows by its round corners even when it has no
+    /// ground of its own, so what is in them keeps away from the top.
+    func pageHead() -> some View {
+        listRowBackground(Color.clear).listRowSeparator(.hidden).listRowInsets(.init(top: 14, leading: 4, bottom: 8, trailing: 4))
+    }
+}
+
 /// A stream of things, edge to edge, as letters in Mail.
 public struct Feed<Content: View>: View {
     var content: Content
@@ -262,20 +270,32 @@ public enum Haptics {
 /// Lays its views in lines, like words: labels, reactions.
 public struct Flow: Layout {
     var spacing: CGFloat
-    public init(spacing: CGFloat = 6) { self.spacing = spacing }
+    var centered: Bool
+    public init(spacing: CGFloat = 6, centered: Bool = false) { self.spacing = spacing; self.centered = centered }
 
     private func lines(_ width: CGFloat, _ views: Subviews) -> (points: [CGPoint], size: CGSize) {
         var x: CGFloat = 0, y: CGFloat = 0, row: CGFloat = 0, widest: CGFloat = 0
-        var points: [CGPoint] = []
+        var points: [CGPoint] = [], sizes: [CGSize] = []
+        var first = 0
+        // things of one line stand on its middle
+        func end() {
+            for i in first..<points.count {
+                points[i].y += (row - sizes[i].height) / 2
+                if centered, width.isFinite { points[i].x += max(0, width - (x - spacing)) / 2 }
+            }
+            first = points.count
+        }
         for v in views {
             let s = v.sizeThatFits(ProposedViewSize(width: width, height: nil))
-            if x > 0, x + s.width > width { x = 0; y += row + spacing; row = 0 }
+            if x > 0, x + s.width > width { end(); x = 0; y += row + spacing; row = 0 }
             points.append(CGPoint(x: x, y: y))
+            sizes.append(s)
             x += s.width + spacing
             row = max(row, s.height)
             widest = max(widest, x - spacing)
         }
-        return (points, CGSize(width: min(width, widest), height: y + row))
+        end()
+        return (points, CGSize(width: centered && width.isFinite ? width : min(width, widest), height: y + row))
     }
 
     public func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize { lines(proposal.width ?? .infinity, subviews).size }

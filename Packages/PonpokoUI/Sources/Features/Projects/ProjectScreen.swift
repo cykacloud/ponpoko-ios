@@ -26,7 +26,7 @@ public struct ProjectScreen: View {
         Showing(whole, retry: load) { whole in
             let p = whole.project, pid = ProjectID(path: p.pathWithNamespace)
             Grouped(glow: Avatar.color(of: p.name)) {
-                Section { header(p) }.listRowBackground(Color.clear).listRowInsets(.init(top: 0, leading: 4, bottom: 0, trailing: 4))
+                Section { header(p) }.pageHead()
                 if let run = whole.pipeline { Section { PipelineRow(run, project: p.pathWithNamespace) } }
                 if p.emptyRepo != true {
                     Section {

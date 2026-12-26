@@ -8,7 +8,6 @@ import Vault
 
 /// The first screen, as the system's own apps greet: what it is for, then where to go.
 public struct WelcomeScreen: View {
-    private enum Step: Hashable { case address, enter(Invitation) }
     @Environment(Workspace.self) private var work
     @Environment(\.dynamicTypeSize) private var type
     @State private var path: [Step]
@@ -40,12 +39,7 @@ public struct WelcomeScreen: View {
             .scrollBounceBehavior(.basedOnSize)
             .background { Sunset() }
             .safeAreaBar(edge: .bottom) { if !type.isAccessibilitySize { ways } }
-            .navigationDestination(for: Step.self) { step in
-                switch step {
-                case .address: AddressScreen { path.append(.enter(Invitation(instance: $0))) }
-                case let .enter(invitation): SignInScreen(invitation)
-                }
-            }
+            .steps($path)
         }
     }
 
@@ -66,6 +60,39 @@ public struct WelcomeScreen: View {
             VStack(alignment: .leading, spacing: 2) { Text(title).font(.headline); Text(text).font(.subheadline).foregroundStyle(.secondary) }
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Another account next to the ones that are here: nobody has to be told again what the app is for.
+public struct NewAccountScreen: View {
+    @State private var path: [Step] = []
+    public init() {}
+
+    public var body: some View {
+        NavigationStack(path: $path) {
+            Grouped {
+                Section {
+                    NavigationLink(value: Step.enter(Invitation(instance: .gitlabCom))) { TileLabel("GitLab.com", .cloud, .orange) }
+                    NavigationLink(value: Step.address) { TileLabel(T.welcomeOwn, .server, .indigo) }
+                } footer: { Text(T.welcomePrivacy) }
+            }
+            .screen(T.settingsAdd)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { CloseButton() } }
+            .steps($path)
+        }
+    }
+}
+
+private enum Step: Hashable { case address, enter(Invitation) }
+
+private extension View {
+    func steps(_ path: Binding<[Step]>) -> some View {
+        navigationDestination(for: Step.self) { step in
+            switch step {
+            case .address: AddressScreen { path.wrappedValue.append(.enter(Invitation(instance: $0))) }
+            case let .enter(invitation): SignInScreen(invitation)
+            }
+        }
     }
 }
 

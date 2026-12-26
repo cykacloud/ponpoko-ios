@@ -134,7 +134,7 @@ public struct IssueScreen: View {
                     OldNote(from: self.issue.from, failure: self.issue.failure)
                     header(issue)
                 }
-                .listRowBackground(Color.clear).listRowSeparator(.hidden).listRowInsets(.init(top: 0, leading: 4, bottom: 8, trailing: 4))
+                .pageHead()
                 Section {
                     if let text = issue.description, !text.allSatisfy(\.isWhitespace) {
                         ProseView(text, in: place, tick: session.canWrite ? { task, on in Task { await set(["description": .string(Prose.tick(text, task: task, on))]) } } : nil).padding(.vertical, 4)

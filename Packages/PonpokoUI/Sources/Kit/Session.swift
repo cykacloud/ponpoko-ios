@@ -79,8 +79,6 @@ public final class Workspace {
     public private(set) var book: AccountBook
     public private(set) var session: Session?
     public var preferences: Preferences { didSet { if preferences != oldValue { apply(); try? preferencesShelf.write(preferences) } } }
-    /// Moves when the language changes: every screen is built again.
-    public private(set) var words = 0
     /// A word at the foot of the screen that goes by itself.
     public var notice: Notice?
 
@@ -114,13 +112,7 @@ public final class Workspace {
         look.codeWraps = preferences.codeWraps
         look.ligatures = preferences.ligatures
         Haptics.enabled = preferences.haptics
-        if spoken != preferences.language || words == 0 {
-            spoken = preferences.language
-            T.use(preferences.language)
-            words += 1
-        }
     }
-    @ObservationIgnored private var spoken: String?
 
     // MARK: accounts
 

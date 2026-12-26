@@ -25,9 +25,9 @@ struct Root: View {
             if let session = work.session {
                 Main(opened: $opened)
                     .environment(session)
-                    // another account or another language is another set of screens
-                    .id("\(session.id) \(work.words)")
-            } else { WelcomeScreen().id(work.words) }
+                    // another account is another set of screens
+                    .id(session.id)
+            } else { WelcomeScreen() }
         }
         .background { Notices() }
         .background { Lock() }
@@ -213,7 +213,7 @@ private struct AddAccount: View {
     var body: some View {
         SwiftUI.Group {
             if let instance { NavigationStack { SignInScreen(Invitation(instance: instance)) { dismiss() }.toolbar { ToolbarItem(placement: .cancellationAction) { CloseButton() } } } } else {
-                WelcomeScreen().overlay(alignment: .topLeading) { CloseButton().softButton().padding(16) }
+                NewAccountScreen()
             }
         }
         .onChange(of: work.session?.id) { dismiss() }

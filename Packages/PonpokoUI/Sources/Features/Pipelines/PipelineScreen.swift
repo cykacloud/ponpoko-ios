@@ -23,7 +23,7 @@ public struct PipelineScreen: View {
                     OldNote(from: self.flow.from, failure: self.flow.failure)
                     header(flow)
                 }
-                .listRowBackground(Color.clear).listRowSeparator(.hidden).listRowInsets(.init(top: 0, leading: 4, bottom: 8, trailing: 4))
+                .pageHead()
                 ForEach(flow.stages) { stage in StagePart(stage: stage, project: ProjectID(path: path ?? project.raw)) { job, action in await act(job, action) } }
                 if !flow.downstream.isEmpty {
                     Part(T.pipelineDownstream) {

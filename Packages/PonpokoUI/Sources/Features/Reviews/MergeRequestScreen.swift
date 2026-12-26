@@ -87,7 +87,7 @@ private struct MergeRequestPage: View {
                 OldNote(from: review.whole.from, failure: review.whole.failure)
                 Header(mr: mr)
             }
-            .listRowBackground(Color.clear).listRowSeparator(.hidden).listRowInsets(.init(top: 0, leading: 4, bottom: 8, trailing: 4))
+            .pageHead()
             if mr.state == "opened" { MergePart(review: review, whole: whole) { sheet = .merge } }
             Section {
                 if !wide { door(T.mrChangesTab, .fileDiff, .blue, .changes) { if let files = review.files.value { stats(files) } else { Text(mr.changesCount ?? "") } } }

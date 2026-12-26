@@ -16,7 +16,6 @@
   "settings.whatsNew": "What's new",
   "settings.aboutApp": "About Ponpoko",
   "settings.theme": "Theme",
-  "settings.system": "Automatic",
   "settings.light": "Light",
   "settings.dark": "Dark",
   "settings.accent": "Colour",
@@ -77,5 +76,6 @@
   "icon.ocean": "Ocean",
   "icon.moss": "Moss",
   "icon.night": "Night",
-  "icon.paper": "Paper"
+  "icon.paper": "Paper",
+  "settings.languageHint": "Opens the system’s settings"
 }

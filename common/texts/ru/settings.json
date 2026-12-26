@@ -16,7 +16,6 @@
   "settings.whatsNew": "Что нового",
   "settings.aboutApp": "О Ponpoko",
   "settings.theme": "Тема",
-  "settings.system": "Как в системе",
   "settings.light": "Светлая",
   "settings.dark": "Тёмная",
   "settings.accent": "Цвет",
@@ -77,5 +76,6 @@
   "icon.ocean": "Океан",
   "icon.moss": "Мох",
   "icon.night": "Ночь",
-  "icon.paper": "Бумага"
+  "icon.paper": "Бумага",
+  "settings.languageHint": "Откроет настройки iOS"
 }

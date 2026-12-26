@@ -27,15 +27,13 @@ public struct Preferences: Codable, Sendable, Hashable {
     public var trailing = Swipe.copyLink
     public var locked = false
     public var icon: String?
-    /// nil follows the system.
-    public var language: String?
 
     public init() {}
 
     public static let mostTabs = 4
 
     enum CodingKeys: String, CodingKey {
-        case look, accent, glow, density, haptics, codeTheme, codeFace, codeSize, codeWraps, ligatures, tabs, cards, start, leading, trailing, locked, icon, language
+        case look, accent, glow, density, haptics, codeTheme, codeFace, codeSize, codeWraps, ligatures, tabs, cards, start, leading, trailing, locked, icon
     }
 
     public init(from decoder: any Decoder) throws {
@@ -45,7 +43,6 @@ public struct Preferences: Codable, Sendable, Hashable {
         read(.codeTheme, &codeTheme); read(.codeFace, &codeFace); read(.codeSize, &codeSize); read(.codeWraps, &codeWraps); read(.ligatures, &ligatures)
         read(.start, &start); read(.leading, &leading); read(.trailing, &trailing); read(.locked, &locked)
         icon = try? c.decodeIfPresent(String.self, forKey: .icon)
-        language = try? c.decodeIfPresent(String.self, forKey: .language)
         // a list keeps the entries this version knows
         if let raw = try? c.decode([String].self, forKey: .tabs) { tabs = Self.unique(raw.compactMap(Place.init(rawValue:))) }
         if let raw = try? c.decode([String].self, forKey: .cards) { cards = Self.unique(raw.compactMap(Card.init(rawValue:))) }

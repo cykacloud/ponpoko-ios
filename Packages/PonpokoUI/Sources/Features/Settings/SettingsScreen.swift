@@ -7,14 +7,35 @@ import SwiftUI
 import Texts
 import Vault
 
+/// A page of the settings. They are opened by value: a link that holds its own view breaks the way when a page under it
+/// opens a person or a project.
+enum SettingsPage: Hashable {
+    case account, appearance, home, tabs, swipes, code, storage, news, about, licences, licence(String)
+
+    // `-page code` at launch is for scripts/shots.sh
+    static var asked: SettingsPage? {
+        switch UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)["page"] as? String {
+        case "account": .account
+        case "appearance": .appearance
+        case "home": .home
+        case "tabs": .tabs
+        case "swipes": .swipes
+        case "code": .code
+        case "storage": .storage
+        case "news": .news
+        case "about": .about
+        default: nil
+        }
+    }
+}
+
 /// Laid out as the system's own Settings: who is here, then rows with tiles, in groups without names.
 public struct SettingsScreen<SignIn: View>: View {
     @Environment(Workspace.self) private var work
     @Environment(Session.self) private var session
     @State private var updates = Updates.shared
-    // `-page code` at launch is for scripts/shots.sh
-    private static var asked: String? { UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)["page"] as? String }
-    @State private var shown = Self.asked != nil
+    @Environment(Router.self) private var router
+    @State private var asked = SettingsPage.asked
     /// Adding an account is another feature's screen.
     var signIn: (Instance?) -> SignIn
 
@@ -23,8 +44,8 @@ public struct SettingsScreen<SignIn: View>: View {
     public var body: some View {
         Grouped {
             Section {
-                NavigationLink { AccountScreen(signIn: signIn) } label: { me }
-                if session.signedOut { NavigationLink { AccountScreen(signIn: signIn) } label: { Label(T.homeSignInAgain, .key).foregroundStyle(Theme.warn) } }
+                NavigationLink(value: SettingsPage.account) { me }
+                if session.signedOut { NavigationLink(value: SettingsPage.account) { Label(T.homeSignInAgain, .key).foregroundStyle(Theme.warn) } }
             }
             if let new = updates.newer {
                 Section {
@@ -39,27 +60,28 @@ public struct SettingsScreen<SignIn: View>: View {
                 }
             }
             Section {
-                page(T.settingsAppearance, .appearance, .blue) { AppearanceSettings() }
-                page(T.settingsHome, .home, .orange) { ArrangeCards() }
-                page(T.settingsTabs, .tabs, .indigo) { TabSettings() }
-                page(T.settingsSwipes, .swipe, .pink) { SwipeSettings() }
+                page(.appearance, T.settingsAppearance, .appearance, .blue)
+                page(.home, T.settingsHome, .home, .orange)
+                page(.tabs, T.settingsTabs, .tabs, .indigo)
+                page(.swipes, T.settingsSwipes, .swipe, .pink)
             }
             Section {
-                page(T.settingsCode, .code, .teal, value: CodeTheme.named(work.preferences.codeTheme).name) { CodeSettings() }
-                page(T.settingsLanguage, .language, .blue, value: Languages.name(work.preferences.language)) { LanguageSettings() }
+                page(.code, T.settingsCode, .code, .teal, value: CodeTheme.named(work.preferences.codeTheme).name)
+                language
             }
             Section {
                 LockToggle()
-                page(T.settingsStorage, .deviceFloppy, .gray) { StorageSettings() }
+                page(.storage, T.settingsStorage, .deviceFloppy, .gray)
             }
             Section {
-                page(T.settingsWhatsNew, .sparkles, .purple) { WhatsNewScreen() }
-                page(T.settingsAboutApp, .infoCircle, .gray, value: AppInfo.version) { AboutScreen() }
+                page(.news, T.settingsWhatsNew, .sparkles, .purple)
+                page(.about, T.settingsAboutApp, .infoCircle, .gray, value: AppInfo.version)
             }
         }
         .screen(T.settingsTitle, large: true)
         .task { await updates.check() }
-        .navigationDestination(isPresented: $shown) { launched }
+        .navigationDestination(for: SettingsPage.self, destination: view)
+        .onAppear { if let page = asked { asked = nil; router.path.append(page) } }
     }
 
     private var me: some View {
@@ -76,22 +98,38 @@ public struct SettingsScreen<SignIn: View>: View {
         .accessibilityElement(children: .combine)
     }
 
-    @ViewBuilder private var launched: some View {
-        switch Self.asked {
-        case "account": AccountScreen(signIn: signIn)
-        case "appearance": AppearanceSettings().screen(T.settingsAppearance)
-        case "home": ArrangeCards()
-        case "tabs": TabSettings().screen(T.settingsTabs)
-        case "code": CodeSettings().screen(T.settingsCode)
-        case "swipes": SwipeSettings().screen(T.settingsSwipes)
-        case "storage": StorageSettings().screen(T.settingsStorage)
-        case "news": WhatsNewScreen().screen(T.settingsWhatsNew)
-        default: AboutScreen().screen(T.settingsAboutApp)
+    /// The system keeps the language of every app: here is only the way there.
+    private var language: some View {
+        Button { if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) } } label: {
+            HStack { TileLabel(T.settingsLanguage, .language, .blue, value: Self.languageName); Image(icon: .externalLink).font(.footnote.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true) }
+        }
+        .foregroundStyle(.primary)
+        .accessibilityHint(T.settingsLanguageHint)
+    }
+
+    private static var languageName: String {
+        let own = Locale(identifier: T.language)
+        return (own.localizedString(forLanguageCode: T.language) ?? T.language).capitalized(with: own)
+    }
+
+    @ViewBuilder private func view(_ page: SettingsPage) -> some View {
+        switch page {
+        case .account: AccountScreen(signIn: signIn)
+        case .appearance: AppearanceSettings().screen(T.settingsAppearance)
+        case .home: ArrangeCards().screen(T.settingsHome)
+        case .tabs: TabSettings().screen(T.settingsTabs)
+        case .swipes: SwipeSettings().screen(T.settingsSwipes)
+        case .code: CodeSettings().screen(T.settingsCode)
+        case .storage: StorageSettings().screen(T.settingsStorage)
+        case .news: WhatsNewScreen()
+        case .about: AboutScreen().screen(T.settingsAboutApp)
+        case .licences: LicencesScreen().screen(T.aboutLicences)
+        case let .licence(id): LicenceScreen(id: id).screen(id)
         }
     }
 
-    private func page<Page: View>(_ title: String, _ icon: Icon, _ color: Color, value: String? = nil, @ViewBuilder _ page: @escaping () -> Page) -> some View {
-        NavigationLink { page().screen(title) } label: { TileLabel(title, icon, color, value: value) }
+    private func page(_ page: SettingsPage, _ title: String, _ icon: Icon, _ color: Color, value: String? = nil) -> some View {
+        NavigationLink(value: page) { TileLabel(title, icon, color, value: value) }
     }
 }
 
@@ -130,6 +168,7 @@ private struct AccountScreen<SignIn: View>: View {
             Part(T.settingsOthers) {
                 ForEach(others) { a in
                     Button { Haptics.tap(); work.open(a) } label: { NamedRow(a.user.name, a.demo ? T.settingsDemo : "@\(a.user.username) · \(a.instance.name)") { Avatar(a.user, size: 40) } }
+                        .foregroundStyle(.primary)
                         .swipeActions { Button(T.settingsLeave, role: .destructive) { leaving = a } }
                         .contextMenu { Button(role: .destructive) { leaving = a } label: { Label(T.settingsLeave, .logout) } }
                 }
@@ -371,28 +410,6 @@ struct SwipeSettings: View {
             Label(T.commonBrowser, .browser).tag(Preferences.Swipe.browser)
             Label(T.commonShare, .share).tag(Preferences.Swipe.share)
             Text(T.swipesNothing).tag(Preferences.Swipe.none)
-        }
-    }
-}
-
-enum Languages {
-    static func name(_ code: String?) -> String {
-        guard let code else { return T.settingsSystem }
-        let l = Locale(identifier: code)
-        return (l.localizedString(forLanguageCode: code) ?? code).capitalized(with: l)
-    }
-}
-
-struct LanguageSettings: View {
-    @Environment(Workspace.self) private var work
-    var body: some View {
-        @Bindable var work = work
-        Grouped {
-            Picker(T.settingsLanguage, selection: $work.preferences.language) {
-                Text(T.settingsSystem).tag(String?.none)
-                ForEach(Lexicon.builtIn, id: \.self) { Text(Languages.name($0)).tag(String?.some($0)) }
-            }
-            .pickerStyle(.inline).labelsHidden()
         }
     }
 }

@@ -99,7 +99,7 @@ struct AboutScreen: View {
             Section {
                 link(T.aboutSource, .code, .black, AppInfo.source)
                 link(T.aboutIssues, .bug, .red, AppInfo.issues)
-                NavigationLink { LicencesScreen().screen(T.aboutLicences) } label: { TileLabel(T.aboutLicences, .fileText, .gray) }
+                NavigationLink(value: SettingsPage.licences) { TileLabel(T.aboutLicences, .fileText, .gray) }
             } footer: {
                 // the wording GitLab's trademark guidelines ask for; not translated
                 Text(verbatim: "Ponpoko is an independent, unofficial client for GitLab™. It is not made, sponsored or endorsed by GitLab Inc. GITLAB is a trademark of GitLab Inc. in the United States and other countries and regions.").padding(.top, 8)
@@ -112,25 +112,34 @@ struct AboutScreen: View {
     }
 }
 
-private struct LicencesScreen: View {
-    private struct Item: Identifiable { var id: String; var licence: String; var file: String }
-    private let items = [
-        Item(id: "swift-markdown", licence: "Apache 2.0", file: "swift-markdown-Apache-2.0"),
-        Item(id: "Runestone", licence: "MIT", file: "Runestone-MIT"),
-        Item(id: "TreeSitterLanguages", licence: "MIT", file: "TreeSitterLanguages-MIT"),
-        Item(id: "tree-sitter", licence: "MIT", file: "tree-sitter-MIT"),
-        Item(id: "tree-sitter grammars", licence: "MIT, ISC", file: "tree-sitter-grammars-MIT"),
-        Item(id: "gemoji", licence: "MIT", file: "gemoji-MIT"),
-        Item(id: "JetBrains Mono", licence: "OFL 1.1", file: "JetBrainsMono-OFL"),
+private struct Licence: Identifiable {
+    var id: String
+    var name: String
+    var file: String
+    static let all = [
+        Licence(id: "swift-markdown", name: "Apache 2.0", file: "swift-markdown-Apache-2.0"),
+        Licence(id: "Runestone", name: "MIT", file: "Runestone-MIT"),
+        Licence(id: "TreeSitterLanguages", name: "MIT", file: "TreeSitterLanguages-MIT"),
+        Licence(id: "tree-sitter", name: "MIT", file: "tree-sitter-MIT"),
+        Licence(id: "tree-sitter grammars", name: "MIT, ISC", file: "tree-sitter-grammars-MIT"),
+        Licence(id: "gemoji", name: "MIT", file: "gemoji-MIT"),
+        Licence(id: "JetBrains Mono", name: "OFL 1.1", file: "JetBrainsMono-OFL"),
     ]
+}
 
+struct LicencesScreen: View {
     var body: some View {
-        Grouped {
-            ForEach(items) { item in
-                NavigationLink {
-                    ScrollView { Text((Bundle.main.url(forResource: item.file, withExtension: "txt").flatMap { try? String(contentsOf: $0, encoding: .utf8) }) ?? "").font(Mono.caption).padding(16).textSelection(.enabled) }.background { Backdrop() }.screen(item.id)
-                } label: { LabeledContent(item.id, value: item.licence) }
-            }
-        }
+        Grouped { ForEach(Licence.all) { l in NavigationLink(value: SettingsPage.licence(l.id)) { LabeledContent(l.id, value: l.name) } } }
+    }
+}
+
+struct LicenceScreen: View {
+    var id: String
+    private var text: String {
+        let file = Licence.all.first { $0.id == id }?.file
+        return Bundle.main.url(forResource: file, withExtension: "txt").flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
+    }
+    var body: some View {
+        ScrollView { Text(text).font(Mono.caption).padding(16).textSelection(.enabled) }.background { Backdrop() }
     }
 }

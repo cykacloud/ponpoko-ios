@@ -1,19 +1,13 @@
 import Foundation
 import Synchronization
 
-/// The app's words. A text is `T.name`, written by tools/texts.py from common/texts; which language it comes in is
-/// decided once for the whole app and can change while it runs.
+/// The app's words. A text is `T.name`, written by tools/texts.py from common/texts. The language is the one chosen for
+/// the app in the system's settings, or the first of the person's own that the app has.
 public enum T {
     private static let state = Mutex(Lexicon(language: Lexicon.preferred()))
 
     public static var language: String { state.withLock { $0.language } }
     public static var locale: Locale { state.withLock { $0.locale } }
-
-    /// nil follows the system. The screens have to be drawn again after this.
-    public static func use(_ language: String?) {
-        let new = Lexicon(language: language ?? Lexicon.preferred())
-        state.withLock { $0 = new }
-    }
 
     /// A language brought by a file or by the translation site, over what is built in.
     public static func use(pack: [String: Lexicon.Text], as language: String) {
