@@ -112,6 +112,21 @@ public struct Family: Codable, Sendable, Hashable {
     }
 }
 
+public struct Template: Codable, Sendable, Hashable, Identifiable { public var key: String?; public var name: String; public var content: String?; public var id: String { key ?? name } }
+
+/// A field that a server without the right tier leaves out altogether: an empty one can be filled in, a missing one can't.
+public struct Known<Value: Codable & Sendable & Hashable>: Codable, Sendable, Hashable {
+    public var isThere: Bool
+    public var value: Value?
+    public init(_ value: Value? = nil, isThere: Bool = false) { self.value = value; self.isThere = isThere || value != nil }
+}
+extension KeyedDecodingContainer {
+    func decode<V>(_ type: Known<V>.Type, forKey key: Key) throws -> Known<V> { try Known(decodeIfPresent(V.self, forKey: key), isThere: contains(key)) }
+}
+extension KeyedEncodingContainer {
+    mutating func encode<V>(_ value: Known<V>, forKey key: Key) throws { if value.isThere { try encode(value.value, forKey: key) } }
+}
+
 public struct Statistics: Codable, Sendable, Hashable {
     public struct Inside: Codable, Sendable, Hashable { public var counts: Counts }
     public struct Counts: Codable, Sendable, Hashable { public var all: Int; public var closed: Int; public var opened: Int }
@@ -229,6 +244,13 @@ public extension Calls {
     static func issues(_ scope: Scope, _ filter: IssueFilter) -> Endpoint<[Issue]> { filter.added(to: Endpoint(.get, ["issues"], query: ["scope": scope.rawValue])) }
     static func issues(in space: Space, _ filter: IssueFilter) -> Endpoint<[Issue]> { filter.added(to: Endpoint(.get, space.path + ["issues"])) }
     static func issueCounts(in space: Space, milestone: String? = nil) -> Endpoint<Statistics> { Endpoint(.get, space.path + ["issues_statistics"], query: ["milestone": milestone]) }
+    /// Everything under a group, its subgroups' projects too.
+    static func projects(under group: String, search: String? = nil) -> Endpoint<[Project]> {
+        Endpoint(.get, ["groups", group, "projects"], query: ["include_subgroups": "true", "search": search, "order_by": "last_activity_at", "archived": "false"])
+    }
+    /// Texts a project offers for a new issue.
+    static func templates(_ id: ProjectID) -> Endpoint<[Template]> { Endpoint(.get, ["projects", id.raw, "templates", "issues"]) }
+    static func template(_ id: ProjectID, _ key: String) -> Endpoint<Template> { Endpoint(.get, ["projects", id.raw, "templates", "issues", key]) }
     static func labels(in space: Space) -> Endpoint<[Label]> { Endpoint(.get, space.path + ["labels"]) }
     static func members(in space: Space, search: String? = nil) -> Endpoint<[User]> { Endpoint(.get, space.path + ["members", "all"], query: ["query": search, "state": "active"]) }
 
@@ -268,6 +290,9 @@ public extension Calls {
     static func createMilestone(in space: Space, _ fields: [String: JSON]) -> Endpoint<Milestone> { Endpoint(.post, space.path + ["milestones"], body: fields) }
     static func update(in space: Space, milestone id: Int, _ fields: [String: JSON]) -> Endpoint<Milestone> { Endpoint(.put, space.path + ["milestones", String(id)], body: fields) }
     static func delete(in space: Space, milestone id: Int) -> Endpoint<Nothing> { Endpoint(.delete, space.path + ["milestones", String(id)]) }
+    static func mergeRequests(in space: Space, state: String, search: String?) -> Endpoint<[MergeRequest]> {
+        Endpoint(.get, space.path + ["merge_requests"], query: ["state": state, "scope": "all", "order_by": "updated_at", "with_labels_details": "true", "search": search])
+    }
     static func mergeRequests(in space: Space, milestone title: String) -> Endpoint<[MergeRequest]> {
         Endpoint(.get, space.path + ["merge_requests"], query: ["milestone": title, "state": "all", "scope": "all", "order_by": "updated_at", "with_labels_details": "true"])
     }
@@ -457,7 +482,7 @@ public extension GitLab {
     @concurrent func part(_ member: Family.Member) async throws { try await tell("PartTask", "workItemUpdate", "WorkItemUpdateInput", ["id": .string(member.id), "hierarchyWidget": ["parentId": .null]]) }
 
     /// A group's merge requests, subgroups included.
-    @concurrent func mergeRequests(group: String, state: String, search: String? = nil, after: String? = nil) async throws -> Slice<Brief> {
+    @concurrent func mergeRequests(group: String, state: String, after: String? = nil) async throws -> Slice<Brief> {
         struct Answer: Decodable, Sendable { var group: G?; struct G: Decodable, Sendable { var mergeRequests: Graph.Nodes<Graph.MR> } }
         let a = try await graphQL("""
         query GroupReviews($path: ID!, $state: MergeRequestState, $after: String) { group(fullPath: $path) { \

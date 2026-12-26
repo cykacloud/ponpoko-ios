@@ -1,0 +1,44 @@
+{
+  "wiki.title": {
+    "about": "A wiki"
+  },
+  "wiki.search": {
+    "about": "Placeholder of a search"
+  },
+  "wiki.empty": {
+    "about": "A wiki without pages"
+  },
+  "wiki.emptyText": {
+    "about": "Under that"
+  },
+  "wiki.first": {
+    "about": "Button: write the front page"
+  },
+  "wiki.new": {
+    "about": "Button and title"
+  },
+  "wiki.path": {
+    "about": "Placeholder: the title of a page, with folders"
+  },
+  "wiki.noPage": {
+    "about": "A link leads to a page that nobody has written"
+  },
+  "wiki.write": {
+    "about": "Button: write that page"
+  },
+  "wiki.all": {
+    "about": "Menu: the list of all pages"
+  },
+  "wiki.saved": {
+    "about": "Said after a page was saved"
+  },
+  "wiki.delete": {
+    "about": "Menu"
+  },
+  "wiki.deleteAsk": {
+    "about": "A question before deleting"
+  },
+  "wiki.deleted": {
+    "about": "Said after it was deleted"
+  }
+}

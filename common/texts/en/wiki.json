@@ -1,0 +1,16 @@
+{
+  "wiki.title": "Wiki",
+  "wiki.search": "Page title",
+  "wiki.empty": "The wiki is empty",
+  "wiki.emptyText": "Notes, guides and decisions live here, next to the code.",
+  "wiki.first": "Write the first page",
+  "wiki.new": "New page",
+  "wiki.path": "Title, or folder/title",
+  "wiki.noPage": "There is no such page yet",
+  "wiki.write": "Write it",
+  "wiki.all": "All pages",
+  "wiki.saved": "Page saved",
+  "wiki.delete": "Delete page",
+  "wiki.deleteAsk": "Delete this page?",
+  "wiki.deleted": "Page deleted"
+}

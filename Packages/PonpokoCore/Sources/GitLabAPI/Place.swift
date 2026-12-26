@@ -158,4 +158,5 @@ public extension Instance {
 
     /// The page of a project or anything under it.
     func page(_ project: ProjectID, _ rest: String = "") -> URL { url.appending(path: project.raw).appending(path: rest) }
+    func page(_ space: Space, _ rest: String = "") -> URL { url.appending(path: space.isGroup ? "groups/" + space.raw : space.raw).appending(path: rest) }
 }

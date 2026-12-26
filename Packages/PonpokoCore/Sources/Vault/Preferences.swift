@@ -5,8 +5,8 @@ import Foundation
 public struct Preferences: Codable, Sendable, Hashable {
     public enum Look: String, Codable, Sendable, CaseIterable { case system, light, dark }
     public enum Density: String, Codable, Sendable, CaseIterable { case roomy, compact }
-    public enum Place: String, Codable, Sendable, CaseIterable { case home, inbox, reviews, issues, projects, pipelines, activity, settings }
-    public enum Card: String, Codable, Sendable, CaseIterable { case attention, reviews, mine, issues, pipelines, projects, activity }
+    public enum Place: String, Codable, Sendable, CaseIterable { case home, inbox, reviews, issues, projects, pipelines, activity, snippets, settings }
+    public enum Card: String, Codable, Sendable, CaseIterable { case attention, reviews, mine, issues, pipelines, projects, activity, places }
     public enum Swipe: String, Codable, Sendable, CaseIterable { case done, copyLink, browser, share, none }
 
     public var look = Look.system
@@ -21,7 +21,9 @@ public struct Preferences: Codable, Sendable, Hashable {
     public var codeWraps = false
     public var ligatures = true
     public var tabs: [Place] = [.home, .inbox, .reviews, .projects]
-    public var cards: [Card] = [.attention, .reviews, .mine, .pipelines, .projects, .activity]
+    public var cards: [Card] = [.attention, .reviews, .mine, .pipelines, .projects, .activity, .places]
+    /// The cards there were when this was saved: one that came later is shown until it is put away.
+    private var known = Card.allCases
     public var start = Place.home
     public var leading = Swipe.done
     public var trailing = Swipe.copyLink
@@ -33,7 +35,7 @@ public struct Preferences: Codable, Sendable, Hashable {
     public static let mostTabs = 4
 
     enum CodingKeys: String, CodingKey {
-        case look, accent, glow, density, haptics, codeTheme, codeFace, codeSize, codeWraps, ligatures, tabs, cards, start, leading, trailing, locked, icon
+        case look, accent, glow, density, haptics, codeTheme, codeFace, codeSize, codeWraps, ligatures, tabs, cards, start, leading, trailing, locked, icon, known
     }
 
     public init(from decoder: any Decoder) throws {
@@ -45,7 +47,11 @@ public struct Preferences: Codable, Sendable, Hashable {
         icon = try? c.decodeIfPresent(String.self, forKey: .icon)
         // a list keeps the entries this version knows
         if let raw = try? c.decode([String].self, forKey: .tabs) { tabs = Self.unique(raw.compactMap(Place.init(rawValue:))) }
-        if let raw = try? c.decode([String].self, forKey: .cards) { cards = Self.unique(raw.compactMap(Card.init(rawValue:))) }
+        if let raw = try? c.decode([String].self, forKey: .cards) {
+            cards = Self.unique(raw.compactMap(Card.init(rawValue:)))
+            let seen = (try? c.decode([String].self, forKey: .known)) ?? ["attention", "reviews", "mine", "issues", "pipelines", "projects", "activity"]
+            cards += Card.allCases.filter { !seen.contains($0.rawValue) && !cards.contains($0) }
+        }
         tabs = Array(tabs.prefix(Self.mostTabs))
         if tabs.isEmpty { tabs = Preferences().tabs }
         codeSize = min(24, max(8, codeSize))

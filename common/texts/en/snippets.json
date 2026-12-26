@@ -1,0 +1,21 @@
+{
+  "snippets.title": "Snippets",
+  "snippets.empty": "No snippets yet",
+  "snippets.emptyText": "A piece of code to keep or to send as a link.",
+  "snippet.new": "New snippet",
+  "snippet.created": "Snippet created",
+  "snippet.saved": "Snippet saved",
+  "snippet.read": "Open file",
+  "snippet.lines": {
+    "one": "{count} line",
+    "other": "{count} lines"
+  },
+  "snippet.who": "Visible to",
+  "snippet.file": "File name, like tile.swift",
+  "snippet.write": "Write the code",
+  "snippet.addFile": "Add a file",
+  "snippet.dropFile": "Remove file",
+  "snippet.delete": "Delete snippet",
+  "snippet.deleteAsk": "Delete this snippet?",
+  "snippet.deleted": "Snippet deleted"
+}

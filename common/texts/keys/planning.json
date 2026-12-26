@@ -1,0 +1,116 @@
+{
+  "boards.title": {
+    "about": "Boards with columns of issues"
+  },
+  "boards.empty": {
+    "about": "There are no boards"
+  },
+  "board.new": {
+    "about": "Button and title"
+  },
+  "board.rename": {
+    "about": "Menu and title"
+  },
+  "board.delete": {
+    "about": "Menu"
+  },
+  "board.deleteAsk": {
+    "about": "A question before deleting"
+  },
+  "board.deleteText": {
+    "about": "Under that question"
+  },
+  "board.addColumn": {
+    "about": "Button and title: choose a label that becomes a column"
+  },
+  "board.emptyColumn": {
+    "about": "A column without issues"
+  },
+  "column.hint": {
+    "about": "Under the list of labels for a new column"
+  },
+  "column.noLabels": {
+    "about": "There are no labels left for new columns"
+  },
+  "column.left": {
+    "about": "Menu: move the column"
+  },
+  "column.right": {
+    "about": "Menu: move the column"
+  },
+  "column.remove": {
+    "about": "Menu: take the column off the board"
+  },
+  "column.removeAsk": {
+    "about": "A question before that"
+  },
+  "column.removeText": {
+    "about": "Under that question"
+  },
+  "column.more": {
+    "about": "Read aloud: a menu of a column"
+  },
+  "column.newIssue": {
+    "about": "Read aloud: a new issue in this column"
+  },
+  "card.move": {
+    "about": "Menu of a card: put it into another column"
+  },
+  "card.top": {
+    "about": "Menu of a card: put it first in its column"
+  },
+  "milestones.title": {
+    "about": "Milestones: goals with a date"
+  },
+  "milestones.search": {
+    "about": "Placeholder of a search"
+  },
+  "milestones.empty": {
+    "about": "There are no milestones"
+  },
+  "milestone.active": {
+    "about": "Milestones that are not closed, many"
+  },
+  "milestone.activeOne": {
+    "about": "The state of one milestone"
+  },
+  "milestone.none": {
+    "about": "An issue without a milestone"
+  },
+  "milestone.noDates": {
+    "about": "A milestone without days"
+  },
+  "milestone.noIssues": {
+    "about": "A milestone without issues"
+  },
+  "milestone.new": {
+    "about": "Button and title"
+  },
+  "milestone.created": {
+    "about": "Said after it was made"
+  },
+  "milestone.addIssue": {
+    "about": "Button and title: put an issue into the milestone"
+  },
+  "milestone.delete": {
+    "about": "Menu"
+  },
+  "milestone.deleteAsk": {
+    "about": "A question before deleting"
+  },
+  "milestone.deleteText": {
+    "about": "Under that question"
+  },
+  "milestone.deleted": {
+    "about": "Said after it was deleted"
+  },
+  "burn.title": {
+    "about": "Header of a chart: how many issues are left day by day"
+  },
+  "burn.left": {
+    "about": "The number of issues left on a day"
+  },
+  "burn.hint": {
+    "about": "Under the chart"
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "snippets.title": {
+    "about": "Snippets: pieces of code kept by themselves"
+  },
+  "snippets.empty": {
+    "about": "There are no snippets"
+  },
+  "snippets.emptyText": {
+    "about": "Under that"
+  },
+  "snippet.new": {
+    "about": "Button and title"
+  },
+  "snippet.created": {
+    "about": "Said after it was made"
+  },
+  "snippet.saved": {
+    "about": "Said after it was changed"
+  },
+  "snippet.read": {
+    "about": "Button: the whole file on the whole screen"
+  },
+  "snippet.lines": {
+    "about": "How long a file is"
+  },
+  "snippet.who": {
+    "about": "Row: who may see it"
+  },
+  "snippet.file": {
+    "about": "Placeholder: the name of a file with its extension"
+  },
+  "snippet.write": {
+    "about": "Button: open the editor for the file's text"
+  },
+  "snippet.addFile": {
+    "about": "Button: one more file"
+  },
+  "snippet.dropFile": {
+    "about": "Button: the file won't be in the snippet"
+  },
+  "snippet.delete": {
+    "about": "Menu"
+  },
+  "snippet.deleteAsk": {
+    "about": "A question before deleting"
+  },
+  "snippet.deleted": {
+    "about": "Said after it was deleted"
+  }
+}

@@ -205,3 +205,15 @@ struct Texts {
     #expect(merge.parts == [.settled(["a"]), .conflict(mine: ["b"], theirs: ["c", "d"], base: []), .settled(["e"])])
     #expect(merge.text([.both]) == "a\nb\nc\nd\ne\n" && merge.text([.theirs]) == "a\nc\nd\ne\n")
 }
+
+@Test func aWikisLinksBecomeOrdinaryOnes() {
+    #expect(WikiText.plain("[[_TOC_]]\nSee [[Home]] and [[the lens|guide/my lens]].") == "See [Home](</Home>) and [the lens](</guide/my-lens>).")
+    #expect(WikiText.plain("`[[Home]]` [[a|https://b.example/c]]\n```\n[[Home]]\n```") == "`[[Home]]` [a](<https://b.example/c>)\n```\n[[Home]]\n```")
+    #expect(WikiText.slug("guide/my lens") == "guide/my-lens" && WikiText.title("guide/my-lens") == "my lens")
+}
+
+@Test func returnGoesOnWithAList() {
+    #expect(["- a", "  * [x] b", "9. c", "2) [ ] d", "> e", "> > f"].map(ListLine.init(after:)) == [.goesOn("- "), .goesOn("  * [ ] "), .goesOn("10. "), .goesOn("3) [ ] "), .goesOn("> "), .goesOn("> > ")])
+    #expect(["- ", "- [ ] ", "3. ", "> "].map(ListLine.init(after:)) == [.ends, .ends, .ends, .ends])
+    #expect(["", "a", "-a", "**b** c", "1.5 m", "---"].map(ListLine.init(after:)) == [nil, nil, nil, nil, nil, nil])
+}

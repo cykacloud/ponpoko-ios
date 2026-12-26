@@ -236,7 +236,8 @@ public struct Issue: Codable, Sendable, Hashable, Identifiable {
     public var webUrl: String
     public var references: References?
     public var issueType: String?
-    public var weight: Int?
+    /// Weights are of a paid tier.
+    public var weight = Known<Int>()
     public var startDate: String?
     public var timeStats: TimeStats?
     public var subscribed: Bool?

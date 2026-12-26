@@ -29,5 +29,23 @@
   "alert.caution": "Caution",
   "alert.warning": "Warning",
   "common.nobody": "Nobody",
-  "common.none": "None"
+  "common.none": "None",
+  "common.any": "Any",
+  "common.noReturn": "This can't be undone.",
+  "progress.label": "Progress",
+  "progress.done": "{done} of {all}",
+  "day.clear": "Clear date",
+  "day.start": "Start",
+  "day.since": "from {day}",
+  "day.until": "until {day}",
+  "day.today": "Today",
+  "day.left": {
+    "one": "{count} day left",
+    "other": "{count} days left"
+  },
+  "day.late": {
+    "one": "{count} day late",
+    "other": "{count} days late"
+  },
+  "pick.project": "Project"
 }

@@ -29,5 +29,6 @@
     "one": "{count} action",
     "other": "{count} actions"
   },
-  "home.weekText": "In the last seven days"
+  "home.weekText": "In the last seven days",
+  "home.places": "Other sections"
 }

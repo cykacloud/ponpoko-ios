@@ -45,6 +45,24 @@ extension T {
     public static var alertTip: String { say("alert.tip") }
     /// Warning
     public static var alertWarning: String { say("alert.warning") }
+    /// Add a column
+    public static var boardAddColumn: String { say("board.addColumn") }
+    /// Delete board
+    public static var boardDelete: String { say("board.delete") }
+    /// Delete this board?
+    public static var boardDeleteAsk: String { say("board.deleteAsk") }
+    /// The issues stay.
+    public static var boardDeleteText: String { say("board.deleteText") }
+    /// Nothing here
+    public static var boardEmptyColumn: String { say("board.emptyColumn") }
+    /// New board
+    public static var boardNew: String { say("board.new") }
+    /// Rename board
+    public static var boardRename: String { say("board.rename") }
+    /// No boards here
+    public static var boardsEmpty: String { say("boards.empty") }
+    /// Boards
+    public static var boardsTitle: String { say("boards.title") }
     /// Compare with {name}
     public static func branchCompare(name: String) -> String { say("branch.compare", ["name": name]) }
     /// Copy name
@@ -67,6 +85,16 @@ extension T {
     public static var branchProtected: String { say("branch.protected") }
     /// From
     public static var branchSource: String { say("branch.source") }
+    /// By the days issues were opened and closed. The dashed line is an even pace.
+    public static var burnHint: String { say("burn.hint") }
+    /// {count} left
+    public static func burnLeft(count: Int) -> String { say("burn.left", count: count, [:]) }
+    /// Issues left
+    public static var burnTitle: String { say("burn.title") }
+    /// Move to
+    public static var cardMove: String { say("card.move") }
+    /// To the top
+    public static var cardTop: String { say("card.top") }
     /// Added
     public static var changeAdded: String { say("change.added") }
     /// Deleted
@@ -87,6 +115,24 @@ extension T {
     public static var changesNone: String { say("changes.none") }
     /// Changes
     public static var changesTitle: String { say("changes.title") }
+    /// A column holds the open issues with its label.
+    public static var columnHint: String { say("column.hint") }
+    /// Move left
+    public static var columnLeft: String { say("column.left") }
+    /// {name}, actions
+    public static func columnMore(name: String) -> String { say("column.more", ["name": name]) }
+    /// New issue in {name}
+    public static func columnNewIssue(name: String) -> String { say("column.newIssue", ["name": name]) }
+    /// No labels left
+    public static var columnNoLabels: String { say("column.noLabels") }
+    /// Remove column
+    public static var columnRemove: String { say("column.remove") }
+    /// Remove {name} from the board?
+    public static func columnRemoveAsk(name: String) -> String { say("column.removeAsk", ["name": name]) }
+    /// The issues and the label stay.
+    public static var columnRemoveText: String { say("column.removeText") }
+    /// Move right
+    public static var columnRight: String { say("column.right") }
     /// Branch
     public static var commitBranch: String { say("commit.branch") }
     /// You can't push to {branch}, so the commit goes to a new branch.
@@ -127,6 +173,8 @@ extension T {
     public static var commitsEmpty: String { say("commits.empty") }
     /// All
     public static var commonAll: String { say("common.all") }
+    /// Any
+    public static var commonAny: String { say("common.any") }
     /// Open in browser
     public static var commonBrowser: String { say("common.browser") }
     /// Cancel
@@ -155,6 +203,8 @@ extension T {
     public static var commonMore: String { say("common.more") }
     /// Next
     public static var commonNext: String { say("common.next") }
+    /// This can't be undone.
+    public static var commonNoReturn: String { say("common.noReturn") }
     /// Nobody
     public static var commonNobody: String { say("common.nobody") }
     /// None
@@ -237,6 +287,20 @@ extension T {
     public static var conflictsWhile: String { say("conflicts.while") }
     /// Settled by hand
     public static var conflictsWritten: String { say("conflicts.written") }
+    /// Clear date
+    public static var dayClear: String { say("day.clear") }
+    /// {count} days late
+    public static func dayLate(count: Int) -> String { say("day.late", count: count, [:]) }
+    /// {count} days left
+    public static func dayLeft(count: Int) -> String { say("day.left", count: count, [:]) }
+    /// from {day}
+    public static func daySince(day: String) -> String { say("day.since", ["day": day]) }
+    /// Start
+    public static var dayStart: String { say("day.start") }
+    /// Today
+    public static var dayToday: String { say("day.today") }
+    /// until {day}
+    public static func dayUntil(day: String) -> String { say("day.until", ["day": day]) }
     /// Line {line}: {text}
     public static func diffLine(line: String, text: String) -> String { say("diff.line", ["line": line, "text": text]) }
     /// Added, line {line}: {text}
@@ -275,6 +339,26 @@ extension T {
     public static var editorUndo: String { say("editor.undo") }
     /// Move line up
     public static var editorUp: String { say("editor.up") }
+    /// Add an issue
+    public static var epicAddIssue: String { say("epic.addIssue") }
+    /// Epic created
+    public static var epicCreated: String { say("epic.created") }
+    /// Delete epic
+    public static var epicDelete: String { say("epic.delete") }
+    /// Delete this epic?
+    public static var epicDeleteAsk: String { say("epic.deleteAsk") }
+    /// Epic deleted
+    public static var epicDeleted: String { say("epic.deleted") }
+    /// New epic
+    public static var epicNew: String { say("epic.new") }
+    /// New epic inside
+    public static var epicNewPart: String { say("epic.newPart") }
+    /// Open group
+    public static var epicOpenGroup: String { say("epic.openGroup") }
+    /// No epics here
+    public static var epicsEmpty: String { say("epics.empty") }
+    /// Epics
+    public static var epicsTitle: String { say("epics.title") }
     /// Too many requests
     public static var errorBusy: String { say("error.busy") }
     /// The server asks to wait a little.
@@ -361,6 +445,24 @@ extension T {
     public static var fileSource: String { say("file.source") }
     /// Wrap lines
     public static var fileWrap: String { say("file.wrap") }
+    /// Anyone
+    public static var filterAnybody: String { say("filter.anybody") }
+    /// Assignee
+    public static var filterAssignee: String { say("filter.assignee") }
+    /// Author
+    public static var filterAuthor: String { say("filter.author") }
+    /// Reset
+    public static var filterClear: String { say("filter.clear") }
+    /// Only confidential
+    public static var filterConfidential: String { say("filter.confidential") }
+    /// Sort by
+    public static var filterOrder: String { say("filter.order") }
+    /// Filter
+    public static var filterTitle: String { say("filter.title") }
+    /// Reverse order
+    public static var filterTurned: String { say("filter.turned") }
+    /// Any milestone
+    public static var filterWithMilestone: String { say("filter.withMilestone") }
     /// Subgroups
     public static var groupSubgroups: String { say("group.subgroups") }
     /// Activity
@@ -377,6 +479,8 @@ extension T {
     public static var homeMine: String { say("home.mine") }
     /// Open {name}
     public static func homeOpen(name: String) -> String { say("home.open", ["name": name]) }
+    /// Other sections
+    public static var homePlaces: String { say("home.places") }
     /// On the home screen
     public static var homeShown: String { say("home.shown") }
     /// Sign in again
@@ -437,20 +541,56 @@ extension T {
     public static var issueClose: String { say("issue.close") }
     /// Confidential
     public static var issueConfidential: String { say("issue.confidential") }
+    /// Only members of the project will see it.
+    public static var issueConfidentialHint: String { say("issue.confidentialHint") }
     /// Issue created
     public static var issueCreated: String { say("issue.created") }
+    /// Delete issue
+    public static var issueDelete: String { say("issue.delete") }
+    /// Delete this issue?
+    public static var issueDeleteAsk: String { say("issue.deleteAsk") }
+    /// Issue deleted
+    public static var issueDeleted: String { say("issue.deleted") }
     /// Description
     public static var issueDescription: String { say("issue.description") }
     /// Due
     public static var issueDue: String { say("issue.due") }
+    /// Subscribe
+    public static var issueFollow: String { say("issue.follow") }
+    /// Subscribed
+    public static var issueFollowed: String { say("issue.followed") }
+    /// Make confidential
+    public static var issueMakeConfidential: String { say("issue.makeConfidential") }
+    /// Make visible
+    public static var issueMakePublic: String { say("issue.makePublic") }
+    /// Move to a project
+    public static var issueMove: String { say("issue.move") }
+    /// Moved
+    public static var issueMoved: String { say("issue.moved") }
     /// New issue
     public static var issueNew: String { say("issue.new") }
+    /// Part of {name}
+    public static func issuePartOf(name: String) -> String { say("issue.partOf", ["name": name]) }
     /// Reopen
     public static var issueReopen: String { say("issue.reopen") }
+    /// Start work
+    public static var issueStart: String { say("issue.start") }
+    /// Use a template
+    public static var issueTemplate: String { say("issue.template") }
     /// Title
     public static var issueTitle: String { say("issue.title") }
+    /// Add to inbox
+    public static var issueTodo: String { say("issue.todo") }
+    /// Added to inbox
+    public static var issueTodoDone: String { say("issue.todoDone") }
+    /// Unsubscribe
+    public static var issueUnfollow: String { say("issue.unfollow") }
+    /// Unsubscribed
+    public static var issueUnfollowed: String { say("issue.unfollowed") }
     /// Weight
     public static var issueWeight: String { say("issue.weight") }
+    /// Open the editor
+    public static var issueWriteLarge: String { say("issue.writeLarge") }
     /// Mine
     public static var issuesAssigned: String { say("issues.assigned") }
     /// Opened by me
@@ -489,10 +629,58 @@ extension T {
     public static var jobTitle: String { say("job.title") }
     /// To the end
     public static var jobToEnd: String { say("job.toEnd") }
+    /// Link an issue
+    public static var linkAdd: String { say("link.add") }
+    /// Blocked by
+    public static var linkBlocked: String { say("link.blocked") }
+    /// Blocks
+    public static var linkBlocks: String { say("link.blocks") }
+    /// In all projects
+    public static var linkEverywhere: String { say("link.everywhere") }
+    /// Relation
+    public static var linkKind: String { say("link.kind") }
+    /// Relates to
+    public static var linkRelates: String { say("link.relates") }
+    /// Unlink
+    public static var linkRemove: String { say("link.remove") }
+    /// Title or number
+    public static var linkSearch: String { say("link.search") }
+    /// Linked issues
+    public static var linksTitle: String { say("links.title") }
     /// Unlock
     public static var lockOpen: String { say("lock.open") }
     /// To open your GitLab
     public static var lockReason: String { say("lock.reason") }
+    /// Active
+    public static var milestoneActive: String { say("milestone.active") }
+    /// Active
+    public static var milestoneActiveOne: String { say("milestone.activeOne") }
+    /// Add an issue
+    public static var milestoneAddIssue: String { say("milestone.addIssue") }
+    /// Milestone created
+    public static var milestoneCreated: String { say("milestone.created") }
+    /// Delete milestone
+    public static var milestoneDelete: String { say("milestone.delete") }
+    /// Delete this milestone?
+    public static var milestoneDeleteAsk: String { say("milestone.deleteAsk") }
+    /// Issues and merge requests stay.
+    public static var milestoneDeleteText: String { say("milestone.deleteText") }
+    /// Milestone deleted
+    public static var milestoneDeleted: String { say("milestone.deleted") }
+    /// New milestone
+    public static var milestoneNew: String { say("milestone.new") }
+    /// No dates
+    public static var milestoneNoDates: String { say("milestone.noDates") }
+    /// No issues
+    public static var milestoneNoIssues: String { say("milestone.noIssues") }
+    /// No milestone
+    public static var milestoneNone: String { say("milestone.none") }
+    /// No milestones here
+    public static var milestonesEmpty: String { say("milestones.empty") }
+    /// Title
+    public static var milestonesSearch: String { say("milestones.search") }
+    /// Milestones
+    public static var milestonesTitle: String { say("milestones.title") }
     /// Activity
     public static var mrActivity: String { say("mr.activity") }
     /// Add to review
@@ -665,6 +853,30 @@ extension T {
     public static var offlineTaken: String { say("offline.taken") }
     /// Offline copies
     public static var offlineTitle: String { say("offline.title") }
+    /// Created
+    public static var orderCreated: String { say("order.created") }
+    /// Due date
+    public static var orderDue: String { say("order.due") }
+    /// Popularity
+    public static var orderPopularity: String { say("order.popularity") }
+    /// Priority
+    public static var orderPriority: String { say("order.priority") }
+    /// Title
+    public static var orderTitle: String { say("order.title") }
+    /// Updated
+    public static var orderUpdated: String { say("order.updated") }
+    /// Add a task
+    public static var partAdd: String { say("part.add") }
+    /// Detach
+    public static var partDetach: String { say("part.detach") }
+    /// Mark as done
+    public static var partFinish: String { say("part.finish") }
+    /// Mark as not done
+    public static var partReturn: String { say("part.return") }
+    /// Tasks
+    public static var partsTitle: String { say("parts.title") }
+    /// Project
+    public static var pickProject: String { say("pick.project") }
     /// Add a variable
     public static var pipelineAddVariable: String { say("pipeline.addVariable") }
     /// Branch or tag
@@ -715,6 +927,10 @@ extension T {
     public static func postSent(count: Int) -> String { say("post.sent", count: count, [:]) }
     /// Will be sent when you are online
     public static var postWaits: String { say("post.waits") }
+    /// {done} of {all}
+    public static func progressDone(all: String, done: String) -> String { say("progress.done", ["all": all, "done": done]) }
+    /// Progress
+    public static var progressLabel: String { say("progress.label") }
     /// Access
     public static var projectAccess: String { say("project.access") }
     /// Archived
@@ -933,6 +1149,42 @@ extension T {
     public static var signInTokenText: String { say("signIn.tokenText") }
     /// The server doesn't accept this token.
     public static var signInWrongToken: String { say("signIn.wrongToken") }
+    /// Add a file
+    public static var snippetAddFile: String { say("snippet.addFile") }
+    /// Snippet created
+    public static var snippetCreated: String { say("snippet.created") }
+    /// Delete snippet
+    public static var snippetDelete: String { say("snippet.delete") }
+    /// Delete this snippet?
+    public static var snippetDeleteAsk: String { say("snippet.deleteAsk") }
+    /// Snippet deleted
+    public static var snippetDeleted: String { say("snippet.deleted") }
+    /// Remove file
+    public static var snippetDropFile: String { say("snippet.dropFile") }
+    /// File name, like tile.swift
+    public static var snippetFile: String { say("snippet.file") }
+    /// {count} lines
+    public static func snippetLines(count: Int) -> String { say("snippet.lines", count: count, [:]) }
+    /// New snippet
+    public static var snippetNew: String { say("snippet.new") }
+    /// Open file
+    public static var snippetRead: String { say("snippet.read") }
+    /// Snippet saved
+    public static var snippetSaved: String { say("snippet.saved") }
+    /// Visible to
+    public static var snippetWho: String { say("snippet.who") }
+    /// Write the code
+    public static var snippetWrite: String { say("snippet.write") }
+    /// No snippets yet
+    public static var snippetsEmpty: String { say("snippets.empty") }
+    /// A piece of code to keep or to send as a link.
+    public static var snippetsEmptyText: String { say("snippets.emptyText") }
+    /// Snippets
+    public static var snippetsTitle: String { say("snippets.title") }
+    /// A branch is made for the issue. The merge request closes it when merged.
+    public static var startHint: String { say("start.hint") }
+    /// Draft merge request
+    public static var startReview: String { say("start.review") }
     /// Closed
     public static var stateClosed: String { say("state.closed") }
     /// Draft
@@ -1047,6 +1299,32 @@ extension T {
     public static var talkSend: String { say("talk.send") }
     /// Suggested change
     public static var talkSuggestion: String { say("talk.suggestion") }
+    /// Add time
+    public static var timeAdd: String { say("time.add") }
+    /// {n}d
+    public static func timeDays(n: String) -> String { say("time.days", ["n": n]) }
+    /// Estimate
+    public static var timeEstimate: String { say("time.estimate") }
+    /// A day has 8 hours, a week has 5 days, as GitLab counts them.
+    public static var timeHint: String { say("time.hint") }
+    /// {n}h
+    public static func timeHours(n: String) -> String { say("time.hours", ["n": n]) }
+    /// {time} left
+    public static func timeLeft(time: String) -> String { say("time.left", ["time": time]) }
+    /// {n}m
+    public static func timeMinutes(n: String) -> String { say("time.minutes", ["n": n]) }
+    /// {spent} of {all}
+    public static func timeOf(all: String, spent: String) -> String { say("time.of", ["all": all, "spent": spent]) }
+    /// {time} over
+    public static func timeOver(time: String) -> String { say("time.over", ["time": time]) }
+    /// Reset time spent
+    public static var timeReset: String { say("time.reset") }
+    /// spent
+    public static var timeSpent: String { say("time.spent") }
+    /// Time
+    public static var timeTitle: String { say("time.title") }
+    /// {n}w
+    public static func timeWeeks(n: String) -> String { say("time.weeks", ["n": n]) }
     /// Asks for access
     public static var todoAccess: String { say("todo.access") }
     /// Wrote to you
@@ -1127,4 +1405,32 @@ extension T {
     public static var welcomeReviewsText: String { say("welcome.reviewsText") }
     /// Your GitLab in your pocket
     public static var welcomeTagline: String { say("welcome.tagline") }
+    /// All pages
+    public static var wikiAll: String { say("wiki.all") }
+    /// Delete page
+    public static var wikiDelete: String { say("wiki.delete") }
+    /// Delete this page?
+    public static var wikiDeleteAsk: String { say("wiki.deleteAsk") }
+    /// Page deleted
+    public static var wikiDeleted: String { say("wiki.deleted") }
+    /// The wiki is empty
+    public static var wikiEmpty: String { say("wiki.empty") }
+    /// Notes, guides and decisions live here, next to the code.
+    public static var wikiEmptyText: String { say("wiki.emptyText") }
+    /// Write the first page
+    public static var wikiFirst: String { say("wiki.first") }
+    /// New page
+    public static var wikiNew: String { say("wiki.new") }
+    /// There is no such page yet
+    public static var wikiNoPage: String { say("wiki.noPage") }
+    /// Title, or folder/title
+    public static var wikiPath: String { say("wiki.path") }
+    /// Page saved
+    public static var wikiSaved: String { say("wiki.saved") }
+    /// Page title
+    public static var wikiSearch: String { say("wiki.search") }
+    /// Wiki
+    public static var wikiTitle: String { say("wiki.title") }
+    /// Write it
+    public static var wikiWrite: String { say("wiki.write") }
 }

@@ -91,5 +91,41 @@
   },
   "common.none": {
     "about": "Value of a row about labels when there are none"
+  },
+  "common.any": {
+    "about": "A filter that is not set: any value will do"
+  },
+  "common.noReturn": {
+    "about": "Under a question about deleting something"
+  },
+  "progress.label": {
+    "about": "Read aloud: a line that shows how much is done"
+  },
+  "progress.done": {
+    "about": "How many of several things are done"
+  },
+  "day.clear": {
+    "about": "Button under a calendar: take the date away"
+  },
+  "day.start": {
+    "about": "Row: the day something begins"
+  },
+  "day.since": {
+    "about": "Only the first day is known"
+  },
+  "day.until": {
+    "about": "Only the last day is known"
+  },
+  "day.today": {
+    "about": "The last day is today"
+  },
+  "day.left": {
+    "about": "Days until the last one"
+  },
+  "day.late": {
+    "about": "Days since the last one passed"
+  },
+  "pick.project": {
+    "about": "Title of a list where a project is chosen"
   }
 }

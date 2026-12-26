@@ -33,5 +33,6 @@
     "many": "{count} действий",
     "other": "{count} действия"
   },
-  "home.weekText": "За последние семь дней"
+  "home.weekText": "За последние семь дней",
+  "home.places": "Другие разделы"
 }

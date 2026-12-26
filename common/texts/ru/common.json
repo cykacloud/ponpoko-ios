@@ -29,5 +29,27 @@
   "alert.caution": "Осторожно",
   "alert.warning": "Внимание",
   "common.nobody": "Никто",
-  "common.none": "Нет"
+  "common.none": "Нет",
+  "common.any": "Любые",
+  "common.noReturn": "Отменить это нельзя.",
+  "progress.label": "Прогресс",
+  "progress.done": "{done} из {all}",
+  "day.clear": "Убрать дату",
+  "day.start": "Начало",
+  "day.since": "с {day}",
+  "day.until": "до {day}",
+  "day.today": "Сегодня",
+  "day.left": {
+    "one": "остался {count} день",
+    "few": "осталось {count} дня",
+    "many": "осталось {count} дней",
+    "other": "осталось {count} дня"
+  },
+  "day.late": {
+    "one": "просрочено на {count} день",
+    "few": "просрочено на {count} дня",
+    "many": "просрочено на {count} дней",
+    "other": "просрочено на {count} дня"
+  },
+  "pick.project": "Проект"
 }

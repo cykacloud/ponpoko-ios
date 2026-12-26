@@ -68,9 +68,12 @@ extension World {
         return json(new)
     }
 
+    /// An empty text takes a day away.
+    private func day(_ value: Any?) -> Any { value.flatMap { $0 as? String }.flatMap { $0.isEmpty ? nil : $0 } ?? NSNull() }
+
     /// What somebody has written into the fields of an issue or an epic.
     private func change(_ i: inout Map, _ body: Map) {
-        for key in ["title", "description", "due_date", "start_date", "weight", "confidential"] { if let v = body[key] { i[key] = v } }
+        for key in ["title", "description", "due_date", "start_date", "weight", "confidential"] { if let v = body[key] { i[key] = key.hasSuffix("date") ? day(v) : v } }
         if let v = body["due_date_fixed"] { i["due_date"] = v }
         if let v = body["start_date_fixed"] { i["start_date"] = v }
         if let names = body["labels"] as? String { i["labels"] = names.split(separator: ",").map { label(String($0)) } }
@@ -141,7 +144,7 @@ extension World {
         if path.count > 3 {
             guard let i = stones.firstIndex(where: { "\($0["id"]!)" == path[3] }) else { return .nothing }
             if method == "DELETE" { stones.remove(at: i); all["milestones"] = stones; return Answer(status: 204) }
-            for key in ["title", "description", "due_date", "start_date"] { if let v = body[key] { stones[i][key] = v } }
+            for key in ["title", "description", "due_date", "start_date"] { if let v = body[key] { stones[i][key] = key.hasSuffix("date") ? day(v) : v } }
             if let event = body["state_event"] as? String { stones[i]["state"] = event == "close" ? "closed" : "active" }
             all["milestones"] = stones
             return json(stones[i])
@@ -149,7 +152,7 @@ extension World {
         if method == "POST" {
             next += 1
             let iid = next - 89_900, home = project == nil ? "groups/hoshi" : "hoshi/planetarium"
-            let new = body.merging(["id": next, "iid": iid, "state": "active", project == nil ? "group_id" : "project_id": project ?? 10, "web_url": "https://gitlab.example/\(home)/-/milestones/\(iid)"]) { $1 }
+            let new = body.merging(["due_date": day(body["due_date"]), "start_date": day(body["start_date"]), "id": next, "iid": iid, "state": "active", project == nil ? "group_id" : "project_id": project ?? 10, "web_url": "https://gitlab.example/\(home)/-/milestones/\(iid)"]) { $1 }
             all["milestones"] = [new] + stones
             return json(new)
         }

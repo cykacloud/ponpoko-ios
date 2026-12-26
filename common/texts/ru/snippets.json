@@ -1,0 +1,23 @@
+{
+  "snippets.title": "Сниппеты",
+  "snippets.empty": "Сниппетов пока нет",
+  "snippets.emptyText": "Кусок кода, чтобы сохранить или отправить ссылкой.",
+  "snippet.new": "Новый сниппет",
+  "snippet.created": "Сниппет создан",
+  "snippet.saved": "Сниппет сохранён",
+  "snippet.read": "Открыть файл",
+  "snippet.lines": {
+    "one": "{count} строка",
+    "few": "{count} строки",
+    "many": "{count} строк",
+    "other": "{count} строки"
+  },
+  "snippet.who": "Кому виден",
+  "snippet.file": "Имя файла, например tile.swift",
+  "snippet.write": "Написать код",
+  "snippet.addFile": "Добавить файл",
+  "snippet.dropFile": "Убрать файл",
+  "snippet.delete": "Удалить сниппет",
+  "snippet.deleteAsk": "Удалить этот сниппет?",
+  "snippet.deleted": "Сниппет удалён"
+}

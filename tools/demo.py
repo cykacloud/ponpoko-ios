@@ -43,7 +43,7 @@ def project(i, slug, name, about, stars, issues, ago, topics=(), **more):
         "default_branch": "main", "visibility": "public", "star_count": stars, "forks_count": stars // 9, "open_issues_count": issues, "last_activity_at": ago, "archived": False, "topics": list(topics),
         "readme_url": f"{HOST}/{path}/-/blob/main/README.md", "http_url_to_repo": f"{HOST}/{path}.git", "ssh_url_to_repo": f"git@gitlab.example:{path}.git", "issues_enabled": True, "merge_requests_enabled": True, "jobs_enabled": True,
         "wiki_enabled": True, "empty_repo": False, "namespace": {"id": 10, "name": "Hoshi", "path": "hoshi", "kind": "group", "full_path": "hoshi"}, "permissions": {"project_access": None, "group_access": {"access_level": 40}}, **more}
-project(101, "planetarium", "Planetarium", "The night sky over your head, on a phone. Works without a connection.", 1284, 6, "~-9m", ["swift", "swiftui", "astronomy", "metal"])
+project(101, "planetarium", "Planetarium", "The night sky over your head, on a phone. Works without a connection.", 1284, 13, "~-9m", ["swift", "swiftui", "astronomy", "metal"])
 project(102, "ephemeris", "Ephemeris", "Where everything in the sky is, and when. The API behind the app.", 342, 3, "~-47m", ["rust", "astronomy", "api"])
 project(103, "star-catalog", "Star Catalog", "118 218 stars, packed and versioned.", 88, 1, "~-6h", ["data"])
 project(104, "infrastructure", "Infrastructure", "Everything that runs, as code.", 12, 2, "~-1d", ["terraform"], visibility="private")

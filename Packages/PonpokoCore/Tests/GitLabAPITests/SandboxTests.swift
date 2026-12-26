@@ -159,6 +159,20 @@ extension Sandbox {
         for iid in [issue.iid, other.iid, task.iid] { try await gitlab.run(Calls.delete(project, issue: iid)) }
     }
 
+    @Test func takesDaysAway() async throws {
+        let here = Space.project(project), mark = "d\(Int(Date.now.timeIntervalSince1970))"
+        let stone = try await gitlab.get(Calls.createMilestone(in: here, ["title": .string(mark), "start_date": "", "due_date": "2027-02-01"]))
+        let issue = try await gitlab.get(Calls.createIssue(project, title: mark, description: "", ["due_date": "2027-01-20", "milestone_id": .int(stone.id)]))
+        // an empty text for a day, a zero for a milestone
+        try await gitlab.run(Calls.update(project, issue: issue.iid, ["due_date": "", "milestone_id": 0]))
+        let now = try #require(try await gitlab.get(Calls.issue(project, issue.iid)).first)
+        #expect(now.dueDate == nil && now.milestone == nil)
+        #expect(try await gitlab.get(Calls.update(in: here, milestone: stone.id, ["due_date": "", "title": .string(mark)])).dueDate == nil)
+        #expect(try await gitlab.page(Calls.mergeRequests(in: here, state: "opened", search: "nothing like this"), 1).items.isEmpty)
+        try await gitlab.run(Calls.delete(project, issue: issue.iid))
+        try await gitlab.run(Calls.delete(in: here, milestone: stone.id))
+    }
+
     @Test func aBoard() async throws {
         let path = try await gitlab.get(Calls.project(project)).pathWithNamespace, mark = "b\(Int(Date.now.timeIntervalSince1970))", here = Space.project(project)
         var issues: [GitLabAPI.Issue] = []

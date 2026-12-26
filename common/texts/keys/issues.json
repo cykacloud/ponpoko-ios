@@ -46,5 +46,221 @@
   },
   "issue.weight": {
     "about": "Row: the issue's weight"
+  },
+  "filter.title": {
+    "about": "Button and title of the sheet that narrows a list"
+  },
+  "filter.order": {
+    "about": "Row: what a list is sorted by"
+  },
+  "filter.turned": {
+    "about": "Switch: the other way round"
+  },
+  "filter.assignee": {
+    "about": "Row: who does it"
+  },
+  "filter.author": {
+    "about": "Row: who opened it"
+  },
+  "filter.anybody": {
+    "about": "An issue that somebody does, whoever it is"
+  },
+  "filter.withMilestone": {
+    "about": "An issue that is in some milestone"
+  },
+  "filter.confidential": {
+    "about": "Switch: only confidential ones"
+  },
+  "filter.clear": {
+    "about": "Button: take all the conditions away"
+  },
+  "order.updated": {
+    "about": "Sort by the day it was last changed"
+  },
+  "order.created": {
+    "about": "Sort by the day it was opened"
+  },
+  "order.due": {
+    "about": "Sort by the day it is due"
+  },
+  "order.priority": {
+    "about": "Sort by priority labels"
+  },
+  "order.popularity": {
+    "about": "Sort by the number of thumbs up"
+  },
+  "order.title": {
+    "about": "Sort by title"
+  },
+  "issue.writeLarge": {
+    "about": "Button: write the description in the full editor with a preview"
+  },
+  "issue.template": {
+    "about": "Menu with the project's ready texts for a new issue"
+  },
+  "issue.confidentialHint": {
+    "about": "Under the switch \"Confidential\" of a new issue"
+  },
+  "issue.partOf": {
+    "about": "Read aloud: a button to the thing this is a part of"
+  },
+  "issue.follow": {
+    "about": "Menu: get notifications about it"
+  },
+  "issue.unfollow": {
+    "about": "Menu: no more notifications about it"
+  },
+  "issue.followed": {
+    "about": "Said after subscribing"
+  },
+  "issue.unfollowed": {
+    "about": "Said after unsubscribing"
+  },
+  "issue.todo": {
+    "about": "Menu: put it into my to-do list"
+  },
+  "issue.todoDone": {
+    "about": "Said after it was put into the to-do list"
+  },
+  "issue.makeConfidential": {
+    "about": "Menu: hide it from people outside of the project"
+  },
+  "issue.makePublic": {
+    "about": "Menu: show it to everybody who sees the project"
+  },
+  "issue.move": {
+    "about": "Menu and title: put it into another project"
+  },
+  "issue.moved": {
+    "about": "Said after it was moved"
+  },
+  "issue.delete": {
+    "about": "Menu: delete the issue"
+  },
+  "issue.deleteAsk": {
+    "about": "A question before deleting"
+  },
+  "issue.deleted": {
+    "about": "Said after it was deleted"
+  },
+  "issue.start": {
+    "about": "Button and title: make a branch and a merge request for the issue"
+  },
+  "start.review": {
+    "about": "Switch: open a draft merge request at once"
+  },
+  "start.hint": {
+    "about": "Under that switch"
+  },
+  "parts.title": {
+    "about": "Header over small tasks an issue is made of"
+  },
+  "part.add": {
+    "about": "Placeholder of a line where a new small task is typed"
+  },
+  "part.finish": {
+    "about": "Read aloud: marks a small task as done"
+  },
+  "part.return": {
+    "about": "Read aloud: a done task is open again"
+  },
+  "part.detach": {
+    "about": "Swipe: the small task stays, but by itself"
+  },
+  "links.title": {
+    "about": "Header over issues this one has to do with"
+  },
+  "link.add": {
+    "about": "Button and title: tie another issue to this one"
+  },
+  "link.remove": {
+    "about": "Swipe: untie the issue"
+  },
+  "link.kind": {
+    "about": "Row: how two issues are tied"
+  },
+  "link.relates": {
+    "about": "The issues are about the same"
+  },
+  "link.blocks": {
+    "about": "The other issue waits for this one"
+  },
+  "link.blocked": {
+    "about": "This issue waits for the other one"
+  },
+  "link.everywhere": {
+    "about": "Switch: look in all projects"
+  },
+  "link.search": {
+    "about": "Placeholder of the search for an issue"
+  },
+  "time.title": {
+    "about": "Row and title: time spent and planned"
+  },
+  "time.of": {
+    "about": "Time spent out of time planned"
+  },
+  "time.spent": {
+    "about": "Under the time that was spent"
+  },
+  "time.left": {
+    "about": "Time that is left of what was planned"
+  },
+  "time.over": {
+    "about": "Time over what was planned"
+  },
+  "time.add": {
+    "about": "Header: write down time that was spent"
+  },
+  "time.estimate": {
+    "about": "Row: how long it should take"
+  },
+  "time.hint": {
+    "about": "Under the estimate: how GitLab counts"
+  },
+  "time.reset": {
+    "about": "Button: forget the time that was spent"
+  },
+  "time.weeks": {
+    "about": "A number of weeks, as short as possible"
+  },
+  "time.days": {
+    "about": "A number of days, as short as possible"
+  },
+  "time.hours": {
+    "about": "A number of hours, as short as possible"
+  },
+  "time.minutes": {
+    "about": "A number of minutes, as short as possible"
+  },
+  "epics.title": {
+    "about": "Epics: large goals of a group"
+  },
+  "epics.empty": {
+    "about": "There are no epics"
+  },
+  "epic.new": {
+    "about": "Button and title"
+  },
+  "epic.newPart": {
+    "about": "Button: an epic inside this one"
+  },
+  "epic.addIssue": {
+    "about": "Button: put an issue into the epic"
+  },
+  "epic.openGroup": {
+    "about": "Menu: go to the group of the epic"
+  },
+  "epic.created": {
+    "about": "Said after it was made"
+  },
+  "epic.delete": {
+    "about": "Menu"
+  },
+  "epic.deleteAsk": {
+    "about": "A question before deleting"
+  },
+  "epic.deleted": {
+    "about": "Said after it was deleted"
   }
 }
