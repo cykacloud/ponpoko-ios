@@ -32,5 +32,8 @@ jobs:
           gh release download --pattern source.json --output last.json --repo "$GITHUB_REPOSITORY" || echo "the first release"
           python3 tools/source.py "out/Ponpoko-$version.ipa" last.json > out/source.json
           (cd out && shasum -a 256 *.ipa > SHA256SUMS)
-      - run: gh release create "$GITHUB_REF_NAME" out/* --title "Ponpoko $version" --notes-file notes.md --verify-tag --repo "$GITHUB_REPOSITORY"
+      # as a draft first: whoever waits for a release finds it with all its files
+      - run: |
+          gh release create "$GITHUB_REF_NAME" out/* --title "Ponpoko $version" --notes-file notes.md --verify-tag --draft --repo "$GITHUB_REPOSITORY"
+          gh release edit "$GITHUB_REF_NAME" --draft=false --latest --repo "$GITHUB_REPOSITORY"
       # A second place to download from would be filled here, and downloadURL in tools/source.py would point to it.

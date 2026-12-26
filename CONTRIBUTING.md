@@ -48,6 +48,11 @@ If a screen changed, look at it: light and dark, a phone and an iPad, large text
 
 Commits follow [Conventional Commits](https://www.conventionalcommits.org), in lower case: `fix: keep the place in a long log`.
 
+## How a pull request lands
+
+The repository on GitHub is a copy of the one we work in, so the green button isn't used. We take your commits over with
+your name on them, they come back here with the next push, and the pull request is closed with a link to them.
+
 ## Licence
 
 What you send is under [GPL-3.0](LICENSE), like the rest.

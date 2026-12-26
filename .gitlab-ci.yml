@@ -1,0 +1,20 @@
+# The app is built and released on GitHub, whose runners have Xcode: see .github/workflows. This only repeats a finished
+# release here, with links to the same files.
+workflow:
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d/
+
+release:
+  image: alpine:3.22
+  timeout: 90 minutes
+  variables:
+    GIT_DEPTH: "1"
+    THERE: https://api.github.com/repos/cykacloud/ponpoko-ios/releases/tags/$CI_COMMIT_TAG
+  script:
+    - apk add --no-cache curl jq > /dev/null
+    # a release appears there with all its files at once, after the tests and the build
+    - for i in $(seq 1 80); do curl -fsS "$THERE" -o there.json 2> /dev/null && break; sleep 60; done
+    - test -s there.json || { echo "no release $CI_COMMIT_TAG on GitHub"; exit 1; }
+    - >
+      jq '{tag_name, name, description: .body, assets: {links: [.assets[] | {name, url: .browser_download_url, link_type: (if (.name | endswith(".ipa")) then "package" else "other" end)}]}}' there.json > here.json
+    - 'curl -fsS -X POST "$CI_API_V4_URL/projects/$CI_PROJECT_ID/releases" -H "JOB-TOKEN: $CI_JOB_TOKEN" -H "Content-Type: application/json" -d @here.json > /dev/null'
