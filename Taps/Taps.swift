@@ -14,11 +14,11 @@ class Taps: XCTestCase {
         app.launch()
     }
 
-    func shot(_ name: String) {
+    func shot(_ name: String, of screen: XCUIApplication? = nil) {
         step += 1
         guard let folder = ProcessInfo.processInfo.environment["SHOTS"] else { return }
         let who = self.name.split(separator: " ").last.map { $0.trimmingCharacters(in: CharacterSet(charactersIn: "]")) } ?? "taps"
-        try? app.screenshot().pngRepresentation.write(to: URL(filePath: folder).appending(path: "\(who)-\(String(format: "%02d", step))-\(name).png"))
+        try? (screen ?? app).screenshot().pngRepresentation.write(to: URL(filePath: folder).appending(path: "\(who)-\(String(format: "%02d", step))-\(name).png"))
     }
 
     /// Whatever carries these words: a button, a row, a tab.
