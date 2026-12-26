@@ -8,39 +8,59 @@ import Texts
 /// Pictures from the server and from Gravatar, kept in memory and in the caches folder.
 public final class Pictures {
     public static let shared = Pictures()
-    private let memory = NSCache<NSURL, UIImage>()
-    private var asking: [URL: Task<UIImage?, Never>] = [:]
-    private var missing: Set<URL> = []
+    private let memory = NSCache<NSString, UIImage>()
+    private var asking: [String: Task<UIImage?, Never>] = [:]
+    private var missing: [String: Date] = [:]
 
     private init() { memory.countLimit = 400 }
 
-    public func ready(_ url: URL) -> UIImage? { memory.object(forKey: url as NSURL) }
+    // a drawn picture may have its own look on a dark screen
+    private func key(_ url: URL, _ dark: Bool) -> String { url.absoluteString + (dark ? " dark" : "") }
+
+    public func ready(_ url: URL, dark: Bool = false) -> UIImage? { memory.object(forKey: key(url, dark) as NSString) }
 
     /// `side` in points: a large picture is made small once, not on every frame.
-    public func picture(_ url: URL, side: CGFloat, gitlab: GitLab) async -> UIImage? {
-        if let ready = ready(url) { return ready }
-        guard !missing.contains(url) else { return nil }
-        if let task = asking[url] { return await task.value }
-        let task = Task { await Self.load(url, side: side * 3, gitlab) }
-        asking[url] = task
+    public func picture(_ url: URL, side: CGFloat, dark: Bool = false, gitlab: GitLab) async -> UIImage? {
+        let key = key(url, dark)
+        if let ready = memory.object(forKey: key as NSString) { return ready }
+        // what didn't come may come later: the connection was lost, or the server was busy
+        if let at = missing[key], at.timeIntervalSinceNow > -60 { return nil }
+        if let task = asking[key] { return await task.value }
+        let task = Task { await Self.load(url, side: side * 3, dark: dark, gitlab) }
+        asking[key] = task
         let image = await task.value
-        asking[url] = nil
-        if let image { memory.setObject(image, forKey: url as NSURL) } else { missing.insert(url) }
+        asking[key] = nil
+        if let image { memory.setObject(image, forKey: key as NSString) } else { missing[key] = .now }
         return image
     }
 
     private nonisolated static let folder = URL.cachesDirectory.appending(path: "Ponpoko/pictures")
 
-    @concurrent private static func load(_ url: URL, side: CGFloat, _ gitlab: GitLab) async -> UIImage? {
+    @concurrent private static func load(_ url: URL, side: CGFloat, dark: Bool, _ gitlab: GitLab) async -> UIImage? {
         let name = SHA256.hash(data: Data("\(url.absoluteString) \(Int(side))".utf8)).map { String(format: "%02x", $0) }.joined()
-        let file = folder.appending(path: name)
+        let file = folder.appending(path: name), drawn = folder.appending(path: name + (dark ? "-dark" : "-light"))
         if let data = try? Data(contentsOf: file), let image = UIImage(data: data) { return image.preparingForDisplay() ?? image }
-        guard let data = try? await gitlab.bytes(url), let whole = UIImage(data: data) else { return nil }
+        if let data = try? Data(contentsOf: drawn), let image = UIImage(data: data, scale: Drawing.scale) { return image.preparingForDisplay() ?? image }
+        var data: Data?
+        // the site itself answers with a sign-in page, or with nothing
+        if let api = gitlab.instance.viaAPI(url) { data = try? await gitlab.bytes(api) }
+        if data == nil { data = try? await gitlab.bytes(url) }
+        guard let data else { return nil }
+        if Drawing.isDrawing(data) {
+            guard let image = await Drawing.shared.picture(data, dark: dark) else { return nil }
+            keep(image, drawn)
+            return image
+        }
+        guard let whole = UIImage(data: data) else { return nil }
         let k = side / max(whole.size.width * whole.scale, whole.size.height * whole.scale, 1)
         let image = k < 1 ? whole.preparingThumbnail(of: CGSize(width: whole.size.width * whole.scale * k, height: whole.size.height * whole.scale * k)) ?? whole : whole
+        keep(image, file)
+        return image.preparingForDisplay() ?? image
+    }
+
+    private nonisolated static func keep(_ image: UIImage, _ file: URL) {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try? image.pngData()?.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-        return image.preparingForDisplay() ?? image
     }
 
     public nonisolated static func forget() { try? FileManager.default.removeItem(at: folder) }
@@ -77,7 +97,7 @@ public struct Avatar: View {
     public var body: some View {
         let shape = RoundedRectangle(cornerRadius: square ? size * 0.27 : size / 2, style: .continuous)
         ZStack {
-            if let image = image ?? url.flatMap(Pictures.shared.ready) {
+            if let image = image ?? url.flatMap({ Pictures.shared.ready($0) }) {
                 Image(uiImage: image).resizable().scaledToFill()
             } else {
                 Rectangle().fill(color.gradient)
@@ -110,42 +130,8 @@ public struct Faces: View {
     }
 }
 
-/// A picture inside a text, as wide as the text at most; a tap opens it whole.
-public struct RemotePicture: View {
-    @Environment(Session.self) private var session
-    var url: URL?
-    var about: String
-    @State private var image: UIImage?
-    @State private var failed = false
-    @State private var open = false
-
-    public init(_ url: URL?, about: String) { self.url = url; self.about = about }
-
-    public var body: some View {
-        SwiftUI.Group {
-            if let image {
-                Button { open = true } label: {
-                    Image(uiImage: image).resizable().scaledToFit().frame(maxWidth: image.size.width, maxHeight: 420).clipShape(.rect(cornerRadius: 10))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(about.isEmpty ? T.commonPicture : about)
-                .fullScreenCover(isPresented: $open) { Picture(image: image, about: about) }
-            } else if failed {
-                HStack(spacing: 6) { IconView(.photo, size: 16); Text(about.isEmpty ? T.commonPicture : about) }
-                    .font(.footnote).foregroundStyle(Theme.text3).padding(10).background(Theme.surface2, in: .rect(cornerRadius: 10))
-            } else {
-                RoundedRectangle(cornerRadius: 10).fill(Theme.surface2).frame(height: 120)
-            }
-        }
-        .task(id: url) {
-            guard let url else { failed = true; return }
-            image = await Pictures.shared.picture(url, side: 700, gitlab: session.gitlab)
-            failed = image == nil
-        }
-    }
-}
-
-private struct Picture: View {
+/// One picture over the whole screen.
+struct WholePicture: View {
     @Environment(\.dismiss) private var dismiss
     var image: UIImage
     var about: String

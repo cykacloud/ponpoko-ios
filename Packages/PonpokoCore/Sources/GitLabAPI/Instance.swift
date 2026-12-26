@@ -81,6 +81,22 @@ public struct Instance: Hashable, Codable, Sendable {
         return parts.url!
     }
 
+    /// The same picture by the API. The site shows a private project's pictures only to a browser that is signed in, and
+    /// the API gives them for a token: avatars of projects and groups, uploads, and files of a repository.
+    public func viaAPI(_ address: URL) -> URL? {
+        let base = url.absoluteString + "/", all = address.absoluteString
+        guard all.hasPrefix(base), !all.hasPrefix(base + "api/") else { return nil }
+        let path = String(all.dropFirst(base.count).prefix { $0 != "?" && $0 != "#" })
+        let api = base + "api/v4/"
+        func whole(_ s: Substring) -> String { String(s).removingPercentEncoding.flatMap { $0.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(.init(charactersIn: "-._~"))) } ?? String(s) }
+        if let m = path.wholeMatch(of: /uploads\/-\/system\/(project|group)\/avatar\/(\d+)\/[^\/]+/) { return URL(string: "\(api)\(m.1)s/\(m.2)/avatar") }
+        if let m = path.wholeMatch(of: /-\/project\/(\d+)\/uploads\/(\w+)\/([^\/]+)/) { return URL(string: "\(api)projects/\(m.1)/uploads/\(m.2)/\(m.3)") }
+        if let m = path.wholeMatch(of: /(.+?)\/uploads\/(\w{32})\/([^\/]+)/) { return URL(string: "\(api)projects/\(whole(m.1))/uploads/\(m.2)/\(m.3)") }
+        // a branch with a slash in its name can't be told from a folder: the usual one has none
+        if let m = path.wholeMatch(of: /(.+?)\/-\/(?:raw|blob)\/([^\/]+)\/(.+)/) { return URL(string: "\(api)projects/\(whole(m.1))/repository/files/\(whole(m.3))/raw?ref=\(whole(m.2))&lfs=true") }
+        return nil
+    }
+
     /// What a browser would send as its origin; the websocket refuses a connection without it.
     public var origin: String {
         "\(url.scheme ?? "https")://\(url.host() ?? "")" + (url.port.map { ":\($0)" } ?? "")

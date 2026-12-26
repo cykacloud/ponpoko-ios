@@ -13,7 +13,7 @@ public struct Prose: Sendable, Hashable {
         case alert(Alert, title: String?, [Block])
         case table(columns: [Side], head: [[Inline]], rows: [[[Inline]]])
         case details(summary: String, [Block])
-        case picture(source: String, about: String, link: String?)
+        case centered([Block])
         case formula(String)
         case rule
     }
@@ -39,16 +39,26 @@ public struct Prose: Sendable, Hashable {
         public var marks: Marks = []
         public var link: String?
         public var reference: Reference?
-        /// Not text but a picture inside a line.
-        public var picture: String?
+        /// Not text but a picture inside a line; the text is what it shows.
+        public var picture: Picture?
 
-        public init(_ text: String, _ marks: Marks = [], link: String? = nil, reference: Reference? = nil, picture: String? = nil) {
+        public init(_ text: String, _ marks: Marks = [], link: String? = nil, reference: Reference? = nil, picture: Picture? = nil) {
             self.text = text
             self.marks = marks
             self.link = link
             self.reference = reference
             self.picture = picture
         }
+    }
+
+    public struct Picture: Sendable, Hashable {
+        public enum Width: Sendable, Hashable { case points(Double), share(Double) }
+        public var source: String
+        /// The same picture for a dark screen, when a `<picture>` has one.
+        public var dark: String?
+        public var width: Width?
+        public var height: Double?
+        public init(_ source: String, dark: String? = nil, width: Width? = nil, height: Double? = nil) { self.source = source; self.dark = dark; self.width = width; self.height = height }
     }
 
     /// `@mira`, `#12`, `team/app!34`, `~bug`, `%"1.0"`, `&5`
@@ -91,9 +101,9 @@ public struct Prose: Sendable, Hashable {
     public static func summary(_ source: String, most: Int = 200) -> String {
         func flat(_ b: Block) -> String {
             switch b {
-            case let .heading(_, i), let .paragraph(i): i.map(\.text).joined()
+            case let .heading(_, i), let .paragraph(i): i.filter { $0.picture == nil }.map(\.text).joined()
             case let .list(items): items.flatMap(\.blocks).map(flat).joined(separator: " ")
-            case let .quote(b), let .details(_, b), let .alert(_, _, b): b.map(flat).joined(separator: " ")
+            case let .quote(b), let .centered(b), let .details(_, b), let .alert(_, _, b): b.map(flat).joined(separator: " ")
             default: ""
             }
         }
@@ -102,7 +112,7 @@ public struct Prose: Sendable, Hashable {
     }
 }
 
-private struct Reader {
+struct Reader {
     var tasks = 0
 
     mutating func read(_ source: String) -> [Prose.Block] {
@@ -147,15 +157,20 @@ private struct Reader {
     }
 
     mutating func blocks(_ children: MarkupChildren) -> [Prose.Block] {
-        var out: [Prose.Block] = []
-        for c in children { if let b = block(c) { out += b } }
-        return out
+        // a `<div align="center">` is opened by one block and closed by another, with Markdown between them
+        var page = Page()
+        for c in children {
+            if let h = c as? HTMLBlock { page.feed(h.rawHTML) } else if let b = block(c) { page.add(b) }
+        }
+        return page.finish()
     }
 
     mutating func block(_ m: any Markup) -> [Prose.Block]? {
         switch m {
         case let h as Heading: return [.heading(h.level, inlines(h.children))]
-        case let p as Paragraph: return paragraph(p)
+        case let p as Paragraph:
+            let words = inlines(p.children)
+            return words.allSatisfy { $0.picture == nil && $0.text.allSatisfy(\.isWhitespace) } ? [] : [.paragraph(words)]
         case let c as CodeBlock:
             let text = c.code.hasSuffix("\n") ? String(c.code.dropLast()) : c.code
             let language = c.language?.split(whereSeparator: { $0 == " " || $0 == ":" || $0 == "{" }).first.map(String.init) ?? ""
@@ -171,7 +186,6 @@ private struct Reader {
             return [.table(columns: t.columnAlignments.map { $0 == .center ? .center : $0 == .right ? .trailing : .leading },
                            head: t.head.cells.map { inlines($0.children) }, rows: t.body.rows.map { $0.cells.map { inlines($0.children) } })]
         case is ThematicBreak: return [.rule]
-        case let h as HTMLBlock: return html(h.rawHTML)
         default: return nil
         }
     }
@@ -216,38 +230,16 @@ private struct Reader {
         return .alert(kind, title: m.2.isEmpty ? nil : String(m.2), inside)
     }
 
-    /// A paragraph that is only pictures shows them whole; the rest stays a line of text.
-    private mutating func paragraph(_ p: Paragraph) -> [Prose.Block] {
-        let all = inlines(p.children)
-        let solid = all.filter { $0.picture != nil || !$0.text.allSatisfy(\.isWhitespace) }
-        if !solid.isEmpty, solid.allSatisfy({ $0.picture != nil }) { return solid.map { .picture(source: $0.picture!, about: $0.text, link: $0.link) } }
-        return [.paragraph(all)]
-    }
-
-    /// Of raw HTML only what READMEs are full of is read: pictures, line breaks, headings, links. Tags are dropped, the words stay.
-    private mutating func html(_ raw: String) -> [Prose.Block] {
-        var out: [Prose.Block] = []
-        let text = raw.replacing(/(?s)<!--.*?-->/, with: "").replacing(/(?is)<(script|style)[^>]*>.*?<\/\1>/, with: "")
-        for m in text.matches(of: /(?i)<img\s[^>]*?src\s*=\s*["']([^"']+)["'][^>]*>/) {
-            let about = m.0.firstMatch(of: /(?i)alt\s*=\s*["']([^"']*)["']/).map { String($0.1) } ?? ""
-            out.append(.picture(source: String(m.1), about: about, link: nil))
-        }
-        let words = text.replacing(/(?i)<br\s*\/?>/, with: "\n").replacing(/<[^>]+>/, with: "").trimmingCharacters(in: .whitespacesAndNewlines)
-        if !words.isEmpty { out.append(.paragraph(Self.plain(Self.unescaped(words), [], nil))) }
-        return out
-    }
-
-    private static func unescaped(_ s: String) -> String {
-        s.replacing("&lt;", with: "<").replacing("&gt;", with: ">").replacing("&quot;", with: "\"").replacing("&nbsp;", with: "\u{A0}").replacing("&amp;", with: "&")
-    }
-
     // MARK: inside a line
 
     private func inlines(_ children: MarkupChildren, soft: String = " ") -> [Prose.Inline] {
-        var out: [Prose.Inline] = []
-        var tags: Prose.Inline.Marks = []
-        for c in children { walk(c, [], nil, soft, &tags, &out) }
-        // neighbours that look the same become one
+        var run = Run()
+        for c in children { walk(c, [], nil, soft, &run) }
+        return Self.settled(run.out)
+    }
+
+    /// Neighbours that look the same become one, and addresses and references in plain words become links.
+    static func settled(_ out: [Prose.Inline]) -> [Prose.Inline] {
         var joined: [Prose.Inline] = []
         for i in out {
             if let last = joined.last, last.marks == i.marks, last.link == i.link, last.reference == nil, i.reference == nil, last.picture == nil, i.picture == nil {
@@ -255,29 +247,17 @@ private struct Reader {
             } else { joined.append(i) }
         }
         for i in joined.indices where joined[i].marks.isDisjoint(with: [.code, .formula]) && joined[i].picture == nil { joined[i].text = Emoji.shown(joined[i].text) }
-        return joined.flatMap { $0.reference == nil && $0.picture == nil && $0.link == nil && !$0.marks.contains(.code) && !$0.marks.contains(.formula) ? Self.plain($0.text, $0.marks, nil) : [$0] }
+        return joined.flatMap { $0.reference == nil && $0.picture == nil && $0.link == nil && !$0.marks.contains(.code) && !$0.marks.contains(.formula) ? plain($0.text, $0.marks, nil) : [$0] }
     }
 
-    private func walk(_ m: any Markup, _ marks: Prose.Inline.Marks, _ link: String?, _ soft: String, _ tags: inout Prose.Inline.Marks, _ out: inout [Prose.Inline]) {
+    private func walk(_ m: any Markup, _ marks: Prose.Inline.Marks, _ link: String?, _ soft: String, _ run: inout Run) {
         switch m {
-        case let t as Text: out.append(.init(t.string, marks.union(tags), link: link))
-        case let c as InlineCode: out.append(.init(c.code, marks.union(.code), link: link))
-        case is SoftBreak: out.append(.init(soft, marks.union(tags), link: link))
-        case is LineBreak: out.append(.init("\n", marks.union(tags), link: link))
-        case let i as Image: out.append(.init(i.plainText, marks, link: link, picture: i.source ?? ""))
-        case let h as InlineHTML:
-            switch h.rawHTML.lowercased().filter({ !$0.isWhitespace }) {
-            case "<br>", "<br/>": out.append(.init("\n", marks, link: link))
-            case "<kbd>": tags.insert(.key)
-            case "</kbd>": tags.remove(.key)
-            case "<b>", "<strong>": tags.insert(.bold)
-            case "</b>", "</strong>": tags.remove(.bold)
-            case "<i>", "<em>": tags.insert(.italic)
-            case "</i>", "</em>": tags.remove(.italic)
-            case "<code>": tags.insert(.code)
-            case "</code>": tags.remove(.code)
-            default: break
-            }
+        case let t as Text: run.add(t.string, marks, link)
+        case let c as InlineCode: run.add(c.code, marks.union(.code), link)
+        case is SoftBreak: run.add(soft, marks, link)
+        case is LineBreak: run.add("\n", marks, link)
+        case let i as Image: run.add(i.plainText, marks, link, picture: Prose.Picture(i.source ?? ""))
+        case let h as InlineHTML: for t in HTML.read(h.rawHTML) { if case let .tag(tag) = t { run.take(tag) } }
         default:
             var next = marks
             var to = link
@@ -285,7 +265,7 @@ private struct Reader {
             if m is Emphasis { next.insert(.italic) }
             if m is Strikethrough { next.insert(.struck) }
             if let l = m as? Link { to = l.destination }
-            for c in m.children { walk(c, next, to, soft, &tags, &out) }
+            for c in m.children { walk(c, next, to, soft, &run) }
         }
     }
 

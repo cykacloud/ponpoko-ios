@@ -33,7 +33,7 @@ public struct Whereabouts: Hashable, Sendable {
         if raw.hasPrefix("/uploads/") { return URL(string: api + "/uploads/" + raw.split(separator: "/").dropFirst().map { Self.escape(String($0).removingPercentEncoding ?? String($0)) }.joined(separator: "/")) }
         guard let ref else { return nil }
         let path = resolve(raw.split(separator: "?").first.map(String.init) ?? raw).removingPercentEncoding ?? raw
-        return URL(string: api + "/repository/files/" + Self.escape(path) + "/raw?ref=" + Self.escape(ref))
+        return URL(string: api + "/repository/files/" + Self.escape(path) + "/raw?ref=" + Self.escape(ref) + "&lfs=true")
     }
 
     private func resolve(_ raw: String) -> String {
@@ -58,6 +58,12 @@ public struct Whereabouts: Hashable, Sendable {
     }
 }
 
+private extension EnvironmentValues {
+    /// How wide the text around is: a picture may ask for a part of it.
+    @Entry var proseWidth: CGFloat = 360
+    @Entry var proseCentered = false
+}
+
 /// GitLab's Markdown, drawn with the app's own views.
 public struct ProseView: View {
     var source: String
@@ -65,6 +71,7 @@ public struct ProseView: View {
     /// Ticks a task; without it the boxes only show.
     var tick: ((Int, Bool) -> Void)?
     @State private var prose: Prose?
+    @State private var width: CGFloat = 360
 
     public init(_ source: String, in place: Whereabouts, tick: ((Int, Bool) -> Void)? = nil) { self.source = source; self.place = place; self.tick = tick }
 
@@ -75,6 +82,8 @@ public struct ProseView: View {
             if let ready { Blocks(blocks: ready.blocks, place: place, tick: tick) } else { ProgressView().frame(maxWidth: .infinity) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .environment(\.proseWidth, width)
         .task(id: source) { prose = await Self.read(source) }
     }
 
@@ -94,12 +103,14 @@ private struct Blocks: View {
     @ViewBuilder private func view(_ block: Prose.Block) -> some View {
         switch block {
         case let .heading(level, inlines):
-            Words(inlines, place)
+            Passage(inlines: inlines, place: place)
                 .font(level == 1 ? Font.title2.weight(.bold) : level == 2 ? Font.title3.weight(.bold) : Font.headline)
                 .padding(.top, level < 3 ? 8 : 4)
                 .accessibilityAddTraits(.isHeader)
         case let .paragraph(inlines):
-            if inlines.contains(where: { $0.picture != nil }) { PictureLine(inlines: inlines, place: place) } else { Words(inlines, place).font(.body) }
+            Passage(inlines: inlines, place: place).font(.body)
+        case let .centered(inside):
+            VStack(spacing: 12) { Blocks(blocks: inside, place: place, tick: tick) }.frame(maxWidth: .infinity).environment(\.proseCentered, true)
         case let .code(language, text): CodeBlock(text, language: language)
         case let .list(items):
             VStack(alignment: .leading, spacing: 7) {
@@ -119,7 +130,6 @@ private struct Blocks: View {
         case let .table(columns, head, rows): TableView(columns: columns, head: head, rows: rows, place: place)
         case let .details(summary, inside):
             Unfold(title: summary) { VStack(alignment: .leading, spacing: 12) { Blocks(blocks: inside, place: place, tick: tick) } }
-        case let .picture(source, about, _): RemotePicture(place.picture(source, on: session.instance), about: about)
         case let .formula(text):
             ScrollView(.horizontal) { Text(text).font(Mono.body).padding(12) }.background(Theme.surface2, in: .rect(cornerRadius: 12))
         case .rule: Divider().padding(.vertical, 4)
@@ -147,13 +157,33 @@ struct Words: View {
     @Environment(Session.self) private var session
     @Environment(\.font) private var font
     @Environment(\.fontResolutionContext) private var context
+    @Environment(\.proseCentered) private var centered
+    @Environment(\.multilineTextAlignment) private var side
     var inlines: [Prose.Inline]
     var place: Whereabouts
-    init(_ inlines: [Prose.Inline], _ place: Whereabouts) { self.inlines = inlines; self.place = place }
+    /// Pictures that stand between the words, by their number, as large as they are to be.
+    var pictures: [Int: UIImage] = [:]
+    init(_ inlines: [Prose.Inline], _ place: Whereabouts, pictures: [Int: UIImage] = [:]) { self.inlines = inlines; self.place = place; self.pictures = pictures }
 
-    var body: some View { Text(string).foregroundStyle(.primary).lineSpacing(3).fixedSize(horizontal: false, vertical: true).tint(Theme.accent) }
+    var body: some View { text.foregroundStyle(.primary).lineSpacing(3).multilineTextAlignment(centered ? .center : side).fixedSize(horizontal: false, vertical: true).tint(Theme.accent) }
 
-    private var string: AttributedString {
+    private var text: Text {
+        guard inlines.contains(where: { $0.picture != nil }) else { return Text(string(inlines[...])) }
+        var out = Text(verbatim: "")
+        var from = 0
+        for (i, piece) in inlines.enumerated() where piece.picture != nil {
+            let before = Text(string(inlines[from..<i]))
+            if let image = pictures[i] {
+                // on the middle of the letters while it is small
+                let drop = image.size.height < 60 ? (12 - image.size.height) / 2 : 0
+                out = Text("\(out)\(before)\(Text(Image(uiImage: image)).baselineOffset(drop))")
+            } else { out = Text("\(out)\(before)\(Text(piece.text).foregroundStyle(.secondary))") }
+            from = i + 1
+        }
+        return Text("\(out)\(Text(string(inlines[from...])))")
+    }
+
+    private func string(_ inlines: ArraySlice<Prose.Inline>) -> AttributedString {
         inlines.reduce(into: AttributedString()) { out, i in
             var s = AttributedString(i.text)
             if i.marks.contains(.italic) { s.font = slanted(bold: i.marks.contains(.bold)) } else if i.marks.contains(.bold) { s.inlinePresentationIntent = .stronglyEmphasized }
@@ -179,39 +209,124 @@ struct Words: View {
     }
 }
 
-/// A line with pictures in it, as the badges on top of a readme.
-private struct PictureLine: View {
-    @Environment(Session.self) private var session
-    @Environment(\.openURL) private var openURL
+/// A paragraph: words, rows of pictures as the badges on top of a readme, or words with small pictures among them.
+private struct Passage: View {
+    private enum Piece { case words([Prose.Inline]), pictures([Prose.Inline]) }
+    @Environment(\.proseCentered) private var centered
     var inlines: [Prose.Inline]
     var place: Whereabouts
 
     var body: some View {
-        Flow(spacing: 6) {
-            ForEach(Array(inlines.enumerated()), id: \.offset) { _, i in
-                if let source = i.picture {
-                    if let link = i.link.flatMap({ place.link($0, on: session.instance) }) {
-                        Button { openURL(link) } label: { Badge(url: place.picture(source, on: session.instance), about: i.text) }.buttonStyle(.plain)
-                    } else { Badge(url: place.picture(source, on: session.instance), about: i.text) }
-                } else if !i.text.allSatisfy(\.isWhitespace) { Words([i], place).font(.body) }
+        if inlines.contains(where: { $0.picture != nil }) {
+            VStack(alignment: centered ? .center : .leading, spacing: 8) {
+                ForEach(Array(Self.pieces(inlines).enumerated()), id: \.offset) { _, piece in
+                    switch piece {
+                    case let .words(w): if w.contains(where: { $0.picture != nil }) { Mixed(inlines: w, place: place) } else { Words(w, place) }
+                    case let .pictures(p): Flow(spacing: 6, centered: centered) { ForEach(Array(p.enumerated()), id: \.offset) { _, i in Shown(inline: i, place: place) } }
+                    }
+                }
+            }
+        } else { Words(inlines, place) }
+    }
+
+    /// Line by line: a line of pictures only is a row of them, lines with words stay one text.
+    private static func pieces(_ inlines: [Prose.Inline]) -> [Piece] {
+        var lines: [[Prose.Inline]] = [[]]
+        for i in inlines {
+            guard i.picture == nil, i.text.contains("\n") else { lines[lines.count - 1].append(i); continue }
+            for (n, part) in i.text.split(separator: "\n", omittingEmptySubsequences: false).enumerated() {
+                if n > 0 { lines.append([]) }
+                var piece = i
+                piece.text = String(part)
+                if !part.isEmpty { lines[lines.count - 1].append(piece) }
             }
         }
+        var out: [Piece] = []
+        for line in lines {
+            let solid = line.filter { $0.picture != nil || !$0.text.allSatisfy(\.isWhitespace) }
+            if solid.isEmpty { continue }
+            if solid.allSatisfy({ $0.picture != nil }) { out.append(.pictures(solid)) } else if case let .words(before) = out.last { out[out.count - 1] = .words(before + [Prose.Inline("\n")] + line) } else { out.append(.words(line)) }
+        }
+        return out
     }
 }
 
-private struct Badge: View {
+private extension Prose.Picture {
+    /// How wide it is to be on a screen where the text is `room` wide.
+    func width(of image: UIImage, in room: CGFloat) -> CGFloat {
+        let own = image.size
+        let wanted: CGFloat = switch width {
+        case let .points(w): w
+        case let .share(s): room * s
+        case nil: height.map { $0 * own.width / max(own.height, 1) } ?? own.width
+        }
+        return max(1, min(wanted, room))
+    }
+}
+
+/// Words with pictures among them.
+private struct Mixed: View {
     @Environment(Session.self) private var session
-    var url: URL?
-    var about: String
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.proseWidth) private var room
+    var inlines: [Prose.Inline]
+    var place: Whereabouts
+    @State private var images: [Int: UIImage] = [:]
+
+    var body: some View {
+        Words(inlines, place, pictures: images)
+            .task(id: "\(scheme) \(Int(room))") {
+                for (i, inline) in inlines.enumerated() {
+                    guard let p = inline.picture, let url = place.picture(scheme == .dark ? p.dark ?? p.source : p.source, on: session.instance),
+                          let image = await Pictures.shared.picture(url, side: 700, dark: scheme == .dark, gitlab: session.gitlab), let cg = image.cgImage else { continue }
+                    images[i] = UIImage(cgImage: cg, scale: CGFloat(cg.width) / p.width(of: image, in: room), orientation: image.imageOrientation)
+                }
+            }
+    }
+}
+
+/// A picture on its own or in a row of them. A tap follows its link, or shows it whole.
+private struct Shown: View {
+    @Environment(Session.self) private var session
+    @Environment(\.openURL) private var openURL
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.proseWidth) private var room
+    var inline: Prose.Inline
+    var place: Whereabouts
     @State private var image: UIImage?
+    @State private var failed = false
+    @State private var whole = false
+
+    private var picture: Prose.Picture { inline.picture ?? Prose.Picture("") }
+    private var url: URL? { place.picture(scheme == .dark ? picture.dark ?? picture.source : picture.source, on: session.instance) }
 
     var body: some View {
         SwiftUI.Group {
-            // most badges are SVG, which the system doesn't draw from data: their words are what matters
-            if let image { Image(uiImage: image).resizable().scaledToFit().frame(maxWidth: image.size.width, maxHeight: 320).clipShape(.rect(cornerRadius: 8)) } else if !about.isEmpty { Pill(about) }
+            if let image {
+                let width = picture.width(of: image, in: room), large = width > 140
+                let drawn = Image(uiImage: image).resizable().scaledToFit().frame(maxWidth: width, maxHeight: large ? 560 : nil).clipShape(.rect(cornerRadius: large ? 8 : 0))
+                if let link = inline.link.flatMap({ place.link($0, on: session.instance) }) {
+                    Button { openURL(link) } label: { drawn }.buttonStyle(.plain)
+                } else if large {
+                    Button { whole = true } label: { drawn }.buttonStyle(.plain).fullScreenCover(isPresented: $whole) { WholePicture(image: image, about: inline.text) }
+                } else { drawn }
+            } else if failed {
+                if !inline.text.isEmpty {
+                    let pill = Pill(inline.text, .photo)
+                    if let link = inline.link.flatMap({ place.link($0, on: session.instance) }) { Button { openURL(link) } label: { pill }.buttonStyle(.plain) } else { pill }
+                }
+            } else {
+                // a place for it while it is on the way
+                let wide: CGFloat = switch picture.width { case let .points(w): min(w, room); case let .share(s): room * s; case nil: 72 }
+                RoundedRectangle(cornerRadius: 6).fill(Theme.surface2).frame(width: wide, height: picture.height.map { min($0, 320) } ?? (wide > 140 ? wide * 0.4 : 20))
+            }
         }
-        .accessibilityElement().accessibilityLabel(about)
-        .task(id: url) { if let url { image = await Pictures.shared.picture(url, side: 500, gitlab: session.gitlab) } }
+        .accessibilityElement().accessibilityLabel(inline.text.isEmpty ? T.commonPicture : inline.text)
+        .task(id: url) {
+            guard let url else { failed = true; return }
+            image = await Pictures.shared.picture(url, side: 700, dark: scheme == .dark, gitlab: session.gitlab)
+            failed = image == nil
+        }
     }
 }
 
@@ -266,28 +381,87 @@ public struct Unfold<Content: View>: View {
 }
 
 private struct TableView: View {
+    @Environment(\.proseWidth) private var room
     var columns: [Prose.Side]
     var head: [[Prose.Inline]]
     var rows: [[[Prose.Inline]]]
     var place: Whereabouts
+    /// Markdown can't have a table without a head, so people leave it empty.
+    private var titled: Bool { head.contains { $0.contains { $0.picture != nil || !$0.text.allSatisfy(\.isWhitespace) } } }
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            Grid(alignment: .topLeading, horizontalSpacing: 0, verticalSpacing: 0) {
-                GridRow { ForEach(Array(head.enumerated()), id: \.offset) { i, c in cell(c, i).fontWeight(.semibold) } }.background(Theme.surface2)
-                ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                    Divider().gridCellUnsizedAxes(.horizontal)
-                    GridRow { ForEach(Array(row.enumerated()), id: \.offset) { i, c in cell(c, i) } }
+            Columns(count: columns.count, room: room) {
+                if titled { ForEach(0..<columns.count, id: \.self) { i in cell(head.indices.contains(i) ? head[i] : [], i).fontWeight(.semibold).background(Theme.surface2) } }
+                ForEach(Array(rows.enumerated()), id: \.offset) { n, row in
+                    ForEach(0..<columns.count, id: \.self) { i in
+                        cell(row.indices.contains(i) ? row[i] : [], i).overlay(alignment: .top) { if n > 0 || titled { Divider() } }
+                    }
                 }
             }
             .background(Theme.surface.opacity(0.5))
             .clipShape(.rect(cornerRadius: 12))
             .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.border) }
         }
+        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        .environment(\.proseWidth, min(room, 300))
+        .environment(\.proseCentered, false)
     }
 
     private func cell(_ inlines: [Prose.Inline], _ i: Int) -> some View {
-        Words(inlines, place).font(.subheadline).frame(maxWidth: 260, alignment: columns.indices.contains(i) && columns[i] == .trailing ? .trailing : columns.indices.contains(i) && columns[i] == .center ? .center : .leading)
+        let side = columns[i]
+        return Passage(inlines: inlines, place: place).font(.subheadline)
+            .multilineTextAlignment(side == .center ? .center : side == .trailing ? .trailing : .leading)
             .padding(.horizontal, 11).padding(.vertical, 8)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: side == .center ? .top : side == .trailing ? .topTrailing : .topLeading)
+    }
+}
+
+/// Rows of cells where a column is as wide as its longest cell, or narrower when the screen has no room for all of them.
+/// Only a table whose columns can't be made narrow enough goes past the edge.
+private struct Columns: Layout {
+    var count: Int
+    var room: CGFloat
+    private static let least: CGFloat = 104, most: CGFloat = 340
+
+    struct Sizes { var widths: [CGFloat] = []; var heights: [CGFloat] = [] }
+    func makeCache(subviews: Subviews) -> Sizes { sizes(subviews) }
+    func updateCache(_ cache: inout Sizes, subviews: Subviews) { cache = sizes(subviews) }
+
+    private func sizes(_ cells: Subviews) -> Sizes {
+        guard count > 0 else { return Sizes() }
+        var wanted = Array(repeating: CGFloat(24), count: count)
+        for (i, cell) in cells.enumerated() { wanted[i % count] = max(wanted[i % count], cell.sizeThatFits(.unspecified).width.rounded(.up)) }
+        var widths = wanted.map { min($0, Self.most) }
+        if widths.reduce(0, +) > room {
+            // short columns stay as they are, the long ones share what is left
+            var open = Set(widths.indices), left = room
+            while let i = open.filter({ widths[$0] <= left / CGFloat(open.count) }).min(by: { widths[$0] < widths[$1] }) { left -= widths[i]; open.remove(i) }
+            let share = open.isEmpty ? 0 : left / CGFloat(open.count)
+            // too many columns for the screen: they keep a width that can be read, and the table moves sideways
+            for i in open { widths[i] = share < Self.least ? min(widths[i], 180) : share }
+        } else if let long = wanted.indices.filter({ wanted[$0] > widths[$0] }).first ?? wanted.indices.last {
+            widths[long] += room - widths.reduce(0, +)
+        }
+        var heights: [CGFloat] = []
+        for (i, cell) in cells.enumerated() {
+            let h = cell.sizeThatFits(ProposedViewSize(width: widths[i % count], height: nil)).height
+            if i % count == 0 { heights.append(h) } else { heights[heights.count - 1] = max(heights[heights.count - 1], h) }
+        }
+        return Sizes(widths: widths, heights: heights)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Sizes) -> CGSize { CGSize(width: cache.widths.reduce(0, +), height: cache.heights.reduce(0, +)) }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Sizes) {
+        var y = bounds.minY
+        for (r, height) in cache.heights.enumerated() {
+            var x = bounds.minX
+            for c in 0..<count where r * count + c < subviews.count {
+                subviews[r * count + c].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(width: cache.widths[c], height: height))
+                x += cache.widths[c]
+            }
+            y += height
+        }
     }
 }

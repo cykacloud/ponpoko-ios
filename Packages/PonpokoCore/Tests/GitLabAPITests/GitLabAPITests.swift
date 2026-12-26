@@ -91,6 +91,20 @@ struct Requests {
         let headers = script.asked.withLock { $0.map { $0.value(forHTTPHeaderField: "PRIVATE-TOKEN") } }
         #expect(headers == [nil, "secret"])
     }
+
+    @Test(arguments: [
+        ("https://a.b/uploads/-/system/project/avatar/97/logo.png?v=1", "projects/97/avatar"),
+        ("https://a.b/uploads/-/system/group/avatar/2/logo.png", "groups/2/avatar"),
+        ("https://a.b/team/app/uploads/0123456789abcdef0123456789abcdef/my%20shot.png", "projects/team%2Fapp/uploads/0123456789abcdef0123456789abcdef/my%20shot.png"),
+        ("https://a.b/-/project/7/uploads/0123456789abcdef0123456789abcdef/a.png", "projects/7/uploads/0123456789abcdef0123456789abcdef/a.png"),
+        ("https://a.b/team/sub/app/-/raw/main/docs/a%20b.png?ref_type=heads", "projects/team%2Fsub%2Fapp/repository/files/docs%2Fa%20b.png/raw?ref=main&lfs=true"),
+        ("https://a.b/uploads/-/system/user/avatar/3/me.png", nil),
+        ("https://a.b/api/v4/projects/1/avatar", nil),
+        ("https://elsewhere.org/team/app/-/raw/main/a.png", nil),
+    ] as [(String, String?)])
+    func privatePicturesComeByTheAPI(address: String, api: String?) {
+        #expect(Instance(url: URL(string: "https://a.b")!).viaAPI(URL(string: address)!)?.absoluteString == api.map { "https://a.b/api/v4/" + $0 })
+    }
 }
 
 struct Redirects {

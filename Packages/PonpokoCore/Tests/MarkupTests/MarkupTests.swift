@@ -135,11 +135,49 @@ struct Texts {
         #expect(k.map(\.text) == ["so ", "a^2 + b", " holds"] && k[1].marks == .formula)
     }
 
+    @Test func htmlOfReadmes() {
+        // Markdown between the tags of a centred header, as every second README starts
+        let head = Prose("""
+        <div align="center">
+
+        <img src="assets/banner.svg" width="100%" alt="Ponpoko" />
+
+        **A client**, [docs](docs) &amp; more<br>second line
+
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="dark.webp" />
+          <img src="light.webp" width="640px" height=320 alt="Screens">
+        </picture>
+
+        </div>
+
+        after
+        """).blocks
+        #expect(head.count == 2 && head[1] == .paragraph([.init("after")]))
+        guard case let .centered(inside) = head[0], inside.count == 3 else { Issue.record("\(head)"); return }
+        #expect(inside[0] == .paragraph([.init("Ponpoko", picture: .init("assets/banner.svg", width: .share(1)))]))
+        #expect(inside[1] == .paragraph([.init("A client", .bold), .init(", "), .init("docs", link: "docs"), .init(" & more\nsecond line")]))
+        #expect(inside[2] == .paragraph([.init("Screens", picture: .init("light.webp", dark: "dark.webp", width: .points(640), height: 320))]))
+
+        // badges in links, on one line and on several
+        let badges = Prose("<a href=\"https://a.b\"><img src=\"x.svg\" alt=\"CI\"></a> [![npm](y.svg)](https://npm.im)\n<img src='z.png'>").blocks
+        #expect(badges == [.paragraph([.init("CI", link: "https://a.b", picture: .init("x.svg")), .init(" "), .init("npm", link: "https://npm.im", picture: .init("y.svg")), .init(" "), .init("", picture: .init("z.png"))])])
+
+        // a table and a list, with the closing tags people forget
+        let table = Prose("<table align=\"center\"><tr><th>A<th>B</tr><tr><td><b>1</b><td><img src=\"p.png\"><br>two</table>\n\n<ul><li>one<li>two <code>x</code></ul>").blocks
+        #expect(table == [
+            .table(columns: [.center, .center], head: [[.init("A")], [.init("B")]], rows: [[[.init("1", .bold)], [.init("", picture: .init("p.png")), .init("\ntwo")]]]),
+            .list([.init(marker: .dot, blocks: [.paragraph([.init("one")])]), .init(marker: .dot, blocks: [.paragraph([.init("two "), .init("x", .code)])])]),
+        ])
+        #expect(Prose("<h1 align=\"center\">Big &#128512;</h1>\n<p>words<!-- no --></p><script>no()</script>").blocks == [.centered([.heading(1, [.init("Big 😀")])]), .paragraph([.init("words")])])
+        #expect(Prose.summary("<p align=\"center\"><img src=\"a.png\" alt=\"logo\"></p>\n\nWhat it is") == "What it is")
+    }
+
     @Test func alertsFoldsAndPictures() {
         let p = Prose("> [!WARNING] Mind\n> the **gap**\n\n<details><summary>More <b>x</b></summary>\n\n- a\n\n</details>\n\n![shot](/uploads/1/a.png)\n\n<div align=\"center\"><img src=\"b.svg\" alt=\"logo\"></div>")
         #expect(p.blocks.first == .alert(.warning, title: "Mind", [.paragraph([.init("the "), .init("gap", .bold)])]))
         #expect(p.blocks.contains(.details(summary: "More x", [.list([.init(marker: .dot, blocks: [.paragraph([.init("a")])])])])))
-        #expect(p.blocks.contains(.picture(source: "/uploads/1/a.png", about: "shot", link: nil)) && p.blocks.contains(.picture(source: "b.svg", about: "logo", link: nil)))
+        #expect(p.blocks.contains(.paragraph([.init("shot", picture: .init("/uploads/1/a.png"))])) && p.blocks.contains(.centered([.paragraph([.init("logo", picture: .init("b.svg"))])])))
     }
 
     @Test func ticking() {
