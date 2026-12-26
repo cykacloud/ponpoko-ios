@@ -105,6 +105,27 @@ struct Sandbox {
     }
 }
 
+/// What the share sheet and the clip button send.
+extension Sandbox {
+    @Test func aPictureGoesIntoAnIssueAndAComment() async throws {
+        let png = try #require(Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="))
+        let path = try await gitlab.get(Calls.project(project)).pathWithNamespace
+        // the app knows a project by its path here, not by its number
+        let home = ProjectID(path: path)
+        let picture = try await gitlab.upload(png, name: "the sky \"at night\".png", type: "image/png", to: home)
+        let log = try await gitlab.upload(Data("one\ntwo\n".utf8), name: "журнал.log", type: "text/plain", to: home)
+        #expect(picture.markdown.hasPrefix("![") && log.markdown.hasPrefix("[") && !log.markdown.hasPrefix("!["))
+        let issue = try await gitlab.get(Calls.createIssue(home, title: "A picture from the phone", description: picture.markdown, [:]))
+        let note = try await gitlab.get(Calls.comment(.issue(home, issue.iid), log.markdown))
+        #expect(note.body == log.markdown)
+        // and comes back the way screens ask for it
+        let page = try #require(URL(string: gitlab.instance.url.absoluteString + (picture.fullPath ?? "")))
+        let url = try #require(gitlab.instance.viaAPI(page))
+        #expect(try await gitlab.bytes(url) == png)
+        try await gitlab.run(Calls.update(home, issue: issue.iid, ["state_event": "close"]))
+    }
+}
+
 /// Issues with all that is around them, boards, milestones, wikis, snippets.
 extension Sandbox {
     @Test func whatIsAroundAnIssue() async throws {

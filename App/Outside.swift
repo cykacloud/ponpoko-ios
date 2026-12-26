@@ -30,9 +30,14 @@ final class Delegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterD
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions { [.banner, .list, .sound] }
 
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+    // Not the `async` form: it answers the system from any thread, and UIKit stops the app for that.
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler done: @escaping () -> Void) {
         let answer = Courier.Answer(response)
-        await MainActor.run { Workspace.shared }.courier.answered(answer, Workspace.shared)
+        nonisolated(unsafe) let done = done
+        Task { @MainActor in
+            await Workspace.shared.courier.answered(answer, Workspace.shared)
+            done()
+        }
     }
 
     static func act(_ item: UIApplicationShortcutItem) { if let door = URL(string: item.type).flatMap(Door.init) { Workspace.shared.door = door } }
@@ -44,7 +49,7 @@ final class Delegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterD
             UIApplicationShortcutItem(type: door.url.absoluteString, localizedTitle: title, localizedSubtitle: subtitle, icon: UIApplicationShortcutIcon(systemImageName: icon.symbol))
         }
         UIApplication.shared.shortcutItems = [
-            item(.section(.inbox, account: nil), T.inboxTitle, .inboxFull, session.waiting > 0 ? String(session.waiting) : nil), item(.section(.reviews, account: nil), T.reviewsTab, .gitMerge),
+            item(.section(.inbox, account: nil), T.inboxTitle, .inboxFull, session.waiting > 0 ? String(session.waiting) : nil), item(.section(.reviews, account: nil), T.reviewsTitle, .gitMerge),
             item(.search, T.searchTitle, .search),
         ] + (session.canWrite ? [item(.newIssue, T.widgetsNew, .edit)] : [])
     }

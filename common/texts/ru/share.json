@@ -1,0 +1,13 @@
+{
+  "share.comment": "Комментарий",
+  "share.to": "Куда",
+  "share.asCode": "Как код",
+  "share.asCodeAbout": "Длинный текст сворачивается, чтобы задачу было удобно читать.",
+  "share.sending": "Отправляется {done} из {all}",
+  "share.made": "Создана {reference}",
+  "share.commented": "Комментарий к {reference} отправлен",
+  "share.demo": "Это демо: ничего не отправлено",
+  "share.files": "Вложения",
+  "share.yours": "Ваши",
+  "share.found": "Найдено"
+}

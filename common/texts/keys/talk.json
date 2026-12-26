@@ -64,5 +64,14 @@
   },
   "talk.emojiSearch": {
     "about": "Field over the emoji: names are English"
+  },
+  "talk.attach": {
+    "about": "Button over the keyboard: puts a photo or a file into the text"
+  },
+  "talk.attachPhoto": {
+    "about": "One of the two things to attach"
+  },
+  "talk.attachFile": {
+    "about": "One of the two things to attach"
   }
 }

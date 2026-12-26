@@ -1,8 +1,6 @@
 import CryptoKit
 import Foundation
 import GitLabAPI
-import ImageIO
-import UniformTypeIdentifiers
 
 /// People's pictures for a widget: small, because a widget has little memory, and kept, because it is drawn often.
 public struct Portraits: Sendable {
@@ -26,18 +24,9 @@ public struct Portraits: Sendable {
         let file = folder.appending(path: SHA256.hash(data: Data(url.absoluteString.utf8)).prefix(12).map { String(format: "%02x", $0) }.joined())
         let made = (try? file.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
         if let made, made.timeIntervalSinceNow > -life, let kept = try? Data(contentsOf: file) { return kept }
-        guard let whole = try? await gitlab.bytes(url), let small = Self.small(whole, side: side) else { return try? Data(contentsOf: file) }
+        guard let whole = try? await gitlab.bytes(url), let small = Shrink.picture(whole, side: side, png: true) else { return try? Data(contentsOf: file) }
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try? small.write(to: file, options: .atomic)
         return small
-    }
-
-    static func small(_ data: Data, side: Int) -> Data? {
-        guard let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
-              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: side] as CFDictionary) else { return nil }
-        let out = NSMutableData()
-        guard let target = CGImageDestinationCreateWithData(out, UTType.png.identifier as CFString, 1, nil) else { return nil }
-        CGImageDestinationAddImage(target, image, nil)
-        return CGImageDestinationFinalize(target) ? out as Data : nil
     }
 }

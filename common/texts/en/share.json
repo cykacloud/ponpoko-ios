@@ -1,0 +1,13 @@
+{
+  "share.comment": "Comment",
+  "share.to": "To",
+  "share.asCode": "As code",
+  "share.asCodeAbout": "A long text is folded, so the issue stays readable.",
+  "share.sending": "Sending {done} of {all}",
+  "share.made": "Created {reference}",
+  "share.commented": "Commented on {reference}",
+  "share.demo": "This is the demo: nothing was sent",
+  "share.files": "Attached",
+  "share.yours": "Yours",
+  "share.found": "Found"
+}

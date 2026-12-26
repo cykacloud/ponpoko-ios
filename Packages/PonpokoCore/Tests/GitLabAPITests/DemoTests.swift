@@ -155,7 +155,7 @@ import Testing
         _ = try await gitlab.get(Calls.update(in: here, milestone: made.id, ["state_event": "close"]))
         #expect(try await gitlab.page(Calls.milestones(in: here, state: "closed")).items.map(\.title) == ["4.0", "3.1 Moon"])
 
-        #expect(try await gitlab.get(Calls.wiki(here)).map(\.slug) == ["catalog", "guide/observing", "guide/translating", "home"])
+        #expect(try await gitlab.get(Calls.wiki(here)).map(\.slug) == ["catalog", "guide/observing", "guide/translating", "home", "triage"])
         #expect(try await gitlab.get(Calls.wiki(here, "guide/observing")).content?.contains("North Star") == true)
         let page = try await gitlab.get(Calls.createWiki(here, title: "guide/red light", "Easy on the eyes"))
         #expect(page.slug == "guide/red-light" && page.title == "red light" && page.folder == "guide")

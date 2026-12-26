@@ -241,7 +241,7 @@ public struct QuestionEditor: View {
         switch found {
         case let .success(found)?:
             Part(T.questionsAnswer + " · " + T.questionsCount(count: found.count)) {
-                ForEach(found.items.prefix(5)) { AnswerRow($0) }.disabled(true)
+                ForEach(found.items.prefix(5)) { AnswerRow($0) }.allowsHitTesting(false)
                 if found.items.isEmpty { Text(T.widgetsQuestionNone).foregroundStyle(.secondary) }
             }
         case let .failure(failure)?: Part(T.questionsAnswer) { Label(failure.words, failure.icon).foregroundStyle(.secondary) }

@@ -41,7 +41,14 @@ struct NoticeSettings: View {
                 }
             }
             Part(T.noticesFollowing, footer: T.noticesFollowingAbout) {
-                Picker(T.noticesFollowing, selection: $work.preferences.following) { Text(T.noticesSystem).tag(Preferences.Following.system); Text(T.noticesOwn).tag(Preferences.Following.own) }.pickerStyle(.inline).labelsHidden()
+                // not an inline picker: with one in it the section cuts its own footer short
+                ForEach(Preferences.Following.allCases, id: \.self) { way in
+                    let mine = work.preferences.following == way
+                    Button { Haptics.tap(); work.preferences.following = way } label: {
+                        HStack { Text(way == .system ? T.noticesSystem : T.noticesOwn); Spacer(); if mine { Image(icon: .check).fontWeight(.semibold).foregroundStyle(Theme.accent) } }.contentShape(.rect)
+                    }
+                    .foregroundStyle(.primary).accessibilityAddTraits(mine ? .isSelected : [])
+                }
                 ForEach(courier.memory.followed) { run in
                     HStack(spacing: 12) {
                         StatusMark(Status(run.status), size: 24)
@@ -132,7 +139,7 @@ struct OutsideSettings: View {
         .frame(maxWidth: family == .systemSmall ? 170 : 356).frame(height: 162)
         .background(Theme.surface, in: .rect(cornerRadius: 24, style: .continuous))
         // a picture of a widget: its links are for the home screen
-        .allowsHitTesting(false)
+        .buttonStyle(.plain).allowsHitTesting(false)
         .environment(\.drawnFamily, family)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }

@@ -39,6 +39,7 @@ targets:
       - { package: PonpokoCore, product: Rounds }
       - { package: PonpokoCore, product: Texts }
       - { target: Widgets, embed: true }
+      - { target: Share, embed: true }
     entitlements: &group
       path: Config/App.entitlements
       properties:
@@ -105,6 +106,37 @@ targets:
         NSExtension: { NSExtensionPointIdentifier: com.apple.widgetkit-extension }
     settings:
       base: { PRODUCT_BUNDLE_IDENTIFIER: cloud.cyka.ponpoko.widgets, SKIP_INSTALL: YES }
+  Share:
+    type: app-extension
+    platform: iOS
+    sources: Share
+    dependencies:
+      - { package: PonpokoUI, product: Glance }
+      - { package: PonpokoCore, product: GitLabAPI }
+      - { package: PonpokoCore, product: Vault }
+      - { package: PonpokoCore, product: Rounds }
+      - { package: PonpokoCore, product: Texts }
+    entitlements: { <<: *group, path: Config/Share.entitlements }
+    info:
+      path: Share/Info.plist
+      properties:
+        CFBundleDisplayName: Ponpoko
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, ru]
+        NSAppTransportSecurity: { NSAllowsLocalNetworking: true }
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: ShareController
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsText: true
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+              NSExtensionActivationSupportsImageWithMaxCount: 10
+              NSExtensionActivationSupportsMovieWithMaxCount: 1
+              NSExtensionActivationSupportsFileWithMaxCount: 10
+    settings:
+      base: { PRODUCT_BUNDLE_IDENTIFIER: cloud.cyka.ponpoko.share, SKIP_INSTALL: YES }
   Taps:
     type: bundle.ui-testing
     platform: iOS

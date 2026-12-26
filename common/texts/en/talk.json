@@ -20,5 +20,8 @@
   "talk.quote": "Quote",
   "talk.mention": "Mention",
   "talk.react": "React",
-  "talk.emojiSearch": "Search emoji by name"
+  "talk.emojiSearch": "Search emoji by name",
+  "talk.attach": "Attach",
+  "talk.attachPhoto": "Photo or video",
+  "talk.attachFile": "File"
 }

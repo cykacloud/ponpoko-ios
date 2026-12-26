@@ -1,0 +1,35 @@
+{
+  "share.comment": {
+    "about": "In the share sheet: the shared thing goes as a comment and not as a new issue"
+  },
+  "share.to": {
+    "about": "In the share sheet: the issue or merge request the comment goes to"
+  },
+  "share.asCode": {
+    "about": "Switch in the share sheet: the shared text goes as a block of code, for logs"
+  },
+  "share.asCodeAbout": {
+    "about": "Under that switch"
+  },
+  "share.sending": {
+    "about": "While shared files are sent"
+  },
+  "share.made": {
+    "about": "After sending: the issue's number"
+  },
+  "share.commented": {
+    "about": "After sending: what was commented on"
+  },
+  "share.demo": {
+    "about": "After sending in the demo account"
+  },
+  "share.files": {
+    "about": "Over the shared photos and files"
+  },
+  "share.yours": {
+    "about": "Over the issues and merge requests a comment may go to"
+  },
+  "share.found": {
+    "about": "Over the found issues"
+  }
+}

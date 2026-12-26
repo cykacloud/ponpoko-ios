@@ -84,6 +84,16 @@ public final class Courier {
         WidgetCenter.shared.reloadAllTimelines()
     }
 
+    #if DEBUG
+    /// For scripts/taps.sh: the demo's newest to-dos as if they had just come.
+    public func pretend(_ work: Workspace) async {
+        guard let session = work.session, let waiting = try? await session.gitlab.waiting(), await ask() else { return }
+        let ids = waiting.todos.map(\.id).sorted()
+        change { $0.newest[session.id] = ids.dropLast(2).last ?? 0 }
+        await tell(waiting, session.account, work)
+    }
+    #endif
+
     func tell(_ waiting: Waiting, _ account: Account, _ work: Workspace) async {
         var fresh: [Todo] = []
         change { fresh = $0.fresh(waiting.todos, of: account.id); $0.waiting[account.id] = waiting.count }

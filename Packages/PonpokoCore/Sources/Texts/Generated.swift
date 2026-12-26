@@ -1285,6 +1285,28 @@ extension T {
     public static var settingsVersion: String { say("settings.version") }
     /// What's new
     public static var settingsWhatsNew: String { say("settings.whatsNew") }
+    /// As code
+    public static var shareAsCode: String { say("share.asCode") }
+    /// A long text is folded, so the issue stays readable.
+    public static var shareAsCodeAbout: String { say("share.asCodeAbout") }
+    /// Comment
+    public static var shareComment: String { say("share.comment") }
+    /// Commented on {reference}
+    public static func shareCommented(reference: String) -> String { say("share.commented", ["reference": reference]) }
+    /// This is the demo: nothing was sent
+    public static var shareDemo: String { say("share.demo") }
+    /// Attached
+    public static var shareFiles: String { say("share.files") }
+    /// Found
+    public static var shareFound: String { say("share.found") }
+    /// Created {reference}
+    public static func shareMade(reference: String) -> String { say("share.made", ["reference": reference]) }
+    /// Sending {done} of {all}
+    public static func shareSending(all: String, done: String) -> String { say("share.sending", ["all": all, "done": done]) }
+    /// To
+    public static var shareTo: String { say("share.to") }
+    /// Yours
+    public static var shareYours: String { say("share.yours") }
     /// Continue in the browser
     public static var signInBrowser: String { say("signIn.browser") }
     /// Sign in on GitLab's own page. The app never sees the password.
@@ -1435,6 +1457,12 @@ extension T {
     public static var talkApplied: String { say("talk.applied") }
     /// Apply
     public static var talkApply: String { say("talk.apply") }
+    /// Attach
+    public static var talkAttach: String { say("talk.attach") }
+    /// File
+    public static var talkAttachFile: String { say("talk.attachFile") }
+    /// Photo or video
+    public static var talkAttachPhoto: String { say("talk.attachPhoto") }
     /// Bold
     public static var talkBold: String { say("talk.bold") }
     /// Comment

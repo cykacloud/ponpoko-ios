@@ -58,7 +58,7 @@ struct ReviewsWidget: Widget {
         AppIntentConfiguration(kind: "reviews", intent: ReviewsSetup.self, provider: Provider<ReviewsSetup, Reviews>(sample: Samples.reviews) { $0.account?.id } ask: { _, outpost, account in
             (await outpost.look(.reviews, account) { try await $0.reviews() }, nil)
         } people: { $0.toReview.prefix(7).map(\.author) }) { m in ReviewsGlance(m.sight, mine: m.setup.which == .mine).ground() }
-            .configurationDisplayName(T.reviewsTab).description(T.widgetsReviewsAbout)
+            .configurationDisplayName(T.reviewsTitle).description(T.widgetsReviewsAbout)
             .supportedFamilies(shapes)
     }
 }

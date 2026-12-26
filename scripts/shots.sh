@@ -51,6 +51,7 @@ screens=(
   "milestone|-open $web/milestones/4"
   "wiki|-open $web/wikis"
   "wiki-page|-open $web/wikis/guide/observing"
+  "wiki-query|-open $web/wikis/triage"
   "snippets|-section snippets"
   "snippet|-open https://gitlab.example/-/snippets/52"
   "epics|-open https://gitlab.example/groups/hoshi/-/epics"

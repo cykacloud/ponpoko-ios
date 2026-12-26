@@ -37,4 +37,111 @@ final class OutsideTaps: Taps {
         sleep(3)
         shot("home", of: home)
     }
+
+    /// A followed pipeline: the card in the Island and on the lock screen.
+    func testFollow() {
+        start("-open", "https://gitlab.example/hoshi/ephemeris/-/pipelines/9076")
+        tap("Follow")
+        let allow = home.buttons["Allow"].firstMatch
+        if allow.waitForExistence(timeout: 4) { allow.tap() }
+        see("Stop following")
+        shot("followed")
+        XCUIDevice.shared.press(.home)
+        sleep(2)
+        shot("island", of: home)
+        home.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.03)).press(forDuration: 1.2)
+        sleep(1)
+        shot("island-open", of: home)
+        app.activate()
+        tap("Stop following")
+        see("Follow")
+    }
+
+    /// The list on a long press of the icon leads into the app.
+    func testIcon() {
+        start()
+        see("Inbox", .button)
+        XCUIDevice.shared.press(.home)
+        sleep(2)
+        // a widget goes by the app's name too, and stands before it
+        let icons = home.icons.matching(identifier: "Ponpoko")
+        icons.element(boundBy: icons.count - 1).press(forDuration: 1.3)
+        shot("menu", of: home)
+        home.buttons.matching(NSPredicate(format: "label BEGINSWITH 'New issue'")).firstMatch.tap()
+        see("Project")
+        shot("new")
+    }
+
+    /// A picture out of Photos becomes an issue.
+    func testShare() {
+        start()
+        see("Inbox", .button)
+        XCUIDevice.shared.press(.home)
+        sleep(2)
+        let photos = XCUIApplication(bundleIdentifier: "com.apple.mobileslideshow")
+        photos.launch()
+        for word in ["Continue", "Not Now"] { let b = photos.buttons[word].firstMatch; if b.waitForExistence(timeout: 2) { b.tap() } }
+        XCTAssert(photos.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo'")).firstMatch.waitForExistence(timeout: 6))
+        photos.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).tap()
+        photos.buttons["Share"].firstMatch.tap()
+        sleep(2)
+        shot("sheet", of: photos)
+        let mine = photos.cells.matching(NSPredicate(format: "label CONTAINS 'Ponpoko'")).firstMatch
+        if mine.waitForExistence(timeout: 4) { mine.tap() } else { photos.buttons["Ponpoko"].firstMatch.tap() }
+        sleep(3)
+        shot("form", of: photos)
+    }
+
+    /// To-dos that came while nobody looked: a banner, its buttons, and the way to what it is about.
+    func testNews() {
+        start("-news")
+        see("Inbox", .button)
+        XCUIDevice.shared.press(.home)
+        let allow = home.buttons["Allow"].firstMatch
+        if allow.waitForExistence(timeout: 2) { allow.tap() }
+        let banner = home.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'NotificationShortLookView'")).firstMatch
+        XCTAssert(banner.waitForExistence(timeout: 14))
+        shot("banner", of: home)
+        banner.press(forDuration: 1.2)
+        sleep(1)
+        shot("buttons", of: home)
+        home.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)).tap()
+        let opened = app.wait(for: .runningForeground, timeout: 8)
+        sleep(2)
+        shot("there", of: home)
+        XCTAssert(opened)
+    }
+}
+
+/// Questions in GLQL: made, shown on the home screen, changed and thrown away.
+final class QueryTaps: Taps {
+    func testQuery() {
+        start("-section", "settings", "-page", "questions")
+        see("New query")
+        // what a run that failed has left
+        while find("Nobody took", .button).exists {
+            find("Nobody took", .button).swipeLeft()
+            app.buttons["Delete"].firstMatch.tap()
+            sleep(1)
+        }
+        tap("New query")
+        tap("Group")
+        tap("Hoshi")
+        tap("Nobody took")
+        app.swipeUp()
+        XCTAssert(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Answer'")).firstMatch.waitForExistence(timeout: 8))
+        shot("editor")
+        tap("Save")
+        see("Nobody took")
+        app.buttons["BackButton"].firstMatch.tap()
+        tap("Close")
+        // the heading of its card
+        tap("Open Nobody took")
+        shot("all")
+        tap("More")
+        tap("Delete query")
+        tap("Delete query")
+        gone("Open Nobody took")
+        shot("home")
+    }
 }

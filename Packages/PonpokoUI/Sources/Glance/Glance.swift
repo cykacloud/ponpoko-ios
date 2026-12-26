@@ -130,12 +130,13 @@ struct Line<Lead: View, Trail: View>: View {
     }
 }
 
-struct Face: View {
+public struct Face: View {
     var name: String
     var data: Data?
-    var size: CGFloat = 28
-    var square = false
-    var body: some View {
+    var size: CGFloat
+    var square: Bool
+    public init(name: String, data: Data? = nil, size: CGFloat = 28, square: Bool = false) { self.name = name; self.data = data; self.size = size; self.square = square }
+    public var body: some View {
         let shape = RoundedRectangle(cornerRadius: square ? size * 0.27 : size / 2, style: .continuous)
         ZStack {
             if let data, let image = UIImage(data: data) { Image(uiImage: image).resizable().widgetAccentedRenderingMode(.desaturated).scaledToFill() } else {

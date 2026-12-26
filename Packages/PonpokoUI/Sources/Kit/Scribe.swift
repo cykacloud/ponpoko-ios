@@ -1,6 +1,10 @@
 import Design
+import GitLabAPI
+import PhotosUI
+import Rounds
 import SwiftUI
 import Texts
+import UniformTypeIdentifiers
 
 /// Markdown being written: buttons over the keyboard, and a look at the result.
 public struct Scribe<Foot: View>: View {
@@ -11,6 +15,12 @@ public struct Scribe<Foot: View>: View {
     var foot: Foot
     @State private var pen = Pen()
     @State private var looked = false
+    @State private var photos: [PhotosPickerItem] = []
+    @State private var picksPhotos = false
+    @State private var picksFiles = false
+    @State private var sending = false
+    @Environment(Session.self) private var session
+    @Environment(Workspace.self) private var work
 
     /// `foot` stands over the buttons.
     public init(_ text: Binding<String>, preview: Bool, place: Whereabouts, focuses: Bool = true, @ViewBuilder foot: () -> Foot = { EmptyView() }) {
@@ -40,6 +50,9 @@ public struct Scribe<Foot: View>: View {
             .padding(.bottom, 8)
         }
         .onChange(of: preview) { looked = true }
+        .photosPicker(isPresented: $picksPhotos, selection: $photos, maxSelectionCount: 10, matching: .any(of: [.images, .videos]))
+        .onChange(of: photos) { let chosen = photos; if !chosen.isEmpty { photos = []; Task { await attach(chosen) } } }
+        .fileImporter(isPresented: $picksFiles, allowedContentTypes: [.item], allowsMultipleSelection: true) { if case let .success(urls) = $0 { Task { await attach(urls) } } }
     }
 
     private var tools: some View {
@@ -49,6 +62,14 @@ public struct Scribe<Foot: View>: View {
                 tool("*I*", T.talkItalic) { pen.wrap("*") }
                 icon(.code, T.commonCode) { pen.wrap("`") }
                 icon(.link, T.talkLink) { pen.wrap("[", "](https://)") }
+                // a file belongs to a project: a text of a group has nowhere to keep it
+                if place.project != nil {
+                    Menu {
+                        Button { picksPhotos = true } label: { Label(T.talkAttachPhoto, .photo) }
+                        Button { picksFiles = true } label: { Label(T.talkAttachFile, .file) }
+                    } label: { SwiftUI.Group { if sending { ProgressView() } else { IconView(.photo, size: 19) } }.frame(width: 42, height: 42).contentShape(.rect) }
+                        .buttonStyle(.plain).disabled(sending).accessibilityLabel(T.talkAttach)
+                }
                 icon(.list, T.talkList) { pen.prefix("- ") }
                 icon(.checkbox, T.commonTask) { pen.prefix("- [ ] ") }
                 icon(.message2, T.talkQuote) { pen.prefix("> ") }
@@ -65,5 +86,40 @@ public struct Scribe<Foot: View>: View {
     }
     private func icon(_ icon: Icon, _ name: String, _ act: @escaping () -> Void) -> some View {
         Button(action: act) { IconView(icon, size: 19).frame(width: 42, height: 42).contentShape(.rect) }.buttonStyle(.plain).accessibilityLabel(name)
+    }
+
+    private func attach(_ items: [PhotosPickerItem]) async {
+        await sending(items) { item in
+            guard let data = try await item.loadTransferable(type: Data.self) else { throw Failure.notFound }
+            let type = item.supportedContentTypes.first ?? .image
+            if type.conforms(to: .image), type != .gif {
+                let png = type == .png
+                guard let small = Shrink.picture(data, png: png) else { throw Failure.notFound }
+                return (small, png ? "image.png" : "photo.jpg", png ? "image/png" : "image/jpeg")
+            }
+            return (data, "\(type.conforms(to: .image) ? "image" : "video").\(type.preferredFilenameExtension ?? "mov")", type.preferredMIMEType ?? "application/octet-stream")
+        }
+    }
+
+    private func attach(_ urls: [URL]) async {
+        await sending(urls) { url in
+            let open = url.startAccessingSecurityScopedResource()
+            defer { if open { url.stopAccessingSecurityScopedResource() } }
+            return try (Data(contentsOf: url), url.lastPathComponent, UTType(filenameExtension: url.pathExtension)?.preferredMIMEType ?? "application/octet-stream")
+        }
+    }
+
+    /// Each goes into the text as soon as the server has it.
+    private func sending<I>(_ items: [I], _ read: (I) async throws -> (Data, String, String)) async {
+        guard let project = place.project else { return }
+        sending = true
+        defer { sending = false }
+        for item in items {
+            await work.act(nil) {
+                let (data, name, type) = try await read(item)
+                let made = try await session.gitlab.upload(data, name: name, type: type, to: ProjectID(path: project))
+                pen.wrap(made.markdown + "\n", "")
+            }
+        }
     }
 }

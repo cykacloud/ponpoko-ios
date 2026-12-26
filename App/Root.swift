@@ -148,6 +148,7 @@ struct Main: View {
             if name == "search" { tab = .search } else if let p = Preferences.Place(rawValue: name) { show(p) }
         }
         if Launch.value("-sheet") == "query" { asksQuestion = true }
+        if Launch.arguments.contains("-news") { Task { try? await Task.sleep(for: .seconds(4)); await work.courier.pretend(work) } }
         if let door = Launch.value("-door").flatMap(URL.init).flatMap(Door.init) { work.door = door }
         if let address = Launch.value("-open"), let url = URL(string: address), let place = Place(url: url, on: session.instance) { router(tab).open(place) }
         #endif

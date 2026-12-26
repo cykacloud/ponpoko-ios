@@ -2,6 +2,7 @@ import Charts
 import Design
 import GitLabAPI
 import Kit
+import Rounds
 import SwiftUI
 import Texts
 import Vault
@@ -17,6 +18,7 @@ public struct HomeScreen: View {
     @State private var projects = Loaded<[Project]>()
     @State private var issues = Loaded<[Issue]>()
     @State private var events = Loaded<[Event]>()
+    @State private var days = Loaded<Days>()
     @State private var arranging = false
 
     public init() {}
@@ -54,14 +56,14 @@ public struct HomeScreen: View {
     private func load() async {
         // a widget of what is hidden isn't asked for
         let cards = Set(work.preferences.cards), me = session.me.id
-        let week = Calendar.current.date(byAdding: .day, value: -8, to: .now)!.formatted(.iso8601.year().month().day())
         async let a: Void = reviews.load("reviews", session) { try await $0.reviews() }
         async let b: Void = pulses.load("pulses", session) { try await $0.pulses(30) }
         async let c: Void = session.count()
         async let d: Void = cards.contains(.projects) ? projects.load("home projects", session) { try await $0.page(Calls.projects(.mine), 1, size: 12).items } : ()
         async let e: Void = cards.contains(.issues) || cards.contains(.attention) ? issues.load("home issues", session) { try await $0.page(Calls.issues(.assigned, IssueFilter()), 1, size: 20).items } : ()
-        async let f: Void = cards.contains(.activity) ? events.load("home week", session) { try await $0.page(Calls.events(of: me, after: week), 1, size: 100).items } : ()
-        _ = await (a, b, c, d, e, f)
+        async let f: Void = cards.contains(.activity) ? events.load("home week", session) { try await $0.page(Calls.events(of: me), 1, size: 3).items } : ()
+        async let g: Void = cards.contains(.activity) ? days.load("home days", session) { [known = days.value] in try await $0.days(of: me, 7, known: known) } : ()
+        _ = await (a, b, c, d, e, f, g)
         Finder.keep((projects.value ?? []).map(Finder.Thing.init) + (issues.value ?? []).map(Finder.Thing.init) + ((reviews.value?.toReview ?? []) + (reviews.value?.created ?? [])).map(Finder.Thing.init), session)
     }
 
@@ -165,8 +167,8 @@ public struct HomeScreen: View {
         VStack(alignment: .leading, spacing: 12) {
             Heading(T.homeActivity) { sections?(.activity) }
             Card {
-                if let events = events.value {
-                    let days = Week(events)
+                if let events = events.value, let known = days.value {
+                    let days = Week(known)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(T.homeWeek(count: days.total)).font(.title2.weight(.semibold)).contentTransition(.numericText())
                         Text(T.homeWeekText).font(.subheadline).foregroundStyle(.secondary)
@@ -211,13 +213,21 @@ private struct Week {
     var total: Int { days.reduce(0) { $0 + $1.count } }
     var most: Int { days.map(\.count).max() ?? 0 }
 
-    init(_ events: [Event], now: Date = .now) {
-        let calendar = Calendar.current, today = calendar.startOfDay(for: now)
-        let counts = events.reduce(into: [Int: Int]()) { $0[calendar.dateComponents([.day], from: calendar.startOfDay(for: $1.createdAt), to: today).day ?? 99, default: 0] += 1 }
-        days = (0..<7).reversed().map { back in
-            let date = calendar.date(byAdding: .day, value: -back, to: today)!
-            return Day(id: -back, name: date.formatted(.dateTime.weekday(.abbreviated).locale(T.locale)), count: counts[back] ?? 0, today: back == 0)
+    /// The days are the server's: near midnight they may begin a little earlier or later than here.
+    init(_ known: Days, now: Date = .now) {
+        let last = Days.last(7, now: now)
+        days = last.enumerated().map { i, day in
+            Day(id: i, name: Day.name(day), count: known.counts[day] ?? 0, today: i == 6)
         }
+    }
+}
+
+private extension Week.Day {
+    static func name(_ day: String) -> String {
+        guard let date = try? Date(day, strategy: .iso8601.year().month().day()) else { return day }
+        var style = Date.FormatStyle.dateTime.weekday(.abbreviated).locale(T.locale)
+        style.timeZone = .gmt
+        return date.formatted(style)
     }
 }
 

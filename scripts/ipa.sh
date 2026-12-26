@@ -1,5 +1,5 @@
 #!/bin/bash
-# An unsigned ipa: whoever installs it signs it.
+# An ipa without anybody's certificate: whoever installs it signs it.
 #   scripts/ipa.sh [version] [build number] [file.ipa]
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -24,6 +24,9 @@ get() { /usr/libexec/PlistBuddy -c "Print $1" "$app/Info.plist"; }
 [ "$(get CFBundleShortVersionString)" = "$version" ] || { echo "the version in the app is $(get CFBundleShortVersionString), not $version"; exit 1; }
 [ "$(get CFBundleVersion)" = "$number" ] || { echo "the build in the app is $(get CFBundleVersion), not $number"; exit 1; }
 [ "$(lipo -archs "$app/Ponpoko")" = arm64 ] || { echo "not only arm64: $(lipo -archs "$app/Ponpoko")"; exit 1; }
+for part in Widgets Share; do
+  [ "$(/usr/libexec/PlistBuddy -c "Print CFBundleVersion" "$app/PlugIns/$part.appex/Info.plist")" = "$number" ] || { echo "$part has another build number"; exit 1; }
+done
 for file in tree-sitter-grammars-MIT.txt JetBrainsMono.ttf world.json emoji.json; do
   [ -n "$(find "$app" -name "$file" -print -quit)" ] || { echo "no $file in the app"; exit 1; }
 done
@@ -32,8 +35,14 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 mkdir "$tmp/Payload"
 cp -R "$app" "$tmp/Payload/"
-# names of functions are a third of the file and nobody needs them on a phone; the dSYM beside the build has them all
-xcrun strip -Tx "$tmp/Payload/Ponpoko.app/Ponpoko" 2> /dev/null
+# names of functions are a third of the file and nobody needs them on a phone; the dSYM beside the build has them all.
+# The signature is nobody's (ad hoc): it is there to say which App Group the parts share, and signing tools read it from it.
+for part in Widgets Share App; do
+  if [ $part = App ]; then at="$tmp/Payload/Ponpoko.app" name=Ponpoko; else at="$tmp/Payload/Ponpoko.app/PlugIns/$part.appex" name=$part; fi
+  xcrun strip -Tx "$at/$name" 2> /dev/null
+  codesign --force --sign - --entitlements "Config/$part.entitlements" "$at" 2> /dev/null
+  codesign -d --entitlements - --xml "$at" 2> /dev/null | grep -q group.cloud.cyka.ponpoko || { echo "$part doesn't name the App Group"; exit 1; }
+done
 (cd "$tmp" && zip -qry app.ipa Payload)
 mv "$tmp/app.ipa" "$out"
 echo "$out: $(($(stat -f %z "$out") / 1024)) KB, $version ($number), iOS $(get MinimumOSVersion)+"
