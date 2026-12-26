@@ -2,6 +2,7 @@ import Design
 import GitLabAPI
 import Kit
 import Markup
+import Rounds
 import SwiftUI
 import Texts
 import Vault
@@ -17,15 +18,7 @@ public struct InboxScreen: View {
 
     enum Kind: Hashable, CaseIterable {
         case all, mentions, reviews, assigned, builds
-        func holds(_ action: String) -> Bool {
-            switch self {
-            case .all: true
-            case .mentions: ["mentioned", "directly_addressed"].contains(action)
-            case .reviews: ["review_requested", "approval_required", "review_submitted", "added_approver"].contains(action)
-            case .assigned: ["assigned", "marked"].contains(action)
-            case .builds: ["build_failed", "unmergeable", "merge_train_removed"].contains(action)
-            }
-        }
+        func holds(_ todo: Todo) -> Bool { switch self { case .all: true; case .mentions: todo.kind == .mentions; case .reviews: todo.kind == .reviews; case .assigned: todo.kind == .assigned; case .builds: todo.kind == .builds } }
         var title: String { switch self { case .all: T.commonAll; case .mentions: T.inboxMentions; case .reviews: T.inboxReviews; case .assigned: T.inboxAssigned; case .builds: T.inboxBuilds } }
         var icon: Icon { switch self { case .all: .inboxFull; case .mentions: .at; case .reviews: .eye; case .assigned: .userFilled; case .builds: .bolt } }
         var color: Color { switch self { case .all: .blue; case .mentions: .orange; case .reviews: .indigo; case .assigned: .green; case .builds: .red } }
@@ -33,7 +26,7 @@ public struct InboxScreen: View {
 
     public init() {}
 
-    private var shown: [Todo] { pages.items.filter { kind.holds($0.actionName) } }
+    private var shown: [Todo] { pages.items.filter { kind.holds($0) } }
 
     public var body: some View {
         Feed {
@@ -47,7 +40,7 @@ public struct InboxScreen: View {
         }
         .animation(.snappy, value: shown.map(\.id))
         .refreshable { await load() }
-        .topBar { Categories($kind, Kind.allCases.map { k in .init(k, k.title, k.icon, k.color, count: done ? nil : k == .all ? session.waiting : pages.items.count { k.holds($0.actionName) }) }) }
+        .topBar { Categories($kind, Kind.allCases.map { k in .init(k, k.title, k.icon, k.color, count: done ? nil : k == .all ? session.waiting : pages.items.count { k.holds($0) }) }) }
         .screen(done ? T.inboxDone : T.inboxTitle, large: true)
         .toolbar {
             ToolbarItem {
@@ -68,7 +61,7 @@ public struct InboxScreen: View {
     private func load() async {
         let done = done
         await pages.load(done ? "todos done" : "todos", session) { try await Slice($0.page(Calls.todos(done: done), Int($1 ?? "1") ?? 1)) }
-        if !done { await session.count() }
+        if !done { work.courier.saw(pages.items, of: session.id); await session.count() }
     }
 
     @ViewBuilder private func swipe(_ action: Preferences.Swipe, _ todo: Todo) -> some View {
@@ -126,7 +119,7 @@ struct TodoRow: View {
                     Text(Ago.words(todo.createdAt)).font(.subheadline).foregroundStyle(.secondary).lineLimit(1).layoutPriority(1)
                 }
                 Text(todo.target?.title ?? body).font(.subheadline.weight(.medium)).foregroundStyle(.primary).lineLimit(large ? 4 : 2)
-                Text(mentioned && body != todo.target?.title && !body.isEmpty ? body : phrase).font(.subheadline).foregroundStyle(.secondary).lineLimit(large ? 4 : 2)
+                Text(mentioned && body != todo.target?.title && !body.isEmpty ? body : todo.phrase).font(.subheadline).foregroundStyle(.secondary).lineLimit(large ? 4 : 2)
                 if let place = todo.target?.references?.full ?? todo.project?.pathWithNamespace { Text(place).font(.footnote).foregroundStyle(.tertiary).lineLimit(1).truncationMode(.head) }
             }
             .multilineTextAlignment(.leading)
@@ -142,23 +135,6 @@ struct TodoRow: View {
         case "review_requested", "approval_required", "added_approver", "review_submitted": (.eye, .indigo)
         case "assigned": (.userFilled, .green)
         default: (todo.targetType == "Issue" ? .circleDot : .bell, .gray)
-        }
-    }
-
-    private var phrase: String {
-        switch todo.actionName {
-        case "assigned": T.todoAssigned
-        case "mentioned": T.todoMentioned
-        case "directly_addressed": T.todoAddressed
-        case "review_requested": T.todoReview
-        case "review_submitted": T.todoReviewed
-        case "approval_required", "added_approver": T.todoApproval
-        case "build_failed": T.todoBuild
-        case "unmergeable": T.todoUnmergeable
-        case "merge_train_removed": T.todoTrain
-        case "marked": T.todoMarked
-        case "member_access_requested": T.todoAccess
-        default: todo.actionName.replacing("_", with: " ")
         }
     }
 }

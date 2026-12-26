@@ -3,6 +3,7 @@ import Design
 import Foundation
 import GitLabAPI
 import Observation
+import Rounds
 import SwiftUI
 import UIKit
 import Texts
@@ -23,6 +24,9 @@ public final class Session: Identifiable {
     public let desk: Desk
     public let post: Post
     public let offline: Offline
+    /// Questions in GLQL the person keeps: cards of the home screen and widgets.
+    public var questions: [Question] { didSet { if questions != oldValue { keepQuestions() } } }
+    @ObservationIgnored private let questionShelves: [Shelf<[Question]>]
     @ObservationIgnored private let cache: Cache?
     @ObservationIgnored private var paths: [Int: String] = [:]
 
@@ -36,7 +40,7 @@ public final class Session: Identifiable {
     static func desk(_ id: UUID, in folder: URL) -> Shelf<[ChangeSet]> { Shelf("changes-" + id.uuidString, in: folder) }
     static func post(_ id: UUID, in folder: URL) -> Shelf<[Letter]> { Shelf("post-" + id.uuidString, in: folder) }
 
-    init(_ account: Account, gitlab: GitLab, cache: Cache?, folder: URL) {
+    init(_ account: Account, gitlab: GitLab, cache: Cache?, folder: URL, common: Common?) {
         self.account = account
         self.gitlab = gitlab
         self.cache = account.demo ? nil : cache
@@ -45,7 +49,17 @@ public final class Session: Identifiable {
         desk = Desk(account.demo ? nil : Self.desk(account.id, in: folder))
         post = Post(account.demo ? nil : Self.post(account.id, in: folder), gitlab)
         offline = Offline(Library(account: account.id, in: folder), gitlab)
+        // the first is the one that is read, the second is for widgets
+        questionShelves = [folder, common?.folder].compactMap(\.self).map { Question.shelf(account.id, in: $0) }
+        questions = questionShelves[0].read() ?? (account.demo ? Self.samples : [])
     }
+
+    private func keepQuestions() { questionShelves.forEach { try? $0.write(questions) } }
+
+    /// What the demo starts with.
+    private static let samples = [
+        Question(id: UUID(uuidString: "0F0F0F0F-0000-4000-8000-000000000001")!, name: "Hoshi bugs", glql: GLQL("type = Issue AND state = opened AND label = ~\"type::bug\"", in: .group("hoshi"))),
+    ]
 
     func kept<A: Codable & Sendable>(_ key: String, as type: A.Type) async -> (A, Date)? { await Self.find(cache, key, id, type) }
     func keep(_ value: some Codable & Sendable, as key: String) { if let cache { Task { [id] in await Self.put(cache, value, key, id) } } }
@@ -69,7 +83,9 @@ public final class Session: Identifiable {
 
     /// Asks how many to-dos wait: the header of a page of one says it.
     public func count() async {
-        if let page = try? await gitlab.page(Calls.todos(), 1, size: 1), let total = page.total { waiting = total }
+        guard let page = try? await gitlab.page(Calls.todos(), 1, size: 1), let total = page.total else { return }
+        waiting = total
+        Workspace.shared.courier.counted(total, of: id)
     }
 }
 
@@ -78,26 +94,37 @@ public final class Session: Identifiable {
 public final class Workspace {
     public private(set) var book: AccountBook
     public private(set) var session: Session?
-    public var preferences: Preferences { didSet { if preferences != oldValue { apply(); try? preferencesShelf.write(preferences) } } }
+    public var preferences: Preferences { didSet { if preferences != oldValue { apply(); try? preferencesShelf.write(preferences); mirror() } } }
     /// A word at the foot of the screen that goes by itself.
     public var notice: Notice?
+    /// Where a link, a widget, a notification or Siri wants to go. The open screen takes it from here.
+    public var door: Door?
 
     @ObservationIgnored public let cache: Cache?
     @ObservationIgnored private let folder: URL
     @ObservationIgnored private let bookShelf: Shelf<AccountBook>
     @ObservationIgnored private let preferencesShelf: Shelf<Preferences>
-    @ObservationIgnored private let keychain: Keychain
+    @ObservationIgnored private let keychain = Keychain.shared
+    /// What widgets see of the app; nil without a group in the signature.
+    @ObservationIgnored public let common = Common.shared
+    /// What is asked for while nobody looks: news and pipelines that are followed.
+    public let courier: Courier
 
-    public init(folder: URL = .applicationSupportDirectory.appending(path: "Ponpoko"), caches: URL = .cachesDirectory.appending(path: "Ponpoko")) {
+    /// One for the whole app: a widget's button or a shortcut can wake it without any window.
+    public static let shared = Workspace()
+
+    init(folder: URL = .applicationSupportDirectory.appending(path: "Ponpoko"), caches: URL = .cachesDirectory.appending(path: "Ponpoko")) {
         self.folder = folder
         bookShelf = Shelf("accounts", in: folder)
         preferencesShelf = Shelf("preferences", in: folder)
-        keychain = Keychain()
+        keychain.gather()
+        courier = Courier(Shelf("memory", in: folder))
         cache = Cache(file: caches.appending(path: "answers.sqlite"))
         book = bookShelf.read() ?? AccountBook()
         preferences = preferencesShelf.read() ?? Preferences()
         apply()
         open(book.open)
+        mirror()
         if let cache { Task { await cache.trim() } }
     }
 
@@ -119,14 +146,14 @@ public final class Workspace {
     public func gitlab(for account: Account) -> GitLab? {
         if account.demo { return GitLab(account.instance, credential: nil, transport: Demo.shared) }
         guard let credential = keychain.credential(for: account.id) else { return nil }
-        return GitLab(account.instance, credential: credential) { [keychain, id = account.id] new in try? keychain.save(new, for: id) }
+        return GitLab(account.instance, credential: credential, kept: Kept(keychain, account.id, folder: common?.folder))
     }
 
     public func open(_ account: Account?) {
         session?.desk.save()
         guard let account else { session = nil; return }
         let gitlab = gitlab(for: account)
-        session = Session(account, gitlab: gitlab ?? GitLab(account.instance, credential: nil), cache: cache, folder: folder)
+        session = Session(account, gitlab: gitlab ?? GitLab(account.instance, credential: nil), cache: cache, folder: folder, common: common)
         // the Keychain was wiped, or the app came from a backup: the account stays, and its token is asked for again
         session?.signedOut = gitlab == nil
         if book.current != account.id { book.current = account.id; save() }
@@ -162,6 +189,10 @@ public final class Workspace {
         Session.desk(account.id, in: folder).remove()
         Session.post(account.id, in: folder).remove()
         Library(account: account.id, in: folder).removeAll()
+        for place in [folder, common?.folder].compactMap(\.self) { Question.shelf(account.id, in: place).remove() }
+        if let common { Glimpses(in: common.folder).forget(account.id) }
+        courier.forget(account.id)
+        Finder.forget(account.id)
         let wasOpen = session?.id == account.id
         book.remove(account.id)
         save()
@@ -184,7 +215,14 @@ public final class Workspace {
         } catch Failure.signedOut { session.signedOut = true } catch {}
     }
 
-    private func save() { try? bookShelf.write(book) }
+    private func save() { try? bookShelf.write(book); mirror() }
+
+    /// The parts of the app that run apart from it read copies: the app's own files stay with it, whatever happens to the group.
+    private func mirror() {
+        guard let common else { return }
+        try? Shelf<AccountBook>("accounts", in: common.folder).write(book)
+        try? Shelf<Preferences>("preferences", in: common.folder).write(preferences)
+    }
 
     // MARK: doing things
 

@@ -1,0 +1,26 @@
+{
+  "phrase.waits": {
+    "about": "Said to Siri"
+  },
+  "phrase.waits.short": {
+    "about": "Said to Siri"
+  },
+  "phrase.status": {
+    "about": "Said to Siri"
+  },
+  "phrase.status.project": {
+    "about": "Said to Siri, with a project's name"
+  },
+  "phrase.run": {
+    "about": "Said to Siri"
+  },
+  "phrase.follow": {
+    "about": "Said to Siri"
+  },
+  "phrase.make": {
+    "about": "Said to Siri"
+  },
+  "phrase.open": {
+    "about": "Said to Siri, with the name of a section"
+  }
+}

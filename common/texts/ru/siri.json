@@ -1,0 +1,13 @@
+{
+  "siri.none": "Вас ничего не ждёт",
+  "siri.waiting": {
+    "one": "Вас ждёт {count} дело",
+    "few": "Вас ждут {count} дела",
+    "many": "Вас ждут {count} дел",
+    "other": "Вас ждут {count} дела"
+  },
+  "siri.run": "{project}: {status}, {time}",
+  "siri.startAsk": "Запустить пайплайн ветки {branch} в проекте {project}?",
+  "siri.started": "Пайплайн проекта {project} запущен",
+  "siri.made": "Создана {reference}: {title}"
+}

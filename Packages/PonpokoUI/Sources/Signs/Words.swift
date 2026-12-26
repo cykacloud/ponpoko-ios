@@ -1,4 +1,3 @@
-import Design
 import Foundation
 import GitLabAPI
 import SwiftUI

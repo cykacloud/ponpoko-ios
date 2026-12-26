@@ -1,0 +1,32 @@
+{
+  "follow.start": {
+    "about": "Button on a pipeline's page: watch it and tell when it is over"
+  },
+  "follow.stop": {
+    "about": "Button: stop watching a pipeline"
+  },
+  "follow.started": {
+    "about": "Shown for a moment after the button above; the card appears on the lock screen"
+  },
+  "follow.over": {
+    "about": "Shown when there is nothing to follow: the pipeline has ended already"
+  },
+  "follow.jobs": {
+    "about": "How many of a pipeline's jobs are done, under its name on the lock screen"
+  },
+  "follow.stage": {
+    "about": "The stage a pipeline is at and how many jobs are done"
+  },
+  "follow.due": {
+    "about": "When a pipeline should be ready; the time stands after it"
+  },
+  "follow.refresh": {
+    "about": "Button on the lock screen card of a pipeline: ask the server now"
+  },
+  "follow.asked": {
+    "about": "When the card on the lock screen was last brought up to date"
+  },
+  "follow.waiting": {
+    "about": "Under a pipeline that hasn't started"
+  }
+}

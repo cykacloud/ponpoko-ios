@@ -1,10 +1,17 @@
 /// The app's icons by what they mean. The pictures are the system's own, SF Symbols, so they sit right next to its text.
 public enum Icon: Sendable, Hashable, CaseIterable {
-    case board, epic, wiki, snippet, stopwatch, subtask, duplicate, activity, adjustments, alertCircle, alertTriangle, appearance, approved, archive, arrowBackUp, arrowDown, arrowRight, at, bell, blame, bolt, book, box, browser, bug, bulb, calendar, calendarDue, check, checkbox, checklist, checks, chevronDown, chevronRight, chevronUp, chevronUpDown, circle, circleCheck, circleCheckFilled, circleDashed, circleDot, circleMinus, circleXFilled, clock, clockPause, cloud, code, codeBlock, compare, conflict, copy, deviceFloppy, dots, download, edit, externalLink, eye, eyeOff, faceid, file, fileCode, fileDiff, fileMinus, filePlus, fileText, filter, flag, folder, folderFilled, folderPlus, folders, font, gitBranch, gitCommit, gitFork, gitMerge, gitPullRequest, gitPullRequestClosed, gitPullRequestDraft, goto, hash, history, home, hourglass, inbox, inboxFull, indent, infoCircle, key, keyboardDown, language, layoutGrid, link, list, listDetails, lock, lockOpen, logout, mapPin, message, message2, messageCircle, moodEmpty, move, note, offline, palette, pencil, photo, playerPlay, playerSkipForward, playerStop, plus, plusFilled, progress, quote, redo, refresh, rename, replace, rocket, search, send, server, server2, settings, share, shield, shieldCheck, shieldLock, sparkles, square, squareCheckFilled, stairs, star, starFilled, swipe, tabs, tag, terminal, terminal2, trash, undo, user, userFilled, users, usersGroup, versions, wand, wifiOff, world, wrap, x, cursor, smile, commitUp, arrowUp, outdent
+    case board, epic, wiki, snippet, stopwatch, subtask, duplicate, activity, adjustments, alertCircle, alertTriangle, appearance, approved, archive, arrowBackUp, arrowDown, arrowRight, at, bell, blame, bolt, book, box, browser, bug, bulb, calendar, calendarDue, check, checkbox, checklist, checks, chevronDown, chevronRight, chevronUp, chevronUpDown, circle, circleCheck, circleCheckFilled, circleDashed, circleDot, circleMinus, circleXFilled, clock, clockPause, cloud, code, codeBlock, compare, conflict, copy, deviceFloppy, dots, download, edit, externalLink, eye, eyeOff, faceid, file, fileCode, fileDiff, fileMinus, filePlus, fileText, filter, flag, folder, folderFilled, folderPlus, folders, font, gitBranch, gitCommit, gitFork, gitMerge, gitPullRequest, gitPullRequestClosed, gitPullRequestDraft, goto, hash, history, home, hourglass, inbox, inboxFull, indent, infoCircle, key, keyboardDown, language, layoutGrid, link, list, listDetails, lock, lockOpen, logout, mapPin, message, message2, messageCircle, moodEmpty, move, note, offline, palette, pencil, photo, playerPlay, playerSkipForward, playerStop, plus, plusFilled, progress, quote, redo, refresh, rename, replace, rocket, search, send, server, server2, settings, share, shield, shieldCheck, shieldLock, sparkles, square, squareCheckFilled, stairs, star, starFilled, swipe, tabs, tag, terminal, terminal2, trash, undo, user, userFilled, users, usersGroup, versions, wand, wifiOff, world, wrap, x, cursor, smile, commitUp, arrowUp, outdent, question, follow, unfollow, widget, shortcuts, bellOff, badge
 
     public var symbol: String {
         switch self {
         case .board: "rectangle.split.3x1"
+        case .question: "text.magnifyingglass"
+        case .follow: "dot.radiowaves.left.and.right"
+        case .unfollow: "stop.circle"
+        case .widget: "widget.small"
+        case .shortcuts: "square.stack.3d.up.fill"
+        case .bellOff: "bell.slash"
+        case .badge: "app.badge"
         case .epic: "mountain.2"
         case .wiki: "book.pages"
         case .snippet: "scissors"

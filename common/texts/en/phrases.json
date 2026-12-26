@@ -1,0 +1,10 @@
+{
+  "phrase.waits": "What's waiting in ${applicationName}",
+  "phrase.waits.short": "Check ${applicationName}",
+  "phrase.status": "Pipeline status in ${applicationName}",
+  "phrase.status.project": "How is ${project} in ${applicationName}",
+  "phrase.run": "Run a pipeline in ${applicationName}",
+  "phrase.follow": "Follow a pipeline in ${applicationName}",
+  "phrase.make": "Create an issue in ${applicationName}",
+  "phrase.open": "Open ${section} in ${applicationName}"
+}

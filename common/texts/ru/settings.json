@@ -77,5 +77,6 @@
   "icon.moss": "Мох",
   "icon.night": "Ночь",
   "icon.paper": "Бумага",
-  "settings.languageHint": "Откроет настройки iOS"
+  "settings.languageHint": "Откроет настройки iOS",
+  "settings.on": "Вкл."
 }

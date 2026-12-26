@@ -258,6 +258,17 @@ public struct ProjectPicker: View {
     }
 }
 
+public struct GroupPicker: View {
+    var chosen: String?
+    var choose: (GitLabAPI.Group) async -> Bool
+    public init(chosen: String? = nil, choose: @escaping (GitLabAPI.Group) async -> Bool) { self.chosen = chosen; self.choose = choose }
+    public var body: some View {
+        Choosing(T.questionsGroup, isChosen: { $0.fullPath == chosen }) { gitlab, word, n in try await gitlab.page(Calls.groups(search: word), n) } choose: { await choose($0) } row: { g in
+            NamedRow(g.name, g.fullPath) { Avatar(g.name, g.avatarUrl, size: 36, square: true) }
+        }
+    }
+}
+
 public struct MilestonePicker: View {
     var space: Space
     var chosen: String?

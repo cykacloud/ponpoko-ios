@@ -4,5 +4,15 @@
   "news.run.bad": "Pipeline failed",
   "news.run.stopped": "Pipeline stopped",
   "news.run.manual": "Pipeline is waiting for you",
-  "news.run.over": "Pipeline is over"
+  "news.run.over": "Pipeline is over",
+  "news.done": "Done",
+  "news.reply": "Reply",
+  "news.replyHint": "Your comment",
+  "news.send": "Send",
+  "news.retry": "Retry",
+  "news.failed": "That didn't work",
+  "news.more": {
+    "one": "{count} more in the inbox",
+    "other": "{count} more in the inbox"
+  }
 }

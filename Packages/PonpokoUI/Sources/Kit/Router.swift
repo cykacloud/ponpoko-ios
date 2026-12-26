@@ -17,6 +17,7 @@ public final class Router {
     @ObservationIgnored fileprivate var zoomed: Set<Place> = []
     public func zoom(to place: Place) { zoomed.insert(place); path.append(place) }
     public func open(_ section: Preferences.Place) { path.append(section) }
+    public func open(_ question: Question) { path.append(question) }
 }
 
 /// Moves between the app's sections, wherever they stand: a tab, the sidebar, or a screen over the current one.
@@ -30,7 +31,8 @@ public struct Sections {
 public struct Destinations {
     var place: (Place) -> AnyView
     var section: (Preferences.Place) -> AnyView
-    public init(place: @escaping (Place) -> AnyView, section: @escaping (Preferences.Place) -> AnyView) { self.place = place; self.section = section }
+    var question: (Question) -> AnyView
+    public init(place: @escaping (Place) -> AnyView, section: @escaping (Preferences.Place) -> AnyView, question: @escaping (Question) -> AnyView) { self.place = place; self.section = section; self.question = question }
 }
 
 public extension EnvironmentValues {
@@ -59,6 +61,7 @@ public struct Way<Root: View>: View {
                     if router.zoomed.contains(place) { destinations?.place(place).navigationTransition(.zoom(sourceID: place, in: zoom)) } else { destinations?.place(place) }
                 }
                 .navigationDestination(for: Preferences.Place.self) { destinations?.section($0).environment(\.pushed, true) }
+                .navigationDestination(for: Question.self) { destinations?.question($0) }
         }
         .environment(router)
         .environment(\.zoom, zoom)

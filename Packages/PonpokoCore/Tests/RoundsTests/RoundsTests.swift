@@ -45,7 +45,7 @@ private func flow(_ status: String, jobs: [String], started: TimeInterval?) -> F
         let hidden = News(run, address: "https://a.b", length: "1:00", hidden: true)
         #expect(hidden.subtitle.isEmpty && hidden.body.isEmpty && !hidden.thread.contains("g/p"))
         #expect(News(run, address: "", length: "1:00", hidden: false).body == "Secret · 1:00")
-        #expect(News.short("refs/merge-requests/12/head") == "!12")
+        #expect(Ref.short("refs/merge-requests/12/head") == "!12")
     }
 }
 
@@ -137,5 +137,13 @@ private final class Script: Transport {
         #expect(try await g.run(in: "hoshi/planetarium", ref: nil)?.project == "hoshi/planetarium")
         #expect(try await g.typical("hoshi/planetarium", ref: "main") ?? 0 > 0)
         #expect(try await g.days(of: Demo.me.id, 120, known: nil).counts.values.contains { $0 > 0 })
+    }
+}
+
+@Suite struct DoorTests {
+    @Test func anAddressLeadsWhereItWasMadeFor() {
+        let id = UUID()
+        for door in [Door.page(URL(string: "https://a.b/g/p/-/issues/1?x=1&y=2#note_3")!, account: id), .page(URL(string: "https://a.b")!, account: nil), .section(.inbox, account: id), .search, .newIssue, .question(id, account: nil)] { #expect(Door(door.url) == door) }
+        #expect(Door(URL(string: "ponpoko://add?url=https://a.b")!) == nil && Door(URL(string: "https://open?url=https://a.b")!) == nil && Door(URL(string: "ponpoko://section?name=nowhere")!) == nil)
     }
 }

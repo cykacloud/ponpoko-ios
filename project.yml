@@ -26,6 +26,7 @@ targets:
     platform: iOS
     sources:
       - path: App
+      - path: Shared
       - path: release-notes.json
         buildPhase: resources
       - path: licenses
@@ -35,11 +36,20 @@ targets:
       - package: PonpokoUI
       - { package: PonpokoCore, product: GitLabAPI }
       - { package: PonpokoCore, product: Vault }
+      - { package: PonpokoCore, product: Rounds }
       - { package: PonpokoCore, product: Texts }
+      - { target: Widgets, embed: true }
+    entitlements: &group
+      path: Config/App.entitlements
+      properties:
+        # what the app shares with its widgets: a folder and the Keychain. A free Apple account may have it too.
+        com.apple.security.application-groups: [group.cloud.cyka.ponpoko]
     info:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: Ponpoko
+        # what Siri also knows the app by
+        INAlternativeAppNames: [{ INAlternativeAppName: Понпоко }, { INAlternativeAppName: Pon Poko }]
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleLocalizations: [en, ru]
@@ -56,6 +66,10 @@ targets:
         NSAppTransportSecurity: { NSAllowsLocalNetworking: true }
         CFBundleURLTypes: [{ CFBundleURLName: cloud.cyka.ponpoko, CFBundleURLSchemes: [ponpoko] }]
         ITSAppUsesNonExemptEncryption: false
+        NSSupportsLiveActivities: true
+        # a look for news now and then, and a pipeline that is followed after the app is left
+        UIBackgroundModes: [fetch, processing]
+        BGTaskSchedulerPermittedIdentifiers: [ponpoko.look, "$(PRODUCT_BUNDLE_IDENTIFIER).follow.*"]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: cloud.cyka.ponpoko
@@ -68,6 +82,29 @@ targets:
       - name: Icons without pictures for old systems
         basedOnDependencyAnalysis: false
         script: '"$SRCROOT/scripts/slim.sh" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Assets.car" "$DERIVED_FILE_DIR"'
+  Widgets:
+    type: app-extension
+    platform: iOS
+    # what is said to Siri is the app's alone
+    sources: [Widgets, { path: Shared, excludes: ["**/AppShortcuts.strings"] }]
+    dependencies:
+      - { package: PonpokoUI, product: Glance }
+      - { package: PonpokoCore, product: GitLabAPI }
+      - { package: PonpokoCore, product: Vault }
+      - { package: PonpokoCore, product: Rounds }
+      - { package: PonpokoCore, product: Texts }
+    entitlements: { <<: *group, path: Config/Widgets.entitlements }
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: Ponpoko
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, ru]
+        NSAppTransportSecurity: { NSAllowsLocalNetworking: true }
+        NSExtension: { NSExtensionPointIdentifier: com.apple.widgetkit-extension }
+    settings:
+      base: { PRODUCT_BUNDLE_IDENTIFIER: cloud.cyka.ponpoko.widgets, SKIP_INSTALL: YES }
   Taps:
     type: bundle.ui-testing
     platform: iOS

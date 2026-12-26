@@ -16,9 +16,9 @@ public extension Preferences.Place {
 }
 
 public extension Preferences.Card {
-    var title: String { switch self { case .attention: T.homeAttention; case .reviews: T.reviewsToReview; case .mine: T.homeMine; case .issues: T.issuesTitle; case .pipelines: T.pipelinesTitle; case .projects: T.projectsTitle; case .activity: T.homeActivity; case .places: T.homePlaces } }
-    var icon: Icon { switch self { case .attention: .layoutGrid; case .reviews: .eye; case .mine: .gitPullRequest; case .issues: .circleDot; case .pipelines: .rocket; case .projects: .folders; case .activity: .activity; case .places: .list } }
-    var color: Color { switch self { case .attention: .blue; case .reviews: .indigo; case .mine: .purple; case .issues: .green; case .pipelines: .teal; case .projects: .orange; case .activity: .pink; case .places: .gray } }
+    var title: String { switch self { case .attention: T.homeAttention; case .reviews: T.reviewsToReview; case .mine: T.homeMine; case .issues: T.issuesTitle; case .pipelines: T.pipelinesTitle; case .projects: T.projectsTitle; case .activity: T.homeActivity; case .places: T.homePlaces; case .questions: T.questionsTitle } }
+    var icon: Icon { switch self { case .attention: .layoutGrid; case .reviews: .eye; case .mine: .gitPullRequest; case .issues: .circleDot; case .pipelines: .rocket; case .projects: .folders; case .activity: .activity; case .places: .list; case .questions: .question } }
+    var color: Color { switch self { case .attention: .blue; case .reviews: .indigo; case .mine: .purple; case .issues: .green; case .pipelines: .teal; case .projects: .orange; case .activity: .pink; case .places: .gray; case .questions: .cyan } }
 }
 
 /// Two lists, what is shown and what isn't: rows move, leave and come back, as in the system's Control Centre settings.
@@ -73,9 +73,15 @@ public struct Arranging<Item: Hashable>: View {
 /// Which cards stand on the home screen and in what order.
 public struct ArrangeCards: View {
     @Environment(Workspace.self) private var work
+    @Environment(Session.self) private var session
+    @State private var asking = false
     public init() {}
     public var body: some View {
         @Bindable var work = work
-        Arranging(T.homeShown, T.homeHidden, all: Preferences.Card.allCases, shown: $work.preferences.cards) { ($0.title, $0.icon, $0.color) }.screen(T.homeArrange)
+        let all = Preferences.Card.allCases.filter { $0 != .questions || session.server.has(.glql) }
+        Arranging(T.homeShown, T.homeHidden, all: all, shown: Binding { work.preferences.cards.filter(all.contains) } set: { work.preferences.cards = $0 }) { ($0.title, $0.icon, $0.color) }
+            .screen(T.homeArrange)
+            .safeAreaBar(edge: .bottom) { if session.server.has(.glql) { Button { asking = true } label: { Label(T.questionsNew, .plus) }.softButton().padding(.vertical, 8) } }
+            .sheet(isPresented: $asking) { QuestionEditor() }
     }
 }

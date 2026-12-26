@@ -1,0 +1,95 @@
+{
+  "questions.title": {
+    "about": "Name of saved questions to GitLab (in its language GLQL) shown as cards on the home screen and in widgets"
+  },
+  "questions.new": {
+    "about": "Title of the form and button that makes a saved query"
+  },
+  "questions.edit": {
+    "about": "Title of the form that changes a saved query"
+  },
+  "questions.name": {
+    "about": "Field: what the person calls the query"
+  },
+  "questions.group": {
+    "about": "Field: the group the query looks in"
+  },
+  "questions.where": {
+    "about": "Field: project or group the query looks in"
+  },
+  "questions.text": {
+    "about": "Name of the field with the query itself in GitLab's language GLQL"
+  },
+  "questions.sort": {
+    "about": "Field: order of what is found"
+  },
+  "questions.sort.updated": {
+    "about": "One of the orders"
+  },
+  "questions.sort.created": {
+    "about": "One of the orders"
+  },
+  "questions.sort.due": {
+    "about": "One of the orders"
+  },
+  "questions.sort.none": {
+    "about": "One of the orders: as the server gives them"
+  },
+  "questions.answer": {
+    "about": "Over the first rows of what the query finds now"
+  },
+  "questions.ideas": {
+    "about": "Over ready-made queries to start from"
+  },
+  "questions.idea.mine": {
+    "about": "A ready-made query"
+  },
+  "questions.idea.late": {
+    "about": "A ready-made query: issues whose due date has passed"
+  },
+  "questions.idea.free": {
+    "about": "A ready-made query: issues without an assignee"
+  },
+  "questions.idea.closed": {
+    "about": "A ready-made query: issues closed in the last seven days"
+  },
+  "questions.idea.review": {
+    "about": "A ready-made query: merge requests that wait for my review"
+  },
+  "questions.idea.alone": {
+    "about": "A ready-made query: open merge requests without a reviewer"
+  },
+  "questions.idea.merged": {
+    "about": "A ready-made query: merge requests merged in the last seven days"
+  },
+  "questions.idea.failed": {
+    "about": "A ready-made query: failed pipelines of a project"
+  },
+  "questions.about": {
+    "about": "Under the list of saved queries"
+  },
+  "questions.docs": {
+    "about": "Link to GitLab's documentation of the language"
+  },
+  "questions.copy": {
+    "about": "Copies the query as a block for a description or a wiki page on GitLab"
+  },
+  "questions.delete": {
+    "about": "Button"
+  },
+  "questions.deleteAsk": {
+    "about": "Question before deleting"
+  },
+  "questions.old": {
+    "about": "Instead of the answer to a query inside a text: the server is too old"
+  },
+  "questions.count": {
+    "about": "How many rows a query has found"
+  },
+  "questions.first": {
+    "about": "How many of the found rows are shown under a query in a text"
+  },
+  "questions.projectOnly": {
+    "about": "Under the field: pipelines can be asked for only in a project, not in a group"
+  }
+}

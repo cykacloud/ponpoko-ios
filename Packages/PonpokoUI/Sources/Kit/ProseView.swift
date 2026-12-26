@@ -122,6 +122,7 @@ private struct Blocks: View {
             Passage(inlines: inlines, place: place).font(.body)
         case let .centered(inside):
             VStack(spacing: 12) { Blocks(blocks: inside, place: place, tick: tick) }.frame(maxWidth: .infinity).environment(\.proseCentered, true)
+        case let .code("glql", text): QuestionBlock(text: text, place: place)
         case let .code(language, text): CodeBlock(text, language: language)
         case let .list(items):
             VStack(alignment: .leading, spacing: 7) {

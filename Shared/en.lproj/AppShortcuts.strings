@@ -1,0 +1,8 @@
+"Follow a pipeline in ${applicationName}" = "Follow a pipeline in ${applicationName}";
+"Create an issue in ${applicationName}" = "Create an issue in ${applicationName}";
+"Open ${section} in ${applicationName}" = "Open ${section} in ${applicationName}";
+"Run a pipeline in ${applicationName}" = "Run a pipeline in ${applicationName}";
+"Pipeline status in ${applicationName}" = "Pipeline status in ${applicationName}";
+"How is ${project} in ${applicationName}" = "How is ${project} in ${applicationName}";
+"What's waiting in ${applicationName}" = "What's waiting in ${applicationName}";
+"Check ${applicationName}" = "Check ${applicationName}";

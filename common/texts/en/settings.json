@@ -77,5 +77,6 @@
   "icon.moss": "Moss",
   "icon.night": "Night",
   "icon.paper": "Paper",
-  "settings.languageHint": "Opens the system’s settings"
+  "settings.languageHint": "Opens the system’s settings",
+  "settings.on": "On"
 }

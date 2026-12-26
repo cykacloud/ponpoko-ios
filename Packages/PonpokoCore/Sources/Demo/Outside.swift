@@ -23,7 +23,8 @@ extension World {
     /// The language as far as the demo's own questions go: a type, a state, a person, a label, a project.
     func glql(_ block: String) -> Answer {
         func setting(_ name: String) -> String? { block.split(separator: "\n").first { $0.trimmingCharacters(in: .whitespaces).hasPrefix(name + ":") }.map { $0.split(separator: ":", maxSplits: 1).last!.trimmingCharacters(in: CharacterSet(charactersIn: " \"")) } }
-        let text = setting("query") ?? block
+        // a value may end with a quote of its own: `label = ~"type::bug"`
+        let text = block.split(separator: "\n").first { $0.hasPrefix("query:") }.map { $0.dropFirst(6).trimmingCharacters(in: .whitespaces) } ?? block
         func said(_ name: String) -> String? {
             guard let regex = try? Regex("(?i)\\b\(name)\\s*(=|in|<|>)\\s*(\"[^\"]*\"|~\"[^\"]*\"|[\\w./()-]+)"), let m = text.firstMatch(of: regex), let v = m.output[2].substring else { return nil }
             return v.trimmingCharacters(in: CharacterSet(charactersIn: "\"~"))
@@ -46,11 +47,14 @@ extension World {
             }
         default:
             let merges = type == "mergerequest", mark = merges ? "!" : "#"
+            func nobody(_ name: String, _ list: Any?) -> Bool { said(name)?.lowercased() != "none" || (list as? [Any])?.isEmpty != false }
+            let late = said("due") != nil, today = Date.now.formatted(.iso8601.year().month().day())
             let state = said("state"), assignee = mine(said("assignee")), author = mine(said("author")), reviewer = mine(said("reviewer")), label = said("label")
             found = list(merges ? "mrs" : "issues").filter { t in
                 let full = (t["references"] as! Map)["full"] as! String
                 return here(String(full.split(separator: Character(mark))[0])) && (state == nil || t["state"] as? String == state) && (assignee == nil || holds(t["assignees"], assignee!)) && (reviewer == nil || holds(t["reviewers"], reviewer!))
                     && (author == nil || (t["author"] as? Map)?["id"] as? Int == author) && (label == nil || (t["labels"] as! [Map]).contains { $0["name"] as? String == label })
+                    && nobody("assignee", t["assignees"]) && nobody("reviewer", t["reviewers"]) && (!late || (t["due_date"] as? String).map { $0 < today } == true)
             }.map { t in
                 var out: Map = ["id": "gid://gitlab/\(merges ? "MergeRequest" : "WorkItem")/\(t["id"]!)", "iid": "\(t["iid"]!)", "title": t["title"]!, "webUrl": t["web_url"]!, "reference": "\(mark)\(t["iid"]!)", "state": t["state"] as? String == "opened" && !merges ? "OPEN" : t["state"]!]
                 out["author"] = graphPerson(t["author"] as! Map)

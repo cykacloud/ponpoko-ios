@@ -4,5 +4,17 @@
   "news.run.bad": "Пайплайн упал",
   "news.run.stopped": "Пайплайн остановлен",
   "news.run.manual": "Пайплайн ждёт вас",
-  "news.run.over": "Пайплайн закончился"
+  "news.run.over": "Пайплайн закончился",
+  "news.done": "Готово",
+  "news.reply": "Ответить",
+  "news.replyHint": "Ваш комментарий",
+  "news.send": "Отправить",
+  "news.retry": "Повторить",
+  "news.failed": "Не получилось",
+  "news.more": {
+    "one": "ещё {count} во входящих",
+    "few": "ещё {count} во входящих",
+    "many": "ещё {count} во входящих",
+    "other": "ещё {count} во входящих"
+  }
 }

@@ -1,0 +1,12 @@
+{
+  "follow.start": "Follow",
+  "follow.stop": "Stop following",
+  "follow.started": "You'll be told when it's over",
+  "follow.over": "It's over already",
+  "follow.jobs": "{done} of {all} jobs",
+  "follow.stage": "{stage} · {done} of {all}",
+  "follow.due": "Ready in about",
+  "follow.refresh": "Refresh",
+  "follow.asked": "Checked {time}",
+  "follow.waiting": "Waiting for a runner"
+}

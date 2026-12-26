@@ -10,12 +10,18 @@ common/texts/<language>/<module>.json     {"key": "text"} or {"key": {"one": "â€
 A key becomes a Swift name, so a misspelt one doesn't compile: `inbox.empty.title` is `T.inboxEmptyTitle`. A text with
 {placeholders} becomes a function: "{count} commits" is `T.mrCommits(count: 3)`; `count` is a number and picks the plural.
 English is complete by definition. Any other language may miss texts: English is shown in their place.
+
+Two modules are read by iOS itself and not by the app: `system` (names of widgets' settings and of actions in Shortcuts) and
+`phrases` (what is said to Siri). They become Shared/<language>.lproj. There a text has ${parameters}, and its name in the
+source is the key and the parameters after it: "intent.open.summary \\(\\.$section)". A phrase's name is its English text.
 """
 import json, pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 TEXTS = ROOT / "common/texts"
 OUT = ROOT / "Packages/PonpokoCore/Sources/Texts"
+SHARED = ROOT / "Shared"
+FOR_SYSTEM = {"system": "Localizable", "phrases": "AppShortcuts"}
 PLURALS = {"zero", "one", "two", "few", "many", "other"}
 problems = []
 
@@ -44,7 +50,7 @@ def swift_name(key):
 
 modules = sorted(p.stem for p in (TEXTS / "keys").glob("*.json"))
 languages = sorted(p.name for p in TEXTS.iterdir() if p.is_dir() and p.name != "keys")
-keys, texts = {}, {lang: {} for lang in languages}
+keys, texts, of = {}, {lang: {} for lang in languages}, {}
 for m in modules:
     about = load(TEXTS / "keys" / f"{m}.json")
     for k, v in about.items():
@@ -53,6 +59,7 @@ for m in modules:
         if not v.get("about"):
             problems.append(f"{k}: say what it is for")
         keys[k] = v
+        of[k] = m
     for lang in languages:
         path = TEXTS / lang / f"{m}.json"
         if not path.exists():
@@ -86,7 +93,8 @@ if problems:
     sys.exit("\n".join(problems))
 
 swift = ['// Written by tools/texts.py from common/texts. Do not edit.', '', 'extension T {']
-for k in sorted(keys):
+own = [k for k in sorted(keys) if of[k] not in FOR_SYSTEM]
+for k in own:
     v = texts["en"][k]
     shown = next(iter(forms(v))) if not isinstance(v, dict) else v["other"]
     swift.append(f"    /// {shown.splitlines()[0]}")
@@ -103,7 +111,25 @@ for k in sorted(keys):
 swift += ["}", ""]
 files = {OUT / "Generated.swift": "\n".join(swift)}
 for lang in languages:
-    files[OUT / "Resources" / f"texts-{lang}.json"] = json.dumps(texts[lang], ensure_ascii=False, indent=0, sort_keys=True) + "\n"
+    files[OUT / "Resources" / f"texts-{lang}.json"] = json.dumps({k: v for k, v in texts[lang].items() if of.get(k) not in FOR_SYSTEM}, ensure_ascii=False, indent=0, sort_keys=True) + "\n"
+
+    def quoted(t):
+        return '"' + t.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n") + '"'
+    for module, table in FOR_SYSTEM.items():
+        lines = []
+        for k in sorted(k for k in keys if of[k] == module):
+            en = texts["en"][k]
+            name = en if module == "phrases" else k + "".join(" ${" + h + "}" for h in re.findall(r"\{(\w+)\}", en))
+            lines.append(f"{quoted(name)} = {quoted(texts[lang].get(k, en))};\n")
+        if lines:
+            files[SHARED / f"{lang}.lproj" / f"{table}.strings"] = "".join(lines)
+
+# a phrase that isn't in the source word for word is never recognised
+source = "".join(p.read_text() for p in [*(ROOT / "App").rglob("*.swift"), *SHARED.rglob("*.swift")])
+for k in (k for k in keys if of[k] == "phrases"):
+    said = re.sub(r"\$\{(\w+)\}", lambda m: "\\(.applicationName)" if m[1] == "applicationName" else f"\\(\\.${m[1]})", texts["en"][k])
+    if said not in source:
+        sys.exit(f"{k}: this phrase isn't in the source: {said}")
 
 old = [p for p, text in files.items() if not p.exists() or p.read_text() != text]
 if "--check" in sys.argv:

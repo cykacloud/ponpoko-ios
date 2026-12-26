@@ -1,0 +1,53 @@
+{
+  "notices.title": {
+    "about": "Page of the settings, and its switch: notifications"
+  },
+  "notices.about": {
+    "about": "Under the switch: how it works and why it isn't instant"
+  },
+  "notices.off": {
+    "about": "Shown when the system doesn't let the app notify"
+  },
+  "notices.allow": {
+    "about": "Button that opens the system's settings of notifications"
+  },
+  "notices.kinds": {
+    "about": "Over the switches of what is told about"
+  },
+  "notices.mentions": {
+    "about": "Switch: somebody mentioned me"
+  },
+  "notices.reviews": {
+    "about": "Switch: a review is wanted from me"
+  },
+  "notices.assigned": {
+    "about": "Switch: something was assigned to me"
+  },
+  "notices.builds": {
+    "about": "Switch: my pipeline failed"
+  },
+  "notices.other": {
+    "about": "Switch: everything else in the inbox"
+  },
+  "notices.badge": {
+    "about": "Switch: a number on the app's icon"
+  },
+  "notices.looked": {
+    "about": "When the app last asked the server in the background"
+  },
+  "notices.never": {
+    "about": "Instead of that time"
+  },
+  "notices.following": {
+    "about": "Over the choice of the card that shows a followed pipeline"
+  },
+  "notices.system": {
+    "about": "The card is the system's own"
+  },
+  "notices.own": {
+    "about": "The card is the app's own"
+  },
+  "notices.followingAbout": {
+    "about": "Under that choice"
+  }
+}

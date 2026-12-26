@@ -1,0 +1,77 @@
+{
+  "widgets.noGroup": {
+    "about": "In a widget: the app was signed without an App Group, so widgets can't see it. Very short"
+  },
+  "widgets.nobody": {
+    "about": "In a widget: nobody is signed in to the app"
+  },
+  "widgets.signedOut": {
+    "about": "In a widget: the server no longer takes the token"
+  },
+  "widgets.offline": {
+    "about": "In a widget: no answer from the server and nothing kept"
+  },
+  "widgets.missing": {
+    "about": "In a widget: the chosen project or query is gone, or can't be seen"
+  },
+  "widgets.refused": {
+    "about": "In a widget: the server refused a query"
+  },
+  "widgets.choose": {
+    "about": "In a widget that has to be set up: hold it and choose what it shows"
+  },
+  "widgets.demo": {
+    "about": "In a widget of the demo account before the app has written its data"
+  },
+  "widgets.inbox.empty": {
+    "about": "In the inbox widget: nothing waits"
+  },
+  "widgets.inbox.about": {
+    "about": "Description of the widget in the system's gallery"
+  },
+  "widgets.run.title": {
+    "about": "Name of the widget with a pipeline"
+  },
+  "widgets.run.about": {
+    "about": "Description of the widget in the system's gallery"
+  },
+  "widgets.run.none": {
+    "about": "In the pipeline widget: the project has none"
+  },
+  "widgets.reviews.about": {
+    "about": "Description of the widget in the system's gallery"
+  },
+  "widgets.days.title": {
+    "about": "Name of the widget with a grid of days coloured by how much was done"
+  },
+  "widgets.days.about": {
+    "about": "Description of the widget in the system's gallery"
+  },
+  "widgets.days.count": {
+    "about": "Under the grid of days"
+  },
+  "widgets.days.today": {
+    "about": "Read aloud and shown next to the number of things done today"
+  },
+  "widgets.question.title": {
+    "about": "Name of the widget that shows the answer to a saved query"
+  },
+  "widgets.question.about": {
+    "about": "Description of the widget in the system's gallery"
+  },
+  "widgets.question.none": {
+    "about": "In that widget: the query found nothing"
+  },
+  "widgets.hidden": {
+    "about": "In a widget while the app is locked with Face ID, instead of titles"
+  },
+  "widgets.new": {
+    "about": "Name of a Control Centre button that starts a new issue"
+  },
+  "widgets.search": {
+    "about": "Name of a Control Centre button that opens search"
+  },
+  "widgets.markDone": {
+    "about": "Read aloud: the round button next to a to-do in the widget"
+  }
+}

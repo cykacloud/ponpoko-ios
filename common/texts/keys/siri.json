@@ -1,0 +1,20 @@
+{
+  "siri.none": {
+    "about": "Siri's answer: the inbox is empty"
+  },
+  "siri.waiting": {
+    "about": "Siri's answer, before the first titles"
+  },
+  "siri.run": {
+    "about": "Siri's answer about a project's newest pipeline: its state as a word, then when it ended or how long it runs"
+  },
+  "siri.startAsk": {
+    "about": "Siri asks before it runs a pipeline"
+  },
+  "siri.started": {
+    "about": "Siri's answer: the pipeline was started"
+  },
+  "siri.made": {
+    "about": "Siri's answer: the issue was created; its number and title"
+  }
+}

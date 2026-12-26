@@ -463,6 +463,26 @@ extension T {
     public static var filterTurned: String { say("filter.turned") }
     /// Any milestone
     public static var filterWithMilestone: String { say("filter.withMilestone") }
+    /// Checked {time}
+    public static func followAsked(time: String) -> String { say("follow.asked", ["time": time]) }
+    /// Ready in about
+    public static var followDue: String { say("follow.due") }
+    /// {done} of {all} jobs
+    public static func followJobs(all: String, done: String) -> String { say("follow.jobs", ["all": all, "done": done]) }
+    /// It's over already
+    public static var followOver: String { say("follow.over") }
+    /// Refresh
+    public static var followRefresh: String { say("follow.refresh") }
+    /// {stage} · {done} of {all}
+    public static func followStage(all: String, done: String, stage: String) -> String { say("follow.stage", ["all": all, "done": done, "stage": stage]) }
+    /// Follow
+    public static var followStart: String { say("follow.start") }
+    /// You'll be told when it's over
+    public static var followStarted: String { say("follow.started") }
+    /// Stop following
+    public static var followStop: String { say("follow.stop") }
+    /// Waiting for a runner
+    public static var followWaiting: String { say("follow.waiting") }
     /// Subgroups
     public static var groupSubgroups: String { say("group.subgroups") }
     /// Activity
@@ -835,8 +855,20 @@ extension T {
     public static var mrWaitPipeline: String { say("mr.waitPipeline") }
     /// Merges by itself after the pipeline
     public static var mrWillMerge: String { say("mr.willMerge") }
+    /// Done
+    public static var newsDone: String { say("news.done") }
+    /// That didn't work
+    public static var newsFailed: String { say("news.failed") }
     /// Something new
     public static var newsHidden: String { say("news.hidden") }
+    /// {count} more in the inbox
+    public static func newsMore(count: Int) -> String { say("news.more", count: count, [:]) }
+    /// Reply
+    public static var newsReply: String { say("news.reply") }
+    /// Your comment
+    public static var newsReplyHint: String { say("news.replyHint") }
+    /// Retry
+    public static var newsRetry: String { say("news.retry") }
     /// Pipeline failed
     public static var newsRunBad: String { say("news.run.bad") }
     /// Pipeline passed
@@ -847,6 +879,42 @@ extension T {
     public static var newsRunOver: String { say("news.run.over") }
     /// Pipeline stopped
     public static var newsRunStopped: String { say("news.run.stopped") }
+    /// Send
+    public static var newsSend: String { say("news.send") }
+    /// Ponpoko asks your GitLab itself whenever iOS wakes it: from every few minutes to a few hours, more often if you open the app a lot. There is no server of ours in between, so nobody else sees your work, and news may be late.
+    public static var noticesAbout: String { say("notices.about") }
+    /// Open iOS settings
+    public static var noticesAllow: String { say("notices.allow") }
+    /// Assignments
+    public static var noticesAssigned: String { say("notices.assigned") }
+    /// Number on the icon
+    public static var noticesBadge: String { say("notices.badge") }
+    /// Failed pipelines
+    public static var noticesBuilds: String { say("notices.builds") }
+    /// Pipelines you follow
+    public static var noticesFollowing: String { say("notices.following") }
+    /// The iOS card keeps moving after you leave the app. The Ponpoko card shows every stage, but once you leave it waits for its Refresh button.
+    public static var noticesFollowingAbout: String { say("notices.followingAbout") }
+    /// Tell me about
+    public static var noticesKinds: String { say("notices.kinds") }
+    /// Last look
+    public static var noticesLooked: String { say("notices.looked") }
+    /// Mentions
+    public static var noticesMentions: String { say("notices.mentions") }
+    /// Not yet
+    public static var noticesNever: String { say("notices.never") }
+    /// Notifications are off in iOS settings
+    public static var noticesOff: String { say("notices.off") }
+    /// Everything else
+    public static var noticesOther: String { say("notices.other") }
+    /// Ponpoko card
+    public static var noticesOwn: String { say("notices.own") }
+    /// Review requests
+    public static var noticesReviews: String { say("notices.reviews") }
+    /// System card
+    public static var noticesSystem: String { say("notices.system") }
+    /// Notifications
+    public static var noticesTitle: String { say("notices.title") }
     /// Downloading…
     public static var offlineComing: String { say("offline.coming") }
     /// Downloaded {time}
@@ -877,6 +945,26 @@ extension T {
     public static var orderTitle: String { say("order.title") }
     /// Updated
     public static var orderUpdated: String { say("order.updated") }
+    /// Hold the Home Screen, tap Edit, then Add Widget, and find Ponpoko.
+    public static var outsideHow: String { say("outside.how") }
+    /// Widgets can't see your account
+    public static var outsideNoGroup: String { say("outside.noGroup") }
+    /// Whoever signed this copy left out its App Group. Sign it again with App Groups kept: in SideStore and AltStore it is on by default, in other tools look for “entitlements” or “app groups”.
+    public static var outsideNoGroupText: String { say("outside.noGroupText") }
+    /// Show in iOS search
+    public static var outsideSearch: String { say("outside.search") }
+    /// Names of your projects, issues and merge requests. They stay on this device.
+    public static var outsideSearchAbout: String { say("outside.searchAbout") }
+    /// Show content outside the app
+    public static var outsideShows: String { say("outside.shows") }
+    /// With the lock on, widgets and notifications only say that there is something, unless you allow more.
+    public static var outsideShowsAbout: String { say("outside.showsAbout") }
+    /// Siri and Shortcuts
+    public static var outsideSiri: String { say("outside.siri") }
+    /// Say “What's waiting in Ponpoko” or “Run a pipeline in Ponpoko”. The same actions are in Shortcuts, on the Action button and in Control Centre.
+    public static var outsideSiriAbout: String { say("outside.siriAbout") }
+    /// Widgets and Siri
+    public static var outsideTitle: String { say("outside.title") }
     /// Add a task
     public static var partAdd: String { say("part.add") }
     /// Detach
@@ -999,6 +1087,68 @@ extension T {
     public static var projectsStarred: String { say("projects.starred") }
     /// Projects
     public static var projectsTitle: String { say("projects.title") }
+    /// Their answers stand on the home screen and in widgets.
+    public static var questionsAbout: String { say("questions.about") }
+    /// Answer
+    public static var questionsAnswer: String { say("questions.answer") }
+    /// Copy as a block
+    public static var questionsCopy: String { say("questions.copy") }
+    /// {count} results
+    public static func questionsCount(count: Int) -> String { say("questions.count", count: count, [:]) }
+    /// Delete query
+    public static var questionsDelete: String { say("questions.delete") }
+    /// Delete this query?
+    public static var questionsDeleteAsk: String { say("questions.deleteAsk") }
+    /// All about GLQL
+    public static var questionsDocs: String { say("questions.docs") }
+    /// Edit query
+    public static var questionsEdit: String { say("questions.edit") }
+    /// Shown {shown} of {all}
+    public static func questionsFirst(all: String, shown: String) -> String { say("questions.first", ["all": all, "shown": shown]) }
+    /// Group
+    public static var questionsGroup: String { say("questions.group") }
+    /// No reviewer
+    public static var questionsIdeaAlone: String { say("questions.idea.alone") }
+    /// Closed this week
+    public static var questionsIdeaClosed: String { say("questions.idea.closed") }
+    /// Failed pipelines
+    public static var questionsIdeaFailed: String { say("questions.idea.failed") }
+    /// Nobody took
+    public static var questionsIdeaFree: String { say("questions.idea.free") }
+    /// Overdue
+    public static var questionsIdeaLate: String { say("questions.idea.late") }
+    /// Merged this week
+    public static var questionsIdeaMerged: String { say("questions.idea.merged") }
+    /// Assigned to me
+    public static var questionsIdeaMine: String { say("questions.idea.mine") }
+    /// For my review
+    public static var questionsIdeaReview: String { say("questions.idea.review") }
+    /// Start with
+    public static var questionsIdeas: String { say("questions.ideas") }
+    /// Name
+    public static var questionsName: String { say("questions.name") }
+    /// New query
+    public static var questionsNew: String { say("questions.new") }
+    /// This server answers queries since GitLab 18.7
+    public static var questionsOld: String { say("questions.old") }
+    /// Pipelines are looked for in one project.
+    public static var questionsProjectOnly: String { say("questions.projectOnly") }
+    /// Sort by
+    public static var questionsSort: String { say("questions.sort") }
+    /// Newest
+    public static var questionsSortCreated: String { say("questions.sort.created") }
+    /// Due date
+    public static var questionsSortDue: String { say("questions.sort.due") }
+    /// Default
+    public static var questionsSortNone: String { say("questions.sort.none") }
+    /// Recently updated
+    public static var questionsSortUpdated: String { say("questions.sort.updated") }
+    /// Query in GLQL
+    public static var questionsText: String { say("questions.text") }
+    /// Queries
+    public static var questionsTitle: String { say("questions.title") }
+    /// Where
+    public static var questionsWhere: String { say("questions.where") }
     /// Assigned
     public static var reviewsAssigned: String { say("reviews.assigned") }
     /// Closed
@@ -1111,6 +1261,8 @@ extension T {
     public static var settingsLight: String { say("settings.light") }
     /// Open with Face ID or passcode
     public static var settingsLock: String { say("settings.lock") }
+    /// On
+    public static var settingsOn: String { say("settings.on") }
     /// Other accounts
     public static var settingsOthers: String { say("settings.others") }
     /// Profile
@@ -1161,6 +1313,18 @@ extension T {
     public static var signInTokenText: String { say("signIn.tokenText") }
     /// The server doesn't accept this token.
     public static var signInWrongToken: String { say("signIn.wrongToken") }
+    /// Created {reference}: {title}
+    public static func siriMade(reference: String, title: String) -> String { say("siri.made", ["reference": reference, "title": title]) }
+    /// Nothing is waiting for you
+    public static var siriNone: String { say("siri.none") }
+    /// {project}: {status}, {time}
+    public static func siriRun(project: String, status: String, time: String) -> String { say("siri.run", ["project": project, "status": status, "time": time]) }
+    /// Run a pipeline on {branch} in {project}?
+    public static func siriStartAsk(branch: String, project: String) -> String { say("siri.startAsk", ["branch": branch, "project": project]) }
+    /// The pipeline of {project} is running
+    public static func siriStarted(project: String) -> String { say("siri.started", ["project": project]) }
+    /// {count} to-dos are waiting
+    public static func siriWaiting(count: Int) -> String { say("siri.waiting", count: count, [:]) }
     /// Add a file
     public static var snippetAddFile: String { say("snippet.addFile") }
     /// Snippet created
@@ -1417,6 +1581,56 @@ extension T {
     public static var welcomeReviewsText: String { say("welcome.reviewsText") }
     /// Your GitLab in your pocket
     public static var welcomeTagline: String { say("welcome.tagline") }
+    /// Hold to choose a query
+    public static var widgetsChoose: String { say("widgets.choose") }
+    /// How much you did, day by day.
+    public static var widgetsDaysAbout: String { say("widgets.days.about") }
+    /// {count} actions
+    public static func widgetsDaysCount(count: Int) -> String { say("widgets.days.count", count: count, [:]) }
+    /// Activity
+    public static var widgetsDaysTitle: String { say("widgets.days.title") }
+    /// today
+    public static var widgetsDaysToday: String { say("widgets.days.today") }
+    /// Open Ponpoko once
+    public static var widgetsDemo: String { say("widgets.demo") }
+    /// Hidden by the app's lock
+    public static var widgetsHidden: String { say("widgets.hidden") }
+    /// What waits for your answer.
+    public static var widgetsInboxAbout: String { say("widgets.inbox.about") }
+    /// All done
+    public static var widgetsInboxEmpty: String { say("widgets.inbox.empty") }
+    /// Mark as done
+    public static var widgetsMarkDone: String { say("widgets.markDone") }
+    /// Can't be found
+    public static var widgetsMissing: String { say("widgets.missing") }
+    /// New issue
+    public static var widgetsNew: String { say("widgets.new") }
+    /// This signature has no App Group
+    public static var widgetsNoGroup: String { say("widgets.noGroup") }
+    /// Sign in to Ponpoko
+    public static var widgetsNobody: String { say("widgets.nobody") }
+    /// No connection
+    public static var widgetsOffline: String { say("widgets.offline") }
+    /// The answer to a query you saved in the app.
+    public static var widgetsQuestionAbout: String { say("widgets.question.about") }
+    /// Nothing found
+    public static var widgetsQuestionNone: String { say("widgets.question.none") }
+    /// Query
+    public static var widgetsQuestionTitle: String { say("widgets.question.title") }
+    /// The query has a mistake
+    public static var widgetsRefused: String { say("widgets.refused") }
+    /// Merge requests that wait for you, or your own.
+    public static var widgetsReviewsAbout: String { say("widgets.reviews.about") }
+    /// The latest pipeline of a project or a branch.
+    public static var widgetsRunAbout: String { say("widgets.run.about") }
+    /// No pipelines yet
+    public static var widgetsRunNone: String { say("widgets.run.none") }
+    /// Pipeline
+    public static var widgetsRunTitle: String { say("widgets.run.title") }
+    /// Search GitLab
+    public static var widgetsSearch: String { say("widgets.search") }
+    /// Sign in again
+    public static var widgetsSignedOut: String { say("widgets.signedOut") }
     /// All pages
     public static var wikiAll: String { say("wiki.all") }
     /// Delete page

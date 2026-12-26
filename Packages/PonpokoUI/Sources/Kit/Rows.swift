@@ -274,14 +274,6 @@ public struct PipelineRow: View {
     }
 }
 
-public enum Ref {
-    /// `refs/merge-requests/12/head` is `!12` to a person.
-    public static func short(_ ref: String) -> String {
-        guard ref.hasPrefix("refs/merge-requests/") else { return ref.replacing("refs/heads/", with: "").replacing("refs/tags/", with: "") }
-        return "!" + (ref.split(separator: "/").dropFirst(2).first.map(String.init) ?? "")
-    }
-}
-
 public struct CommitRow: View {
     var commit: Commit
     var project: ProjectID

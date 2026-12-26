@@ -98,12 +98,9 @@ public struct News: Sendable, Hashable, Identifiable {
         self.address = address
         thread = hidden ? run.account.uuidString : run.project
         title = switch run.status { case "success": T.newsRunGood; case "failed": T.newsRunBad; case "canceled": T.newsRunStopped; case "manual": T.newsRunManual; default: T.newsRunOver }
-        subtitle = hidden ? "" : [run.name, run.ref.map(Self.short)].compactMap(\.self).joined(separator: " · ")
+        subtitle = hidden ? "" : [run.name, run.ref.map(Ref.short)].compactMap(\.self).joined(separator: " · ")
         body = hidden ? "" : [run.title, length].compactMap(\.self).filter { !$0.isEmpty }.joined(separator: " · ")
     }
-
-    /// `refs/merge-requests/12/head` as `!12`.
-    static func short(_ ref: String) -> String { ref.firstMatch(of: /^refs\/merge-requests\/(\d+)\//).map { "!\($0.1)" } ?? ref }
 }
 
 public extension Todo {

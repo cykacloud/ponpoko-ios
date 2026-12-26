@@ -84,15 +84,8 @@ public struct Avatar: View {
     public init(_ user: User?, size: CGFloat = 32) { self.init(user?.name ?? "?", user?.avatarUrl, size: size) }
 
     private var url: URL? { session?.instance.resolve(address) }
-    private var letters: String {
-        let words = name.split(whereSeparator: { !$0.isLetter && !$0.isNumber })
-        return words.prefix(square ? 1 : 2).compactMap(\.first).map { $0.uppercased() }.joined()
-    }
-    private static let colors: [UInt32] = [0x6D2FDB, 0xBE185D, 0xC2410C, 0x2F7A1F, 0x0B7285, 0x1D5FD1, 0x9A5B00, 0x4F46A5]
-    // `hashValue` differs on every launch
-    private var color: Color { Self.color(of: name) }
     /// The colour a name has here: its picture's ground, the glow of its page.
-    public static func color(of name: String) -> Color { Color(hex: colors[name.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0xFFFFFF } % colors.count]) }
+    public static func color(of name: String) -> Color { Initials.color(of: name) }
 
     public var body: some View {
         let shape = RoundedRectangle(cornerRadius: square ? size * 0.27 : size / 2, style: .continuous)
@@ -100,8 +93,8 @@ public struct Avatar: View {
             if let image = image ?? url.flatMap({ Pictures.shared.ready($0) }) {
                 Image(uiImage: image).resizable().scaledToFill()
             } else {
-                Rectangle().fill(color.gradient)
-                Text(letters).font(.system(size: size * 0.42, weight: .medium)).foregroundStyle(.white)
+                Rectangle().fill(Initials.color(of: name).gradient)
+                Text(Initials.of(name, one: square)).font(.system(size: size * 0.42, weight: .medium)).foregroundStyle(.white)
             }
         }
         .frame(width: size, height: size)

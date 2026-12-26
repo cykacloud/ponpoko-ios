@@ -37,6 +37,9 @@ public struct Preferences: Codable, Sendable, Hashable {
     public var news = Todo.Kind.allCases
     public var badge = true
     public var following = Following.system
+    /// With the app locked, widgets and notifications say that there is something and not what; this lets them.
+    public var shows = false
+    public var hides: Bool { locked && !shows }
     /// Titles of what was opened lately, in the system's search on this device.
     public var searchable = true
 
@@ -45,7 +48,7 @@ public struct Preferences: Codable, Sendable, Hashable {
     public static let mostTabs = 4
 
     enum CodingKeys: String, CodingKey {
-        case look, accent, glow, density, haptics, codeTheme, codeFace, codeSize, codeWraps, ligatures, tabs, cards, start, leading, trailing, locked, icon, known, notifies, news, badge, following, searchable
+        case look, accent, glow, density, haptics, codeTheme, codeFace, codeSize, codeWraps, ligatures, tabs, cards, start, leading, trailing, locked, icon, known, notifies, news, badge, following, searchable, shows
     }
 
     public init(from decoder: any Decoder) throws {
@@ -54,7 +57,7 @@ public struct Preferences: Codable, Sendable, Hashable {
         read(.look, &look); read(.accent, &accent); read(.glow, &glow); read(.density, &density); read(.haptics, &haptics)
         read(.codeTheme, &codeTheme); read(.codeFace, &codeFace); read(.codeSize, &codeSize); read(.codeWraps, &codeWraps); read(.ligatures, &ligatures)
         read(.start, &start); read(.leading, &leading); read(.trailing, &trailing); read(.locked, &locked)
-        read(.notifies, &notifies); read(.badge, &badge); read(.following, &following); read(.searchable, &searchable)
+        read(.notifies, &notifies); read(.badge, &badge); read(.following, &following); read(.searchable, &searchable); read(.shows, &shows)
         if let raw = try? c.decode([String].self, forKey: .news) { news = Self.unique(raw.compactMap(Todo.Kind.init(rawValue:))) }
         icon = try? c.decodeIfPresent(String.self, forKey: .icon)
         // a list keeps the entries this version knows

@@ -235,5 +235,8 @@
   },
   "settings.languageHint": {
     "about": "said by VoiceOver on the language row: a tap leaves the app"
+  },
+  "settings.on": {
+    "about": "Next to a row of the settings: this is turned on"
   }
 }

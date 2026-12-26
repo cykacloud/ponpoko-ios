@@ -16,5 +16,26 @@
   },
   "news.run.over": {
     "about": "title of a notification: a followed pipeline ended some other way"
+  },
+  "news.done": {
+    "about": "Button in a notification: mark the to-do as done"
+  },
+  "news.reply": {
+    "about": "Button in a notification: write an answer"
+  },
+  "news.replyHint": {
+    "about": "Inside the empty field of that answer"
+  },
+  "news.send": {
+    "about": "Button that sends the answer from a notification"
+  },
+  "news.retry": {
+    "about": "Button in a notification about a failed pipeline: run the failed jobs again"
+  },
+  "news.failed": {
+    "about": "Title of a notification: the answer or the action chosen in a notification didn't go through"
+  },
+  "news.more": {
+    "about": "Several to-dos more than notifications were shown for"
   }
 }

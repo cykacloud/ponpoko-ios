@@ -1,0 +1,11 @@
+{
+  "siri.none": "Nothing is waiting for you",
+  "siri.waiting": {
+    "one": "{count} to-do is waiting",
+    "other": "{count} to-dos are waiting"
+  },
+  "siri.run": "{project}: {status}, {time}",
+  "siri.startAsk": "Run a pipeline on {branch} in {project}?",
+  "siri.started": "The pipeline of {project} is running",
+  "siri.made": "Created {reference}: {title}"
+}

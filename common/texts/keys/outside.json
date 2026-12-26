@@ -1,0 +1,32 @@
+{
+  "outside.title": {
+    "about": "Page of the settings: widgets, Siri, the system's search"
+  },
+  "outside.how": {
+    "about": "Under the pictures of widgets: how to put one on the home screen"
+  },
+  "outside.noGroup": {
+    "about": "Warning: the app was signed without an App Group"
+  },
+  "outside.noGroupText": {
+    "about": "What to do about it"
+  },
+  "outside.search": {
+    "about": "Switch: what was opened can be found in the system's search"
+  },
+  "outside.searchAbout": {
+    "about": "Under that switch"
+  },
+  "outside.shows": {
+    "about": "Switch, seen only while the app is locked with Face ID"
+  },
+  "outside.showsAbout": {
+    "about": "Under the switch of the lock"
+  },
+  "outside.siri": {
+    "about": "Row that opens the app Shortcuts"
+  },
+  "outside.siriAbout": {
+    "about": "Under it, with something to say"
+  }
+}

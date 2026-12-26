@@ -105,7 +105,13 @@ public struct Flow: Codable, Sendable, Hashable {
     public var retryable: Bool
     public var commit: String?
 
-    public struct Stage: Codable, Sendable, Hashable, Identifiable { public var name: String; public var status: String; public var jobs: [Step]; public var id: String { name } }
+    public struct Stage: Codable, Sendable, Hashable, Identifiable {
+        public var name: String
+        public var status: String
+        public var jobs: [Step]
+        public var id: String { name }
+        public init(name: String, status: String, jobs: [Step]) { self.name = name; self.status = status; self.jobs = jobs }
+    }
     public struct Step: Codable, Sendable, Hashable, Identifiable {
         public var id: Int
         public var name: String
@@ -118,6 +124,8 @@ public struct Flow: Codable, Sendable, Hashable {
         public var startedAt: Date?
     }
     public struct Child: Codable, Sendable, Hashable, Identifiable { public var id: Int; public var status: String; public var project: String; public var name: String }
+
+    public init(pipeline: Pipeline, stages: [Stage], downstream: [Child] = [], cancelable: Bool = false, retryable: Bool = false, commit: String? = nil) { self.pipeline = pipeline; self.stages = stages; self.downstream = downstream; self.cancelable = cancelable; self.retryable = retryable; self.commit = commit }
 
     /// Still going, so worth asking about again.
     public var going: Bool { ["created", "waiting_for_resource", "preparing", "waiting_for_callback", "pending", "running", "canceling"].contains(pipeline.status) }

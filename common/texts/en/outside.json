@@ -1,0 +1,12 @@
+{
+  "outside.title": "Widgets and Siri",
+  "outside.how": "Hold the Home Screen, tap Edit, then Add Widget, and find Ponpoko.",
+  "outside.noGroup": "Widgets can't see your account",
+  "outside.noGroupText": "Whoever signed this copy left out its App Group. Sign it again with App Groups kept: in SideStore and AltStore it is on by default, in other tools look for “entitlements” or “app groups”.",
+  "outside.search": "Show in iOS search",
+  "outside.searchAbout": "Names of your projects, issues and merge requests. They stay on this device.",
+  "outside.shows": "Show content outside the app",
+  "outside.showsAbout": "With the lock on, widgets and notifications only say that there is something, unless you allow more.",
+  "outside.siri": "Siri and Shortcuts",
+  "outside.siriAbout": "Say “What's waiting in Ponpoko” or “Run a pipeline in Ponpoko”. The same actions are in Shortcuts, on the Action button and in Control Centre."
+}

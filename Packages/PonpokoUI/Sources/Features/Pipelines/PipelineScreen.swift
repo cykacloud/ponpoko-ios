@@ -1,6 +1,7 @@
 import Design
 import GitLabAPI
 import Kit
+import Rounds
 import SwiftUI
 import Texts
 
@@ -22,6 +23,7 @@ public struct PipelineScreen: View {
                 Section {
                     OldNote(from: self.flow.from, failure: self.flow.failure)
                     header(flow)
+                    if flow.going { follow(flow) }
                 }
                 .pageHead()
                 ForEach(flow.stages) { stage in StagePart(stage: stage, project: ProjectID(path: path ?? project.raw)) { job, action in await act(job, action) } }
@@ -80,6 +82,23 @@ public struct PipelineScreen: View {
             Spacer(minLength: 0)
         }
         .accessibilityElement(children: .combine)
+    }
+
+    /// Watched after the app is left, with a card on the lock screen and a word when it is over.
+    private func follow(_ flow: GitLabAPI.Flow) -> some View {
+        let followed = work.courier.follows(id, session.id)
+        return Button {
+            Haptics.tap()
+            if let followed { work.courier.unfollow(followed); return }
+            Task {
+                guard let path else { return }
+                let name = path.split(separator: "/").last.map(String.init) ?? path
+                await work.courier.follow(Run(project: path, name: name, flow: flow, typical: try? await session.gitlab.typical(path, ref: flow.pipeline.ref)), session.account, work)
+                if work.courier.follows(id, session.id) != nil { work.notice = Notice(T.followStarted, .follow, .good) }
+            }
+        } label: { Label(followed == nil ? T.followStart : T.followStop, followed == nil ? .follow : .unfollow).frame(maxWidth: .infinity).contentTransition(.symbolEffect(.replace)) }
+            .softButton()
+            .disabled(path == nil)
     }
 
     private func act(_ done: String?, _ call: Endpoint<Nothing>) {

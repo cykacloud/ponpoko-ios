@@ -1,0 +1,10 @@
+{
+  "phrase.waits": "Что ждёт в ${applicationName}",
+  "phrase.waits.short": "Проверь ${applicationName}",
+  "phrase.status": "Статус пайплайна в ${applicationName}",
+  "phrase.status.project": "Как там ${project} в ${applicationName}",
+  "phrase.run": "Запусти пайплайн в ${applicationName}",
+  "phrase.follow": "Следи за пайплайном в ${applicationName}",
+  "phrase.make": "Создай задачу в ${applicationName}",
+  "phrase.open": "Открой ${section} в ${applicationName}"
+}

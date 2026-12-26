@@ -1,0 +1,32 @@
+{
+  "widgets.noGroup": "В подписи нет App Group",
+  "widgets.nobody": "Войдите в Ponpoko",
+  "widgets.signedOut": "Войдите заново",
+  "widgets.offline": "Нет связи",
+  "widgets.missing": "Не найдено",
+  "widgets.refused": "В запросе ошибка",
+  "widgets.choose": "Удерживайте и выберите запрос",
+  "widgets.demo": "Откройте Ponpoko один раз",
+  "widgets.inbox.empty": "Всё сделано",
+  "widgets.inbox.about": "Что ждёт вашего ответа.",
+  "widgets.run.title": "Пайплайн",
+  "widgets.run.about": "Последний пайплайн проекта или ветки.",
+  "widgets.run.none": "Пайплайнов пока нет",
+  "widgets.reviews.about": "Мердж-реквесты, которые ждут вас, или ваши.",
+  "widgets.days.title": "Активность",
+  "widgets.days.about": "Сколько вы сделали, день за днём.",
+  "widgets.days.count": {
+    "one": "{count} действие",
+    "few": "{count} действия",
+    "many": "{count} действий",
+    "other": "{count} действия"
+  },
+  "widgets.days.today": "сегодня",
+  "widgets.question.title": "Запрос",
+  "widgets.question.about": "Ответ на запрос, сохранённый в приложении.",
+  "widgets.question.none": "Ничего не нашлось",
+  "widgets.hidden": "Скрыто замком приложения",
+  "widgets.new": "Новая задача",
+  "widgets.search": "Поиск в GitLab",
+  "widgets.markDone": "Отметить готовым"
+}

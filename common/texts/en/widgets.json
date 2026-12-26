@@ -1,0 +1,30 @@
+{
+  "widgets.noGroup": "This signature has no App Group",
+  "widgets.nobody": "Sign in to Ponpoko",
+  "widgets.signedOut": "Sign in again",
+  "widgets.offline": "No connection",
+  "widgets.missing": "Can't be found",
+  "widgets.refused": "The query has a mistake",
+  "widgets.choose": "Hold to choose a query",
+  "widgets.demo": "Open Ponpoko once",
+  "widgets.inbox.empty": "All done",
+  "widgets.inbox.about": "What waits for your answer.",
+  "widgets.run.title": "Pipeline",
+  "widgets.run.about": "The latest pipeline of a project or a branch.",
+  "widgets.run.none": "No pipelines yet",
+  "widgets.reviews.about": "Merge requests that wait for you, or your own.",
+  "widgets.days.title": "Activity",
+  "widgets.days.about": "How much you did, day by day.",
+  "widgets.days.count": {
+    "one": "{count} action",
+    "other": "{count} actions"
+  },
+  "widgets.days.today": "today",
+  "widgets.question.title": "Query",
+  "widgets.question.about": "The answer to a query you saved in the app.",
+  "widgets.question.none": "Nothing found",
+  "widgets.hidden": "Hidden by the app's lock",
+  "widgets.new": "New issue",
+  "widgets.search": "Search GitLab",
+  "widgets.markDone": "Mark as done"
+}

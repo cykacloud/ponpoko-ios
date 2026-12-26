@@ -8,3 +8,5 @@ Config/Local.xcconfig
 Package.resolved
 !Packages/*/Package.resolved
 App/Info.plist
+Widgets/Info.plist
+Config/*.entitlements

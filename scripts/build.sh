@@ -11,6 +11,6 @@ if xcodebuild -project Ponpoko.xcodeproj -scheme Ponpoko -configuration "${1:-De
   -derivedDataPath build/derived -IDEBuildingContinueBuildingAfterErrors=YES -skipPackagePluginValidation ARCHS=arm64 CODE_SIGN_IDENTITY=- build > "$log" 2>&1; then
   echo "built: build/derived/Build/Products/${1:-Debug}-iphonesimulator/Ponpoko.app"
 else
-  grep -E '^(/Users[^ ]*: |error:|xcodebuild: error).*(error|warning)' "$log" | sed "s|$PWD/||" | sort -u | cut -c1-260 | head -${LINES_MAX:-45}
+  grep -E '^(/Users[^ ]*: .*(error|warning)|error: |xcodebuild: error)' "$log" | sed "s|$PWD/||" | sort -u | cut -c1-260 | head -${LINES_MAX:-45}
   exit 1
 fi

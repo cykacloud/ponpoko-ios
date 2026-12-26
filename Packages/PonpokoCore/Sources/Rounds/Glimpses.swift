@@ -6,7 +6,7 @@ import Vault
 /// what is here is shown when it can't, and is all it has of the demo.
 public struct Glimpses: Sendable {
     public enum Part: Hashable, Sendable {
-        case inbox, reviews, days
+        case inbox, reviews, days, projects
         /// A branch's newest pipeline; without a project, the newest of all.
         case run(project: String?, ref: String?)
         case question(UUID)
@@ -16,6 +16,7 @@ public struct Glimpses: Sendable {
             case .inbox: "inbox"
             case .reviews: "reviews"
             case .days: "days"
+            case .projects: "projects"
             case let .run(project, ref): "run-" + Data("\(project ?? "")\u{0}\(ref ?? "")".utf8).base64EncodedString().replacing("/", with: "_").suffix(120)
             case let .question(id): "question-" + id.uuidString
             }

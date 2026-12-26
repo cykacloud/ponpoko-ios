@@ -10,7 +10,7 @@ import Vault
 /// A page of the settings. They are opened by value: a link that holds its own view breaks the way when a page under it
 /// opens a person or a project.
 enum SettingsPage: Hashable {
-    case account, appearance, home, tabs, swipes, code, storage, news, about, licences, licence(String)
+    case account, appearance, home, questions, tabs, swipes, code, notices, outside, storage, news, about, licences, licence(String)
 
     // `-page code` at launch is for scripts/shots.sh
     static var asked: SettingsPage? {
@@ -21,6 +21,9 @@ enum SettingsPage: Hashable {
         case "tabs": .tabs
         case "swipes": .swipes
         case "code": .code
+        case "questions": .questions
+        case "notices": .notices
+        case "outside": .outside
         case "storage": .storage
         case "news": .news
         case "about": .about
@@ -62,6 +65,7 @@ public struct SettingsScreen<SignIn: View>: View {
             Section {
                 page(.appearance, T.settingsAppearance, .appearance, .blue)
                 page(.home, T.settingsHome, .home, .orange)
+                if session.server.has(.glql) { page(.questions, T.questionsTitle, .question, .cyan, value: session.questions.isEmpty ? nil : String(session.questions.count)) }
                 page(.tabs, T.settingsTabs, .tabs, .indigo)
                 page(.swipes, T.settingsSwipes, .swipe, .pink)
             }
@@ -70,7 +74,14 @@ public struct SettingsScreen<SignIn: View>: View {
                 language
             }
             Section {
+                page(.notices, T.noticesTitle, .bell, .red, value: work.preferences.notifies ? T.settingsOn : nil)
+                page(.outside, T.outsideTitle, .widget, .blue)
+            }
+            Section {
                 LockToggle()
+                if work.preferences.locked { Toggle(isOn: Binding { work.preferences.shows } set: { work.preferences.shows = $0 }) { TileLabel(T.outsideShows, .eye, .gray) } }
+            } footer: { if work.preferences.locked { Text(T.outsideShowsAbout) } }
+            Section {
                 page(.storage, T.settingsStorage, .deviceFloppy, .gray)
             }
             Section {
@@ -119,7 +130,10 @@ public struct SettingsScreen<SignIn: View>: View {
         case .home: ArrangeCards().screen(T.settingsHome)
         case .tabs: TabSettings().screen(T.settingsTabs)
         case .swipes: SwipeSettings().screen(T.settingsSwipes)
+        case .questions: QuestionsScreen()
         case .code: CodeSettings().screen(T.settingsCode)
+        case .notices: NoticeSettings().screen(T.noticesTitle)
+        case .outside: OutsideSettings().screen(T.outsideTitle)
         case .storage: StorageSettings().screen(T.settingsStorage)
         case .news: WhatsNewScreen()
         case .about: AboutScreen().screen(T.settingsAboutApp)
@@ -196,7 +210,7 @@ private struct LockToggle: View {
     }
     /// Asked both ways: nobody turns it off on an unlocked phone, or on where it can't work.
     private func set(_ on: Bool) async {
-        if (try? await LAContext().evaluatePolicy(.deviceOwnerAuthentication, localizedReason: T.lockReason)) == true { work.preferences.locked = on }
+        if (try? await LAContext().evaluatePolicy(.deviceOwnerAuthentication, localizedReason: T.lockReason)) == true { work.preferences.locked = on; if work.preferences.hides { Finder.forgetAll() } }
     }
 }
 

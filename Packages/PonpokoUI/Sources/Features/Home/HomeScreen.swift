@@ -62,6 +62,7 @@ public struct HomeScreen: View {
         async let e: Void = cards.contains(.issues) || cards.contains(.attention) ? issues.load("home issues", session) { try await $0.page(Calls.issues(.assigned, IssueFilter()), 1, size: 20).items } : ()
         async let f: Void = cards.contains(.activity) ? events.load("home week", session) { try await $0.page(Calls.events(of: me, after: week), 1, size: 100).items } : ()
         _ = await (a, b, c, d, e, f)
+        Finder.keep((projects.value ?? []).map(Finder.Thing.init) + (issues.value ?? []).map(Finder.Thing.init) + ((reviews.value?.toReview ?? []) + (reviews.value?.created ?? [])).map(Finder.Thing.init), session)
     }
 
     @ViewBuilder private func card(_ card: Preferences.Card) -> some View {
@@ -75,6 +76,7 @@ public struct HomeScreen: View {
         case .activity: week
         // the sidebar of an iPad has them all
         case .places: if width == .compact { places }
+        case .questions: if session.server.has(.glql) { ForEach(session.questions) { QuestionCard(question: $0) } }
         }
     }
 
@@ -219,16 +221,49 @@ private struct Week {
     }
 }
 
+/// What a saved question finds now. Its own state, so that cards come and go without the screen's.
+private struct QuestionCard: View {
+    @Environment(Session.self) private var session
+    @Environment(Router.self) private var router
+    @State private var found = Loaded<Found>()
+    var question: Question
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Heading(question.name, count: found.value?.count) { router.open(question) }
+            Card {
+                if let items = found.value?.items {
+                    if items.isEmpty { Text(T.widgetsQuestionNone).foregroundStyle(.secondary) }
+                    ForEach(Array(items.prefix(3).enumerated()), id: \.offset) { i, item in
+                        if i > 0 { Divider().padding(.leading, 40) }
+                        AnswerRow(item).buttonStyle(.plain)
+                    }
+                } else if let failure = found.failure { Label(failure.words, failure.icon).foregroundStyle(.secondary) } else { Skeleton(rows: 2) }
+            }
+            .padding(.horizontal, 16)
+        }
+        .keeping(every: 120, id: session.changes) { await load() }
+        .onChange(of: question.glql) { Task { await load() } }
+    }
+
+    private func load() async {
+        let block = question.glql.block
+        await found.load("glql card \(question.id)", session) { try await $0.get(Calls.glql(block)) }
+    }
+}
+
 /// A card's name with a way to all of it, as in the App Store.
 private struct Heading: View {
     var title: String
+    var count: Int?
     var open: () -> Void
-    init(_ title: String, open: @escaping () -> Void) { self.title = title; self.open = open }
+    init(_ title: String, count: Int? = nil, open: @escaping () -> Void) { self.title = title; self.count = count; self.open = open }
     var body: some View {
         Button(action: open) {
             HStack(spacing: 4) {
-                Text(title).font(.title2.weight(.bold)).foregroundStyle(.primary)
+                Text(title).font(.title2.weight(.bold)).foregroundStyle(.primary).multilineTextAlignment(.leading)
                 Image(icon: .chevronRight).font(.subheadline.weight(.bold)).foregroundStyle(.secondary)
+                if let count { Spacer(minLength: 8); Text(String(count)).font(.title3.weight(.semibold)).monospacedDigit().foregroundStyle(.secondary).contentTransition(.numericText()) }
             }
             .contentShape(.rect)
         }

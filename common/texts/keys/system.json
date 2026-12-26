@@ -1,0 +1,131 @@
+{
+  "entity.account": {
+    "about": "What Shortcuts and widget settings call an account"
+  },
+  "entity.project": {
+    "about": "What Shortcuts and widget settings call a project"
+  },
+  "entity.question": {
+    "about": "What Shortcuts and widget settings call a saved query"
+  },
+  "entity.section": {
+    "about": "What Shortcuts call a part of the app"
+  },
+  "section.inbox": {
+    "about": "A part of the app, in Shortcuts"
+  },
+  "section.reviews": {
+    "about": "A part of the app, in Shortcuts"
+  },
+  "section.issues": {
+    "about": "A part of the app, in Shortcuts"
+  },
+  "section.projects": {
+    "about": "A part of the app, in Shortcuts"
+  },
+  "section.pipelines": {
+    "about": "A part of the app, in Shortcuts"
+  },
+  "section.home": {
+    "about": "A part of the app, in Shortcuts"
+  },
+  "section.search": {
+    "about": "A part of the app, in Shortcuts"
+  },
+  "setup.which": {
+    "about": "In a widget's settings: which merge requests it shows"
+  },
+  "setup.toReview": {
+    "about": "One of the choices"
+  },
+  "setup.mine": {
+    "about": "One of the choices"
+  },
+  "setup.branch": {
+    "about": "In a widget's settings: a branch, empty for any"
+  },
+  "setup.inbox": {
+    "about": "Title of the inbox widget's settings"
+  },
+  "setup.run": {
+    "about": "Title of the pipeline widget's settings"
+  },
+  "setup.reviews": {
+    "about": "Title of the merge requests widget's settings"
+  },
+  "setup.days": {
+    "about": "Title of the activity widget's settings"
+  },
+  "setup.question": {
+    "about": "Title of the query widget's settings"
+  },
+  "intent.done": {
+    "about": "Name of an action: mark a to-do as done"
+  },
+  "intent.refresh": {
+    "about": "Name of an action: ask the server about a followed pipeline now"
+  },
+  "intent.stop": {
+    "about": "Name of an action: stop following a pipeline"
+  },
+  "intent.open": {
+    "about": "Name of an action"
+  },
+  "intent.open.summary": {
+    "about": "The same action with its parameter"
+  },
+  "intent.new": {
+    "about": "Name of an action: a form for a new issue"
+  },
+  "intent.find": {
+    "about": "Name of an action: opens the search"
+  },
+  "intent.waits": {
+    "about": "Name of an action: says what is in the inbox"
+  },
+  "intent.waits.about": {
+    "about": "Description of the action"
+  },
+  "intent.status": {
+    "about": "Name of an action: the newest pipeline's state"
+  },
+  "intent.status.summary": {
+    "about": "The same with its parameters"
+  },
+  "intent.run": {
+    "about": "Name of an action: starts a pipeline"
+  },
+  "intent.run.summary": {
+    "about": "The same with its parameters"
+  },
+  "intent.follow": {
+    "about": "Name of an action"
+  },
+  "intent.follow.summary": {
+    "about": "The same with its parameter"
+  },
+  "intent.make": {
+    "about": "Name of an action: creates an issue without opening the app"
+  },
+  "intent.make.summary": {
+    "about": "The same with its parameters"
+  },
+  "intent.project": {
+    "about": "Name of an action"
+  },
+  "intent.project.summary": {
+    "about": "The same with its parameter"
+  },
+  "param.name": {
+    "about": "Parameter of an action: an issue's title"
+  },
+  "param.text": {
+    "about": "Parameter of an action: an issue's description"
+  },
+  "param.name.ask": {
+    "about": "Siri asks for the title"
+  },
+  "param.project.ask": {
+    "about": "Siri asks for the project"
+  }
+}

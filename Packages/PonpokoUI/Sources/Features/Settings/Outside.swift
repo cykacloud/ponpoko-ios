@@ -1,0 +1,139 @@
+import AppIntents
+import Design
+import GitLabAPI
+import Glance
+import Kit
+import Rounds
+import SwiftUI
+import Texts
+import Vault
+import WidgetKit
+
+// What the app does while it is closed: notifications, widgets, Siri, the system's search.
+
+struct NoticeSettings: View {
+    @Environment(Workspace.self) private var work
+    @Environment(\.scenePhase) private var phase
+
+    var body: some View {
+        @Bindable var work = work
+        let courier = work.courier, on = work.preferences.notifies
+        Grouped {
+            Section {
+                Toggle(isOn: Binding { on } set: { new in Task { await turn(new) } }) { TileLabel(T.noticesTitle, .bell, .red) }
+                if on, courier.allowed == false {
+                    Button { if let url = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(url) } } label: {
+                        VStack(alignment: .leading, spacing: 4) { Label(T.noticesOff, .alertTriangle).foregroundStyle(Theme.warn); Text(T.noticesAllow).foregroundStyle(Theme.accent) }
+                    }
+                }
+            } footer: { Text(T.noticesAbout) }
+            if on {
+                Part(T.noticesKinds) {
+                    kind(.mentions, T.noticesMentions, .at, .orange)
+                    kind(.reviews, T.noticesReviews, .eye, .indigo)
+                    kind(.assigned, T.noticesAssigned, .userFilled, .green)
+                    kind(.builds, T.noticesBuilds, .x, .red)
+                    kind(.other, T.noticesOther, .bell, .gray)
+                }
+                Section {
+                    Toggle(isOn: $work.preferences.badge) { TileLabel(T.noticesBadge, .badge, .red) }
+                    ValueRow(T.noticesLooked, courier.memory.looked.map { Ago.words($0) } ?? T.noticesNever)
+                }
+            }
+            Part(T.noticesFollowing, footer: T.noticesFollowingAbout) {
+                Picker(T.noticesFollowing, selection: $work.preferences.following) { Text(T.noticesSystem).tag(Preferences.Following.system); Text(T.noticesOwn).tag(Preferences.Following.own) }.pickerStyle(.inline).labelsHidden()
+                ForEach(courier.memory.followed) { run in
+                    HStack(spacing: 12) {
+                        StatusMark(Status(run.status), size: 24)
+                        VStack(alignment: .leading, spacing: 0) { Text(run.name); Text(run.ref.map(Ref.short) ?? "#\(run.pipeline)").font(.footnote).foregroundStyle(.secondary).lineLimit(1) }
+                        Spacer(minLength: 8)
+                        Button(T.followStop) { Haptics.tap(); withAnimation { courier.unfollow(run) } }.softButton(.small)
+                    }
+                }
+            }
+        }
+        .animation(.default, value: on)
+        .task(id: phase) { await courier.readPermission() }
+        .onChange(of: work.preferences.badge) { Task { await courier.badge(work) } }
+    }
+
+    private func turn(_ on: Bool) async {
+        work.preferences.notifies = on
+        // the system asks once; after a no the row above says where to change it
+        if on { _ = await work.courier.ask() }
+        await work.courier.badge(work)
+        work.courier.plan(work)
+    }
+
+    private func kind(_ kind: Todo.Kind, _ title: String, _ icon: Icon, _ color: Color) -> some View {
+        Toggle(isOn: Binding { work.preferences.news.contains(kind) } set: { on in if on { work.preferences.news.append(kind) } else { work.preferences.news.removeAll { $0 == kind } } }) { TileLabel(title, icon, color) }
+    }
+}
+
+/// The widgets as they will stand on the home screen, with what is true now.
+struct OutsideSettings: View {
+    @Environment(Workspace.self) private var work
+    @Environment(Session.self) private var session
+    @State private var waiting: Waiting?
+    @State private var reviews: Reviews?
+    @State private var run: Run??
+    @State private var days: Days?
+    @State private var found: Found?
+
+    var body: some View {
+        @Bindable var work = work
+        Grouped {
+            if work.common == nil {
+                Section { VStack(alignment: .leading, spacing: 4) { Label(T.outsideNoGroup, .alertTriangle).font(.headline).foregroundStyle(Theme.warn); Text(T.outsideNoGroupText).font(.subheadline).foregroundStyle(.secondary) } }
+            }
+            Section {
+                VStack(spacing: 16) {
+                    HStack(spacing: 16) {
+                        card(.systemSmall, waiting) { InboxGlance($0) { _ in EmptyView() } }
+                        card(.systemSmall, reviews) { ReviewsGlance($0, mine: false) }
+                    }
+                    card(.systemMedium, run) { RunGlance($0, now: .now) }
+                    card(.systemMedium, days) { DaysGlance($0, now: .now) }
+                    if let question = session.questions.first { card(.systemMedium, found) { AnswerGlance(question.name, id: question.id, $0) } }
+                }
+                .frame(maxWidth: .infinity)
+                .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
+            } footer: { Text(T.outsideHow) }
+            Section {
+                Button { if let url = URL(string: "shortcuts://") { UIApplication.shared.open(url) } } label: {
+                    HStack { TileLabel(T.outsideSiri, .shortcuts, .indigo); Image(icon: .externalLink).font(.footnote.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true) }
+                }
+                .foregroundStyle(.primary)
+            } footer: { Text(T.outsideSiriAbout) }
+            Section { Toggle(isOn: $work.preferences.searchable) { TileLabel(T.outsideSearch, .search, .gray) } } footer: { Text(T.outsideSearchAbout) }
+        }
+        .task { await load() }
+        .onChange(of: work.preferences.searchable) { if !work.preferences.searchable { Finder.forgetAll() } }
+    }
+
+    private func load() async {
+        let (gitlab, me, question) = (session.gitlab, session.me.id, session.questions.first)
+        async let a = try? gitlab.waiting()
+        async let b = try? gitlab.reviews()
+        async let c = try? gitlab.run(in: nil, ref: nil)
+        async let d = try? gitlab.days(of: me, 140, known: nil)
+        waiting = await a
+        reviews = await b
+        run = await c
+        days = await d
+        if let question { found = try? await gitlab.get(Calls.glql(question.glql.block)) }
+    }
+
+    private func card<V: Sendable>(_ family: WidgetFamily, _ value: V?, @ViewBuilder _ content: (Sight<V>) -> some View) -> some View {
+        return SwiftUI.Group {
+            if let value { content(Sight(value, account: session.id, server: session.instance, accent: work.preferences.accent)) } else { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity) }
+        }
+        .padding(16)
+        .frame(maxWidth: family == .systemSmall ? 170 : 356).frame(height: 162)
+        .background(Theme.surface, in: .rect(cornerRadius: 24, style: .continuous))
+        // a picture of a widget: its links are for the home screen
+        .allowsHitTesting(false)
+        .environment(\.drawnFamily, family)
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    }
+}

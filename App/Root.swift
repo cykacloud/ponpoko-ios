@@ -9,6 +9,7 @@ import Pipelines
 import Planning
 import Projects
 import Reviews
+import Rounds
 import Search
 import Settings
 import Snippets
@@ -21,12 +22,11 @@ import Wiki
 /// Who is here: nobody yet, or somebody whose GitLab is open.
 struct Root: View {
     @Environment(Workspace.self) private var work
-    @Binding var opened: Place?
 
     var body: some View {
         ZStack {
             if let session = work.session {
-                Main(opened: $opened)
+                Main()
                     .environment(session)
                     // another account is another set of screens
                     .id(session.id)
@@ -54,11 +54,14 @@ struct Main: View {
     @Environment(Session.self) private var session
     @Environment(\.horizontalSizeClass) private var width
     @Environment(\.scenePhase) private var phase
-    @Binding var opened: Place?
     @State private var tab = Tab.place(.home)
     @State private var routers: [Tab: Router] = [:]
     @State private var settings: Router?
     @State private var showsChanges = false
+    @State private var writesIssue = false
+    #if DEBUG
+    @State private var asksQuestion = false
+    #endif
 
     // a phone has room for the chosen four; the sidebar of an iPad shows everything
     private var places: [Preferences.Place] {
@@ -78,15 +81,19 @@ struct Main: View {
         .tabBarMinimizeBehavior(.onScrollDown)
         .modifier(ChangesBar(count: session.desk.count) { showsChanges = true })
         .sheet(isPresented: $showsChanges) { ChangesSheet { router(tab).open($0) } }
-        .environment(\.destinations, Destinations(place: { AnyView(Destination.view($0)) }, section: { AnyView(Destination.section($0)) }))
+        .sheet(isPresented: $writesIssue) { NewIssue(project: nil) { router(tab).open(.issue(ProjectID(path: $0.path), $0.iid)) } }
+        #if DEBUG
+        .sheet(isPresented: $asksQuestion) { QuestionEditor(session.questions.first) }
+        #endif
+        .environment(\.destinations, Destination.all)
         .environment(\.sections, Sections(show))
         .sheet(item: $settings) { router in
             // the large title stands where a sheet has its cross, and the system would fold the cross into a menu
             Way(router) { Destination.section(.settings).toolbar { ToolbarItem(placement: .topBarTrailing) { CloseButton() } } }
-                .environment(\.destinations, Destinations(place: { AnyView(Destination.view($0)) }, section: { AnyView(Destination.section($0)) }))
+                .environment(\.destinations, Destination.all)
         }
         .onAppear(perform: start)
-        .onChange(of: opened) { if let place = opened { router(tab).open(place); opened = nil } }
+        .onChange(of: work.door) { enter() }
         .task { await work.refresh() }
         // what was written without a connection goes out with the first one
         .task(id: Reach.shared.online && phase == .active) {
@@ -105,17 +112,43 @@ struct Main: View {
         if places.contains(place) { tab = .place(place) } else if place == .settings { settings = Router() } else { router(tab).open(place) }
     }
 
+    /// Goes where a link, a widget, a notification or Siri has asked to.
+    private func enter() {
+        guard let door = work.door else { return }
+        func mine(_ account: UUID?) -> Bool {
+            guard let other = work.book.accounts.first(where: { $0.id == account }), other.id != session.id else { return true }
+            // its own screens come in place of these, and find the door still open
+            work.open(other)
+            return false
+        }
+        switch door {
+        case let .page(url, account):
+            let owner = account ?? ([session.account] + work.book.accounts).first { Place(url: url, on: $0.instance) != nil }?.id
+            guard mine(owner) else { return }
+            // what the app has no screen for opens where it does have one
+            if let place = Place(url: url, on: session.instance) { router(tab).open(place) } else if url.scheme?.hasPrefix("http") == true { UIApplication.shared.open(url) }
+        case let .section(place, account): guard mine(account) else { return }; show(place)
+        case .search: tab = .search
+        case .newIssue: writesIssue = true
+        case let .question(id, account): guard mine(account) else { return }; if let question = session.questions.first(where: { $0.id == id }) { router(tab).open(question) }
+        }
+        settings = nil
+        work.door = nil
+    }
+
     private func start() {
         for t in Preferences.Place.allCases.map(Tab.place) + [.search] where routers[t] == nil { routers[t] = Router() }
         let first = work.preferences.start
         tab = .place(places.contains(first) ? first : places[0])
-        if let place = opened { router(tab).open(place); opened = nil }
+        enter()
         #if DEBUG
         if Launch.arguments.contains("-changed") { changeSomething() }
         if Launch.value("-sheet") == "changes" { showsChanges = true }
         if let name = Launch.value("-section") {
             if name == "search" { tab = .search } else if let p = Preferences.Place(rawValue: name) { show(p) }
         }
+        if Launch.value("-sheet") == "query" { asksQuestion = true }
+        if let door = Launch.value("-door").flatMap(URL.init).flatMap(Door.init) { work.door = door }
         if let address = Launch.value("-open"), let url = URL(string: address), let place = Place(url: url, on: session.instance) { router(tab).open(place) }
         #endif
     }
@@ -168,6 +201,8 @@ extension Router: @retroactive Identifiable {}
 
 /// The one place that knows which feature draws what.
 enum Destination {
+    static let all = Destinations(place: { AnyView(view($0)) }, section: { AnyView(section($0)) }, question: { AnyView(QuestionScreen($0)) })
+
     @ViewBuilder static func view(_ place: Place) -> some View {
         switch place {
         case let .project(id): ProjectScreen(id)
