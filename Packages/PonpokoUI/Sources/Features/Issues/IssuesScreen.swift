@@ -133,8 +133,11 @@ public struct IssueScreen: View {
                     header(issue)
                 }
                 .listRowBackground(Color.clear).listRowSeparator(.hidden).listRowInsets(.init(top: 0, leading: 4, bottom: 8, trailing: 4))
-                if let text = issue.description, !text.allSatisfy(\.isWhitespace) {
-                    Section { ProseView(text, in: place, tick: session.canWrite ? { task, on in Task { await set(["description": .string(Prose.tick(text, task: task, on))]) } } : nil).padding(.vertical, 4) }
+                Section {
+                    if let text = issue.description, !text.allSatisfy(\.isWhitespace) {
+                        ProseView(text, in: place, tick: session.canWrite ? { task, on in Task { await set(["description": .string(Prose.tick(text, task: task, on))]) } } : nil).padding(.vertical, 4)
+                    }
+                    if let talk { SubjectCheers(talk).listRowSeparator(.hidden) }
                 }
                 Section {
                     row(T.mrAssignees, .userFilled, .green, .assignees) { if let people = issue.assignees, !people.isEmpty { if people.count == 1 { Text(people[0].name).lineLimit(1) }; Faces(people, size: 26) } else { Text(T.commonNobody) } }
@@ -233,6 +236,7 @@ public struct IssueScreen: View {
         if !talk.discussions.isEmpty {
             Section {} header: { TalkHeader(open: 0, quiet: quiet, showsAll: $showsAll) }.listSectionSpacing(0)
             ForEach(talk.discussions) { thread in ThreadSection(thread, in: talk, place: place, showsAll: showsAll) }
+            WaitingLetters(talk, place: place)
         }
     }
 }

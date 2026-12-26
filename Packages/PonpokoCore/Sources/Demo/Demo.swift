@@ -231,7 +231,7 @@ struct World: @unchecked Sendable {
         case "diffs": return page(list("diffs"), query)
         case "commits": return page(Array(list("commits").prefix(3)), query)
         case "pipelines": return page(list("flows").filter { ($0["ref"] as? String) == "refs/merge-requests/\(path[3])/head" }.map(pipeline), query)
-        case "notes" where path.count > 6, "award_emoji": return react(full, method, path, body)
+        case "award_emoji": return reactions(on: full)
         case "discussions", "notes": return talk(full, method, path, body)
         case "draft_notes":
             if method == "GET" { return json(drafts.filter { $0["_of"] as? String == full }) }
@@ -253,7 +253,7 @@ struct World: @unchecked Sendable {
 
     private mutating func issue(_ method: String, _ project: String, _ path: [String], _ query: [String: String], _ body: Map) -> Answer {
         let full = "\(project)#\(path[3])"
-        if path.count > 4 { return path.contains("award_emoji") ? react(full, method, path, body) : talk(full, method, path, body) }
+        if path.count > 4 { return path[4] == "award_emoji" ? reactions(on: full) : talk(full, method, path, body) }
         guard method == "PUT" else { return list("issues").first { ($0["references"] as? Map)?["full"] as? String == full }.map { json($0) } ?? .nothing }
         return edit("issues", full) { i in
             if let text = body["description"] { i["description"] = text }
@@ -420,6 +420,10 @@ struct World: @unchecked Sendable {
                 }]]
             }]
             return json(["data": ["project": ["pipeline": p]]])
+        case "Cheers":
+            let issue = query.contains("issue(iid"), full = "\(variables["path"] ?? "")\(issue ? "#" : "!")\(variables["iid"] ?? "")"
+            return json(["data": ["project": [issue ? "issue" : "mergeRequest": cheers(full, issue ? "Issue" : "MergeRequest")]]])
+        case "Cheer": return cheer(variables["id"] as? String ?? "", variables["name"] as? String ?? "")
         case "Conflicts": return json(["data": ["project": ["mergeRequest": conflicts(variables["path"] as? String ?? "", variables["iid"] as? String ?? "")]]])
         case "ResolveConflicts":
             let input = variables["input"] as? Map ?? [:]

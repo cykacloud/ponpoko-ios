@@ -39,6 +39,13 @@ struct Sandbox {
         // a comment, its edit, an answer to it, and gone again
         let note = try await gitlab.get(Calls.comment(on, "hello"))
         #expect(try await gitlab.get(Calls.edit(on, note: note.id, "hello again")).body == "hello again")
+        let path = try await gitlab.get(Calls.project(project)).pathWithNamespace, me = try await gitlab.get(Calls.me).username
+        try await gitlab.cheer(gitlab.cheers(path, on).subject, "rocket")
+        try await gitlab.cheer("gid://gitlab/Note/\(note.id)", "eyes")
+        let cheers = try await gitlab.cheers(path, on)
+        #expect(cheers.own == [.init(name: "rocket", people: [me])] && cheers.notes[note.id] == [.init(name: "eyes", people: [me])])
+        try await gitlab.cheer(cheers.subject, "rocket")
+        #expect(try await gitlab.cheers(path, on).own.isEmpty)
         try await gitlab.run(Calls.delete(on, note: note.id))
 
         // a thread on a changed line, with a suggestion in it
@@ -128,5 +135,49 @@ extension Sandbox {
         _ = try await gitlab.get(Calls.act(project, job: job.id, .cancel))
         #expect(try await ["canceled", "canceling"].contains(gitlab.get(Calls.job(project, job.id)).status))
         try await gitlab.run(Endpoint(.delete, ["projects", project.raw, "repository", "branches", branch]))
+    }
+
+    /// Two people change one line: the server refuses to write over it, and the merge request's conflict is settled here.
+    @Test func aConflictIsSettled() async throws {
+        let branch = "clash-\(Int(Date.now.timeIntervalSince1970))", file = "\(branch).txt"
+        _ = try await gitlab.get(Calls.commit(project, on: "main", "add \(branch)", [.create(file, text: "one\ntwo\nthree\n")]))
+        let read = try await gitlab.get(Calls.file(project, file, ref: "main"))
+        _ = try await gitlab.get(Calls.commit(project, on: branch, from: "main", "mine", [.update(file, text: "one\nmine\nthree\n", seen: read.lastCommitId)]))
+        _ = try await gitlab.get(Calls.commit(project, on: "main", "theirs", [.update(file, text: "one\ntheirs\nthree\n", seen: read.lastCommitId)]))
+        await #expect { _ = try await gitlab.get(Calls.commit(project, on: "main", "over it", [.update(file, text: "x\n", seen: read.lastCommitId)])) } throws: {
+            if case let Failure.invalid(message) = $0 { message.contains("has changed since") } else { false }
+        }
+        let mr = try await gitlab.get(Calls.createMergeRequest(project, from: branch, to: "main", title: "Clash"))
+        _ = try await ready(mr.iid) { $0.hasConflicts == true && $0.detailedMergeStatus == "conflict" }
+        let path = try await gitlab.get(Calls.project(project)).pathWithNamespace
+        let conflicts = try await gitlab.conflicts(path, mr.iid)
+        #expect(conflicts.status == "has_conflicts")
+        let found = try #require(conflicts.files.first)
+        #expect(found.ours == file && found.places?.first?.ours == ["mine"] && found.places?.first?.theirs == ["theirs"])
+        if try await Server.ask(gitlab).has(.resolveConflicts) {
+            try await gitlab.resolve(path, mr.iid, [(found, .text("one\nmine and theirs\nthree\n"))], message: nil)
+            #expect(try await gitlab.get(Calls.file(project, file, ref: branch)).data == Data("one\nmine and theirs\nthree\n".utf8))
+        }
+        _ = try await gitlab.get(Calls.update(project, mr: mr.iid, ["state_event": "close"]))
+        try await gitlab.run(Calls.deleteBranch(project, branch))
+    }
+
+    @Test func branchesTagsAndTheRest() async throws {
+        let name = "try-\(Int(Date.now.timeIntervalSince1970))"
+        _ = try await gitlab.get(Calls.createBranch(project, name, from: "main"))
+        let commit = try await gitlab.get(Calls.commit(project, on: name, "move about", [.create("\(name)/a.txt", text: "a\nb\n")]))
+        _ = try await gitlab.get(Calls.commit(project, on: name, "and again", [.move(from: "\(name)/a.txt", to: "\(name)/b.txt", text: "a\nc\n")]))
+        #expect(try await gitlab.get(Calls.compare(project, from: "main", to: name)).commits.count == 2)
+        #expect(try await gitlab.get(Calls.blame(project, "\(name)/b.txt", ref: name)).flatMap(\.lines) == ["a", "c"])
+        try await gitlab.run(Calls.createTag(project, "v-\(name)", at: name, message: "a tag"))
+        #expect(try await gitlab.page(Calls.tags(project, search: "v-\(name)")).items.first?.message == "a tag")
+        // the file was moved since, so taking the commit back can't work, and the server says why
+        await #expect(throws: Failure.self) { _ = try await gitlab.get(Calls.carry(project, commit.id, to: "main", back: true)) }
+        #expect(try await gitlab.get(Calls.lint(project, "job:\n  script: echo hi\n")).valid)
+        #expect(try await gitlab.get(Calls.lint(project, "job: 1")).valid == false)
+        let tar = try await gitlab.file(Calls.archive(project, ref: name))
+        #expect(try Data(contentsOf: tar).count > 1024)
+        try await gitlab.run(Calls.deleteTag(project, "v-\(name)"))
+        try await gitlab.run(Calls.deleteBranch(project, name))
     }
 }

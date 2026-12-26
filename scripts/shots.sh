@@ -46,6 +46,17 @@ screens=(
   "file|-open $web/blob/main/Sources/Sky/SkyRenderer.swift"
   "commit|-open $web/commit/9b7e51d0"
   "commits|-open $web/commits/main"
+  "readme|-open $web/blob/main/README.md"
+  "blame|-open $web/blame/main/Sources/Sky/SkyRenderer.swift"
+  "branches|-open $web/branches"
+  "tags|-open $web/tags"
+  "compare|-open $web/compare/main...sky-tiles"
+  "conflicts|-open https://gitlab.example/hoshi/website/-/merge_requests/41/conflicts"
+  "root|-changed -open $web/tree/main"
+  "edited|-changed -edit -open $web/blob/main/Sources/Sky/SkyRenderer.swift"
+  "changes|-changed -sheet changes"
+  "group|-open https://gitlab.example/groups/hoshi"
+  "user|-open https://gitlab.example/users/mika"
 )
 xcrun simctl boot "$device" 2>/dev/null || true
 xcrun simctl bootstatus "$device" > /dev/null

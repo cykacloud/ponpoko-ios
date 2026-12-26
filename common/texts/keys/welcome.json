@@ -3,13 +3,13 @@
     "about": "Under the app's name on the first screen"
   },
   "welcome.cloud": {
-    "about": "Under \"gitlab.com\""
+    "about": "The main button of the first screen"
   },
   "welcome.own": {
-    "about": "Empty field for an address"
+    "about": "Button and title: a self-managed GitLab"
   },
   "welcome.demo": {
-    "about": "Button"
+    "about": "Button: look at the app without an account"
   },
   "welcome.privacy": {
     "about": "At the foot of the first screen"
@@ -24,7 +24,7 @@
     "about": "Under the field"
   },
   "signIn.browser": {
-    "about": "Heading"
+    "about": "The main button: sign in on GitLab's own page"
   },
   "signIn.browserText": {
     "about": "Under the heading"
@@ -67,5 +67,26 @@
   },
   "signIn.keychain": {
     "about": "the Keychain refused to keep a token, usually because of how the app was signed; {code} is the system's number"
+  },
+  "welcome.address": {
+    "about": "Header over the field with a server's address"
+  },
+  "welcome.reviews": {
+    "about": "A point of the first screen"
+  },
+  "welcome.reviewsText": {
+    "about": "Under it"
+  },
+  "welcome.pipelines": {
+    "about": "A point of the first screen"
+  },
+  "welcome.pipelinesText": {
+    "about": "Under it"
+  },
+  "welcome.code": {
+    "about": "A point of the first screen"
+  },
+  "welcome.codeText": {
+    "about": "Under it"
   }
 }

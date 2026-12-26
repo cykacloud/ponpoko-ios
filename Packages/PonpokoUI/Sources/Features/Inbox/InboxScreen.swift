@@ -85,6 +85,8 @@ public struct InboxScreen: View {
         let old = pages.items
         pages.items.removeAll { $0.id == todo.id }
         session.waiting = max(0, session.waiting - 1)
+        // without a connection it is done here, and there when there is one
+        if !Reach.shared.online { session.post.leave(.todoDone(todo.id)); return }
         if await !work.act({ _ = try await session.gitlab.run(Calls.done(todo: todo.id)) }) { pages.items = old; await session.count() }
     }
     private func finishAll() async {

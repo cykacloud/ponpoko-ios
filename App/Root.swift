@@ -108,6 +108,8 @@ struct Main: View {
         tab = .place(places.contains(first) ? first : places[0])
         if let place = opened { router(tab).open(place); opened = nil }
         #if DEBUG
+        if Launch.arguments.contains("-changed") { changeSomething() }
+        if Launch.value("-sheet") == "changes" { showsChanges = true }
         if let name = Launch.value("-section") {
             if name == "search" { tab = .search } else if let p = Preferences.Place(rawValue: name) { show(p) }
         }
@@ -115,6 +117,20 @@ struct Main: View {
         #endif
     }
 }
+
+#if DEBUG
+private extension Main {
+    /// For pictures of a branch with changes in it.
+    func changeSomething() {
+        session.desk.change("hoshi/planetarium", "main") { set in
+            guard set.isEmpty else { return }
+            set.write("# Changelog\n\n## 3.2\n\n- The sky is drawn in tiles, four times faster\n- Names of constellations in twelve languages\n", to: "CHANGELOG.md", before: "# Changelog\n\n## 3.1\n\n- Names of constellations in twelve languages\n", seen: nil)
+            set.create("Sources/Sky/Tile.swift", text: "/// A piece of the sky with the stars in it.\nstruct Tile: Hashable {\n    var x: Int\n    var y: Int\n    var stars: Range<Int>\n}\n")
+            set.delete("LICENSE", before: "MIT\n", seen: nil)
+        }
+    }
+}
+#endif
 
 /// Over the tabs while something is changed and not committed, where Music keeps what is playing.
 private struct ChangesBar: ViewModifier {

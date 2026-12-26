@@ -211,6 +211,9 @@ public struct FileScreen: View {
         if source == nil || source?.text != text { build() }
         // a file just made is there to be written
         if change?.kind == .added, change?.after == "" { source?.write() }
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-edit") { edit() }
+        #endif
     }
 }
 

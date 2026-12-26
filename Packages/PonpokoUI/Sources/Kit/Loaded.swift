@@ -91,17 +91,19 @@ public final class Pages<Item: Codable & Sendable & Identifiable> where Item.ID:
 public struct Showing<Value: Codable & Sendable, Content: View>: View {
     var loaded: Loaded<Value>
     var retry: () async -> Void
-    var content: (Value) -> Content
+    var content: Content?
 
-    public init(_ loaded: Loaded<Value>, retry: @escaping () async -> Void, @ViewBuilder content: @escaping (Value) -> Content) {
+    /// The content is made right here, in the body of the screen that asks: made later it would be drawn without the
+    /// screen's own state being watched, and stay as it was when that changes.
+    public init(_ loaded: Loaded<Value>, retry: @escaping () async -> Void, @ViewBuilder content: (Value) -> Content) {
         self.loaded = loaded
         self.retry = retry
-        self.content = content
+        self.content = loaded.value.map(content)
     }
 
     public var body: some View {
-        if let value = loaded.value {
-            content(value)
+        if let content {
+            content
         } else if let failure = loaded.failure, !loaded.busy {
             ScrollView { Trouble(failure, retry: retry).padding(.top, 80) }.background { Backdrop() }
         } else {

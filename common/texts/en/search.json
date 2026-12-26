@@ -8,5 +8,6 @@
   "search.people": "People",
   "search.open": "Open {what}",
   "search.codeOff": "Code search is off here",
-  "search.codeOffText": "Searching code across all projects needs Advanced or Exact code search on the server."
+  "search.codeOffText": "Searching code across all projects needs Advanced or Exact code search on the server.",
+  "search.forget": "Clear"
 }

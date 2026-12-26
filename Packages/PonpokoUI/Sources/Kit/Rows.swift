@@ -426,3 +426,19 @@ private struct OwnBar: ViewModifier {
     @Environment(\.horizontalSizeClass) private var width
     func body(content: Content) -> some View { content.toolbarVisibility(width == .compact ? .hidden : .automatic, for: .tabBar) }
 }
+
+/// Words found in a file, with the lines around them.
+public struct FoundRow: View {
+    var found: FoundCode
+    var project: ProjectID
+    public init(_ found: FoundCode, project: ProjectID? = nil) { self.found = found; self.project = project ?? ProjectID(found.projectId ?? 0) }
+    public var body: some View {
+        NavigationLink(value: Place.file(project, ref: found.ref ?? "HEAD", path: found.path, line: found.startline)) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(found.path).font(.subheadline).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head)
+                Text(found.data.trimmingCharacters(in: .newlines)).font(Mono.caption).foregroundStyle(.primary).lineLimit(4)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}

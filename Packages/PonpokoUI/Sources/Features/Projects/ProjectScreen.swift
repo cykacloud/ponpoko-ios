@@ -8,6 +8,7 @@ import Texts
 /// A project's front page: what it is, the ways into it, its readme.
 public struct ProjectScreen: View {
     nonisolated struct Whole: Codable, Sendable { var project: Project; var pipeline: Pipeline?; var readme: String? }
+    @Environment(Router.self) private var router
     @Environment(Session.self) private var session
     @Environment(Workspace.self) private var work
     var id: ProjectID
@@ -60,7 +61,7 @@ public struct ProjectScreen: View {
                 Avatar(p.name, p.avatarUrl, size: 104, square: true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(p.name).font(.title2.weight(.bold)).lineLimit(3).accessibilityAddTraits(.isHeader)
-                    if let space = p.namespace, let path = space.fullPath { NavigationLink(value: space.kind == "user" ? Place.user(path) : .group(path)) { Text(path).font(.subheadline).foregroundStyle(.secondary).lineLimit(2) }.buttonStyle(.plain) }
+                    if let space = p.namespace, let path = space.fullPath { Button { router.open(space.kind == "user" ? Place.user(path) : .group(path)) } label: { Text(path).font(.subheadline).foregroundStyle(.secondary).lineLimit(2) }.buttonStyle(.plain) }
                     Spacer(minLength: 8)
                     if session.canWrite {
                         Button { Task { await star(p) } } label: { Label(starred == true ? T.projectStarred : T.projectStar, starred == true ? .starFilled : .star).font(.subheadline.weight(.semibold)).contentTransition(.symbolEffect(.replace)) }

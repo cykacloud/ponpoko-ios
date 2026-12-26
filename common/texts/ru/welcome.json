@@ -1,13 +1,13 @@
 {
   "welcome.tagline": "Ваш GitLab в кармане",
-  "welcome.cloud": "Облако самого GitLab",
-  "welcome.own": "Адрес вашего GitLab",
+  "welcome.cloud": "Войти в gitlab.com",
+  "welcome.own": "Свой GitLab",
   "welcome.demo": "Посмотреть без входа",
   "welcome.privacy": "Приложение общается только с вашим GitLab. Токен хранится в связке ключей этого устройства.",
   "welcome.addressEmpty": "Введите адрес",
   "welcome.addressInsecure": "Только https: по http токен прочтёт кто угодно по дороге.",
   "welcome.addressWrong": "Это не похоже на адрес",
-  "signIn.browser": "Через браузер",
+  "signIn.browser": "Войти через браузер",
   "signIn.browserText": "Вход на странице самого GitLab. Пароль приложение не видит.",
   "signIn.continue": "Продолжить",
   "signIn.token": "По токену доступа",
@@ -21,5 +21,12 @@
   "signIn.changeClient": "Сменить ID приложения",
   "signIn.clientID": "ID приложения",
   "signIn.clientText": "Приложение на этом GitLab создаёте вы или администратор: без «Confidential», право api, redirect {redirect}",
-  "signIn.keychain": "Связка ключей не приняла токен (код {code}). Так бывает, когда приложение подписано без своего идентификатора: подпишите его заново своим сертификатом."
+  "signIn.keychain": "Связка ключей не приняла токен (код {code}). Так бывает, когда приложение подписано без своего идентификатора: подпишите его заново своим сертификатом.",
+  "welcome.address": "Адрес",
+  "welcome.reviews": "Ревью с телефона",
+  "welcome.reviewsText": "Прочитать изменения, написать под строкой, одобрить и влить.",
+  "welcome.pipelines": "Пайплайны вживую",
+  "welcome.pipelinesText": "Видно, что упало и почему. Перезапуск в одно касание.",
+  "welcome.code": "Код, который можно править",
+  "welcome.codeText": "Настоящий редактор, коммит из многих файлов и копия без сети."
 }

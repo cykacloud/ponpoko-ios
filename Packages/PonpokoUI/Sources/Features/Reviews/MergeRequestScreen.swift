@@ -95,8 +95,11 @@ private struct MergeRequestPage: View {
                 door(T.mrCommits, .gitCommit, .indigo, .commits) { Text(review.commits.value.map { String($0.count) } ?? "") }
                 if !whole.pipelines.isEmpty { door(T.mrPipelines, .rocket, .teal, .pipelines) { Text(String(whole.pipelines.count)) } }
             }
-            if let text = mr.description, !text.allSatisfy(\.isWhitespace) {
-                Section { ProseView(text, in: review.place, tick: session.canWrite ? { task, on in Task { _ = await review.set(["description": .string(Prose.tick(text, task: task, on))]) } } : nil).padding(.vertical, 4) }
+            Section {
+                if let text = mr.description, !text.allSatisfy(\.isWhitespace) {
+                    ProseView(text, in: review.place, tick: session.canWrite ? { task, on in Task { _ = await review.set(["description": .string(Prose.tick(text, task: task, on))]) } } : nil).padding(.vertical, 4)
+                }
+                SubjectCheers(review.talk).listRowSeparator(.hidden)
             }
             PeoplePart(review: review, mr: mr)
             talk
@@ -120,6 +123,7 @@ private struct MergeRequestPage: View {
         if !review.talk.discussions.isEmpty {
             Section {} header: { TalkHeader(open: review.talk.open, quiet: quiet, showsAll: $showsAll) }.listSectionSpacing(0)
             ForEach(review.talk.discussions) { ThreadSection($0, in: review.talk, place: review.place, showsAll: showsAll) }
+            WaitingLetters(review.talk, place: review.place)
         } else if let failure = review.talk.failure, review.talk.asked { Trouble(failure, retry: review.talk.load) }
     }
 

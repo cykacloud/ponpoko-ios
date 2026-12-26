@@ -6,67 +6,110 @@ import SwiftUI
 import Texts
 import Vault
 
-/// The first screen: which GitLab, and how to get in.
+/// The first screen, as the system's own apps greet: what it is for, then where to go.
 public struct WelcomeScreen: View {
+    private enum Step: Hashable { case address, enter(Invitation) }
     @Environment(Workspace.self) private var work
-    @State private var path: [Invitation]
-    @State private var address = ""
-    @State private var problem: String?
-    @FocusState private var focused: Bool
+    @Environment(\.dynamicTypeSize) private var type
+    @State private var path: [Step]
 
-    public init(_ invitation: Invitation? = nil) { _path = State(initialValue: invitation.map { [$0] } ?? []) }
+    public init(_ invitation: Invitation? = nil) { _path = State(initialValue: invitation.map { [.enter($0)] } ?? []) }
 
     public var body: some View {
         NavigationStack(path: $path) {
             ScrollView {
-                VStack(spacing: 26) {
-                    VStack(spacing: 14) {
-                        Sign(size: 104).shadow(color: Color(hex: 0x7A3BE8).opacity(0.35), radius: 28, y: 12)
-                        Text("Ponpoko").font(.largeTitle.weight(.bold))
-                        Text(T.welcomeTagline).font(.body).foregroundStyle(Theme.text2).multilineTextAlignment(.center)
-                    }
-                    .padding(.top, 46)
-
-                    Card {
-                        NavigationLink(value: Invitation(instance: .gitlabCom)) {
-                            HStack(spacing: 13) {
-                                IconTile(.cloud, Color(hex: 0xC2410C), size: 38)
-                                VStack(alignment: .leading, spacing: 2) { Text("gitlab.com").font(.headline).foregroundStyle(Theme.text); Text(T.welcomeCloud).font(.footnote).foregroundStyle(Theme.text2) }
-                                Spacer()
-                                IconView(.chevronRight, size: 18).foregroundStyle(Theme.text3)
-                            }
-                            .contentShape(.rect)
+                VStack(spacing: 40) {
+                    VStack(spacing: 16) {
+                        Sign(size: 112).shadow(color: Color(hex: 0x7A3BE8).opacity(0.3), radius: 24, y: 12)
+                        VStack(spacing: 4) {
+                            Text("Ponpoko").font(.largeTitle.weight(.bold)).accessibilityAddTraits(.isHeader)
+                            Text(T.welcomeTagline).font(.title3).foregroundStyle(.secondary).multilineTextAlignment(.center)
                         }
-                        .buttonStyle(.plain)
-                        Theme.border.frame(height: 0.5)
-                        HStack(spacing: 13) {
-                            IconTile(.server2, Theme.accent, size: 38)
-                            TextField(T.welcomeOwn, text: $address)
-                                .font(.body).keyboardType(.URL).textContentType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled().submitLabel(.go).focused($focused).onSubmit(go)
-                                .frame(minHeight: 44)
-                            if !address.isEmpty { Button(action: go) { IconView(.arrowRight, size: 19).foregroundStyle(.white).frame(width: 38, height: 38).background(Theme.accent, in: .circle) }.buttonStyle(.plain).accessibilityLabel(T.commonNext) }
-                        }
-                        if let problem { Text(problem).font(.footnote).foregroundStyle(Theme.bad) }
                     }
-
-                    Button { work.enterDemo() } label: { Label(T.welcomeDemo, .eye) }.softButton(.large)
-                    Text(T.welcomePrivacy).font(.footnote).foregroundStyle(Theme.text2).multilineTextAlignment(.center).padding(.horizontal, 20)
+                    VStack(alignment: .leading, spacing: 24) {
+                        point(.gitPullRequest, .indigo, T.welcomeReviews, T.welcomeReviewsText)
+                        point(.rocket, .orange, T.welcomePipelines, T.welcomePipelinesText)
+                        point(.code, .teal, T.welcomeCode, T.welcomeCodeText)
+                    }
                 }
-                .padding(20)
-                .page(520)
+                .padding(.horizontal, 32).padding(.top, 48).padding(.bottom, 24)
+                .page(480)
             }
-            .background { Backdrop() }
-            .navigationDestination(for: Invitation.self) { SignInScreen($0) }
+            .scrollBounceBehavior(.basedOnSize)
+            .background { Sunset() }
+            .safeAreaBar(edge: .bottom) {
+                VStack(spacing: 12) {
+                    Button { path = [.enter(Invitation(instance: .gitlabCom))] } label: { Text(T.welcomeCloud).frame(maxWidth: .infinity) }.buttonStyle(.glassProminent).tint(Theme.accent)
+                    Button { path = [.address] } label: { Text(T.welcomeOwn).frame(maxWidth: .infinity) }.buttonStyle(.glass)
+                    Button(T.welcomeDemo) { work.enterDemo() }.buttonStyle(.plain).foregroundStyle(Theme.accent).font(.body).fontWeight(.regular).padding(.vertical, 4)
+                }
+                .controlSize(.large).fontWeight(.semibold)
+                .padding(.horizontal, 32).padding(.bottom, 8)
+                .frame(maxWidth: 480)
+            }
+            .navigationDestination(for: Step.self) { step in
+                switch step {
+                case .address: AddressScreen { path.append(.enter(Invitation(instance: $0))) }
+                case let .enter(invitation): SignInScreen(invitation)
+                }
+            }
         }
     }
 
-    private func go() {
-        focused = false
-        do {
-            path = [Invitation(instance: try Instance(typed: address).root)]
-            problem = nil
-        } catch {
+    private func point(_ icon: Icon, _ color: Color, _ title: String, _ text: String) -> some View {
+        HStack(spacing: 16) {
+            if !type.isAccessibilitySize { Image(icon: icon).font(.system(size: 30, weight: .medium)).foregroundStyle(color.gradient).frame(width: 48).accessibilityHidden(true) }
+            VStack(alignment: .leading, spacing: 2) { Text(title).font(.headline); Text(text).font(.subheadline).foregroundStyle(.secondary) }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The colours of the app's icon, slowly moving at the top of the first screen.
+private struct Sunset: View {
+    @Environment(\.accessibilityReduceMotion) private var still
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        Color(uiColor: .systemBackground).overlay(alignment: .top) {
+            TimelineView(.animation(minimumInterval: 1 / 30, paused: still)) { time in
+                let t = Float(time.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3600))
+                MeshGradient(width: 3, height: 3, points: [
+                    [0, 0], [0.5, 0], [1, 0],
+                    [0, 0.5], [0.5 + 0.22 * sin(t * 0.35), 0.5 + 0.18 * cos(t * 0.28)], [1, 0.5],
+                    [0, 1], [0.5, 1], [1, 1],
+                ], colors: [Color(hex: 0xFFA25C), Color(hex: 0xFF7E7E), Color(hex: 0xB65CE8), Color(hex: 0xFFB87A), Color(hex: 0xE46BB0), Color(hex: 0x7A3BE8), Color(hex: 0xFFC99A), Color(hex: 0xC77BE0), Color(hex: 0x5B5BEB)])
+            }
+            .opacity(scheme == .dark ? 0.55 : 0.42)
+            .mask { LinearGradient(colors: [.black, .black.opacity(0.5), .clear], startPoint: .top, endPoint: .bottom) }
+            .frame(height: 460)
+        }
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
+    }
+}
+
+/// Where somebody's own GitLab lives.
+private struct AddressScreen: View {
+    var go: (Instance) -> Void
+    @State private var address = ""
+    @State private var problem: String?
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        Grouped {
+            Section {
+                TextField("gitlab.example.org", text: $address).keyboardType(.URL).textContentType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled().submitLabel(.continue).focused($focused).onSubmit(next)
+            } header: { Text(T.welcomeAddress) } footer: { if let problem { Text(problem).foregroundStyle(Theme.bad) } else { Text(T.welcomePrivacy) } }
+        }
+        .screen(T.welcomeOwn)
+        .toolbar { ToolbarItem(placement: .confirmationAction) { Button(T.commonNext, action: next).disabled(address.isEmpty) } }
+        .onAppear { focused = true }
+    }
+
+    private func next() {
+        do { let instance = try Instance(typed: address).root; problem = nil; go(instance) } catch {
             problem = switch error { case .empty: T.welcomeAddressEmpty; case .insecure: T.welcomeAddressInsecure; default: T.welcomeAddressWrong }
+            Haptics.failed()
         }
     }
 }
@@ -121,41 +164,40 @@ public struct SignInScreen: View {
     }
 
     public var body: some View {
-        ScrollView {
-            VStack(spacing: 16) {
-                if client != nil {
-                    Card {
-                        Text(T.signInBrowser).font(.headline)
-                        Text(T.signInBrowserText).font(.subheadline).foregroundStyle(Theme.text2)
-                        Button { Task { await oauth() } } label: { Label(T.signInContinue, .browser).frame(maxWidth: .infinity) }.mainButton().disabled(busy)
-                    }
+        Grouped {
+            Section {
+                VStack(spacing: 8) {
+                    Image(icon: instance.isGitLabCom ? .cloud : .server).font(.system(size: 44)).foregroundStyle(Theme.accent.gradient).accessibilityHidden(true)
+                    Text(instance.name).font(.title2.weight(.bold)).lineLimit(2).multilineTextAlignment(.center)
                 }
-                Card {
-                    Text(T.signInToken).font(.headline)
-                    Text(T.signInTokenText).font(.subheadline).foregroundStyle(Theme.text2)
-                    Toggle(isOn: $readOnly) {
-                        VStack(alignment: .leading, spacing: 2) { Text(T.signInReadOnly).font(.subheadline.weight(.medium)); Text(T.signInReadOnlyText).font(.footnote).foregroundStyle(Theme.text2) }
-                    }
-                    .tint(Theme.accent)
-                    Button { UIApplication.shared.open(instance.tokenPage(name: "Ponpoko", scopes: [readOnly ? "read_api" : "api"])) } label: { Label(T.signInCreate, .externalLink).frame(maxWidth: .infinity) }.softButton(.large)
-                    HStack(spacing: 10) {
-                        SecureField("glpat-…", text: $token).font(Mono.body).textInputAutocapitalization(.never).autocorrectionDisabled().focused($focused).submitLabel(.go).onSubmit { Task { await enter(token) } }
-                        PasteButton(payloadType: String.self) { if let first = $0.first { Task { @MainActor in token = first.trimmingCharacters(in: .whitespacesAndNewlines) } } }.labelStyle(.iconOnly).buttonBorderShape(.capsule).tint(Theme.accent)
-                    }
-                    .padding(.leading, 14).padding(.trailing, 6).frame(minHeight: 50).background(Theme.text.opacity(0.06), in: .rect(cornerRadius: 16))
-                    if let problem { Text(problem).font(.footnote).foregroundStyle(Theme.bad) }
-                    Button { Task { await enter(token) } } label: { if busy { ProgressView().frame(maxWidth: .infinity) } else { Text(T.signInEnter).frame(maxWidth: .infinity) } }
-                        .mainButton().disabled(busy || token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                }
-                if !instance.isGitLabCom {
-                    Button(client == nil ? T.signInSetClient : T.signInChangeClient) { typedClient = client ?? ""; asksClient = true }.font(.footnote.weight(.medium)).tint(Theme.accent).frame(minHeight: 38)
-                }
+                .frame(maxWidth: .infinity)
             }
-            .padding(20)
-            .page(520)
+            .listRowBackground(Color.clear)
+            if client != nil {
+                Section {
+                    Button { Task { await oauth() } } label: { SwiftUI.Group { if busy { ProgressView().tint(.white) } else { Text(T.signInBrowser) } }.frame(maxWidth: .infinity) }
+                        .buttonStyle(.glassProminent).controlSize(.large).fontWeight(.semibold).tint(Theme.accent).disabled(busy)
+                        .listRowInsets(.init()).listRowBackground(Color.clear)
+                } footer: { Text(T.signInBrowserText).frame(maxWidth: .infinity).multilineTextAlignment(.center) }
+            }
+            Section {
+                HStack {
+                    SecureField("glpat-…", text: $token).font(Mono.body).textInputAutocapitalization(.never).autocorrectionDisabled().focused($focused).submitLabel(.go).onSubmit { Task { await enter(token) } }
+                    if token.isEmpty {
+                        PasteButton(payloadType: String.self) { if let first = $0.first { Task { @MainActor in token = first.trimmingCharacters(in: .whitespacesAndNewlines) } } }.labelStyle(.titleOnly).buttonBorderShape(.capsule).controlSize(.small).tint(Theme.accent)
+                    }
+                }
+                if !token.isEmpty { Button { Task { await enter(token) } } label: { HStack { Text(T.signInEnter).fontWeight(.semibold); Spacer(); if busy { ProgressView() } } }.disabled(busy) }
+            } header: { Text(T.signInToken) } footer: { if let problem { Text(problem).foregroundStyle(Theme.bad) } }
+            Section {
+                Toggle(T.signInReadOnly, isOn: $readOnly)
+                Button { UIApplication.shared.open(instance.tokenPage(name: "Ponpoko", scopes: [readOnly ? "read_api" : "api"])) } label: { HStack { Text(T.signInCreate); Spacer(); Image(icon: .externalLink).foregroundStyle(.secondary) } }
+            } footer: { Text(readOnly ? T.signInReadOnlyText : T.signInTokenText) }
+            if !instance.isGitLabCom {
+                Section { Button(client == nil ? T.signInSetClient : T.signInChangeClient) { typedClient = client ?? ""; asksClient = true } }
+            }
         }
-        .background { Backdrop() }
-        .screen(instance.name)
+        .screen("")
         .alert(T.signInSetClient, isPresented: $asksClient) {
             TextField(T.signInClientID, text: $typedClient)
             Button(T.commonSave) { client = typedClient.isEmpty ? nil : typedClient; Clients.set(client, for: instance) }

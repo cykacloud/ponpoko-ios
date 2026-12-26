@@ -28,5 +28,8 @@
   },
   "search.codeOffText": {
     "about": "Code search isn't available, second line"
+  },
+  "search.forget": {
+    "about": "Button: forgets the searches"
   }
 }

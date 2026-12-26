@@ -8,5 +8,6 @@
   "search.people": "Люди",
   "search.open": "Открыть {what}",
   "search.codeOff": "Здесь нет поиска по коду",
-  "search.codeOffText": "Для поиска по коду всех проектов на сервере нужен Advanced Search или Exact code search."
+  "search.codeOffText": "Для поиска по коду всех проектов на сервере нужен Advanced Search или Exact code search.",
+  "search.forget": "Очистить"
 }

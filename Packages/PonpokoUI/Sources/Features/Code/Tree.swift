@@ -22,6 +22,7 @@ public struct TreeScreen: View {
     @State private var search = ""
     @State private var scope = Scope.folder
     @State private var every: [TreeItem]?
+    @State private var code: [FoundCode] = []
     @State private var choosing = false
     @State private var asking: Asking?
     @State private var name = ""
@@ -50,7 +51,8 @@ public struct TreeScreen: View {
                 OldNote(from: self.whole.from, failure: self.whole.failure)
                 if whole.away, let copy = session.offline.copy(of: whole.project) { AwayNote(copy) }
                 ForEach(shown) { row($0, whole) }
-                if shown.isEmpty {
+                if !code.isEmpty { Part(T.treeInCode) { ForEach(code) { FoundRow($0, project: project) } } }
+                if shown.isEmpty, code.isEmpty {
                     if !search.isEmpty, scope == .everywhere, every == nil { ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear) } else { Blank(search.isEmpty ? .folder : .search, search.isEmpty ? T.treeEmpty : T.searchNothing) }
                 }
             }
@@ -70,6 +72,7 @@ public struct TreeScreen: View {
             Button(T.commonDone) { answer(what) }
         } message: { _ in Text(T.treePathHint) }
         .task(id: Key(ref: ref, changes: session.changes)) { await load() }
+        .task(id: scope == .everywhere ? search : "") { await findCode() }
         .task(id: scope == .everywhere && !search.isEmpty) { if scope == .everywhere, !search.isEmpty, every == nil { await loadEvery() } }
     }
 
@@ -121,8 +124,11 @@ public struct TreeScreen: View {
     }
 
     @ToolbarContentBuilder private var bar: some ToolbarContent {
+        ToolbarItem { Button { choosing = true } label: { Image(icon: .gitBranch) }.accessibilityLabel(T.projectBranches).accessibilityValue(whole.value?.ref ?? "") }
+        ToolbarSpacer(.fixed)
         ToolbarItem {
             Menu {
+                if let set, !set.isEmpty { Button { showsChanges = true } label: { Label(T.changesTitle, .fileDiff); Text(T.changesCount(count: set.files.count)) } }
                 if let whole = whole.value {
                     if session.canWrite { Button { name = path.isEmpty ? "" : path + "/"; asking = .file } label: { Label(T.treeNewFile, .filePlus) } }
                     Button { router.open(.commits(project, ref: path.isEmpty ? whole.ref : whole.ref + "/" + path)) } label: { Label(T.projectCommits, .history) }
@@ -131,14 +137,6 @@ public struct TreeScreen: View {
                     if Int(project.raw) == nil { Button { UIApplication.shared.open(session.instance.page(project, "-/tree/\(whole.ref)/\(path)")) } label: { Label(T.commonBrowser, .externalLink) } }
                 }
             } label: { Image(icon: .dots) }.accessibilityLabel(T.commonMore)
-        }
-        ToolbarItem(placement: .bottomBar) {
-            Button { choosing = true } label: { HStack(spacing: 6) { Image(icon: .gitBranch); Text(whole.value?.ref ?? ref ?? "").lineLimit(1).truncationMode(.middle).frame(maxWidth: 150) }.font(.subheadline.weight(.medium)).padding(.horizontal, 4) }
-                .accessibilityLabel(T.projectBranches).accessibilityValue(whole.value?.ref ?? "")
-        }
-        ToolbarSpacer(.flexible, placement: .bottomBar)
-        if let set, !set.isEmpty {
-            ToolbarItem(placement: .bottomBar) { Button { showsChanges = true } label: { Text(T.changesCount(count: set.files.count)).fontWeight(.semibold).padding(.horizontal, 4) }.buttonStyle(.glassProminent).tint(Theme.accent) }
         }
     }
 
@@ -210,6 +208,20 @@ public struct TreeScreen: View {
     }
     private func exists(_ branch: String) async -> Bool { (try? await session.gitlab.get(Calls.branch(project, branch))) != nil }
 
+    /// Words inside files: the server looks for three letters at least, the copy on the device for any.
+    private func findCode() async {
+        let words = search.trimmingCharacters(in: .whitespaces)
+        guard scope == .everywhere, words.count > 2, let whole = whole.value, (try? await Task.sleep(for: .milliseconds(400))) != nil else { code = []; return }
+        if let (_, archive) = session.offline.archive(whole.project, ref: whole.ref), whole.away || !Reach.shared.online {
+            let found = await Self.look(archive, words)
+            if !Task.isCancelled { code = found.map { FoundCode($0, ref: whole.ref) } }
+            return
+        }
+        let found: [FoundCode]? = try? await session.gitlab.page(Calls.search(words, scope: "blobs", in: project).with(["ref": whole.ref]), 1, size: 40).items
+        if let found { code = found }
+    }
+    @concurrent private static func look(_ archive: Archive, _ words: String) async -> [Archive.Found] { archive.search(words) }
+
     private func loadEvery() async {
         guard let whole = whole.value else { return }
         if let (_, archive) = session.offline.archive(whole.project, ref: whole.ref), whole.away { every = archive.entries.filter { !$0.isFolder }.map(TreeItem.init); return }
@@ -219,6 +231,10 @@ public struct TreeScreen: View {
 
 extension TreeItem {
     init(_ entry: Archive.Entry) { self.init(id: entry.path, name: entry.path.split(separator: "/").last.map(String.init) ?? entry.path, type: entry.isFolder ? "tree" : "blob", path: entry.path) }
+}
+
+extension FoundCode {
+    init(_ found: Archive.Found, ref: String) { self.init(path: found.path, ref: ref, startline: found.line, data: found.text) }
 }
 
 /// Said over what comes from the copy on this device.

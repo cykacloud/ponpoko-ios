@@ -1,13 +1,13 @@
 {
   "welcome.tagline": "Your GitLab in your pocket",
-  "welcome.cloud": "GitLab's own cloud",
-  "welcome.own": "Address of your GitLab",
-  "welcome.demo": "Look around without signing in",
+  "welcome.cloud": "Sign in to gitlab.com",
+  "welcome.own": "My own GitLab",
+  "welcome.demo": "Look around first",
   "welcome.privacy": "The app talks only to your GitLab. The token stays in the Keychain of this device.",
   "welcome.addressEmpty": "Type an address",
   "welcome.addressInsecure": "Only https: over http anybody on the way could read your token.",
   "welcome.addressWrong": "This doesn't look like an address",
-  "signIn.browser": "In the browser",
+  "signIn.browser": "Continue in the browser",
   "signIn.browserText": "Sign in on GitLab's own page. The app never sees the password.",
   "signIn.continue": "Continue",
   "signIn.token": "With an access token",
@@ -21,5 +21,12 @@
   "signIn.changeClient": "Change the application ID",
   "signIn.clientID": "Application ID",
   "signIn.clientText": "An administrator or you create an application on this GitLab: not confidential, scope api, redirect {redirect}",
-  "signIn.keychain": "The Keychain didn't take the token (code {code}). It happens when the app is signed without its own identifier: sign it again with your certificate."
+  "signIn.keychain": "The Keychain didn't take the token (code {code}). It happens when the app is signed without its own identifier: sign it again with your certificate.",
+  "welcome.address": "Address",
+  "welcome.reviews": "Review anywhere",
+  "welcome.reviewsText": "Read a change, comment on a line, approve and merge.",
+  "welcome.pipelines": "Pipelines, live",
+  "welcome.pipelinesText": "See what failed and why, and run it again.",
+  "welcome.code": "Code that you can change",
+  "welcome.codeText": "A real editor, commits of many files, and a copy to read offline."
 }

@@ -399,9 +399,17 @@ struct LanguageSettings: View {
 
 struct StorageSettings: View {
     @Environment(Workspace.self) private var work
+    @Environment(Session.self) private var session
     @State private var size: Int?
     var body: some View {
         Grouped {
+            Section {
+                ForEach(session.offline.copies) { copy in
+                    NamedRow(copy.project.split(separator: "/").last.map(String.init) ?? copy.project, "\(copy.ref) · \(Ago.words(copy.at))") { Avatar(copy.project.split(separator: "/").last.map(String.init) ?? "", nil, size: 36, square: true) } trail: { Text(bytes(copy.bytes)).foregroundStyle(.secondary) }
+                        .swipeActions { Button(role: .destructive) { withAnimation { session.offline.remove(copy) } } label: { Label(T.commonDelete, .trash) } }
+                }
+                if session.offline.copies.isEmpty { Text(T.offlineNone).foregroundStyle(.secondary) }
+            } header: { Text(T.offlineTitle) }
             Part(footer: T.storageText) { ValueRow(T.storageKept, size.map(bytes) ?? "…") }
             Section { Button(T.storageClear, role: .destructive) { Task { await work.cache?.forgetAll(); Pictures.forget(); size = await work.cache?.size; Haptics.done() } }.frame(maxWidth: .infinity) }
         }

@@ -58,5 +58,11 @@
   },
   "talk.mention": {
     "about": "Button over the keyboard"
+  },
+  "talk.react": {
+    "about": "Button and menu: put an emoji"
+  },
+  "talk.emojiSearch": {
+    "about": "Field over the emoji: names are English"
   }
 }

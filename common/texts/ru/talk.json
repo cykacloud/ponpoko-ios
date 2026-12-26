@@ -18,5 +18,7 @@
   "talk.link": "Ссылка",
   "talk.list": "Список",
   "talk.quote": "Цитата",
-  "talk.mention": "Упомянуть"
+  "talk.mention": "Упомянуть",
+  "talk.react": "Реакция",
+  "talk.emojiSearch": "Поиск по-английски: heart"
 }

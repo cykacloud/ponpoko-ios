@@ -17,6 +17,7 @@ public struct SearchScreen: View {
     @State private var issues = Pages<Issue>()
     @State private var people = Pages<User>()
     @State private var code = Pages<FoundCode>()
+    @State private var mine = Loaded<[Project]>()
     @AppStorage("recent searches") private var recentText = ""
 
     enum Scope: Hashable { case projects, reviews, issues, code, people }
@@ -37,7 +38,7 @@ public struct SearchScreen: View {
                 case .reviews: results(reviews) { BriefRow($0) }
                 case .issues: results(issues) { IssueRow($0) }
                 case .people: results(people) { PersonRow(user: $0) }
-                case .code: results(code) { CodeRow(found: $0) }
+                case .code: results(code) { FoundRow($0) }
                 }
             }
         }
@@ -57,6 +58,7 @@ public struct SearchScreen: View {
             asked = word
         }
         .task(id: Key(text: asked, scope: scope)) { await load() }
+        .task { await mine.load("search projects", session) { try await $0.page(Calls.projects(.mine), 1, size: 6).items } }
     }
 
     private var direct: Place? {
@@ -66,15 +68,15 @@ public struct SearchScreen: View {
         return m.2 == "!" ? .mergeRequest(ProjectID(path: String(m.1)), n) : .issue(ProjectID(path: String(m.1)), n)
     }
 
+    /// Before anything is typed: what was looked for, and where the person works.
     @ViewBuilder private var suggestions: some View {
-        if recent.isEmpty {
-            Blank(.search, T.searchHint, T.searchHintText)
-        } else {
-            Part(T.searchRecent) {
+        if !recent.isEmpty {
+            Section {
                 ForEach(recent, id: \.self) { r in Button { text = r; asked = r } label: { Label(r, .history).foregroundStyle(.primary, .secondary) } }
                     .onDelete { i in var list = recent; list.remove(atOffsets: i); recentText = list.joined(separator: "\n") }
-            }
+            } header: { HStack { Text(T.searchRecent); Spacer(); Button(T.searchForget) { withAnimation { recentText = "" } }.font(.subheadline) } }
         }
+        if let projects = mine.value, !projects.isEmpty { Section { ForEach(projects) { ProjectRow($0) } } header: { Text(T.projectsTitle) } } else if recent.isEmpty { Blank(.search, T.searchHint, T.searchHintText) }
     }
 
     @ViewBuilder private func results<Item: Codable & Sendable & Identifiable, Row: View>(_ pages: Pages<Item>, @ViewBuilder row: @escaping (Item) -> Row) -> some View where Item.ID: Sendable {
@@ -114,18 +116,5 @@ private struct PersonRow: View {
             NamedRow(user.name, "@" + user.username) { Avatar(user, size: 44) }
         }
         .accessibilityElement(children: .combine)
-    }
-}
-
-private struct CodeRow: View {
-    var found: FoundCode
-    var body: some View {
-        NavigationLink(value: Place.file(ProjectID(found.projectId ?? 0), ref: found.ref ?? "HEAD", path: found.path, line: found.startline)) {
-            VStack(alignment: .leading, spacing: 6) {
-                Meta(found.path, .fileCode)
-                Text(found.data.trimmingCharacters(in: .newlines)).font(Mono.caption).foregroundStyle(Theme.text).lineLimit(5)
-            }
-            .padding(.vertical, 2)
-        }
     }
 }

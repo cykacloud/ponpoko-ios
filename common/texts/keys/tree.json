@@ -19,5 +19,8 @@
   },
   "tree.taken": {
     "about": "Said when a file with this name is already there"
+  },
+  "tree.inCode": {
+    "about": "Header over words found inside files"
   }
 }

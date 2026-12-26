@@ -171,13 +171,7 @@ public enum Calls {
     public static func resolve(_ on: Subject, _ discussion: String, _ yes: Bool) -> Endpoint<Nothing> {
         Endpoint(.put, on.path + ["discussions", discussion], body: ["resolved": .bool(yes)])
     }
-    public static func reactions(_ on: Subject, note: Int? = nil) -> Endpoint<[Reaction]> { Endpoint(.get, on.path + (note.map { ["notes", String($0)] } ?? []) + ["award_emoji"]) }
-    public static func react(_ on: Subject, note: Int? = nil, _ name: String) -> Endpoint<Reaction> {
-        Endpoint(.post, on.path + (note.map { ["notes", String($0)] } ?? []) + ["award_emoji"], body: ["name": .string(name)])
-    }
-    public static func unreact(_ on: Subject, note: Int? = nil, _ id: Int) -> Endpoint<Nothing> {
-        Endpoint(.delete, on.path + (note.map { ["notes", String($0)] } ?? []) + ["award_emoji", String(id)])
-    }
+    public static func reactions(_ on: Subject) -> Endpoint<[Reaction]> { Endpoint(.get, on.path + ["award_emoji"]) }
     public static func apply(suggestion id: Int) -> Endpoint<Nothing> { Endpoint(.put, ["suggestions", String(id), "apply"]) }
 
     // a review nobody sees until it is sent

@@ -12,6 +12,7 @@ public final class Talk {
     public private(set) var discussions: [Discussion] = []
     public private(set) var failure: Failure?
     public private(set) var asked = false
+    public private(set) var cheers: Cheers?
     @ObservationIgnored private let session: Session
     @ObservationIgnored private let work: Workspace
 
@@ -30,11 +31,34 @@ public final class Talk {
             session.keep(discussions, as: key)
         } catch is CancellationError { return } catch { failure = error as? Failure ?? .unreadable("\(error)") }
         asked = true
+        if let found = try? await session.gitlab.cheers(session.path(of: project), subject) { cheers = found }
     }
 
-    /// True when it was sent.
+    /// Shown at once, then as the server has it.
+    public func cheer(_ thing: String, note: Int?, _ name: String) {
+        guard var all = cheers else { return }
+        let me = session.me.username
+        var list = note.map { all.notes[$0] ?? [] } ?? all.own
+        if let i = list.firstIndex(where: { $0.name == name }) {
+            if list[i].people.contains(me) { list[i].people.removeAll { $0 == me } } else { list[i].people.append(me) }
+            if list[i].people.isEmpty { list.remove(at: i) }
+        } else { list.append(Cheers.One(name: name, people: [me])) }
+        if let note { all.notes[note] = list } else { all.own = list }
+        withAnimation(.snappy) { cheers = all }
+        Task { [session] in
+            let done = await work.act(nil) { try await session.gitlab.cheer(thing, name) }
+            if let found = try? await session.gitlab.cheers(session.path(of: project), subject) { cheers = found } else if !done { cheers = nil }
+        }
+    }
+
+    /// True when it was sent, or left to be sent when there is a connection.
     public func say(_ text: String, in thread: Discussion? = nil) async -> Bool {
-        await change { [subject, gitlab = session.gitlab] in
+        if !Reach.shared.online {
+            session.post.leave(.comment(on: subject, thread: thread?.id, text: text))
+            work.notice = Notice(T.postLater, .wifiOff)
+            return true
+        }
+        return await change { [subject, gitlab = session.gitlab] in
             if let thread { _ = try await gitlab.get(Calls.reply(subject, thread.id, text)) } else { _ = try await gitlab.get(Calls.comment(subject, text)) }
         }
     }
@@ -94,6 +118,7 @@ public struct ThreadView: View {
                 ForEach(thread.notes.filter { !$0.system }) { note in
                     NoteView(note: note, place: place, talk: talk, edit: { editing = note }, delete: { deleting = note })
                 }
+                ForEach(session.post.waiting(on: talk.subject, thread: thread.id)) { letter in if case let .comment(_, _, text) = letter.what { LetterView(letter: letter, text: text, place: place) } }
                 if session.canWrite { actions }
             }
         }
@@ -124,6 +149,8 @@ private struct NoteView: View {
     var talk: Talk
     var edit: () -> Void
     var delete: () -> Void
+    @State private var reacting = false
+    private var gid: String { "gid://gitlab/Note/\(note.id)" }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
@@ -136,6 +163,10 @@ private struct NoteView: View {
                 Spacer(minLength: 0)
                 if note.internal == true { Pill(T.talkInternal, .eyeOff, color: Theme.warn) }
                 Menu {
+                    if session.canWrite, talk.cheers != nil {
+                        ControlGroup { ForEach(["thumbsup", "heart", "rocket", "eyes"], id: \.self) { name in Button(Emoji.named(name) ?? name) { talk.cheer(gid, note: note.id, name) } } }.controlGroupStyle(.compactMenu)
+                        Button { reacting = true } label: { Label(T.talkReact, .smile) }
+                    }
                     Button { UIPasteboard.general.string = note.body } label: { Label(T.commonCopy, .copy) }
                     if note.author.id == session.me.id, session.canWrite {
                         Button(action: edit) { Label(T.commonEdit, .pencil) }
@@ -143,9 +174,11 @@ private struct NoteView: View {
                     }
                 } label: { IconView(.dots, size: 18).foregroundStyle(Theme.text3).frame(width: 38, height: 34).contentShape(.rect) }
                     .accessibilityLabel(T.commonMore)
+                    .popover(isPresented: $reacting) { EmojiPicker { talk.cheer(gid, note: note.id, $0); reacting = false }.presentationCompactAdaptation(.popover) }
             }
             ProseView(text, in: place)
             ForEach(note.suggestions ?? []) { SuggestionView(suggestion: $0, path: note.position?.newPath ?? "", talk: talk) }
+            if let cheers = talk.cheers?.notes[note.id], !cheers.isEmpty { CheerRow(cheers: cheers, adds: true) { talk.cheer(gid, note: note.id, $0) } }
         }
     }
 

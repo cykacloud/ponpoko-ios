@@ -491,6 +491,8 @@ public struct FoundCode: Codable, Sendable, Hashable, Identifiable {
     public var startline: Int?
     public var projectId: Int?
     public var id: String { "\(projectId ?? 0)/\(path):\(startline ?? 0)" }
+
+    public init(path: String, ref: String, startline: Int, data: String) { self.path = path; self.ref = ref; self.startline = startline; self.data = data }
 }
 
 public struct Tag: Codable, Sendable, Hashable, Identifiable {

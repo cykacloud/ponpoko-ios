@@ -18,5 +18,7 @@
   "talk.link": "Link",
   "talk.list": "List",
   "talk.quote": "Quote",
-  "talk.mention": "Mention"
+  "talk.mention": "Mention",
+  "talk.react": "React",
+  "talk.emojiSearch": "Search emoji by name"
 }

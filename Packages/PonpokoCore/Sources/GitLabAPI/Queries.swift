@@ -156,6 +156,27 @@ public struct Conflicts: Codable, Sendable, Hashable {
     }
 }
 
+/// Emoji people put under a merge request or an issue, and under each comment.
+public struct Cheers: Codable, Sendable, Hashable {
+    public struct One: Codable, Sendable, Hashable, Identifiable {
+        public var name: String
+        public var people: [String]
+        public var id: String { name }
+        public init(name: String, people: [String]) { self.name = name; self.people = people }
+    }
+    /// What GraphQL calls the thing itself.
+    public var subject: String
+    public var own: [One]
+    /// By the comment's number.
+    public var notes: [Int: [One]]
+
+    static func gathered(_ all: [(String, String)]) -> [One] {
+        var out: [One] = []
+        for (name, who) in all { if let i = out.firstIndex(where: { $0.name == name }) { out[i].people.append(who) } else { out.append(One(name: name, people: [who])) } }
+        return out
+    }
+}
+
 enum Graph {
     struct Nodes<N: Decodable & Sendable>: Decodable, Sendable { var nodes: [N]; var pageInfo: PageInfo? }
     struct PageInfo: Decodable, Sendable { var hasNextPage: Bool; var endCursor: String? }
@@ -273,5 +294,31 @@ public extension GitLab {
         if let message, !message.isEmpty { input["commitMessage"] = .string(message) }
         let a = try await graphQL("mutation ResolveConflicts($input: MergeRequestResolveConflictsInput!) { mergeRequestResolveConflicts(input: $input) { errors } }", ["input": .map(input)], as: Answer.self)
         if let first = a.mergeRequestResolveConflicts?.errors.first { throw Failure.invalid(message: first) }
+    }
+
+    @concurrent func cheers(_ project: String, _ on: Calls.Subject) async throws -> Cheers {
+        struct Answer: Decodable, Sendable { var project: P?; struct P: Decodable, Sendable { var mergeRequest: S?; var issue: S? } }
+        struct Who: Decodable, Sendable { var username: String }
+        struct Award: Decodable, Sendable { var name: String; var user: Who }
+        struct N: Decodable, Sendable { var id: String; var awardEmoji: Graph.Nodes<Award>? }
+        struct S: Decodable, Sendable { var id: String; var awardEmoji: Graph.Nodes<Award>?; var notes: Graph.Nodes<N>? }
+        let award = "awardEmoji(first: 50) { nodes { name user { username } } }", notes = "notes(filter: ONLY_COMMENTS, first: 100) { nodes { id \(award) } }"
+        let (field, iid) = switch on { case let .mergeRequest(_, n): ("mergeRequest(iid: $iid) { id \(award) \(notes) }", n); case let .issue(_, n): ("issue(iid: $iid) { id \(notes) }", n) }
+        async let asked = graphQL("query Cheers($path: ID!, $iid: String!) { project(fullPath: $path) { \(field) } }", ["path": .string(project), "iid": .string(String(iid))], as: Answer.self)
+        // an issue tells its own only in REST
+        var own: [(String, String)]?
+        if case .issue = on { own = try await all(Calls.reactions(on)).map { ($0.name, $0.user?.username ?? "") } }
+        let a = try await asked
+        guard let found = a.project?.mergeRequest ?? a.project?.issue else { throw Failure.notFound }
+        func pairs(_ list: Graph.Nodes<Award>?) -> [(String, String)] { (list?.nodes ?? []).map { ($0.name, $0.user.username) } }
+        return Cheers(subject: found.id, own: Cheers.gathered(own ?? pairs(found.awardEmoji)),
+                      notes: Dictionary((found.notes?.nodes ?? []).filter { $0.awardEmoji?.nodes.isEmpty == false }.map { (Graph.number($0.id), Cheers.gathered(pairs($0.awardEmoji))) }) { a, _ in a })
+    }
+
+    /// Puts an emoji, or takes it back.
+    @concurrent func cheer(_ thing: String, _ name: String) async throws {
+        struct Answer: Decodable, Sendable { var awardEmojiToggle: Said?; struct Said: Decodable, Sendable { var errors: [String] } }
+        let a = try await graphQL("mutation Cheer($id: AwardableID!, $name: String!) { awardEmojiToggle(input: { awardableId: $id, name: $name }) { errors } }", ["id": .string(thing), "name": .string(name)], as: Answer.self)
+        if let first = a.awardEmojiToggle?.errors.first { throw Failure.invalid(message: first) }
     }
 }

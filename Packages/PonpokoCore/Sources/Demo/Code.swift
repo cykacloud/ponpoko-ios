@@ -137,20 +137,27 @@ extension World {
         return json(new)
     }
 
-    mutating func react(_ full: String, _ method: String, _ path: [String], _ body: Map) -> Answer {
-        let under = path[4..<(path.firstIndex(of: "award_emoji") ?? path.count)].joined(separator: "/")
-        var mine = reactions[full + under] ?? (under.isEmpty ? first() : [])
-        defer { reactions[full + under] = mine }
-        switch method {
-        case "POST":
-            next += 1
-            mine.append(["id": next, "name": body["name"] ?? "thumbsup", "user": person(me)])
-            return json(mine.last!)
-        case "DELETE": mine.removeAll { "\($0["id"]!)" == path.last }; return Answer(status: 204)
-        default: return json(mine)
-        }
+    // MARK: emoji
+
+    private func subject(_ full: String) -> Map? { (list("mrs") + list("issues")).first { ($0["references"] as? Map)?["full"] as? String == full } }
+    func reactions(on full: String) -> Answer { json((reactions["\(subject(full)?["id"] ?? 0)"] ?? first()).enumerated().map { i, r in ["id": i + 1, "name": r["name"]!, "user": person(r["user"] as! String)] as Map }) }
+
+    func cheers(_ full: String, _ kind: String) -> Map {
+        func nodes(_ list: [Map]) -> Map { ["nodes": list.map { ["name": $0["name"]!, "user": ["username": $0["user"]!]] as Map }] }
+        let id = "\(subject(full)?["id"] ?? 0)", notes = ((all["talk"] as! [String: [Map]])[full] ?? []).flatMap { $0["notes"] as! [Map] }
+        return ["id": "gid://gitlab/\(kind)/\(id)", "awardEmoji": nodes(reactions[id] ?? first()), "notes": ["nodes": notes.enumerated().map { i, n in
+            ["id": "gid://gitlab/Note/\(n["id"]!)", "awardEmoji": nodes(reactions["\(n["id"]!)"] ?? (i == 0 ? [["name": "thumbsup", "user": "ines"], ["name": "thumbsup", "user": me]] : []))] as Map
+        }]]
     }
-    private func first() -> [Map] { [["id": 1, "name": "rocket", "user": person("ines")], ["id": 2, "name": "rocket", "user": person("juno")], ["id": 3, "name": "eyes", "user": person("ines")]] }
+
+    mutating func cheer(_ gid: String, _ name: String) -> Answer {
+        let id = String(gid.split(separator: "/").last ?? "")
+        var list = reactions[id] ?? (gid.contains("Note") ? [["name": "thumbsup", "user": "ines"], ["name": "thumbsup", "user": me]] : first())
+        if let i = list.firstIndex(where: { $0["name"] as? String == name && $0["user"] as? String == me }) { list.remove(at: i) } else { list.append(["name": name, "user": me]) }
+        reactions[id] = list
+        return json(["data": ["awardEmojiToggle": ["errors": [String]()]]])
+    }
+    private func first() -> [Map] { [["name": "rocket", "user": "ines"], ["name": "rocket", "user": "juno"], ["name": "eyes", "user": "ines"]] }
 
     func conflicts(_ project: String, _ iid: String) -> Map {
         guard let mr = list("mrs").first(where: { ($0["references"] as? Map)?["full"] as? String == "\(project)!\(iid)" }), mr["has_conflicts"] as? Bool == true else { return ["conflictStatus": "NO_CONFLICTS", "conflictFiles": NSNull()] }

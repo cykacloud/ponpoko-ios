@@ -825,6 +825,8 @@ extension T {
     public static var searchCodeOff: String { say("search.codeOff") }
     /// Searching code across all projects needs Advanced or Exact code search on the server.
     public static var searchCodeOffText: String { say("search.codeOffText") }
+    /// Clear
+    public static var searchForget: String { say("search.forget") }
     /// Search the whole GitLab
     public static var searchHint: String { say("search.hint") }
     /// Projects, merge requests, issues, code and people. A pasted link opens right away.
@@ -935,7 +937,7 @@ extension T {
     public static var settingsVersion: String { say("settings.version") }
     /// What's new
     public static var settingsWhatsNew: String { say("settings.whatsNew") }
-    /// In the browser
+    /// Continue in the browser
     public static var signInBrowser: String { say("signIn.browser") }
     /// Sign in on GitLab's own page. The app never sees the password.
     public static var signInBrowserText: String { say("signIn.browserText") }
@@ -1047,6 +1049,8 @@ extension T {
     public static var talkDeleteAsk: String { say("talk.deleteAsk") }
     /// Edit comment
     public static var talkEdit: String { say("talk.edit") }
+    /// Search emoji by name
+    public static var talkEmojiSearch: String { say("talk.emojiSearch") }
     /// Internal
     public static var talkInternal: String { say("talk.internal") }
     /// Italic
@@ -1063,6 +1067,8 @@ extension T {
     public static var talkPreview: String { say("talk.preview") }
     /// Quote
     public static var talkQuote: String { say("talk.quote") }
+    /// React
+    public static var talkReact: String { say("talk.react") }
     /// Reopen
     public static var talkReopen: String { say("talk.reopen") }
     /// Reply
@@ -1103,6 +1109,8 @@ extension T {
     public static var treeEverywhere: String { say("tree.everywhere") }
     /// This folder
     public static var treeHere: String { say("tree.here") }
+    /// In the code
+    public static var treeInCode: String { say("tree.inCode") }
     /// Rename or move
     public static var treeMove: String { say("tree.move") }
     /// New file
@@ -1123,20 +1131,34 @@ extension T {
     public static func updateNew(version: String) -> String { say("update.new", ["version": version]) }
     /// yours
     public static var updateYours: String { say("update.yours") }
+    /// Address
+    public static var welcomeAddress: String { say("welcome.address") }
     /// Type an address
     public static var welcomeAddressEmpty: String { say("welcome.addressEmpty") }
     /// Only https: over http anybody on the way could read your token.
     public static var welcomeAddressInsecure: String { say("welcome.addressInsecure") }
     /// This doesn't look like an address
     public static var welcomeAddressWrong: String { say("welcome.addressWrong") }
-    /// GitLab's own cloud
+    /// Sign in to gitlab.com
     public static var welcomeCloud: String { say("welcome.cloud") }
-    /// Look around without signing in
+    /// Code that you can change
+    public static var welcomeCode: String { say("welcome.code") }
+    /// A real editor, commits of many files, and a copy to read offline.
+    public static var welcomeCodeText: String { say("welcome.codeText") }
+    /// Look around first
     public static var welcomeDemo: String { say("welcome.demo") }
-    /// Address of your GitLab
+    /// My own GitLab
     public static var welcomeOwn: String { say("welcome.own") }
+    /// Pipelines, live
+    public static var welcomePipelines: String { say("welcome.pipelines") }
+    /// See what failed and why, and run it again.
+    public static var welcomePipelinesText: String { say("welcome.pipelinesText") }
     /// The app talks only to your GitLab. The token stays in the Keychain of this device.
     public static var welcomePrivacy: String { say("welcome.privacy") }
+    /// Review anywhere
+    public static var welcomeReviews: String { say("welcome.reviews") }
+    /// Read a change, comment on a line, approve and merge.
+    public static var welcomeReviewsText: String { say("welcome.reviewsText") }
     /// Your GitLab in your pocket
     public static var welcomeTagline: String { say("welcome.tagline") }
 }
