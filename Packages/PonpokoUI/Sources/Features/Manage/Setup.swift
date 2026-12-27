@@ -101,7 +101,7 @@ struct SetupText: View {
         // an empty text comes as nothing at all, so a long one is offered wherever its page is
         if desk.loaded.value?.has(key) == true || long {
             let now = desk.loaded.value?.text(key) ?? ""
-            Button { writing = true } label: { LabeledContent(title) { Text(now.isEmpty ? T.setupUsual : long ? now.split(separator: "\n").first.map(String.init) ?? "" : now).lineLimit(1).truncationMode(.middle) }.contentShape(.rect) }
+            Button { writing = true } label: { LabeledContent(title) { Text(now.isEmpty ? T.setupUsual : long ? now.split(separator: "\n").first.map(String.init) ?? "" : now).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle) }.contentShape(.rect) }
                 .foregroundStyle(.primary)
                 .sheet(isPresented: $writing) { Writer(title: title, prompt: prompt, about: text, long: long, number: number, text: now) { new in await desk.set([key: number ? Int(new).map(JSON.int) ?? .null : .string(new)], session, work) } }
         }

@@ -2041,6 +2041,42 @@ extension T {
     public static var pipelinesTab: String { say("pipelines.tab") }
     /// Pipelines
     public static var pipelinesTitle: String { say("pipelines.title") }
+    /// Apple’s model works right on this device. Nothing you or your projects write is sent anywhere. It is small and can be wrong.
+    public static var pocketAbout: String { say("pocket.about") }
+    /// Try again
+    public static var pocketAgain: String { say("pocket.again") }
+    /// Suggests a commit message
+    public static var pocketDoesCommits: String { say("pocket.doesCommits") }
+    /// Explains why a job failed
+    public static var pocketDoesJobs: String { say("pocket.doesJobs") }
+    /// Drafts a merge request’s description
+    public static var pocketDoesMerges: String { say("pocket.doesMerges") }
+    /// Sums up issues and merge requests
+    public static var pocketDoesTalks: String { say("pocket.doesTalks") }
+    /// Explain
+    public static var pocketExplain: String { say("pocket.explain") }
+    /// It didn’t work out
+    public static var pocketFailed: String { say("pocket.failed") }
+    /// The model couldn’t read this. Try once more.
+    public static var pocketFailedText: String { say("pocket.failedText") }
+    /// Help with reading and writing
+    public static var pocketHelps: String { say("pocket.helps") }
+    /// Turn on Apple Intelligence in the system’s Settings, or wait until its model is downloaded.
+    public static var pocketLater: String { say("pocket.later") }
+    /// Written on this device by Apple’s model. It can be wrong.
+    public static var pocketNote: String { say("pocket.note") }
+    /// In short
+    public static var pocketShort: String { say("pocket.short") }
+    /// Suggest
+    public static var pocketSuggest: String { say("pocket.suggest") }
+    /// Sum up
+    public static var pocketSum: String { say("pocket.sum") }
+    /// On-device AI
+    public static var pocketTitle: String { say("pocket.title") }
+    /// Translate
+    public static var pocketTranslate: String { say("pocket.translate") }
+    /// Why it failed
+    public static var pocketWhy: String { say("pocket.why") }
     /// You are offline. It will be sent later.
     public static var postLater: String { say("post.later") }
     /// Not sent

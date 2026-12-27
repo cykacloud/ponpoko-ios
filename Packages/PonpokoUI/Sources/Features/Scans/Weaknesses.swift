@@ -106,16 +106,15 @@ struct WeaknessLabel: View {
     var body: some View {
         let v = weakness, open = v.state == .detected || v.state == .confirmed
         HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Image(icon: v.severity.icon).font(.title3).foregroundStyle(v.severity.color).frame(width: 28).accessibilityLabel(v.severity.words)
+            Image(icon: v.severity.icon).font(.title3).foregroundStyle(v.severity.color).frame(width: 28).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 if let over { Text(over).font(.footnote).foregroundStyle(.secondary).lineLimit(1) }
                 Text(v.title).foregroundStyle(open ? .primary : .secondary).lineLimit(3)
                 if let place = v.location?.words { Text(place).font(Mono.footnote).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle) }
                 Flow(spacing: 12) {
-                    Mark(v.severity.words, v.severity.icon, v.severity.color).accessibilityHidden(true)
+                    Text([v.severity.words, v.kind.map(Scanner.words)].compactMap(\.self).joined(separator: " · ")).font(.footnote).foregroundStyle(.secondary)
                     if v.state != .detected { Mark(v.state.words, v.state.icon, v.state.color) }
                     if v.gone { Mark(T.weaknessGone, .check, Theme.ok) }
-                    if let kind = v.kind { Text(Scanner.words(kind)).font(.footnote).foregroundStyle(.secondary) }
                 }
             }
         }

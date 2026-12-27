@@ -46,10 +46,12 @@ public struct MergeRequestScreen: View {
 
 private struct MergeRequestPage: View {
     @Environment(Session.self) private var session
+    @Environment(Workspace.self) private var work
     var review: Review
     var whole: Review.Whole
     @Binding var sheet: MergeRequestSheet?
     @State private var wide = false
+    @State private var errand: Errand?
 
     private var mr: MergeRequest { whole.mr }
 
@@ -65,6 +67,7 @@ private struct MergeRequestPage: View {
         .screen("!\(review.iid)")
         .navigationSubtitle(review.path.split(separator: "/").last.map(String.init) ?? "")
         .toolbar { ToolbarItem { menu(mr) } }
+        .sheet(item: $errand) { ErrandSheet($0) }
         .commentBar(session.canWrite) { sheet = .comment } beside: {
             if mr.state == "opened" {
                 if !review.drafts.isEmpty || wide {
@@ -112,6 +115,8 @@ private struct MergeRequestPage: View {
 
     private func menu(_ mr: MergeRequest) -> some View {
         Menu {
+            if work.thinks { Button { errand = .sum(review.talk.subject, mr.title, mr.description, files: review.files.value ?? [], review.talk.discussions) } label: { Label(T.pocketSum, .sparkles) } }
+            if session.server.duo == true { NavigationLink(value: Place.duo(.mergeRequest(mr.id))) { Label(T.duoExplain, .duo) } }
             if let url = URL(string: mr.webUrl) { WebActions(url) }
             NavigationLink(value: Place.project(ProjectID(path: review.path))) { Label(T.mrOpenProject, .folders) }
             Button { UIPasteboard.general.string = mr.reference; Haptics.tap() } label: { Label(T.commonCopyRef, .hash) }

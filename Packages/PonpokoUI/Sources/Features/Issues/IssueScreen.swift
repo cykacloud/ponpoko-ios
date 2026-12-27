@@ -21,6 +21,7 @@ public struct IssueScreen: View {
     @State private var talk: Talk?
     @State private var sheet: Sheet?
     @State private var deleting = false
+    @State private var errand: Errand?
     private enum Sheet: String, Identifiable { case comment, title, text, assignees, labels, milestone, due, weight, time, link, move, branch; var id: String { rawValue } }
 
     public init(_ project: ProjectID, _ iid: Int) { self.project = project; self.iid = iid }
@@ -61,6 +62,7 @@ public struct IssueScreen: View {
         .ownBar()
         .toolbar { ToolbarItem { menu } }
         .sheet(item: $sheet, content: sheets)
+        .sheet(item: $errand) { ErrandSheet($0) }
         .confirmationDialog(T.issueDeleteAsk, isPresented: $deleting, titleVisibility: .visible) { Button(T.commonDelete, role: .destructive) { Task { await delete() } } } message: { Text(T.commonNoReturn) }
         .keeping(issue.value.map { [.issueNotes($0.id)] } ?? [], every: 60, id: session.changes, load)
     }
@@ -146,6 +148,10 @@ public struct IssueScreen: View {
 
     private var menu: some View {
         Menu {
+            if let issue = issue.value {
+                if work.thinks { Button { errand = .sum(.issue(project, iid), issue.title, issue.description, talk?.discussions ?? []) } label: { Label(T.pocketSum, .sparkles) } }
+                if session.server.duo == true { Button { router.open(.duo(.issue(issue.id))) } label: { Label(T.duoExplain, .duo) } }
+            }
             if let url = issue.value.flatMap({ URL(string: $0.webUrl) }) { WebActions(url) }
             Button { router.open(.project(ProjectID(path: path))) } label: { Label(T.mrOpenProject, .folders) }
             if let full = issue.value?.references?.full { Button { UIPasteboard.general.string = full } label: { Label(T.commonCopyRef, .hash) } }

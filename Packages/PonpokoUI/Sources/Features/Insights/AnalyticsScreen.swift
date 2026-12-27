@@ -65,27 +65,36 @@ public struct AnalyticsScreen: View {
 /// Numbers with what has become of them.
 private struct Tiles: View {
     @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.horizontalSizeClass) private var width
     var insight: Insight
     var body: some View {
         let i = insight
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: type.isAccessibilitySize ? 1 : 2), spacing: 12) {
-            tile(T.insightMerged, .gitMerge, .purple, i.merged, better: .up, count)
-            if let w = i.waiting { tile(T.insightWaiting, .hourglass, .orange, w, better: .down) { Ago.length($0) } }
-            if let d = i.deployed, d.now > 0 || d.before ?? 0 > 0 { tile(T.deploymentsTitle, .rocket, .green, d, better: .up, count) }
-            if let l = i.lead { tile(T.insightLead, .flag, .teal, l, better: .down, days) }
-            if let c = i.cycle { tile(T.insightCycle, .refresh, .cyan, c, better: .down, days) }
-            tile(T.insightOpened, .circleDot, .green, i.opened, better: nil, count)
-            tile(T.insightClosed, .circleCheck, .blue, i.closed, better: .up, count)
+        VStack(spacing: 12) {
+            // seven don't go in pairs: on a phone the first one then has a row to itself
+            if odd { merged }
+            LazyVGrid(columns: type.isAccessibilitySize ? [GridItem(.flexible())] : width == .compact ? Array(repeating: GridItem(.flexible(), spacing: 12), count: 2) : [GridItem(.adaptive(minimum: 200), spacing: 12)], spacing: 12) {
+                if !odd { merged }
+                if let w = i.waiting { tile(T.insightWaiting, .hourglass, .orange, w, better: .down) { Ago.roughly($0) } }
+                if deploys, let d = i.deployed { tile(T.deploymentsTitle, .rocket, .green, d, better: .up, count) }
+                if let l = i.lead { tile(T.insightLead, .flag, .teal, l, better: .down, days) }
+                if let c = i.cycle { tile(T.insightCycle, .refresh, .cyan, c, better: .down, days) }
+                tile(T.insightOpened, .circleDot, .green, i.opened, better: nil, count)
+                tile(T.insightClosed, .circleCheck, .blue, i.closed, better: .up, count)
+            }
         }
     }
 
+    private var merged: some View { tile(T.insightMerged, .gitMerge, .purple, insight.merged, better: .up, count) }
+    private var deploys: Bool { insight.deployed.map { $0.now > 0 || $0.before ?? 0 > 0 } ?? false }
+    private var odd: Bool { width == .compact && !type.isAccessibilitySize && [insight.waiting != nil, deploys, insight.lead != nil, insight.cycle != nil].count { $0 } % 2 == 0 }
+
     private enum Way { case up, down }
     private func count(_ n: Double) -> String { Int(n).formatted(.number.locale(T.locale)) }
-    private func days(_ n: Double) -> String { Ago.length(n * 86400) }
+    private func days(_ n: Double) -> String { Ago.roughly(n * 86400) }
 
     private func tile(_ title: String, _ icon: Icon, _ color: Color, _ change: Insight.Change, better: Way?, _ words: (Double) -> String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label { Text(title).foregroundStyle(.secondary) } icon: { Image(icon: icon).foregroundStyle(color) }.font(.subheadline.weight(.medium)).lineLimit(2, reservesSpace: !type.isAccessibilitySize)
+            HStack(alignment: .firstTextBaseline, spacing: 8) { Image(icon: icon).foregroundStyle(color).accessibilityHidden(true); Text(title).foregroundStyle(.secondary).lineLimit(1) }.font(.subheadline.weight(.medium))
             Text(words(change.now)).font(.title2.weight(.semibold)).monospacedDigit().lineLimit(1).contentTransition(.numericText())
             if let g = change.growth {
                 let up = g > 0, still = abs(g) < 0.01
@@ -129,7 +138,7 @@ private struct StepRow: View {
     var most: Double
     var body: some View {
         // one that fails once in twenty is worth a word
-        Measured(title: step.name, value: step.usual.map { Ago.length($0) } ?? "", part: (step.usual ?? 0) / max(most, 1), bad: step.failures.flatMap { $0 >= 0.05 ? $0.formatted(.percent.precision(.fractionLength(0)).locale(T.locale)) : nil })
+        Measured(title: step.name, value: step.usual.map { Ago.roughly($0) } ?? "", part: (step.usual ?? 0) / max(most, 1), bad: step.failures.flatMap { $0 >= 0.05 ? $0.formatted(.percent.precision(.fractionLength(0)).locale(T.locale)) : nil })
     }
 }
 

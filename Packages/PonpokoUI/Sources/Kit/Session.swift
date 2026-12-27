@@ -141,7 +141,10 @@ public final class Workspace {
         keychain.gather()
         courier = Courier(Shelf("memory", in: folder))
         cache = Cache(file: caches.appending(path: "answers.sqlite"))
-        book = bookShelf.read() ?? AccountBook()
+        var kept = bookShelf.read() ?? AccountBook()
+        // the demo's server is this app itself, so what it can do comes with the version
+        for i in kept.accounts.indices where kept.accounts[i].demo { kept.accounts[i].server = Demo.server }
+        book = kept
         preferences = preferencesShelf.read() ?? Preferences()
         apply()
         open(book.open)

@@ -115,7 +115,7 @@ struct World: @unchecked Sendable {
         case "groups":
             let groups = list("groups"), word = query["search"]?.lowercased()
             if path.count == 1, method == "POST" { return made("groups", body) }
-            if path.count == 1 { return page(groups.filter { g in (query["top_level_only"] == nil || g["parent_id"] is NSNull) && (word == nil || (g["full_path"] as! String).contains(word!)) }, query) }
+            if path.count == 1 { return page(weighed(groups, query).filter { g in (query["top_level_only"] == nil || g["parent_id"] is NSNull) && (word == nil || (g["full_path"] as! String).contains(word!)) }, query) }
             guard let group = groups.first(where: { $0["full_path"] as? String == path[1] || "\($0["id"]!)" == path[1] }) else { return .nothing }
             guard path.count > 2 else { return whole(method, "group", group, body) }
             let here = group["full_path"] as! String
@@ -139,7 +139,7 @@ struct World: @unchecked Sendable {
             if path.count == 1 {
                 if method == "POST" { return made("projects", body) }
                 let word = query["search"]?.lowercased()
-                return page(list("projects").filter { p in (word == nil || (p["path_with_namespace"] as! String).lowercased().contains(word!)) && (query["starred"] == nil || (p["star_count"] as! Int) > 300) }, query)
+                return page(weighed(list("projects"), query).filter { p in (word == nil || (p["path_with_namespace"] as! String).lowercased().contains(word!)) && (query["starred"] == nil || (p["star_count"] as! Int) > 300) }, query)
             }
             return project(method, path, query, body)
         case "glql": return glql(body["glql_yaml"] as? String ?? "")

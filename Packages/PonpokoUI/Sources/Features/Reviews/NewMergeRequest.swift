@@ -43,6 +43,7 @@ public struct NewMergeRequest: View {
                 Section {
                     TextField(T.mrTitle, text: Binding { title } set: { title = $0; typed = true }, axis: .vertical).font(.headline).focused($focused)
                     TextField(T.issueDescription, text: $text, axis: .vertical).lineLimit(5...16)
+                    if let c = compared.value, !c.commits.isEmpty, let source { SuggestButton($text) { .describe(source, c.commits.map(\.headline), c.diffs.map { ($0.newPath, $0.diff) }) } }
                 }
                 Section {
                     row(T.mrReviewers, .eye, .indigo, .reviewers) { if reviewers.isEmpty { Text(T.commonNobody) } else { Faces(reviewers, size: 26) } }

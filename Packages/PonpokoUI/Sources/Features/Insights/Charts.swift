@@ -132,7 +132,7 @@ struct DoraChart: View {
     private func words(_ v: Double) -> String {
         switch dora.measure {
         case .frequency: T.doraPerDay(number: v.formatted(.number.precision(.fractionLength(0...1)).locale(T.locale)))
-        case .lead, .restore: Ago.length(v)
+        case .lead, .restore: Ago.roughly(v)
         case .failures: v.formatted(.percent.precision(.fractionLength(0...1)).locale(T.locale))
         }
     }

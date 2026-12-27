@@ -12,7 +12,7 @@ import Vault
 /// A page of the settings. They are opened by value: a link that holds its own view breaks the way when a page under it
 /// opens a person or a project.
 enum SettingsPage: Hashable {
-    case account, appearance, home, questions, tabs, swipes, code, notices, outside, storage, news, about, licences, licence(String)
+    case account, appearance, home, questions, tabs, swipes, code, thoughts, notices, outside, storage, news, about, licences, licence(String)
 
     // `-page code` at launch is for scripts/shots.sh
     static var asked: SettingsPage? {
@@ -23,6 +23,7 @@ enum SettingsPage: Hashable {
         case "tabs": .tabs
         case "swipes": .swipes
         case "code": .code
+        case "thoughts": .thoughts
         case "questions": .questions
         case "notices": .notices
         case "outside": .outside
@@ -77,6 +78,7 @@ public struct SettingsScreen<SignIn: View>: View {
             Section {
                 page(.code, T.settingsCode, .code, .teal, value: CodeTheme.named(work.preferences.codeTheme).name)
                 language
+                if Pocket.state != .never { page(.thoughts, T.pocketTitle, .sparkles, .purple, value: work.thinks ? T.settingsOn : nil) }
             }
             Section {
                 page(.notices, T.noticesTitle, .bell, .red, value: work.preferences.notifies ? T.settingsOn : nil)
@@ -134,6 +136,7 @@ public struct SettingsScreen<SignIn: View>: View {
         case .appearance: AppearanceSettings().screen(T.settingsAppearance)
         case .home: ArrangeCards().screen(T.settingsHome)
         case .tabs: TabSettings().screen(T.settingsTabs)
+        case .thoughts: PocketSettings().screen(T.pocketTitle)
         case .swipes: SwipeSettings().screen(T.settingsSwipes)
         case .questions: QuestionsScreen()
         case .code: CodeSettings().screen(T.settingsCode)
@@ -439,6 +442,24 @@ struct TabSettings: View {
         let offers = work.session?.offers ?? Preferences.Place.allCases
         Arranging(T.tabsShown, T.tabsHidden, note: T.tabsText(count: Preferences.mostTabs), all: offers, most: Preferences.mostTabs, least: 1, shown: Binding { work.preferences.tabs.filter(offers.contains) } set: { work.preferences.tabs = $0 }) { ($0.title, $0.icon, $0.color) } extra: {
             Section { Toggle(T.tabsFolds, isOn: $work.preferences.folds) } footer: { Text(T.tabsFoldsText) }
+        }
+    }
+}
+
+/// What the model of the device does here, and the switch for it.
+struct PocketSettings: View {
+    @Environment(Workspace.self) private var work
+    var body: some View {
+        @Bindable var work = work
+        Grouped {
+            if Pocket.state == .later { Section { Label { Text(T.pocketLater) } icon: { Image(icon: .infoCircle).foregroundStyle(Theme.warn) } } }
+            Section { Toggle(T.pocketHelps, isOn: $work.preferences.thinks) } footer: { Text(T.pocketAbout) }
+            Section {
+                TileLabel(T.pocketDoesJobs, .terminal2, .red)
+                TileLabel(T.pocketDoesTalks, .message, .green)
+                TileLabel(T.pocketDoesCommits, .gitCommit, .indigo)
+                TileLabel(T.pocketDoesMerges, .gitPullRequest, .purple)
+            }
         }
     }
 }

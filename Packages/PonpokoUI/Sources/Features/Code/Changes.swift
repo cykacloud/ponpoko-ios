@@ -56,6 +56,8 @@ private struct CommitForm: View {
     @State private var committing: Committing?
     @State private var merging = false
     @State private var asksDiscard = false
+    /// How messages are written here, for the one to be suggested.
+    @State private var recent: [String] = []
     @FocusState private var typing: Bool
 
     private var set: ChangeSet { session.desk.set(project, branch) }
@@ -66,7 +68,7 @@ private struct CommitForm: View {
         Grouped {
             Section {
                 TextField(set.suggestion, text: $message, axis: .vertical).lineLimit(2...10).focused($typing).accessibilityLabel(T.commitMessage)
-            } header: { Text(T.commitMessage) }
+            } header: { HStack { Text(T.commitMessage); Spacer(); SuggestButton($message) { .commit(set.files.map { f in (f.kind == .moved ? "\(f.was ?? "") → \(f.path)" : f.path, f.patch) }, like: recent) } } }
             Section {
                 Toggle(T.commitNewBranch, isOn: $newBranch.animation()).disabled(closed == true)
                 if newBranch {
@@ -127,6 +129,7 @@ private struct CommitForm: View {
         if name.isEmpty { name = "\(session.me.username)-patch-\(Int.random(in: 100...999))" }
         // a protected branch takes no commits from most people
         if let b = try? await session.gitlab.get(Calls.branch(ProjectID(path: project), branch)), b.canPush == false { closed = true; withAnimation { newBranch = true } }
+        if work.thinks { recent = (try? await session.gitlab.page(Calls.commits(ProjectID(path: project), ref: branch), 1, size: 5).items.map(\.headline)) ?? [] }
     }
 
     private func commit() {
@@ -157,6 +160,14 @@ private struct CommitForm: View {
 }
 
 /// How much a file changed. Worked out off the main thread: a file may be long.
+private extension FileChange {
+    /// As `git diff` would have it.
+    var patch: String {
+        if gone { return "(deleted)" }
+        return Diff(from: before ?? "", to: after ?? before ?? "").hunks.flatMap(\.lines).map { ($0.kind == .added ? "+" : $0.kind == .removed ? "-" : " ") + $0.text }.joined(separator: "\n")
+    }
+}
+
 private struct Amount: View {
     var file: FileChange
     @State private var amount: (Int, Int)?

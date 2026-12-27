@@ -49,6 +49,8 @@ final class LogReader {
         lines = log.lines.filter { !$0.inside.contains(where: closed.contains) }.map { Row(line: $0, section: $0.opens.flatMap { sections[$0] }) }
     }
     func toggle(_ section: Int) { touched.insert(section); if closed.remove(section) == nil { closed.insert(section) } }
+    /// What of it is worth reading when there is little time.
+    func excerpt(_ most: Int) -> String { log.excerpt(most) }
     func reveal(_ line: Int) { if let l = log.lines.first(where: { $0.id == line }) { closed.subtract(l.inside) } }
     func matches(_ text: String) -> [Int] { text.count < 2 ? [] : log.lines.filter { $0.text.localizedCaseInsensitiveContains(text) }.map(\.id) }
 }
@@ -65,6 +67,7 @@ public struct JobScreen: View {
     @State private var searching = false
     @State private var hit = 0
     @State private var playing = false
+    @State private var errand: Errand?
     @State private var position = ScrollPosition(edge: .top)
     @State private var atEnd = false
 
@@ -106,6 +109,11 @@ public struct JobScreen: View {
         .ownBar()
         .searchable(text: $search, isPresented: $searching, placement: .navigationBarDrawer(displayMode: .always), prompt: T.jobSearch)
         .toolbar { ToolbarItem { menu } }
+        .sheet(item: $errand) { ErrandSheet($0) }
+        .task(id: log.asked && job.value != nil) {
+            // `-sheet explain` at launch is for scripts/shots.sh
+            if log.asked, let job = job.value, UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)["sheet"] as? String == "explain" { errand = .explain(job, log: log.excerpt) }
+        }
         .sheet(isPresented: $playing) { PlaySheet { variables in await act(.play, variables) } }
         .keeping([.job(id)], every: going ? 4 : nil) { await load() }
     }
@@ -164,6 +172,7 @@ public struct JobScreen: View {
                 } else if let error = log.firstError, job.value?.status == "failed" {
                     Button { log.reveal(error); withAnimation { proxy.scrollTo(error, anchor: .center) } } label: { Label(T.jobFirstError, .bug) }.softButton(.large, bad: true)
                 }
+                if !searching, work.thinks, let job = job.value, job.status == "failed", !log.isEmpty { Button { errand = .explain(job, log: log.excerpt) } label: { Label(T.pocketExplain, .sparkles) }.softButton(.large) }
                 Spacer(minLength: 0)
                 if !atEnd, !log.isEmpty { round(.arrowDown, T.jobToEnd) { follows = true; withAnimation { proxy.scrollTo("end", anchor: .bottom) } } }
             }
@@ -177,6 +186,7 @@ public struct JobScreen: View {
     private var menu: some View {
         Menu {
             Button { searching = true } label: { Label(T.jobSearch, .search) }
+            if session.server.duo == true { NavigationLink(value: Place.duo(.job(id))) { Label(T.duoExplain, .duo) } }
             if session.canWrite, let job = job.value {
                 if job.status == "manual" { Button { playing = true } label: { Label(T.jobPlay, .playerPlay) } } else if going {
                     Button(role: .destructive) { Task { await act(.cancel) } } label: { Label(T.commonCancel, .playerStop) }

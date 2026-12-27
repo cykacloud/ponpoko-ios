@@ -1,0 +1,20 @@
+{
+  "pocket.title": "On-device AI",
+  "pocket.helps": "Help with reading and writing",
+  "pocket.about": "Apple’s model works right on this device. Nothing you or your projects write is sent anywhere. It is small and can be wrong.",
+  "pocket.later": "Turn on Apple Intelligence in the system’s Settings, or wait until its model is downloaded.",
+  "pocket.doesJobs": "Explains why a job failed",
+  "pocket.doesTalks": "Sums up issues and merge requests",
+  "pocket.doesCommits": "Suggests a commit message",
+  "pocket.doesMerges": "Drafts a merge request’s description",
+  "pocket.explain": "Explain",
+  "pocket.sum": "Sum up",
+  "pocket.suggest": "Suggest",
+  "pocket.again": "Try again",
+  "pocket.translate": "Translate",
+  "pocket.note": "Written on this device by Apple’s model. It can be wrong.",
+  "pocket.failed": "It didn’t work out",
+  "pocket.failedText": "The model couldn’t read this. Try once more.",
+  "pocket.why": "Why it failed",
+  "pocket.short": "In short"
+}

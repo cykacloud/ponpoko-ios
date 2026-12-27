@@ -37,6 +37,12 @@ extension World {
         }
     }
 
+    /// How much room each takes, when an administrator asks; those that take the most first, if so asked.
+    func weighed(_ items: [Map], _ query: [String: String]) -> [Map] {
+        guard query["statistics"] != nil else { return items }
+        return items.enumerated().map { i, item in item.merging(["statistics": ["storage_size": Int(9.4e9 / pow(Double(i + 1), 1.7))]]) { $1 } }
+    }
+
     private mutating func kept(_ kind: String, _ method: String, _ path: [String], _ query: [String: String], _ body: Map) -> Answer {
         var items = admin[kind] as? [Map] ?? []
         guard path.count > 1 else {
@@ -57,7 +63,7 @@ extension World {
     private mutating func account(_ method: String, _ path: [String], _ query: [String: String], _ body: Map) -> Answer? {
         let everybody = admin["residents"] as? [Map] ?? []
         if path.count == 1 {
-            if method == "POST" { return kept("residents", method, path, query, ["state": "active", "created_at": Date.now.formatted(.iso8601), "projects_limit": 100_000, "two_factor_enabled": false].merging(body) { $1 }) }
+            if method == "POST" { return kept("residents", method, path, query, ["state": "active", "created_at": Date.now.formatted(.iso8601), "projects_limit": 100_000, "two_factor_enabled": false, "bot": false, "external": false, "is_admin": body["admin"] ?? false].merging(body) { $1 }) }
             guard let name = query["username"] else {
                 // a list of people to choose from asks for those without bots
                 guard query["order_by"] != nil else { return nil }

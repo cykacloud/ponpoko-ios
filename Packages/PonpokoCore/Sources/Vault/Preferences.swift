@@ -44,13 +44,15 @@ public struct Preferences: Codable, Sendable, Hashable {
     public var hides: Bool { locked && !shows }
     /// Titles of what was opened lately, in the system's search on this device.
     public var searchable = true
+    /// Whether the model of the device may help.
+    public var thinks = true
 
     public init() {}
 
     public static let mostTabs = 4
 
     enum CodingKeys: String, CodingKey {
-        case look, accent, glow, density, haptics, codeTheme, codeFace, codeSize, codeWraps, ligatures, tabs, cards, start, leading, trailing, locked, icon, known, notifies, news, badge, following, searchable, shows, folds
+        case look, accent, glow, density, haptics, codeTheme, codeFace, codeSize, codeWraps, ligatures, tabs, cards, start, leading, trailing, locked, icon, known, notifies, thinks, news, badge, following, searchable, shows, folds
     }
 
     public init(from decoder: any Decoder) throws {
@@ -59,7 +61,7 @@ public struct Preferences: Codable, Sendable, Hashable {
         read(.look, &look); read(.accent, &accent); read(.glow, &glow); read(.density, &density); read(.haptics, &haptics)
         read(.codeTheme, &codeTheme); read(.codeFace, &codeFace); read(.codeSize, &codeSize); read(.codeWraps, &codeWraps); read(.ligatures, &ligatures)
         read(.start, &start); read(.leading, &leading); read(.trailing, &trailing); read(.locked, &locked)
-        read(.notifies, &notifies); read(.badge, &badge); read(.following, &following); read(.searchable, &searchable); read(.shows, &shows); read(.folds, &folds)
+        read(.notifies, &notifies); read(.badge, &badge); read(.following, &following); read(.searchable, &searchable); read(.thinks, &thinks); read(.shows, &shows); read(.folds, &folds)
         if let raw = try? c.decode([String].self, forKey: .news) { news = Self.unique(raw.compactMap(Todo.Kind.init(rawValue:))) }
         icon = try? c.decodeIfPresent(String.self, forKey: .icon)
         // a list keeps the entries this version knows

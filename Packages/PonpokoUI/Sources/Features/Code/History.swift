@@ -110,7 +110,7 @@ public struct CommitScreen: View {
         let commit = whole.commit
         let rest = (commit.message ?? "").split(separator: "\n", omittingEmptySubsequences: false).dropFirst().joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
         return VStack(alignment: .leading, spacing: 12) {
-            Text(commit.title ?? "").font(.title2.weight(.bold)).textSelection(.enabled).accessibilityAddTraits(.isHeader)
+            Text(commit.headline).font(.title2.weight(.bold)).textSelection(.enabled).accessibilityAddTraits(.isHeader)
             HStack(spacing: 12) {
                 AuthorPicture(commit, in: project, size: 36)
                 VStack(alignment: .leading, spacing: 0) {
@@ -204,7 +204,7 @@ private struct BlamePart: View {
                 NavigationLink(value: Place.commit(project, part.commit.id)) {
                     HStack(spacing: 8) {
                         AuthorPicture(part.commit, in: project, size: 20)
-                        Text(part.commit.title ?? "").font(.footnote.weight(.medium)).lineLimit(1)
+                        Text(part.commit.headline).font(.footnote.weight(.medium)).lineLimit(1)
                         Spacer(minLength: 0)
                         if let date = part.commit.authoredDate { Text(Ago.words(date)).font(.footnote).foregroundStyle(.secondary).lineLimit(1).layoutPriority(1) }
                     }

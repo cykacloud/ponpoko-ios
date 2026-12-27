@@ -508,6 +508,8 @@ public struct Commit: Codable, Sendable, Hashable, Identifiable {
     public var parentIds: [String]?
     public var stats: Stats?
     public var lastPipeline: Pipeline?
+    /// Its first line. Who wrote each line of a file is told with whole messages and no titles.
+    public var headline: String { title ?? message?.split(separator: "\n").first.map(String.init) ?? "" }
     /// Nothing was left to commit: somebody had done the same.
     public static let empty = Commit(id: "")
     init(id: String, shortId: String? = nil, title: String? = nil) { self.id = id; self.shortId = shortId; self.title = title }

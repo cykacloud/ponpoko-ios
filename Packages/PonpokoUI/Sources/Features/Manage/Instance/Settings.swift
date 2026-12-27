@@ -125,7 +125,7 @@ struct AnnouncementsScreen: View {
                     Text(a.message).lineLimit(3)
                     HStack(spacing: 8) {
                         if a.active == true { Mark(T.announcementShown, .eye, Theme.ok) }
-                        if let from = a.startsAt, let to = a.endsAt { Text((from..<to).formatted(.interval.day().month(.abbreviated).hour().minute().locale(T.locale))).font(.footnote).foregroundStyle(.secondary).lineLimit(1) }
+                        if let from = a.startsAt, let to = a.endsAt { Text((from..<max(from, to)).formatted(to.timeIntervalSince(from) < 129_600 ? .interval.day().month(.abbreviated).hour().minute().locale(T.locale) : .interval.day().month(.abbreviated).locale(T.locale))).font(.footnote).foregroundStyle(.secondary).lineLimit(1) }
                     }
                 }
             }

@@ -1,0 +1,56 @@
+{
+  "pocket.title": {
+    "about": "A page of the settings: Apple's model on the device"
+  },
+  "pocket.helps": {
+    "about": "The switch on that page"
+  },
+  "pocket.about": {
+    "about": "Under the switch"
+  },
+  "pocket.later": {
+    "about": "The system's model is switched off or still being downloaded"
+  },
+  "pocket.doesJobs": {
+    "about": "What it can do"
+  },
+  "pocket.doesTalks": {
+    "about": "What it can do"
+  },
+  "pocket.doesCommits": {
+    "about": "What it can do"
+  },
+  "pocket.doesMerges": {
+    "about": "What it can do"
+  },
+  "pocket.explain": {
+    "about": "A button and a title: why the job has failed"
+  },
+  "pocket.sum": {
+    "about": "A button and a title: what it is about, in short"
+  },
+  "pocket.suggest": {
+    "about": "A button: writes a text for the person"
+  },
+  "pocket.again": {
+    "about": "A button: once more"
+  },
+  "pocket.translate": {
+    "about": "A button: opens the system's translation"
+  },
+  "pocket.note": {
+    "about": "Under what the model has written"
+  },
+  "pocket.failed": {
+    "about": "The model hasn't managed"
+  },
+  "pocket.failedText": {
+    "about": "Under it"
+  },
+  "pocket.why": {
+    "about": "Title of the sheet that explains a failed job"
+  },
+  "pocket.short": {
+    "about": "Title of the sheet that sums something up"
+  }
+}

@@ -25,6 +25,9 @@ public enum Ago {
         return s >= 3600 ? String(format: "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60) : String(format: "%d:%02d", s / 60, s % 60)
     }
 
+    /// `19 hr, 51 min`, `5 days, 9 hr`: how long people take, where a clock would say 129:36:00.
+    public static func roughly(_ seconds: Double) -> String { Duration.seconds(seconds.rounded()).formatted(.units(allowed: [.days, .hours, .minutes, .seconds], width: .abbreviated, maximumUnitCount: 2).locale(T.locale)) }
+
     /// `1 hr, 30 min`: a limit, not a clock.
     public static func span(_ seconds: Int) -> String { Duration.seconds(seconds).formatted(.units(allowed: [.days, .hours, .minutes, .seconds], width: .abbreviated).locale(T.locale)) }
 
