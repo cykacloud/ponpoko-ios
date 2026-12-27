@@ -34,11 +34,13 @@ public struct IssueFilter: Codable, Sendable, Hashable {
     /// A title, or one of GitLab's own words: `None`, `Any`.
     public var milestone: String?
     public var confidential = false
+    /// issue, incident, task; nil is all of them.
+    public var type: String?
 
     public init(state: String = "opened") { self.state = state }
 
     /// How many conditions stand besides the state and the words.
-    public var count: Int { labels.count + (assignee == nil ? 0 : 1) + (author == nil ? 0 : 1) + (milestone == nil ? 0 : 1) + (confidential ? 1 : 0) }
+    public var count: Int { labels.count + (assignee == nil ? 0 : 1) + (author == nil ? 0 : 1) + (milestone == nil ? 0 : 1) + (confidential ? 1 : 0) + (type == nil ? 0 : 1) }
     public var isPlain: Bool { count == 0 && order == .updated && !turned }
 
     /// Dates and names go up or down differently: the first page is what a person wants first.
@@ -50,7 +52,7 @@ public struct IssueFilter: Codable, Sendable, Hashable {
         return endpoint.with([
             "state": state, "order_by": order.rawValue, "sort": goesUp ? "asc" : "desc", "with_labels_details": "true", "search": search.isEmpty ? nil : search,
             "labels": labels.isEmpty ? nil : labels.joined(separator: ","), "assignee_username[]": name, "assignee_id": nobody, "author_username": author?.username,
-            "milestone": milestone, "confidential": confidential ? "true" : nil,
+            "milestone": milestone, "confidential": confidential ? "true" : nil, "issue_type": type,
         ])
     }
 
@@ -63,6 +65,7 @@ public struct IssueFilter: Codable, Sendable, Hashable {
         switch assignee { case .nobody: out["assigneeWildcardId"] = "NONE"; case .anybody: out["assigneeWildcardId"] = "ANY"; case let .user(u): out["assigneeUsername"] = .string(u.username); case nil: break }
         switch milestone { case "None": out["milestoneWildcardId"] = "NONE"; case "Any": out["milestoneWildcardId"] = "ANY"; case let title?: out["milestoneTitle"] = .string(title); case nil: break }
         if confidential { out["confidential"] = true }
+        if let type { out["types"] = .list([.string(type.uppercased())]) }
         return .map(out)
     }
 }

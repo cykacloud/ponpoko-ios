@@ -92,6 +92,28 @@ public func bytes(_ count: Int) -> String { Int64(count).formatted(.byteCount(st
     }
 }
 
+/// How much somebody may do.
+public enum Rank {
+    public static func words(_ level: Int) -> String {
+        switch level {
+        case 0: T.rankNobody
+        case 5: T.rankMinimal
+        case 10: T.rankGuest
+        case 15: T.rankPlanner
+        case 20: T.rankReporter
+        case 30: T.rankDeveloper
+        case 40: T.rankMaintainer
+        case 50: T.rankOwner
+        case 60: T.rankAdmin
+        default: String(level)
+        }
+    }
+    /// Of a door, not of a person: "Maintainers".
+    public static func many(_ level: Int) -> String {
+        switch level { case 0: T.rankNobody; case 30: T.rankDevelopers; case 40: T.rankMaintainers; case 60: T.rankAdmins; default: words(level) }
+    }
+}
+
 /// A pipeline's or a job's state.
 public struct Status: Hashable {
     public var raw: String
@@ -104,6 +126,7 @@ public struct Status: Hashable {
         case "running", "preparing", "canceling": .progress
         case "pending", "waiting_for_resource", "waiting_for_callback", "created": .clockPause
         case "manual": .playerPlay
+        case "blocked": .hourglass
         case "scheduled": .clock
         case "skipped": .playerSkipForward
         default: .circleMinus
@@ -114,7 +137,7 @@ public struct Status: Hashable {
         case "success": Theme.ok
         case "failed": Theme.bad
         case "running", "preparing": Theme.run
-        case "pending", "waiting_for_resource", "waiting_for_callback", "canceling": Theme.warn
+        case "pending", "waiting_for_resource", "waiting_for_callback", "canceling", "blocked": Theme.warn
         default: Color.gray
         }
     }
@@ -134,6 +157,7 @@ public struct Status: Hashable {
         case "skipped": T.statusSkipped
         case "canceling": T.statusCanceling
         case "canceled": T.statusCanceled
+        case "blocked": T.statusBlocked
         default: raw
         }
     }
@@ -215,13 +239,14 @@ public struct LabelChip: View {
 public struct IssueMark: View {
     var open: Bool
     var task: Bool
+    var incident: Bool
     var size: CGFloat
-    public init(_ issue: Issue, size: CGFloat = 26) { self.init(open: issue.state == "opened", task: issue.issueType == "task", size: size) }
-    public init(open: Bool, task: Bool = false, size: CGFloat = 26) { self.open = open; self.task = task; self.size = size }
+    public init(_ issue: Issue, size: CGFloat = 26) { self.init(open: issue.state == "opened", task: issue.issueType == "task", incident: issue.issueType == "incident", size: size) }
+    public init(open: Bool, task: Bool = false, incident: Bool = false, size: CGFloat = 26) { self.open = open; self.task = task; self.incident = incident; self.size = size }
     public var body: some View {
-        IconView(open ? (task ? .square : .circleDot) : (task ? .squareCheckFilled : .circleCheckFilled), size: size)
-            .foregroundStyle(open ? Theme.ok : Theme.merged)
-            .accessibilityHidden(false).accessibilityLabel(open ? T.stateOpen : T.stateClosed)
+        IconView(incident && open ? .alertTriangle : open ? (task ? .square : .circleDot) : (task ? .squareCheckFilled : .circleCheckFilled), size: size)
+            .foregroundStyle(open ? (incident ? Theme.bad : Theme.ok) : Theme.merged)
+            .accessibilityHidden(false).accessibilityLabel(incident ? "\(T.typeIncident), \(open ? T.stateOpen : T.stateClosed)" : open ? T.stateOpen : T.stateClosed)
     }
 }
 

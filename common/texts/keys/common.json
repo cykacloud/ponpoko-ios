@@ -127,5 +127,59 @@
   },
   "pick.project": {
     "about": "Title of a list where a project is chosen"
+  },
+  "common.address": {
+    "about": "Name of a field: a web address"
+  },
+  "common.yes": {
+    "about": "A fact that is true, in a list of facts"
+  },
+  "common.no": {
+    "about": "A fact that isn't true"
+  },
+  "secret.title": {
+    "about": "Over a token the server shows only once"
+  },
+  "secret.text": {
+    "about": "Under it"
+  },
+  "rank.nobody": {
+    "about": "Who may do something: no one"
+  },
+  "rank.minimal": {
+    "about": "A role in GitLab"
+  },
+  "rank.guest": {
+    "about": "A role in GitLab"
+  },
+  "rank.planner": {
+    "about": "A role in GitLab"
+  },
+  "rank.reporter": {
+    "about": "A role in GitLab"
+  },
+  "rank.developer": {
+    "about": "A role in GitLab"
+  },
+  "rank.maintainer": {
+    "about": "A role in GitLab"
+  },
+  "rank.owner": {
+    "about": "A role in GitLab"
+  },
+  "rank.admin": {
+    "about": "A role in GitLab"
+  },
+  "rank.developers": {
+    "about": "Who may do something: people with this role and those above"
+  },
+  "rank.maintainers": {
+    "about": "Who may do something"
+  },
+  "rank.owners": {
+    "about": "Who may do something"
+  },
+  "rank.admins": {
+    "about": "Who may do something"
   }
 }

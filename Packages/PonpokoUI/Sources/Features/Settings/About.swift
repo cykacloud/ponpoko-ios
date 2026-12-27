@@ -14,6 +14,7 @@ public enum AppInfo {
     static let source = URL(string: "https://github.com/cykacloud/ponpoko-ios")!
     static let issues = URL(string: "https://github.com/cykacloud/ponpoko-ios/issues")!
     static let releases = URL(string: "https://github.com/cykacloud/ponpoko-ios/releases/latest")!
+    static var privacy: URL { URL(string: "https://ponpoko.cyka.cloud/\(T.language == "ru" ? "" : "en/")privacy")! }
     /// The list AltStore and SideStore read. The app looks in the same one, so there is one place that says what is newest.
     static let feed = URL(string: "https://github.com/cykacloud/ponpoko-ios/releases/latest/download/source.json")!
 }
@@ -102,6 +103,7 @@ struct AboutScreen: View {
             Section {
                 link(T.aboutSource, .code, .black, AppInfo.source)
                 link(T.aboutIssues, .bug, .red, AppInfo.issues)
+                link(T.aboutPrivacy, .shieldCheck, .blue, AppInfo.privacy)
                 NavigationLink(value: SettingsPage.licences) { TileLabel(T.aboutLicences, .fileText, .gray) }
             } footer: {
                 // the wording GitLab's trademark guidelines ask for; not translated

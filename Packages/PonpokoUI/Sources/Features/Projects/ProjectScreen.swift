@@ -7,7 +7,7 @@ import Texts
 
 /// A project's front page: what it is, the ways into it, its readme.
 public struct ProjectScreen: View {
-    nonisolated struct Whole: Codable, Sendable { var project: Project; var pipeline: Pipeline?; var readme: String? }
+    nonisolated struct Whole: Codable, Sendable { var project: Project; var pipeline: Pipeline?; var readme: String?; var level: Int? }
     @Environment(Router.self) private var router
     @Environment(Session.self) private var session
     @Environment(Workspace.self) private var work
@@ -15,6 +15,7 @@ public struct ProjectScreen: View {
     @State private var whole = Loaded<Whole>()
     @State private var starred: Bool?
     @State private var isGroup = false
+    @State private var forking = false
 
     public init(_ id: ProjectID) { self.id = id }
 
@@ -52,13 +53,25 @@ public struct ProjectScreen: View {
                         if p.snippetsEnabled != false { DoorRow(T.snippetsTitle, .snippet, .purple, to: .snippets(pid)) }
                     }
                 }
+                Section {
+                    // what a project gives out, as far as it uses it
+                    if p.emptyRepo != true, p.uses(\.releasesAccessLevel) { DoorRow(T.releasesTitle, .gift, .pink, to: .releases(pid)) }
+                    if p.jobsEnabled != false, p.uses(\.environmentsAccessLevel) { DoorRow(T.environmentsTitle, .server, .green, to: .environments(pid)) }
+                    if p.packagesEnabled != false, p.uses(\.packageRegistryAccessLevel) { DoorRow(T.packagesTitle, .box, .orange, to: .packages(.project(pid))) }
+                    if p.containerRegistryEnabled == true, p.uses(\.containerRegistryAccessLevel) { DoorRow(T.imagesTitle, .cube, .blue, to: .images(.project(pid))) }
+                }
+                Section {
+                    DoorRow(T.membersTitle, .users, .blue, to: .members(.project(pid)))
+                    if whole.level ?? 0 >= 30 { DoorRow(T.manageTitle, .settings, .gray, to: .manage(.project(pid), nil)) }
+                }
                 if let readme = whole.readme { Part(p.readmePath ?? "README") { ProseView(readme, in: Whereabouts(project: p.pathWithNamespace, ref: p.defaultBranch, folder: folder(p.readmePath))).padding(.vertical, 8) } }
             }
             .refreshable { await load() }
         }
         .page(named: whole.value?.project.name ?? id.raw.split(separator: "/").last.map(String.init) ?? id.raw)
         .toolbar { if let p = whole.value?.project { ToolbarItem { menu(p) } } }
-        .task { await load() }
+        .sheet(isPresented: $forking) { if let p = whole.value?.project { ForkEditor(project: p) { router.open(.project(ProjectID(path: $0.pathWithNamespace))) } } }
+        .task(id: session.changes) { await load() }
     }
 
     private func folder(_ path: String?) -> String { path?.split(separator: "/").dropLast().joined(separator: "/") ?? "" }
@@ -102,6 +115,7 @@ public struct ProjectScreen: View {
             if let space = p.namespace?.fullPath { NavigationLink(value: p.namespace?.kind == "user" ? Place.user(space) : .group(space)) { Label(space, space.isEmpty ? .user : .usersGroup) } }
             if let url = URL(string: p.webUrl) { WebActions(url) }
             Divider()
+            if session.canWrite, p.emptyRepo != true, p.uses(\.repositoryAccessLevel) { Button { forking = true } label: { Label(T.projectFork, .gitFork) } }
             if let ssh = p.sshUrlToRepo { Button { UIPasteboard.general.string = ssh; Haptics.tap() } label: { Label(T.projectCopySSH, .terminal2) } }
             if let http = p.httpUrlToRepo { Button { UIPasteboard.general.string = http; Haptics.tap() } label: { Label(T.projectCopyHTTP, .copy) } }
         } label: { Image(icon: .dots) }
@@ -118,10 +132,11 @@ public struct ProjectScreen: View {
         let id = id
         await whole.load("project \(id.raw)", session) { gitlab in
             let p = try await gitlab.get(Calls.project(id))
+            async let level = try? gitlab.level(in: .project(id), path: p.pathWithNamespace)
             async let runs = p.jobsEnabled == false ? nil : try? gitlab.page(Calls.pipelines(id, ref: p.defaultBranch), 1, size: 1).items.first
             var readme: String?
             if let path = p.readmePath, let branch = p.defaultBranch, let file = try? await gitlab.get(Calls.file(id, path, ref: branch)), let data = file.data { readme = String(decoding: data, as: UTF8.self) }
-            return Whole(project: p, pipeline: await runs, readme: readme)
+            return Whole(project: p, pipeline: await runs, readme: readme, level: await level ?? p.permissions?.level)
         }
         // an address with several words may be a group's
         if whole.value == nil, whole.failure == .notFound, id.raw.contains("/"), (try? await session.gitlab.get(Endpoint<GitLabAPI.Namespace>(.get, ["namespaces", id.raw])).kind) == "group" { isGroup = true }

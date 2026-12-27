@@ -250,5 +250,8 @@
   },
   "tabs.foldsText": {
     "about": "Under the switch"
+  },
+  "about.privacy": {
+    "about": "Row: opens the privacy policy"
   }
 }

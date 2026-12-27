@@ -90,6 +90,12 @@ public enum Place: Sendable, Hashable, Codable {
         guard !Self.pages.contains(first) else { return nil }
 
         guard let dash = parts.firstIndex(of: "-") else {
+            // the one page of a project that has no dash before it
+            if let cut = parts.firstIndex(of: "container_registry"), cut > 1 {
+                let project = ProjectID(path: parts[..<cut].joined(separator: "/"))
+                self = cut + 1 < parts.count ? Int(parts[cut + 1]).map { .image(project, $0) } ?? .images(.project(project)) : .images(.project(project))
+                return
+            }
             self = parts.count == 1 ? .owner(first) : .project(ProjectID(path: parts.joined(separator: "/")))
             return
         }

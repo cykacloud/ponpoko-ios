@@ -1,0 +1,101 @@
+{
+  "members.title": {
+    "about": "Name of a list: people of a project or a group"
+  },
+  "members.empty": {
+    "about": "An empty list"
+  },
+  "members.search": {
+    "about": "In the search field"
+  },
+  "members.ask": {
+    "about": "Heading over people who ask to be let in"
+  },
+  "members.groups": {
+    "about": "Heading over whole groups let in"
+  },
+  "members.invited": {
+    "about": "Heading over people invited by email"
+  },
+  "member.add": {
+    "about": "Lets somebody in"
+  },
+  "member.invite": {
+    "about": "Lets somebody in by email"
+  },
+  "member.inviteSend": {
+    "about": "The button that sends it"
+  },
+  "member.inviteText": {
+    "about": "Under the field"
+  },
+  "member.email": {
+    "about": "Name of a field"
+  },
+  "member.share": {
+    "about": "Lets a whole group in"
+  },
+  "member.shareText": {
+    "about": "Under the row"
+  },
+  "member.who": {
+    "about": "Name of a row"
+  },
+  "member.find": {
+    "about": "In a search field"
+  },
+  "member.rank": {
+    "about": "Name of a row"
+  },
+  "member.rankMost": {
+    "about": "Name of a row: nobody of the group gets more than this"
+  },
+  "member.rankText": {
+    "about": "Under the row"
+  },
+  "member.until": {
+    "about": "Name of a row: when the rights end"
+  },
+  "member.from": {
+    "about": "Where the rights come from"
+  },
+  "member.letIn": {
+    "about": "Button by somebody who asks"
+  },
+  "member.refuse": {
+    "about": "Button by somebody who asks"
+  },
+  "member.remove": {
+    "about": "Takes the rights away"
+  },
+  "member.removeAsk": {
+    "about": "Question"
+  },
+  "member.uninvite": {
+    "about": "Takes an invitation back"
+  },
+  "member.uninviteAsk": {
+    "about": "Question"
+  },
+  "member.unshare": {
+    "about": "Takes a whole group's rights away"
+  },
+  "member.unshareAsk": {
+    "about": "Question"
+  },
+  "member.leave": {
+    "about": "The button that leaves"
+  },
+  "member.leaveProject": {
+    "about": "Leaves a project"
+  },
+  "member.leaveGroup": {
+    "about": "Leaves a group"
+  },
+  "member.leaveAsk": {
+    "about": "Question"
+  },
+  "member.left": {
+    "about": "Said when it is done"
+  }
+}

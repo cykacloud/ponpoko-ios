@@ -5,6 +5,8 @@ extension T {
     public static var aboutIssues: String { say("about.issues") }
     /// Licences
     public static var aboutLicences: String { say("about.licences") }
+    /// Privacy policy
+    public static var aboutPrivacy: String { say("about.privacy") }
     /// Source code
     public static var aboutSource: String { say("about.source") }
     /// Free and open. Made by the cyka.cloud team and everybody who joins in.
@@ -29,6 +31,14 @@ extension T {
     public static var accentRed: String { say("accent.red") }
     /// Teal
     public static var accentTeal: String { say("accent.teal") }
+    /// They open this project to scripts and bots without anybody's account.
+    public static var accessTokensAbout: String { say("accessTokens.about") }
+    /// They open this group to scripts and bots without anybody's account.
+    public static var accessTokensAboutGroup: String { say("accessTokens.aboutGroup") }
+    /// No access tokens yet
+    public static var accessTokensEmpty: String { say("accessTokens.empty") }
+    /// Access tokens
+    public static var accessTokensTitle: String { say("accessTokens.title") }
     /// Everyone
     public static var activityAll: String { say("activity.all") }
     /// Nothing here yet
@@ -45,6 +55,14 @@ extension T {
     public static var alertTip: String { say("alert.tip") }
     /// Warning
     public static var alertWarning: String { say("alert.warning") }
+    /// Container image
+    public static var assetImage: String { say("asset.image") }
+    /// Something else
+    public static var assetOther: String { say("asset.other") }
+    /// Package
+    public static var assetPackage: String { say("asset.package") }
+    /// Instructions
+    public static var assetRunbook: String { say("asset.runbook") }
     /// Add a column
     public static var boardAddColumn: String { say("board.addColumn") }
     /// Delete board
@@ -115,6 +133,46 @@ extension T {
     public static var changesNone: String { say("changes.none") }
     /// Changes
     public static var changesTitle: String { say("changes.title") }
+    /// Keep the latest artifacts
+    public static var ciArtifacts: String { say("ci.artifacts") }
+    /// Even when their time is up.
+    public static var ciArtifactsText: String { say("ci.artifactsText") }
+    /// Builds, tests and deploys without a CI/CD file.
+    public static var ciAutoText: String { say("ci.autoText") }
+    /// Separate caches for protected branches
+    public static var ciCaches: String { say("ci.caches") }
+    /// Cancel outdated pipelines
+    public static var ciCancel: String { say("ci.cancel") }
+    /// A new push stops what still runs for the previous one.
+    public static var ciCancelText: String { say("ci.cancelText") }
+    /// Git depth
+    public static var ciDepth: String { say("ci.depth") }
+    /// How many last commits a job downloads. 0 means all.
+    public static var ciDepthText: String { say("ci.depthText") }
+    /// CI/CD file
+    public static var ciFile: String { say("ci.file") }
+    /// Empty means .gitlab-ci.yml.
+    public static var ciFileText: String { say("ci.fileText") }
+    /// Pipelines of forks may run here
+    public static var ciForks: String { say("ci.forks") }
+    /// Skip outdated deployments
+    public static var ciForward: String { say("ci.forward") }
+    /// An older version never lands over a newer one.
+    public static var ciForwardText: String { say("ci.forwardText") }
+    /// Group runners
+    public static var ciGroup: String { say("ci.group") }
+    /// Public pipelines
+    public static var ciPublic: String { say("ci.public") }
+    /// Logs and artifacts are seen by everybody who sees the project.
+    public static var ciPublicText: String { say("ci.publicText") }
+    /// Allow rollbacks all the same
+    public static var ciRollback: String { say("ci.rollback") }
+    /// Instance runners
+    public static var ciShared: String { say("ci.shared") }
+    /// Job timeout, seconds
+    public static var ciTimeout: String { say("ci.timeout") }
+    /// A job that runs longer is stopped.
+    public static var ciTimeoutText: String { say("ci.timeoutText") }
     /// A column holds the open issues with its label.
     public static var columnHint: String { say("column.hint") }
     /// Move left
@@ -171,6 +229,8 @@ extension T {
     public static func commitTo(branch: String) -> String { say("commit.to", ["branch": branch]) }
     /// No commits
     public static var commitsEmpty: String { say("commits.empty") }
+    /// Address
+    public static var commonAddress: String { say("common.address") }
     /// All
     public static var commonAll: String { say("common.all") }
     /// Any
@@ -203,6 +263,8 @@ extension T {
     public static var commonMore: String { say("common.more") }
     /// Next
     public static var commonNext: String { say("common.next") }
+    /// No
+    public static var commonNo: String { say("common.no") }
     /// This can't be undone.
     public static var commonNoReturn: String { say("common.noReturn") }
     /// Nobody
@@ -227,6 +289,8 @@ extension T {
     public static var commonShare: String { say("common.share") }
     /// Task
     public static var commonTask: String { say("common.task") }
+    /// Yes
+    public static var commonYes: String { say("common.yes") }
     /// Base
     public static var compareBase: String { say("compare.base") }
     /// {count} commits
@@ -287,6 +351,16 @@ extension T {
     public static var conflictsWhile: String { say("conflicts.while") }
     /// Settled by hand
     public static var conflictsWritten: String { say("conflicts.written") }
+    /// Every day at {time}
+    public static func cronDaily(time: String) -> String { say("cron.daily", ["time": time]) }
+    /// Every hour at {minute}
+    public static func cronHourly(minute: String) -> String { say("cron.hourly", ["minute": minute]) }
+    /// On day {day} of every month at {time}
+    public static func cronMonthly(day: String, time: String) -> String { say("cron.monthly", ["day": day, "time": time]) }
+    /// {days} at {time}
+    public static func cronWeekly(days: String, time: String) -> String { say("cron.weekly", ["days": days, "time": time]) }
+    /// On weekdays at {time}
+    public static func cronWorkdays(time: String) -> String { say("cron.workdays", ["time": time]) }
     /// Clear date
     public static var dayClear: String { say("day.clear") }
     /// {count} days late
@@ -301,6 +375,36 @@ extension T {
     public static var dayToday: String { say("day.today") }
     /// until {day}
     public static func dayUntil(day: String) -> String { say("day.until", ["day": day]) }
+    /// A login and a password for a machine that pulls code, images or packages.
+    public static var deployTokensAbout: String { say("deployTokens.about") }
+    /// No deploy tokens yet
+    public static var deployTokensEmpty: String { say("deployTokens.empty") }
+    /// Deploy tokens
+    public static var deployTokensTitle: String { say("deployTokens.title") }
+    /// Deploy again
+    public static var deploymentAgain: String { say("deployment.again") }
+    /// Deploy this version again?
+    public static var deploymentAgainAsk: String { say("deployment.againAsk") }
+    /// Approve
+    public static var deploymentApprove: String { say("deployment.approve") }
+    /// Roll back
+    public static var deploymentBack: String { say("deployment.back") }
+    /// Roll back to “{commit}”?
+    public static func deploymentBackAsk(commit: String) -> String { say("deployment.backAsk", ["commit": commit]) }
+    /// The job that deployed it runs again.
+    public static var deploymentBackText: String { say("deployment.backText") }
+    /// Here now
+    public static var deploymentNow: String { say("deployment.now") }
+    /// Reject
+    public static var deploymentReject: String { say("deployment.reject") }
+    /// Deployment started
+    public static var deploymentStarted: String { say("deployment.started") }
+    /// Needs {count} approvals
+    public static func deploymentWaits(count: Int) -> String { say("deployment.waits", count: count, [:]) }
+    /// Swipe right to put an earlier version back.
+    public static var deploymentsHint: String { say("deployments.hint") }
+    /// Deployments
+    public static var deploymentsTitle: String { say("deployments.title") }
     /// Line {line}: {text}
     public static func diffLine(line: String, text: String) -> String { say("diff.line", ["line": line, "text": text]) }
     /// Added, line {line}: {text}
@@ -339,6 +443,54 @@ extension T {
     public static var editorUndo: String { say("editor.undo") }
     /// Move line up
     public static var editorUp: String { say("editor.up") }
+    /// Active
+    public static var environmentActive: String { say("environment.active") }
+    /// Stops {time}
+    public static func environmentAutoStop(time: String) -> String { say("environment.autoStop", ["time": time]) }
+    /// Environment created
+    public static var environmentCreated: String { say("environment.created") }
+    /// Delete environment
+    public static var environmentDelete: String { say("environment.delete") }
+    /// Delete this environment?
+    public static var environmentDeleteAsk: String { say("environment.deleteAsk") }
+    /// Environment deleted
+    public static var environmentDeleted: String { say("environment.deleted") }
+    /// Stop without clean-up
+    public static var environmentForce: String { say("environment.force") }
+    /// The clean-up job is left out: what it would remove stays on the server.
+    public static var environmentForceText: String { say("environment.forceText") }
+    /// Name
+    public static var environmentName: String { say("environment.name") }
+    /// Nothing deployed yet
+    public static var environmentNever: String { say("environment.never") }
+    /// New environment
+    public static var environmentNew: String { say("environment.new") }
+    /// Active
+    public static var environmentRuns: String { say("environment.runs") }
+    /// Stop environment
+    public static var environmentStop: String { say("environment.stop") }
+    /// Stop this environment?
+    public static var environmentStopAsk: String { say("environment.stopAsk") }
+    /// Its clean-up job runs, if there is one.
+    public static var environmentStopText: String { say("environment.stopText") }
+    /// Stopped
+    public static var environmentStopped: String { say("environment.stopped") }
+    /// Environment is stopping
+    public static var environmentStoppedDone: String { say("environment.stoppedDone") }
+    /// Stopped
+    public static var environmentStoppedOne: String { say("environment.stoppedOne") }
+    /// Stopping
+    public static var environmentStopping: String { say("environment.stopping") }
+    /// For
+    public static var environmentTier: String { say("environment.tier") }
+    /// No environments yet
+    public static var environmentsEmpty: String { say("environments.empty") }
+    /// They appear with the first job that deploys something.
+    public static var environmentsEmptyText: String { say("environments.emptyText") }
+    /// Name, from three letters
+    public static var environmentsSearch: String { say("environments.search") }
+    /// Environments
+    public static var environmentsTitle: String { say("environments.title") }
     /// Add an issue
     public static var epicAddIssue: String { say("epic.addIssue") }
     /// Epic created
@@ -419,6 +571,28 @@ extension T {
     public static func eventPushed(count: Int, branch: String) -> String { say("event.pushed", count: count, ["branch": branch]) }
     /// Reopened
     public static var eventReopened: String { say("event.reopened") }
+    /// Large files are kept apart from the code.
+    public static var featureLFS: String { say("feature.LFS") }
+    /// Analytics
+    public static var featureAnalytics: String { say("feature.analytics") }
+    /// Repository
+    public static var featureCode: String { say("feature.code") }
+    /// Everyone with access
+    public static var featureEverybody: String { say("feature.everybody") }
+    /// Members only
+    public static var featureMembers: String { say("feature.members") }
+    /// Monitoring
+    public static var featureMonitor: String { say("feature.monitor") }
+    /// Off
+    public static var featureOff: String { say("feature.off") }
+    /// On
+    public static var featureOn: String { say("feature.on") }
+    /// Anyone
+    public static var featurePublic: String { say("feature.public") }
+    /// Security
+    public static var featureSecurity: String { say("feature.security") }
+    /// What is off disappears from the project for everybody.
+    public static var featuresHint: String { say("features.hint") }
     /// This isn't text
     public static var fileBinary: String { say("file.binary") }
     /// Blame
@@ -463,6 +637,46 @@ extension T {
     public static var filterTurned: String { say("filter.turned") }
     /// Any milestone
     public static var filterWithMilestone: String { say("filter.withMilestone") }
+    /// Delete the flag {name}?
+    public static func flagDeleteAsk(name: String) -> String { say("flag.deleteAsk", ["name": name]) }
+    /// Code that asks for it gets “off”.
+    public static var flagDeleteText: String { say("flag.deleteText") }
+    /// Everybody
+    public static var flagEverybody: String { say("flag.everybody") }
+    /// Chosen people
+    public static var flagIds: String { say("flag.ids") }
+    /// A list of users
+    public static var flagList: String { say("flag.list") }
+    /// Small letters, digits, _ and -. The code asks for it by this name.
+    public static var flagNameHint: String { say("flag.nameHint") }
+    /// New feature flag
+    public static var flagNew: String { say("flag.new") }
+    /// On
+    public static var flagOn: String { say("flag.on") }
+    /// {count} people
+    public static func flagPeople(count: Int) -> String { say("flag.people", count: count, [:]) }
+    /// {percent}% of people
+    public static func flagPercent(percent: String) -> String { say("flag.percent", ["percent": percent]) }
+    /// A part of people
+    public static var flagSome: String { say("flag.some") }
+    /// A part of signed-in people
+    public static var flagSomeIds: String { say("flag.someIds") }
+    /// Environments
+    public static var flagWhere: String { say("flag.where") }
+    /// * means all of them. Several are separated by commas.
+    public static var flagWhereHint: String { say("flag.whereHint") }
+    /// For
+    public static var flagWho: String { say("flag.who") }
+    /// Add a rule
+    public static var flagWhoAdd: String { say("flag.whoAdd") }
+    /// Remove the rule
+    public static var flagWhoRemove: String { say("flag.whoRemove") }
+    /// They turn a part of the app on without a new release.
+    public static var flagsAbout: String { say("flags.about") }
+    /// No feature flags yet
+    public static var flagsEmpty: String { say("flags.empty") }
+    /// Feature flags
+    public static var flagsTitle: String { say("flags.title") }
     /// Checked {time}
     public static func followAsked(time: String) -> String { say("follow.asked", ["time": time]) }
     /// {done} of {all} jobs
@@ -481,8 +695,16 @@ extension T {
     public static var followStop: String { say("follow.stop") }
     /// Waiting for a runner
     public static var followWaiting: String { say("follow.waiting") }
+    /// Group created
+    public static var groupMade: String { say("group.made") }
+    /// New group
+    public static var groupNew: String { say("group.new") }
+    /// New subgroup
+    public static var groupNewUnder: String { say("group.newUnder") }
     /// Subgroups
     public static var groupSubgroups: String { say("group.subgroups") }
+    /// Inside {group}
+    public static func groupUnder(group: String) -> String { say("group.under", ["group": group]) }
     /// {count} projects
     public static func groveCount(count: Int) -> String { say("grove.count", count: count, [:]) }
     /// Collapse all
@@ -503,6 +725,52 @@ extension T {
     public static var groveUnfold: String { say("grove.unfold") }
     /// Unpin
     public static var groveUnpin: String { say("grove.unpin") }
+    /// Protect
+    public static var guardAdd: String { say("guard.add") }
+    /// Protected branches
+    public static var guardBranches: String { say("guard.branches") }
+    /// Only chosen people push to them and merge into them.
+    public static var guardBranchesAbout: String { say("guard.branchesAbout") }
+    /// No protected branches
+    public static var guardBranchesEmpty: String { say("guard.branchesEmpty") }
+    /// Force push allowed
+    public static var guardForce: String { say("guard.force") }
+    /// History can be rewritten.
+    public static var guardForceText: String { say("guard.forceText") }
+    /// From the group
+    public static var guardInherited: String { say("guard.inherited") }
+    /// Create: {who}
+    public static func guardMakes(who: String) -> String { say("guard.makes", ["who": who]) }
+    /// release/* means every name that starts so.
+    public static var guardMask: String { say("guard.mask") }
+    /// Merge: {who}
+    public static func guardMerge(who: String) -> String { say("guard.merge", ["who": who]) }
+    /// Protect a branch
+    public static var guardNew: String { say("guard.new") }
+    /// Protect tags
+    public static var guardNewTag: String { say("guard.newTag") }
+    /// Choose a branch
+    public static var guardPick: String { say("guard.pick") }
+    /// Push: {who}
+    public static func guardPush(who: String) -> String { say("guard.push", ["who": who]) }
+    /// Remove protection
+    public static var guardRemove: String { say("guard.remove") }
+    /// Remove the protection of {name}?
+    public static func guardRemoveAsk(name: String) -> String { say("guard.removeAsk", ["name": name]) }
+    /// Every developer will be able to change it.
+    public static var guardRemoveText: String { say("guard.removeText") }
+    /// Protected tags
+    public static var guardTags: String { say("guard.tags") }
+    /// Only chosen people make tags with these names.
+    public static var guardTagsAbout: String { say("guard.tagsAbout") }
+    /// No protected tags
+    public static var guardTagsEmpty: String { say("guard.tagsEmpty") }
+    /// Who creates
+    public static var guardWhoMakes: String { say("guard.whoMakes") }
+    /// Who merges
+    public static var guardWhoMerges: String { say("guard.whoMerges") }
+    /// Who pushes
+    public static var guardWhoPushes: String { say("guard.whoPushes") }
     /// Activity
     public static var homeActivity: String { say("home.activity") }
     /// Arrange cards
@@ -529,6 +797,92 @@ extension T {
     public static func homeWeek(count: Int) -> String { say("home.week", count: count, [:]) }
     /// In the last seven days
     public static var homeWeekText: String { say("home.weekText") }
+    /// Answer
+    public static var hookAnswer: String { say("hook.answer") }
+    /// Branches
+    public static var hookBranches: String { say("hook.branches") }
+    /// What came back
+    public static var hookCame: String { say("hook.came") }
+    /// Check the certificate
+    public static var hookChecks: String { say("hook.checks") }
+    /// Without it anybody on the way can read what is sent.
+    public static var hookChecksText: String { say("hook.checksText") }
+    /// Delete webhook
+    public static var hookDelete: String { say("hook.delete") }
+    /// Delete this webhook?
+    public static var hookDeleteAsk: String { say("hook.deleteAsk") }
+    /// Recent deliveries
+    public static var hookDeliveries: String { say("hook.deliveries") }
+    /// Switched off after failures
+    public static var hookDisabled: String { say("hook.disabled") }
+    /// Reactions
+    public static var hookEmoji: String { say("hook.emoji") }
+    /// {count} events
+    public static func hookEvents(count: Int) -> String { say("hook.events", count: count, [:]) }
+    /// Failing
+    public static var hookFailing: String { say("hook.failing") }
+    /// Headers
+    public static var hookHeaders: String { say("hook.headers") }
+    /// Certificate isn't checked
+    public static var hookInsecure: String { say("hook.insecure") }
+    /// Jobs
+    public static var hookJobs: String { say("hook.jobs") }
+    /// Name
+    public static var hookName: String { say("hook.name") }
+    /// New webhook
+    public static var hookNew: String { say("hook.new") }
+    /// No answer
+    public static var hookNoAnswer: String { say("hook.noAnswer") }
+    /// Nothing sent yet
+    public static var hookNoDeliveries: String { say("hook.noDeliveries") }
+    /// Comments
+    public static var hookNotes: String { say("hook.notes") }
+    /// Pushes
+    public static var hookPush: String { say("hook.push") }
+    /// Send again
+    public static var hookResend: String { say("hook.resend") }
+    /// Sent again
+    public static var hookResent: String { say("hook.resent") }
+    /// {seconds} s
+    public static func hookSeconds(seconds: String) -> String { say("hook.seconds", ["seconds": seconds]) }
+    /// Secret token
+    public static var hookSecret: String { say("hook.secret") }
+    /// Confidential issues
+    public static var hookSecretIssues: String { say("hook.secretIssues") }
+    /// Confidential comments
+    public static var hookSecretNotes: String { say("hook.secretNotes") }
+    /// Set, type to replace
+    public static var hookSecretSet: String { say("hook.secretSet") }
+    /// Comes in the X-Gitlab-Token header, so the service knows it is your GitLab.
+    public static var hookSecretText: String { say("hook.secretText") }
+    /// What was sent
+    public static var hookSent: String { say("hook.sent") }
+    /// New tags
+    public static var hookTag: String { say("hook.tag") }
+    /// Tells about
+    public static var hookTells: String { say("hook.tells") }
+    /// Send a test
+    public static var hookTest: String { say("hook.test") }
+    /// Test sent
+    public static var hookTested: String { say("hook.tested") }
+    /// Webhook
+    public static var hookTitle: String { say("hook.title") }
+    /// Expiring tokens
+    public static var hookTokens: String { say("hook.tokens") }
+    /// Next try {time}
+    public static func hookUntil(time: String) -> String { say("hook.until", ["time": time]) }
+    /// Vulnerabilities
+    public static var hookVulnerability: String { say("hook.vulnerability") }
+    /// Sent
+    public static var hookWhen: String { say("hook.when") }
+    /// Works
+    public static var hookWorks: String { say("hook.works") }
+    /// GitLab tells other services what happens here.
+    public static var hooksAbout: String { say("hooks.about") }
+    /// No webhooks yet
+    public static var hooksEmpty: String { say("hooks.empty") }
+    /// Webhooks
+    public static var hooksTitle: String { say("hooks.title") }
     /// Ember
     public static var iconEmber: String { say("icon.ember") }
     /// Moss
@@ -545,6 +899,36 @@ extension T {
     public static var iconSunset: String { say("icon.sunset") }
     /// Violet
     public static var iconViolet: String { say("icon.violet") }
+    /// Address
+    public static var imageAddress: String { say("image.address") }
+    /// Copy digest
+    public static var imageCopyDigest: String { say("image.copyDigest") }
+    /// Copy docker pull
+    public static var imageCopyPull: String { say("image.copyPull") }
+    /// Delete image
+    public static var imageDelete: String { say("image.delete") }
+    /// Delete this image with all its tags?
+    public static var imageDeleteAsk: String { say("image.deleteAsk") }
+    /// It takes the server a while.
+    public static var imageDeleteText: String { say("image.deleteText") }
+    /// Image is being deleted
+    public static var imageDeleted: String { say("image.deleted") }
+    /// Being deleted
+    public static var imageGoing: String { say("image.going") }
+    /// No tags
+    public static var imageNoTags: String { say("image.noTags") }
+    /// Delete the tag {name}?
+    public static func imageTagDeleteAsk(name: String) -> String { say("image.tagDeleteAsk", ["name": name]) }
+    /// Other tags of the same image go too.
+    public static var imageTagDeleteText: String { say("image.tagDeleteText") }
+    /// {count} tags
+    public static func imageTags(count: Int) -> String { say("image.tags", count: count, [:]) }
+    /// No images yet
+    public static var imagesEmpty: String { say("images.empty") }
+    /// Images pushed to this registry appear here.
+    public static var imagesEmptyText: String { say("images.emptyText") }
+    /// Container images
+    public static var imagesTitle: String { say("images.title") }
     /// Mark all as done
     public static var inboxAllDone: String { say("inbox.allDone") }
     /// Mark the whole inbox as done?
@@ -667,6 +1051,28 @@ extension T {
     public static var jobTitle: String { say("job.title") }
     /// To the end
     public static var jobToEnd: String { say("job.toEnd") }
+    /// Allow pushes
+    public static var keyCanPush: String { say("key.canPush") }
+    /// Otherwise it only reads.
+    public static var keyCanPushText: String { say("key.canPushText") }
+    /// Delete the key “{name}”?
+    public static func keyDeleteAsk(name: String) -> String { say("key.deleteAsk", ["name": name]) }
+    /// New deploy key
+    public static var keyNew: String { say("key.new") }
+    /// Can push
+    public static var keyPushes: String { say("key.pushes") }
+    /// Read only
+    public static var keyReads: String { say("key.reads") }
+    /// Public key
+    public static var keyWord: String { say("key.word") }
+    /// From the .pub file.
+    public static var keyWordHint: String { say("key.wordHint") }
+    /// SSH keys of machines that read or write the code.
+    public static var keysAbout: String { say("keys.about") }
+    /// No deploy keys yet
+    public static var keysEmpty: String { say("keys.empty") }
+    /// Deploy keys
+    public static var keysTitle: String { say("keys.title") }
     /// Link an issue
     public static var linkAdd: String { say("link.add") }
     /// Blocked by
@@ -689,6 +1095,136 @@ extension T {
     public static var lockOpen: String { say("lock.open") }
     /// To open your GitLab
     public static var lockReason: String { say("lock.reason") }
+    /// Access
+    public static var manageAccess: String { say("manage.access") }
+    /// Pipelines
+    public static var manageCi: String { say("manage.ci") }
+    /// Features
+    public static var manageFeatures: String { say("manage.features") }
+    /// General
+    public static var manageGeneral: String { say("manage.general") }
+    /// Merge requests
+    public static var manageMerging: String { say("manage.merging") }
+    /// CI/CD
+    public static var manageRuns: String { say("manage.runs") }
+    /// Settings
+    public static var manageTitle: String { say("manage.title") }
+    /// Tools
+    public static var manageTools: String { say("manage.tools") }
+    /// Add a person
+    public static var memberAdd: String { say("member.add") }
+    /// Email
+    public static var memberEmail: String { say("member.email") }
+    /// Name, username or email
+    public static var memberFind: String { say("member.find") }
+    /// from {group}
+    public static func memberFrom(group: String) -> String { say("member.from", ["group": group]) }
+    /// Invite by email
+    public static var memberInvite: String { say("member.invite") }
+    /// Invite
+    public static var memberInviteSend: String { say("member.inviteSend") }
+    /// Works for people without an account here too.
+    public static var memberInviteText: String { say("member.inviteText") }
+    /// Leave
+    public static var memberLeave: String { say("member.leave") }
+    /// Leave? You lose your access.
+    public static var memberLeaveAsk: String { say("member.leaveAsk") }
+    /// Leave group
+    public static var memberLeaveGroup: String { say("member.leaveGroup") }
+    /// Leave project
+    public static var memberLeaveProject: String { say("member.leaveProject") }
+    /// You have left
+    public static var memberLeft: String { say("member.left") }
+    /// Let in
+    public static var memberLetIn: String { say("member.letIn") }
+    /// Role
+    public static var memberRank: String { say("member.rank") }
+    /// Highest role
+    public static var memberRankMost: String { say("member.rankMost") }
+    /// Developers push code, maintainers also change settings.
+    public static var memberRankText: String { say("member.rankText") }
+    /// Refuse
+    public static var memberRefuse: String { say("member.refuse") }
+    /// Remove
+    public static var memberRemove: String { say("member.remove") }
+    /// Remove {name}?
+    public static func memberRemoveAsk(name: String) -> String { say("member.removeAsk", ["name": name]) }
+    /// Add a group
+    public static var memberShare: String { say("member.share") }
+    /// Everybody in the group gets access.
+    public static var memberShareText: String { say("member.shareText") }
+    /// Withdraw invitation
+    public static var memberUninvite: String { say("member.uninvite") }
+    /// Withdraw the invitation of {name}?
+    public static func memberUninviteAsk(name: String) -> String { say("member.uninviteAsk", ["name": name]) }
+    /// Remove group
+    public static var memberUnshare: String { say("member.unshare") }
+    /// Remove the group {name}?
+    public static func memberUnshareAsk(name: String) -> String { say("member.unshareAsk", ["name": name]) }
+    /// Until
+    public static var memberUntil: String { say("member.until") }
+    /// Who
+    public static var memberWho: String { say("member.who") }
+    /// Asking for access
+    public static var membersAsk: String { say("members.ask") }
+    /// Nobody here
+    public static var membersEmpty: String { say("members.empty") }
+    /// Groups
+    public static var membersGroups: String { say("members.groups") }
+    /// Invited
+    public static var membersInvited: String { say("members.invited") }
+    /// Name or username
+    public static var membersSearch: String { say("members.search") }
+    /// Members
+    public static var membersTitle: String { say("members.title") }
+    /// Before merging
+    public static var mergingBefore: String { say("merging.before") }
+    /// Delete the source branch
+    public static var mergingBranch: String { say("merging.branch") }
+    /// Ticked beforehand in every new merge request.
+    public static var mergingBranchText: String { say("merging.branchText") }
+    /// Fast-forward only
+    public static var mergingFast: String { say("merging.fast") }
+    /// Close mentioned issues
+    public static var mergingIssues: String { say("merging.issues") }
+    /// “Closes #12” in a merge request closes the issue once merged.
+    public static var mergingIssuesText: String { say("merging.issuesText") }
+    /// Link after a push
+    public static var mergingLink: String { say("merging.link") }
+    /// Git prints an address for a new merge request.
+    public static var mergingLinkText: String { say("merging.linkText") }
+    /// Merge commit
+    public static var mergingMerge: String { say("merging.merge") }
+    /// Merge commit
+    public static var mergingMergeText: String { say("merging.mergeText") }
+    /// Merge with
+    public static var mergingMethod: String { say("merging.method") }
+    /// Resolve outdated threads
+    public static var mergingOutdated: String { say("merging.outdated") }
+    /// When a push changes the lines they are about.
+    public static var mergingOutdatedText: String { say("merging.outdatedText") }
+    /// Pipeline must pass
+    public static var mergingPipeline: String { say("merging.pipeline") }
+    /// Merge commit, linear history
+    public static var mergingRebase: String { say("merging.rebase") }
+    /// Merged results pipelines
+    public static var mergingResults: String { say("merging.results") }
+    /// A skipped pipeline counts as passed
+    public static var mergingSkipped: String { say("merging.skipped") }
+    /// Squash commits
+    public static var mergingSquash: String { say("merging.squash") }
+    /// Squash commit
+    public static var mergingSquashText: String { say("merging.squashText") }
+    /// Suggestions
+    public static var mergingSuggestionText: String { say("merging.suggestionText") }
+    /// Commit messages
+    public static var mergingTemplates: String { say("merging.templates") }
+    /// Words with % are filled in by GitLab.
+    public static var mergingTemplatesHint: String { say("merging.templatesHint") }
+    /// All threads must be resolved
+    public static var mergingThreads: String { say("merging.threads") }
+    /// Merge trains
+    public static var mergingTrains: String { say("merging.trains") }
     /// Active
     public static var milestoneActive: String { say("milestone.active") }
     /// Active
@@ -983,6 +1519,62 @@ extension T {
     public static var outsideSiriAbout: String { say("outside.siriAbout") }
     /// Widgets and Siri
     public static var outsideTitle: String { say("outside.title") }
+    /// Day
+    public static var paceDate: String { say("pace.date") }
+    /// Every day
+    public static var paceDay: String { say("pace.day") }
+    /// Every hour
+    public static var paceHour: String { say("pace.hour") }
+    /// At {minute}
+    public static func paceMinute(minute: String) -> String { say("pace.minute", ["minute": minute]) }
+    /// Every month
+    public static var paceMonth: String { say("pace.month") }
+    /// Custom
+    public static var paceOwn: String { say("pace.own") }
+    /// Minute, hour, day, month, weekday.
+    public static var paceOwnText: String { say("pace.ownText") }
+    /// Shorter months are skipped.
+    public static var paceShortMonth: String { say("pace.shortMonth") }
+    /// Time
+    public static var paceTime: String { say("pace.time") }
+    /// Every week
+    public static var paceWeek: String { say("pace.week") }
+    /// Broken
+    public static var packageBroken: String { say("package.broken") }
+    /// Delete this version
+    public static var packageDelete: String { say("package.delete") }
+    /// Delete this version of the package?
+    public static var packageDeleteAsk: String { say("package.deleteAsk") }
+    /// Whoever builds with it won't get it any more.
+    public static var packageDeleteText: String { say("package.deleteText") }
+    /// Package deleted
+    public static var packageDeleted: String { say("package.deleted") }
+    /// Deprecated
+    public static var packageDeprecated: String { say("package.deprecated") }
+    /// Delete {name}?
+    public static func packageFileDeleteAsk(name: String) -> String { say("package.fileDeleteAsk", ["name": name]) }
+    /// Files
+    public static var packageFiles: String { say("package.files") }
+    /// Generic
+    public static var packageGeneric: String { say("package.generic") }
+    /// No files
+    public static var packageNoFiles: String { say("package.noFiles") }
+    /// Copy SHA-256
+    public static var packageSum: String { say("package.sum") }
+    /// Last downloaded
+    public static var packageTaken: String { say("package.taken") }
+    /// Type
+    public static var packageType: String { say("package.type") }
+    /// Version
+    public static var packageVersion: String { say("package.version") }
+    /// No packages yet
+    public static var packagesEmpty: String { say("packages.empty") }
+    /// npm, Maven, PyPI and others published here appear in this list.
+    public static var packagesEmptyText: String { say("packages.emptyText") }
+    /// Name of a package
+    public static var packagesSearch: String { say("packages.search") }
+    /// Packages
+    public static var packagesTitle: String { say("packages.title") }
     /// Add a task
     public static var partAdd: String { say("part.add") }
     /// Detach
@@ -1071,16 +1663,34 @@ extension T {
     public static var projectCopySSH: String { say("project.copySSH") }
     /// Files
     public static var projectFiles: String { say("project.files") }
+    /// Fork
+    public static var projectFork: String { say("project.fork") }
+    /// All branches
+    public static var projectForkAll: String { say("project.forkAll") }
     /// Fork of {project}
     public static func projectForkOf(project: String) -> String { say("project.forkOf", ["project": project]) }
+    /// Only {branch} is copied.
+    public static func projectForkOne(branch: String) -> String { say("project.forkOne", ["branch": branch]) }
+    /// Fork created
+    public static var projectForked: String { say("project.forked") }
     /// Forks
     public static var projectForks: String { say("project.forks") }
     /// Internal
     public static var projectInternal: String { say("project.internal") }
+    /// Project created
+    public static var projectMade: String { say("project.made") }
+    /// New project
+    public static var projectNew: String { say("project.new") }
+    /// In the address
+    public static var projectPath: String { say("project.path") }
     /// Private
     public static var projectPrivate: String { say("project.private") }
     /// Public
     public static var projectPublic: String { say("project.public") }
+    /// Start with a README
+    public static var projectReadme: String { say("project.readme") }
+    /// Without it the repository is empty until the first push.
+    public static var projectReadmeText: String { say("project.readmeText") }
     /// Star
     public static var projectStar: String { say("project.star") }
     /// Starred
@@ -1095,6 +1705,8 @@ extension T {
     public static var projectTags: String { say("project.tags") }
     /// Updated
     public static var projectUpdated: String { say("project.updated") }
+    /// Where
+    public static var projectWhere: String { say("project.where") }
     /// Explore
     public static var projectsAll: String { say("projects.all") }
     /// No projects yet
@@ -1173,6 +1785,96 @@ extension T {
     public static var questionsText: String { say("questions.text") }
     /// Queries
     public static var questionsTitle: String { say("questions.title") }
+    /// Administrator
+    public static var rankAdmin: String { say("rank.admin") }
+    /// Administrators
+    public static var rankAdmins: String { say("rank.admins") }
+    /// Developer
+    public static var rankDeveloper: String { say("rank.developer") }
+    /// Developers and up
+    public static var rankDevelopers: String { say("rank.developers") }
+    /// Guest
+    public static var rankGuest: String { say("rank.guest") }
+    /// Maintainer
+    public static var rankMaintainer: String { say("rank.maintainer") }
+    /// Maintainers and up
+    public static var rankMaintainers: String { say("rank.maintainers") }
+    /// Minimal access
+    public static var rankMinimal: String { say("rank.minimal") }
+    /// Nobody
+    public static var rankNobody: String { say("rank.nobody") }
+    /// Owner
+    public static var rankOwner: String { say("rank.owner") }
+    /// Owners
+    public static var rankOwners: String { say("rank.owners") }
+    /// Planner
+    public static var rankPlanner: String { say("rank.planner") }
+    /// Reporter
+    public static var rankReporter: String { say("rank.reporter") }
+    /// Change access to “{reach}”?
+    public static func reachAsk(reach: String) -> String { say("reach.ask", ["reach": reach]) }
+    /// Seen by everybody signed in on this server.
+    public static var reachInternal: String { say("reach.internal") }
+    /// Seen by its members only.
+    public static var reachPrivate: String { say("reach.private") }
+    /// Seen by anybody, without signing in.
+    public static var reachPublic: String { say("reach.public") }
+    /// Files
+    public static var releaseCode: String { say("release.code") }
+    /// Release published
+    public static var releaseCreated: String { say("release.created") }
+    /// Default branch
+    public static var releaseDefaultBranch: String { say("release.defaultBranch") }
+    /// Delete release
+    public static var releaseDelete: String { say("release.delete") }
+    /// Delete this release?
+    public static var releaseDeleteAsk: String { say("release.deleteAsk") }
+    /// The tag stays.
+    public static var releaseDeleteText: String { say("release.deleteText") }
+    /// Release deleted
+    public static var releaseDeleted: String { say("release.deleted") }
+    /// Downloads
+    public static var releaseDownloads: String { say("release.downloads") }
+    /// Edit release
+    public static var releaseEdit: String { say("release.edit") }
+    /// {count} files
+    public static func releaseFiles(count: Int) -> String { say("release.files", count: count, [:]) }
+    /// List commits since the last release
+    public static var releaseFromCommits: String { say("release.fromCommits") }
+    /// Latest
+    public static var releaseLatest: String { say("release.latest") }
+    /// Leads to
+    public static var releaseLinkKind: String { say("release.linkKind") }
+    /// Name
+    public static var releaseLinkName: String { say("release.linkName") }
+    /// Add a link
+    public static var releaseLinkNew: String { say("release.linkNew") }
+    /// Remove link
+    public static var releaseLinkRemove: String { say("release.linkRemove") }
+    /// New release
+    public static var releaseNew: String { say("release.new") }
+    /// No commits since the last release
+    public static var releaseNoCommits: String { say("release.noCommits") }
+    /// What's new
+    public static var releaseNotes: String { say("release.notes") }
+    /// Publish
+    public static var releasePublish: String { say("release.publish") }
+    /// Source code
+    public static var releaseSource: String { say("release.source") }
+    /// Tag
+    public static var releaseTag: String { say("release.tag") }
+    /// If there is no such tag yet, it is made from this branch.
+    public static var releaseTagHint: String { say("release.tagHint") }
+    /// Choose a tag
+    public static var releaseTagPick: String { say("release.tagPick") }
+    /// Upcoming
+    public static var releaseUpcoming: String { say("release.upcoming") }
+    /// No releases yet
+    public static var releasesEmpty: String { say("releases.empty") }
+    /// A release is a tag with notes and files to download.
+    public static var releasesEmptyText: String { say("releases.emptyText") }
+    /// Releases
+    public static var releasesTitle: String { say("releases.title") }
     /// Assigned
     public static var reviewsAssigned: String { say("reviews.assigned") }
     /// Closed
@@ -1201,6 +1903,124 @@ extension T {
     public static var reviewsTitle: String { say("reviews.title") }
     /// To review
     public static var reviewsToReview: String { say("reviews.toReview") }
+    /// On the machine
+    public static var runnerCommand: String { say("runner.command") }
+    /// Delete runner
+    public static var runnerDelete: String { say("runner.delete") }
+    /// Delete this runner?
+    public static var runnerDeleteAsk: String { say("runner.deleteAsk") }
+    /// Its machine can't take jobs any more.
+    public static var runnerDeleteText: String { say("runner.deleteText") }
+    /// Remove from project
+    public static var runnerDetach: String { say("runner.detach") }
+    /// Remove the runner from this project?
+    public static var runnerDetachAsk: String { say("runner.detachAsk") }
+    /// Protected branches only
+    public static var runnerGuarded: String { say("runner.guarded") }
+    /// Jobs of other branches go to other runners.
+    public static var runnerGuardedText: String { say("runner.guardedText") }
+    /// Jobs
+    public static var runnerJobs: String { say("runner.jobs") }
+    /// This project only
+    public static var runnerLocked: String { say("runner.locked") }
+    /// It can't be added to other projects.
+    public static var runnerLockedText: String { say("runner.lockedText") }
+    /// Never connected
+    public static var runnerNew: String { say("runner.new") }
+    /// New runner
+    public static var runnerNewOne: String { say("runner.newOne") }
+    /// Offline
+    public static var runnerOffline: String { say("runner.offline") }
+    /// Online
+    public static var runnerOnline: String { say("runner.online") }
+    /// Pause
+    public static var runnerPause: String { say("runner.pause") }
+    /// Paused
+    public static var runnerPaused: String { say("runner.paused") }
+    /// Resume
+    public static var runnerResume: String { say("runner.resume") }
+    /// Last contact {time}
+    public static func runnerSeen(time: String) -> String { say("runner.seen", ["time": time]) }
+    /// Stale
+    public static var runnerStale: String { say("runner.stale") }
+    /// A job goes to a runner that has all of its tags. Separated by commas.
+    public static var runnerTagsHint: String { say("runner.tagsHint") }
+    /// Job timeout, seconds
+    public static var runnerTimeout: String { say("runner.timeout") }
+    /// At least 600. Empty means as the project says.
+    public static var runnerTimeoutText: String { say("runner.timeoutText") }
+    /// Runner
+    public static var runnerTitle: String { say("runner.title") }
+    /// Takes jobs without tags
+    public static var runnerUntagged: String { say("runner.untagged") }
+    /// Version
+    public static var runnerVersion: String { say("runner.version") }
+    /// Machines that do the jobs.
+    public static var runnersAbout: String { say("runners.about") }
+    /// No runners yet
+    public static var runnersEmpty: String { say("runners.empty") }
+    /// The group's
+    public static var runnersGroup: String { say("runners.group") }
+    /// The whole instance's
+    public static var runnersInstance: String { say("runners.instance") }
+    /// This project's
+    public static var runnersProject: String { say("runners.project") }
+    /// Runners
+    public static var runnersTitle: String { say("runners.title") }
+    /// Delete the schedule “{name}”?
+    public static func scheduleDeleteAsk(name: String) -> String { say("schedule.deleteAsk", ["name": name]) }
+    /// Last pipeline
+    public static var scheduleLast: String { say("schedule.last") }
+    /// What is it for
+    public static var scheduleName: String { say("schedule.name") }
+    /// New schedule
+    public static var scheduleNew: String { say("schedule.new") }
+    /// Next {time}
+    public static func scheduleNext(time: String) -> String { say("schedule.next", ["time": time]) }
+    /// Off
+    public static var scheduleOff: String { say("schedule.off") }
+    /// On
+    public static var scheduleOn: String { say("schedule.on") }
+    /// Take over
+    public static var scheduleOwn: String { say("schedule.own") }
+    /// It runs with the rights of {name}, and only they can change it.
+    public static func scheduleOwnText(name: String) -> String { say("schedule.ownText", ["name": name]) }
+    /// Repeat
+    public static var schedulePace: String { say("schedule.pace") }
+    /// Run now
+    public static var scheduleRun: String { say("schedule.run") }
+    /// Time zone
+    public static var scheduleZone: String { say("schedule.zone") }
+    /// A pipeline that starts by itself: nightly builds, reports.
+    public static var schedulesAbout: String { say("schedules.about") }
+    /// No schedules yet
+    public static var schedulesEmpty: String { say("schedules.empty") }
+    /// Schedules
+    public static var schedulesTitle: String { say("schedules.title") }
+    /// Everything through the API
+    public static var scopeApi: String { say("scope.api") }
+    /// Kubernetes through the agent
+    public static var scopeCluster: String { say("scope.cluster") }
+    /// GitLab Duo
+    public static var scopeDuo: String { say("scope.duo") }
+    /// Create runners
+    public static var scopeNewRunner: String { say("scope.newRunner") }
+    /// Read through the API
+    public static var scopeReadApi: String { say("scope.readApi") }
+    /// Read the code
+    public static var scopeReadCode: String { say("scope.readCode") }
+    /// Pull images
+    public static var scopeReadImages: String { say("scope.readImages") }
+    /// Download packages
+    public static var scopeReadPackages: String { say("scope.readPackages") }
+    /// Manage runners
+    public static var scopeRunner: String { say("scope.runner") }
+    /// Change the code
+    public static var scopeWriteCode: String { say("scope.writeCode") }
+    /// Push images
+    public static var scopeWriteImages: String { say("scope.writeImages") }
+    /// Publish packages
+    public static var scopeWritePackages: String { say("scope.writePackages") }
     /// Code search is off here
     public static var searchCodeOff: String { say("search.codeOff") }
     /// Searching code across all projects needs Advanced or Exact code search on the server.
@@ -1225,6 +2045,10 @@ extension T {
     public static var searchRecent: String { say("search.recent") }
     /// Search
     public static var searchTitle: String { say("search.title") }
+    /// GitLab won't show it again.
+    public static var secretText: String { say("secret.text") }
+    /// Copy it now
+    public static var secretTitle: String { say("secret.title") }
     /// About Ponpoko
     public static var settingsAboutApp: String { say("settings.aboutApp") }
     /// Colour
@@ -1305,6 +2129,68 @@ extension T {
     public static var settingsVersion: String { say("settings.version") }
     /// What's new
     public static var settingsWhatsNew: String { say("settings.whatsNew") }
+    /// Archive project
+    public static var setupArchive: String { say("setup.archive") }
+    /// Archive this project?
+    public static var setupArchiveAsk: String { say("setup.archiveAsk") }
+    /// It can be read, but not changed. It can be brought back.
+    public static var setupArchiveText: String { say("setup.archiveText") }
+    /// Delete group
+    public static var setupDeleteGroup: String { say("setup.deleteGroup") }
+    /// Delete project
+    public static var setupDeleteProject: String { say("setup.deleteProject") }
+    /// Everything in it goes too. Type {name} to confirm.
+    public static func setupDeleteText(name: String) -> String { say("setup.deleteText", ["name": name]) }
+    /// Deletion started
+    public static var setupDeleted: String { say("setup.deleted") }
+    /// Email notifications
+    public static var setupEmails: String { say("setup.emails") }
+    /// Will be deleted {day}
+    public static func setupGoing(day: String) -> String { say("setup.going", ["day": day]) }
+    /// Default branch
+    public static var setupMainBranch: String { say("setup.mainBranch") }
+    /// New subgroups by
+    public static var setupMakesGroups: String { say("setup.makesGroups") }
+    /// New projects by
+    public static var setupMakesProjects: String { say("setup.makesProjects") }
+    /// Turn off mentions of the group
+    public static var setupMentions: String { say("setup.mentions") }
+    /// Move to another group
+    public static var setupMove: String { say("setup.move") }
+    /// Move to {place}?
+    public static func setupMoveAsk(place: String) -> String { say("setup.moveAsk", ["place": place]) }
+    /// Its address changes: clones, images and packages have to be set up for the new one.
+    public static var setupMoveText: String { say("setup.moveText") }
+    /// Move to
+    public static var setupMoveTo: String { say("setup.moveTo") }
+    /// Project moved
+    public static var setupMoved: String { say("setup.moved") }
+    /// Name
+    public static var setupName: String { say("setup.name") }
+    /// No description
+    public static var setupNoAbout: String { say("setup.noAbout") }
+    /// People may ask for access
+    public static var setupRequests: String { say("setup.requests") }
+    /// Keep it
+    public static var setupRestore: String { say("setup.restore") }
+    /// Deletion cancelled
+    public static var setupRestored: String { say("setup.restored") }
+    /// Don't share projects with other groups
+    public static var setupShareLock: String { say("setup.shareLock") }
+    /// Topics
+    public static var setupTopics: String { say("setup.topics") }
+    /// Separated by commas.
+    public static var setupTopicsHint: String { say("setup.topicsHint") }
+    /// Require two-factor sign-in
+    public static var setupTwoFactor: String { say("setup.twoFactor") }
+    /// Unarchive project
+    public static var setupUnarchive: String { say("setup.unarchive") }
+    /// Bring this project back?
+    public static var setupUnarchiveAsk: String { say("setup.unarchiveAsk") }
+    /// It can be changed again.
+    public static var setupUnarchiveText: String { say("setup.unarchiveText") }
+    /// Default
+    public static var setupUsual: String { say("setup.usual") }
     /// As code
     public static var shareAsCode: String { say("share.asCode") }
     /// A long text is folded, so the issue stays readable.
@@ -1367,6 +2253,34 @@ extension T {
     public static func siriStarted(project: String) -> String { say("siri.started", ["project": project]) }
     /// {count} to-dos are waiting
     public static func siriWaiting(count: Int) -> String { say("siri.waiting", count: count, [:]) }
+    /// HTTPS only
+    public static var siteHTTPS: String { say("site.HTTPS") }
+    /// Domains
+    public static var siteDomains: String { say("site.domains") }
+    /// No site here yet
+    public static var siteEmpty: String { say("site.empty") }
+    /// A job named pages publishes one.
+    public static var siteEmptyText: String { say("site.emptyText") }
+    /// Other versions
+    public static var siteOthers: String { say("site.others") }
+    /// Published {time}
+    public static func sitePublished(time: String) -> String { say("site.published", ["time": time]) }
+    /// Take the site down
+    public static var siteRemove: String { say("site.remove") }
+    /// Take this site down?
+    public static var siteRemoveAsk: String { say("site.removeAsk") }
+    /// It comes back with the next pages job.
+    public static var siteRemoveText: String { say("site.removeText") }
+    /// Its own domain
+    public static var siteUnique: String { say("site.unique") }
+    /// The site doesn't share a domain with other sites of the group.
+    public static var siteUniqueText: String { say("site.uniqueText") }
+    /// Not verified
+    public static var siteUnverified: String { say("site.unverified") }
+    /// Verified
+    public static var siteVerified: String { say("site.verified") }
+    /// Pages
+    public static var sitesTitle: String { say("sites.title") }
     /// Add a file
     public static var snippetAddFile: String { say("snippet.addFile") }
     /// Snippet created
@@ -1399,6 +2313,14 @@ extension T {
     public static var snippetsEmptyText: String { say("snippets.emptyText") }
     /// Snippets
     public static var snippetsTitle: String { say("snippets.title") }
+    /// Always
+    public static var squashAlways: String { say("squash.always") }
+    /// Never
+    public static var squashNever: String { say("squash.never") }
+    /// Allowed
+    public static var squashOff: String { say("squash.off") }
+    /// On by default
+    public static var squashOn: String { say("squash.on") }
     /// A branch is made for the issue. The merge request closes it when merged.
     public static var startHint: String { say("start.hint") }
     /// Draft merge request
@@ -1413,6 +2335,16 @@ extension T {
     public static var stateMerged: String { say("state.merged") }
     /// Open
     public static var stateOpen: String { say("state.open") }
+    /// Terraform can keep what it knows about your servers here.
+    public static var statesAbout: String { say("states.about") }
+    /// No states yet
+    public static var statesEmpty: String { say("states.empty") }
+    /// A tap downloads the state. It may hold passwords.
+    public static var statesHint: String { say("states.hint") }
+    /// Terraform states
+    public static var statesTitle: String { say("states.title") }
+    /// Waiting for approval
+    public static var statusBlocked: String { say("status.blocked") }
     /// Canceled
     public static var statusCanceled: String { say("status.canceled") }
     /// Canceling
@@ -1529,6 +2461,30 @@ extension T {
     public static var talkSend: String { say("talk.send") }
     /// Suggested change
     public static var talkSuggestion: String { say("talk.suggestion") }
+    /// Delete the state {name}?
+    public static func terraDeleteAsk(name: String) -> String { say("terra.deleteAsk", ["name": name]) }
+    /// Terraform forgets what it has built. The servers stay as they are.
+    public static var terraDeleteText: String { say("terra.deleteText") }
+    /// Lock
+    public static var terraLock: String { say("terra.lock") }
+    /// Locked
+    public static var terraLocked: String { say("terra.locked") }
+    /// Locked by {name}
+    public static func terraLockedBy(name: String) -> String { say("terra.lockedBy", ["name": name]) }
+    /// Unlock
+    public static var terraUnlock: String { say("terra.unlock") }
+    /// Version {number}
+    public static func terraVersion(number: String) -> String { say("terra.version", ["number": number]) }
+    /// Development
+    public static var tierDevelopment: String { say("tier.development") }
+    /// Other
+    public static var tierOther: String { say("tier.other") }
+    /// Production
+    public static var tierProduction: String { say("tier.production") }
+    /// Staging
+    public static var tierStaging: String { say("tier.staging") }
+    /// Testing
+    public static var tierTesting: String { say("tier.testing") }
     /// Add time
     public static var timeAdd: String { say("time.add") }
     /// {n}d
@@ -1577,6 +2533,46 @@ extension T {
     public static var todoTrain: String { say("todo.train") }
     /// Can't be merged
     public static var todoUnmergeable: String { say("todo.unmergeable") }
+    /// Expires
+    public static var tokenEnds: String { say("token.ends") }
+    /// GitLab allows a year at most.
+    public static var tokenEndsText: String { say("token.endsText") }
+    /// No expiry date
+    public static var tokenForever: String { say("token.forever") }
+    /// Login
+    public static var tokenLogin: String { say("token.login") }
+    /// Created
+    public static var tokenMade: String { say("token.made") }
+    /// Name
+    public static var tokenName: String { say("token.name") }
+    /// Never
+    public static var tokenNever: String { say("token.never") }
+    /// New token
+    public static var tokenNew: String { say("token.new") }
+    /// New expiry date
+    public static var tokenNewEnd: String { say("token.newEnd") }
+    /// Password
+    public static var tokenPassword: String { say("token.password") }
+    /// Renew
+    public static var tokenRenew: String { say("token.renew") }
+    /// A new token is made. The old one stops working at once.
+    public static var tokenRenewText: String { say("token.renewText") }
+    /// Revoke
+    public static var tokenRevoke: String { say("token.revoke") }
+    /// Revoke “{name}”?
+    public static func tokenRevokeAsk(name: String) -> String { say("token.revokeAsk", ["name": name]) }
+    /// Whatever uses it stops working at once.
+    public static var tokenRevokeText: String { say("token.revokeText") }
+    /// What it may do
+    public static var tokenScopes: String { say("token.scopes") }
+    /// Until {day}
+    public static func tokenUntil(day: String) -> String { say("token.until", ["day": day]) }
+    /// Never used
+    public static var tokenUnused: String { say("token.unused") }
+    /// Used {time}
+    public static func tokenUsed(time: String) -> String { say("token.used", ["time": time]) }
+    /// Token
+    public static var tokenWord: String { say("token.word") }
     /// The folder is empty
     public static var treeEmpty: String { say("tree.empty") }
     /// Repository
@@ -1597,6 +2593,30 @@ extension T {
     public static var treeSearch: String { say("tree.search") }
     /// There is a file with this name already.
     public static var treeTaken: String { say("tree.taken") }
+    /// Delete the trigger “{name}”?
+    public static func triggerDeleteAsk(name: String) -> String { say("trigger.deleteAsk", ["name": name]) }
+    /// Whoever uses it can't start pipelines any more.
+    public static var triggerDeleteText: String { say("trigger.deleteText") }
+    /// Who will use it, for example a bot in a chat.
+    public static var triggerHint: String { say("trigger.hint") }
+    /// New trigger
+    public static var triggerNew: String { say("trigger.new") }
+    /// A token another service starts a pipeline with.
+    public static var triggersAbout: String { say("triggers.about") }
+    /// No triggers yet
+    public static var triggersEmpty: String { say("triggers.empty") }
+    /// Triggers
+    public static var triggersTitle: String { say("triggers.title") }
+    /// Incident
+    public static var typeIncident: String { say("type.incident") }
+    /// An incident is something broken right now.
+    public static var typeIncidentHint: String { say("type.incidentHint") }
+    /// Issue
+    public static var typeIssue: String { say("type.issue") }
+    /// Task
+    public static var typeTask: String { say("type.task") }
+    /// Type
+    public static var typeTitle: String { say("type.title") }
     /// Check for updates
     public static var updateCheck: String { say("update.check") }
     /// Opens the release with the new ipa
@@ -1605,6 +2625,58 @@ extension T {
     public static func updateNew(version: String) -> String { say("update.new", ["version": version]) }
     /// yours
     public static var updateYours: String { say("update.yours") }
+    /// A masked value needs at least 8 characters and no spaces.
+    public static var variableBadMask: String { say("variable.badMask") }
+    /// Copy value
+    public static var variableCopy: String { say("variable.copy") }
+    /// Delete {name}?
+    public static func variableDeleteAsk(name: String) -> String { say("variable.deleteAsk", ["name": name]) }
+    /// All environments
+    public static var variableEverywhere: String { say("variable.everywhere") }
+    /// Expand references
+    public static var variableExpands: String { say("variable.expands") }
+    /// $NAME in the value stands for another variable.
+    public static var variableExpandsText: String { say("variable.expandsText") }
+    /// File
+    public static var variableFile: String { say("variable.file") }
+    /// The job gets a path to a file with this text.
+    public static var variableFileText: String { say("variable.fileText") }
+    /// Hidden for good
+    public static var variableHidden: String { say("variable.hidden") }
+    /// New value
+    public static var variableHiddenPrompt: String { say("variable.hiddenPrompt") }
+    /// Nobody sees the value again: it can only be replaced.
+    public static var variableHiddenText: String { say("variable.hiddenText") }
+    /// Key
+    public static var variableKey: String { say("variable.key") }
+    /// Masked
+    public static var variableMasked: String { say("variable.masked") }
+    /// Stars in logs. The value can still be read in settings.
+    public static var variableMaskedText: String { say("variable.maskedText") }
+    /// New variable
+    public static var variableNew: String { say("variable.new") }
+    /// Visible
+    public static var variablePlain: String { say("variable.plain") }
+    /// A job can print the value.
+    public static var variablePlainText: String { say("variable.plainText") }
+    /// Protected
+    public static var variableProtected: String { say("variable.protected") }
+    /// Only for protected branches and tags.
+    public static var variableProtectedText: String { say("variable.protectedText") }
+    /// Environment
+    public static var variableScope: String { say("variable.scope") }
+    /// * means all. review/* means every environment of the folder.
+    public static var variableScopeHint: String { say("variable.scopeHint") }
+    /// In logs
+    public static var variableSeen: String { say("variable.seen") }
+    /// Show value
+    public static var variableShow: String { say("variable.show") }
+    /// Jobs read them: addresses, passwords, keys.
+    public static var variablesAbout: String { say("variables.about") }
+    /// No variables yet
+    public static var variablesEmpty: String { say("variables.empty") }
+    /// Variables
+    public static var variablesTitle: String { say("variables.title") }
     /// Address
     public static var welcomeAddress: String { say("welcome.address") }
     /// Type an address

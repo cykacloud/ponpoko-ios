@@ -15,5 +15,11 @@
   "state.closed": "Closed",
   "state.merged": "Merged",
   "state.draft": "Draft",
-  "state.locked": "Locked"
+  "state.locked": "Locked",
+  "status.blocked": "Waiting for approval",
+  "type.title": "Type",
+  "type.issue": "Issue",
+  "type.task": "Task",
+  "type.incident": "Incident",
+  "type.incidentHint": "An incident is something broken right now."
 }

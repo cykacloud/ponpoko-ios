@@ -18,6 +18,7 @@ public struct NewIssue: View {
     @State private var milestone: Milestone?
     @State private var due: String?
     @State private var confidential = false
+    @State private var incident = false
     @State private var templates: [Template] = []
     @State private var picking: Field?
     @State private var busy = false
@@ -56,6 +57,7 @@ public struct NewIssue: View {
                         row(T.mrMilestone, .flag, .red, .milestone, milestone?.title ?? T.commonNone)
                         row(T.issueDue, .calendar, .pink, .due, due.map(Day.words) ?? T.commonNone)
                     }
+                    Section { Toggle(isOn: $incident) { TileLabel(T.typeIncident, .alertTriangle, .red) } } footer: { Text(T.typeIncidentHint) }
                     Section { Toggle(isOn: $confidential) { TileLabel(T.issueConfidential, .eyeOff, .gray) } } footer: { Text(T.issueConfidentialHint) }
                 }
             }
@@ -102,6 +104,7 @@ public struct NewIssue: View {
             if let milestone { more["milestone_id"] = .int(milestone.id) }
             if let due { more["due_date"] = .string(due) }
             if confidential { more["confidential"] = true }
+            if incident { more["issue_type"] = "incident" }
             let ok = await work.act(T.issueCreated) { issue = try await session.gitlab.get(Calls.createIssue(project, title: title, description: text, more)) }
             busy = false
             guard ok, let issue else { return }

@@ -15,5 +15,11 @@
   "state.closed": "Закрыто",
   "state.merged": "Влито",
   "state.draft": "Черновик",
-  "state.locked": "Заблокировано"
+  "state.locked": "Заблокировано",
+  "status.blocked": "Ждёт одобрения",
+  "type.title": "Тип",
+  "type.issue": "Задача",
+  "type.task": "Подзадача",
+  "type.incident": "Инцидент",
+  "type.incidentHint": "Инцидент: что-то сломано прямо сейчас."
 }

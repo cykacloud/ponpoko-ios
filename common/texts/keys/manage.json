@@ -1,0 +1,443 @@
+{
+  "manage.title": {
+    "about": "Name of the page with everything a project or a group is set up with"
+  },
+  "manage.runs": {
+    "about": "Heading over what has to do with pipelines"
+  },
+  "manage.access": {
+    "about": "Heading over people, protection and keys"
+  },
+  "manage.tools": {
+    "about": "Heading over webhooks, feature flags, Terraform, Pages"
+  },
+  "manage.general": {
+    "about": "Name of a page of settings: name, visibility"
+  },
+  "manage.features": {
+    "about": "Name of a page of settings: which parts of GitLab the project uses"
+  },
+  "manage.merging": {
+    "about": "Name of a page of settings"
+  },
+  "manage.ci": {
+    "about": "Name of a page of settings"
+  },
+  "features.hint": {
+    "about": "Under a list of switches"
+  },
+  "feature.code": {
+    "about": "A part of a project"
+  },
+  "feature.analytics": {
+    "about": "A part of a project"
+  },
+  "feature.security": {
+    "about": "A part of a project"
+  },
+  "feature.monitor": {
+    "about": "A part of a project"
+  },
+  "feature.LFS": {
+    "about": "Under the switch of Git LFS"
+  },
+  "feature.everybody": {
+    "about": "Who sees a part of a project: whoever sees the project"
+  },
+  "feature.members": {
+    "about": "Who sees a part of a project"
+  },
+  "feature.public": {
+    "about": "Who sees a site: anybody in the world"
+  },
+  "feature.on": {
+    "about": "A part of a project is used"
+  },
+  "feature.off": {
+    "about": "A part of a project isn't used"
+  },
+  "merging.method": {
+    "about": "Name of a row: how branches are merged"
+  },
+  "merging.merge": {
+    "about": "A way to merge"
+  },
+  "merging.rebase": {
+    "about": "A way to merge"
+  },
+  "merging.fast": {
+    "about": "A way to merge"
+  },
+  "merging.squash": {
+    "about": "Name of a row: whether commits are put into one"
+  },
+  "squash.never": {
+    "about": "Whether commits are put into one"
+  },
+  "squash.off": {
+    "about": "Whether commits are put into one"
+  },
+  "squash.on": {
+    "about": "Whether commits are put into one"
+  },
+  "squash.always": {
+    "about": "Whether commits are put into one"
+  },
+  "merging.before": {
+    "about": "Heading over what has to be so before a merge"
+  },
+  "merging.pipeline": {
+    "about": "Switch"
+  },
+  "merging.skipped": {
+    "about": "Switch"
+  },
+  "merging.threads": {
+    "about": "Switch"
+  },
+  "merging.branch": {
+    "about": "Switch"
+  },
+  "merging.branchText": {
+    "about": "Under the switch"
+  },
+  "merging.outdated": {
+    "about": "Switch"
+  },
+  "merging.outdatedText": {
+    "about": "Under the switch"
+  },
+  "merging.issues": {
+    "about": "Switch"
+  },
+  "merging.issuesText": {
+    "about": "Under the switch"
+  },
+  "merging.link": {
+    "about": "Switch"
+  },
+  "merging.linkText": {
+    "about": "Under the switch"
+  },
+  "merging.results": {
+    "about": "Switch"
+  },
+  "merging.trains": {
+    "about": "Switch"
+  },
+  "merging.templates": {
+    "about": "Heading over texts of commits"
+  },
+  "merging.templatesHint": {
+    "about": "Under them: words like %title are kept as they are"
+  },
+  "merging.mergeText": {
+    "about": "Name of a row"
+  },
+  "merging.squashText": {
+    "about": "Name of a row"
+  },
+  "merging.suggestionText": {
+    "about": "Name of a row: the commit that applies a suggestion from a review"
+  },
+  "ci.file": {
+    "about": "Name of a row: where the CI file is"
+  },
+  "ci.fileText": {
+    "about": "Under the field"
+  },
+  "ci.timeout": {
+    "about": "Name of a row"
+  },
+  "ci.timeoutText": {
+    "about": "Under the field"
+  },
+  "ci.depth": {
+    "about": "Name of a row"
+  },
+  "ci.depthText": {
+    "about": "Under the field"
+  },
+  "ci.public": {
+    "about": "Switch"
+  },
+  "ci.publicText": {
+    "about": "Under the switch"
+  },
+  "ci.cancel": {
+    "about": "Switch"
+  },
+  "ci.cancelText": {
+    "about": "Under the switch"
+  },
+  "ci.forward": {
+    "about": "Switch"
+  },
+  "ci.forwardText": {
+    "about": "Under the switch"
+  },
+  "ci.rollback": {
+    "about": "Switch"
+  },
+  "ci.artifacts": {
+    "about": "Switch"
+  },
+  "ci.artifactsText": {
+    "about": "Under the switch"
+  },
+  "ci.caches": {
+    "about": "Switch"
+  },
+  "ci.forks": {
+    "about": "Switch"
+  },
+  "ci.shared": {
+    "about": "Switch"
+  },
+  "ci.group": {
+    "about": "Switch"
+  },
+  "ci.autoText": {
+    "about": "Under the switch of Auto DevOps"
+  },
+  "setup.usual": {
+    "about": "A setting left as the server has it"
+  },
+  "setup.name": {
+    "about": "Name of a field"
+  },
+  "setup.noAbout": {
+    "about": "In place of a missing description"
+  },
+  "setup.mainBranch": {
+    "about": "Name of a row"
+  },
+  "setup.topics": {
+    "about": "Name of a field: words a project is found by"
+  },
+  "setup.topicsHint": {
+    "about": "Under the field"
+  },
+  "setup.requests": {
+    "about": "Switch"
+  },
+  "setup.emails": {
+    "about": "Switch"
+  },
+  "setup.makesProjects": {
+    "about": "Name of a row"
+  },
+  "setup.makesGroups": {
+    "about": "Name of a row"
+  },
+  "setup.twoFactor": {
+    "about": "Switch"
+  },
+  "setup.shareLock": {
+    "about": "Switch"
+  },
+  "setup.mentions": {
+    "about": "Switch"
+  },
+  "setup.archive": {
+    "about": "Makes a project read-only"
+  },
+  "setup.unarchive": {
+    "about": "Brings a project back from the archive"
+  },
+  "setup.archiveAsk": {
+    "about": "Question"
+  },
+  "setup.archiveText": {
+    "about": "Under the question"
+  },
+  "setup.unarchiveAsk": {
+    "about": "Question"
+  },
+  "setup.unarchiveText": {
+    "about": "Under the question"
+  },
+  "setup.move": {
+    "about": "Moves a project to another group or person"
+  },
+  "setup.moveTo": {
+    "about": "Title of the list of groups"
+  },
+  "setup.moveAsk": {
+    "about": "Question"
+  },
+  "setup.moveText": {
+    "about": "Under the question"
+  },
+  "setup.moved": {
+    "about": "Said when it is done"
+  },
+  "setup.deleteProject": {
+    "about": "Deletes a project"
+  },
+  "setup.deleteGroup": {
+    "about": "Deletes a group"
+  },
+  "setup.deleteText": {
+    "about": "In the question, over the field where the name is typed"
+  },
+  "setup.deleted": {
+    "about": "Said when it has begun"
+  },
+  "setup.going": {
+    "about": "Over the button: the day it will be gone"
+  },
+  "setup.restore": {
+    "about": "Takes back a deletion"
+  },
+  "setup.restored": {
+    "about": "Said when it is done"
+  },
+  "reach.public": {
+    "about": "Under the choice of who sees a project"
+  },
+  "reach.internal": {
+    "about": "Under the choice"
+  },
+  "reach.private": {
+    "about": "Under the choice"
+  },
+  "reach.ask": {
+    "about": "Question; {reach} is Private, Internal or Public"
+  },
+  "sites.title": {
+    "about": "GitLab's word for sites made from a project; stays as it is"
+  },
+  "site.empty": {
+    "about": "No site has been published"
+  },
+  "site.emptyText": {
+    "about": "Under it"
+  },
+  "site.published": {
+    "about": "When the site was published: \"2 hours ago\""
+  },
+  "site.domains": {
+    "about": "Heading over the site's own domains"
+  },
+  "site.verified": {
+    "about": "A mark on a domain"
+  },
+  "site.unverified": {
+    "about": "A mark on a domain"
+  },
+  "site.HTTPS": {
+    "about": "Switch"
+  },
+  "site.unique": {
+    "about": "Switch"
+  },
+  "site.uniqueText": {
+    "about": "Under the switch"
+  },
+  "site.others": {
+    "about": "Heading over other versions of the site"
+  },
+  "site.remove": {
+    "about": "Takes the site down"
+  },
+  "site.removeAsk": {
+    "about": "Question"
+  },
+  "site.removeText": {
+    "about": "Under the question"
+  },
+  "states.title": {
+    "about": "Name of a list: Terraform's states"
+  },
+  "states.empty": {
+    "about": "An empty list"
+  },
+  "states.about": {
+    "about": "Under it"
+  },
+  "states.hint": {
+    "about": "Under the list"
+  },
+  "terra.version": {
+    "about": "A state's number of changes"
+  },
+  "terra.locked": {
+    "about": "A mark: nobody else can change it now"
+  },
+  "terra.lockedBy": {
+    "about": "A mark"
+  },
+  "terra.lock": {
+    "about": "Keeps others from changing a state"
+  },
+  "terra.unlock": {
+    "about": "Lets others change a state"
+  },
+  "terra.deleteAsk": {
+    "about": "Question"
+  },
+  "terra.deleteText": {
+    "about": "Under the question"
+  },
+  "flags.title": {
+    "about": "Name of a list"
+  },
+  "flags.empty": {
+    "about": "An empty list"
+  },
+  "flags.about": {
+    "about": "Under it"
+  },
+  "flag.new": {
+    "about": "Makes a feature flag"
+  },
+  "flag.on": {
+    "about": "Switch"
+  },
+  "flag.nameHint": {
+    "about": "Under the name of a new flag"
+  },
+  "flag.who": {
+    "about": "Name of a row"
+  },
+  "flag.everybody": {
+    "about": "For whom a flag is on"
+  },
+  "flag.some": {
+    "about": "For whom a flag is on"
+  },
+  "flag.someIds": {
+    "about": "For whom a flag is on"
+  },
+  "flag.ids": {
+    "about": "For whom a flag is on: named users"
+  },
+  "flag.list": {
+    "about": "For whom a flag is on"
+  },
+  "flag.percent": {
+    "about": "For whom a flag is on"
+  },
+  "flag.people": {
+    "about": "For whom a flag is on"
+  },
+  "flag.where": {
+    "about": "Name of a field: in which environments"
+  },
+  "flag.whereHint": {
+    "about": "Under it"
+  },
+  "flag.whoAdd": {
+    "about": "Adds one more rule"
+  },
+  "flag.whoRemove": {
+    "about": "Takes a rule away"
+  },
+  "flag.deleteAsk": {
+    "about": "Question"
+  },
+  "flag.deleteText": {
+    "about": "Under the question"
+  }
+}

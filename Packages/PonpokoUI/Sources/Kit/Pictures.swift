@@ -63,6 +63,8 @@ public final class Pictures {
         try? image.pngData()?.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }
 
+    /// Nothing of an account that has left stays: neither on the disk nor here.
+    func empty() { memory.removeAllObjects(); missing = [:]; Self.forget() }
     public nonisolated static func forget() { try? FileManager.default.removeItem(at: folder) }
 }
 

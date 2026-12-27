@@ -85,5 +85,6 @@
     "other": "{count} actions in {weeks} weeks"
   },
   "tabs.folds": "Shrink while scrolling",
-  "tabs.foldsText": "When off, the tab bar always stays in its place."
+  "tabs.foldsText": "When off, the tab bar always stays in its place.",
+  "about.privacy": "Privacy policy"
 }

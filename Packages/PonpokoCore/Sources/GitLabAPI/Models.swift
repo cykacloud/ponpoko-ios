@@ -64,6 +64,7 @@ public struct Project: Codable, Sendable, Hashable, Identifiable {
     public var statistics: Statistics?
     // what the project uses: enabled, private (its people only), disabled
     public var releasesAccessLevel: String?
+    public var repositoryAccessLevel: String?
     public var environmentsAccessLevel: String?
     public var featureFlagsAccessLevel: String?
     public var infrastructureAccessLevel: String?
@@ -101,6 +102,10 @@ public struct Namespace: Codable, Sendable, Hashable, Identifiable {
     public var kind: String?
     public var fullPath: String?
     public var avatarUrl: String?
+
+    public init(id: Int, name: String, path: String? = nil, kind: String? = nil, fullPath: String? = nil, avatarUrl: String? = nil) {
+        (self.id, self.name, self.path, self.kind, self.fullPath, self.avatarUrl) = (id, name, path, kind, fullPath, avatarUrl)
+    }
 }
 
 public struct Group: Codable, Sendable, Hashable, Identifiable {

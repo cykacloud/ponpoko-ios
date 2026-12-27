@@ -43,5 +43,19 @@
   "grove.rest": "Все группы",
   "grove.unfold": "Развернуть всё",
   "grove.fold": "Свернуть всё",
-  "grove.inside": "Внутри"
+  "grove.inside": "Внутри",
+  "project.new": "Новый проект",
+  "project.path": "В адресе",
+  "project.where": "Где",
+  "project.readme": "Начать с README",
+  "project.readmeText": "Без него репозиторий пуст до первого пуша.",
+  "project.made": "Проект создан",
+  "project.fork": "Форкнуть",
+  "project.forkAll": "Все ветки",
+  "project.forkOne": "Скопируется только {branch}.",
+  "project.forked": "Форк создан",
+  "group.new": "Новая группа",
+  "group.newUnder": "Новая подгруппа",
+  "group.under": "Внутри {group}",
+  "group.made": "Группа создана"
 }

@@ -211,6 +211,7 @@ public final class Workspace {
         if let common { Glimpses(in: common.folder).forget(account.id) }
         courier.forget(account.id)
         Finder.forget(account.id)
+        Pictures.shared.empty()
         let wasOpen = session?.id == account.id
         book.remove(account.id)
         save()

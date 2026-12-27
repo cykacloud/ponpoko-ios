@@ -26,6 +26,7 @@ extension World {
         case "registry": return images(method, place, path, query)
         case "members": return people(method, place, path, body)
         case "share": return json(Map())
+        case "fork" where method == "POST": return made("projects", body, out: list("projects").first { $0["path_with_namespace"] as? String == place })
         case "archive", "unarchive", "restore", "transfer", "fork": return json(list("projects").first { $0["path_with_namespace"] as? String == place } ?? Map())
         default: break
         }
@@ -162,6 +163,33 @@ extension World {
         if method == "DELETE" { drop("image_tags", mine); return json(Map()) }
         return tags.first(where: mine).map { json($0) } ?? .nothing
     }
+
+    /// Where a project can live: one's own name, then the groups.
+    func spaces(_ words: String?) -> [Map] {
+        let own = person(me), word = words?.lowercased() ?? ""
+        let all: [Map] = [["id": 1, "name": own["name"]!, "path": own["username"]!, "kind": "user", "full_path": own["username"]!]] + list("groups").map { ["id": $0["id"]!, "name": $0["name"]!, "path": $0["path"] ?? $0["full_path"]!, "kind": "group", "full_path": $0["full_path"]!] }
+        return all.filter { word.isEmpty || ($0["full_path"] as! String).lowercased().contains(word) }
+    }
+
+    /// A new project or group, or a copy of a project.
+    mutating func made(_ kind: String, _ body: Map, out source: Map? = nil) -> Answer {
+        guard var one = source ?? list(kind).first else { return .nothing }
+        let id = (list(kind).compactMap { $0["id"] as? Int }.max() ?? 0) + 1, path = body["path"] as? String ?? "new", name = body["name"] as? String ?? path
+        let home = body[kind == "groups" ? "parent_id" : "namespace_id"] as? Int
+        let space = spaces(nil).first { $0["id"] as? Int == home && home != nil } ?? spaces(nil)[0]
+        let full = kind == "groups" && home == nil ? path : "\(space["full_path"]!)/\(path)"
+        one.merge(["id": id, "name": name, "path": path, "description": body["description"] ?? source?["description"] ?? "", "visibility": body["visibility"] ?? "private", "web_url": "https://gitlab.example/\(kind == "groups" ? "groups/" : "")\(full)", "avatar_url": NSNull()]) { $1 }
+        if kind == "groups" { one.merge(["full_path": full, "full_name": name, "parent_id": home as Any? ?? NSNull()]) { $1 } }
+        else {
+            one.merge(["path_with_namespace": full, "name_with_namespace": "\(space["name"]!) / \(name)", "namespace": space, "star_count": 0, "forks_count": 0, "open_issues_count": 0]) { $1 }
+            if let source { one["forked_from_project"] = source }
+        }
+        all[kind] = list(kind) + [one]
+        return json(one)
+    }
+
+    /// `registry/repositories/21`: one by its number alone.
+    func image(_ path: [String]) -> Answer { (setup["images"] as? [Map] ?? []).first { path.count == 3 && $0["id"] as? Int == Int(path[2]) }.map { json($0) } ?? .nothing }
 
     private mutating func pages(_ method: String, _ path: [String], _ query: [String: String], _ body: Map) -> Answer {
         if path.count > 3 { return page(setup["domains"] as? [Map] ?? [], query) }

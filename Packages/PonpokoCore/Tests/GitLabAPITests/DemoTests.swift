@@ -204,4 +204,18 @@ import Testing
         try await gitlab.run(Calls.update("hoshi", epic: 4, ["due_date_fixed": "2027-09-01", "due_date_is_fixed": true]))
         #expect(try await gitlab.get(Calls.epic("hoshi", 4)).dueDate == "2027-09-01")
     }
+
+    /// A new project, a new group and a copy are found where they were put.
+    @Test func makesProjectsAndGroups() async throws {
+        let homes = try await gitlab.page(Calls.namespaces()).items
+        let hoshi = try #require(homes.first { $0.fullPath == "hoshi" })
+        #expect(homes.first?.kind == "user")
+        let one = try await gitlab.get(Calls.createProject(["name": "Night log", "path": "night-log", "namespace_id": .int(hoshi.id), "visibility": "internal"]))
+        #expect(one.pathWithNamespace == "hoshi/night-log" && one.visibility == "internal")
+        #expect(try await gitlab.get(Calls.project("hoshi/night-log")).id == one.id)
+        #expect(try await gitlab.get(Calls.createGroup(["name": "Lenses", "path": "lenses", "parent_id": .int(hoshi.id)])).fullPath == "hoshi/lenses")
+        let copy = try await gitlab.get(Calls.fork(sky, ["name": "My sky", "path": "my-sky", "namespace_path": "sora"]))
+        #expect(copy.pathWithNamespace == "sora/my-sky" && copy.id != one.id)
+        #expect(try await gitlab.get(Calls.repository(2)).id == 2)
+    }
 }

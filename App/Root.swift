@@ -1,10 +1,12 @@
 import Code
+import Delivery
 import Design
 import GitLabAPI
 import Home
 import Inbox
 import Issues
 import Kit
+import Manage
 import Pipelines
 import Planning
 import Projects
@@ -239,6 +241,18 @@ enum Destination {
         case let .blame(p, ref, path): BlameScreen(p, ref: ref, path: path)
         case let .tree(p, ref, path): TreeScreen(p, ref: ref, path: path)
         case let .file(p, ref, path, line): FileScreen(p, ref: ref, path: path, line: line)
+        case let .releases(p): ReleasesScreen(p)
+        case let .release(p, tag): ReleaseScreen(p, tag)
+        case let .environments(p): EnvironmentsScreen(p)
+        case let .environment(p, id): EnvironmentScreen(p, id)
+        case let .packages(space): PackagesScreen(space)
+        case let .package(p, id): PackageScreen(p, id)
+        case let .images(space): ImagesScreen(space)
+        case let .image(p, id): ImageScreen(p, id)
+        case let .members(space): MembersScreen(space)
+        case let .manage(space, part): ManageScreen(space, part)
+        case let .hook(space, id): HookScreen(space, id)
+        case let .runner(space, id): RunnerScreen(space, id)
         }
     }
 

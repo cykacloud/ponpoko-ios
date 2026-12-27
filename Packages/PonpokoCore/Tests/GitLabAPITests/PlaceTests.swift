@@ -28,6 +28,10 @@ import Testing
         #expect(place("https://git.example.org/a/b/-/packages/7") == .package("a/b", 7))
         #expect(place("https://git.example.org/groups/a/-/container_registries") == .images(.group("a")))
         #expect(place("https://git.example.org/a/b/-/container_registry/3") == .image("a/b", 3))
+        // the page of images is the one that has no dash
+        #expect(place("https://git.example.org/a/b/container_registry") == .images(.project("a/b")))
+        #expect(place("https://git.example.org/a/b/container_registry/3") == .image("a/b", 3))
+        #expect(place("https://git.example.org/a/container_registry") == .project("a/container_registry"))
         #expect(place("https://git.example.org/a/b/-/project_members") == .members(.project("a/b")))
         #expect(place("https://git.example.org/groups/a/-/group_members") == .members(.group("a")))
         #expect(place("https://git.example.org/a/b/-/hooks/4/edit") == .hook(.project("a/b"), 4))

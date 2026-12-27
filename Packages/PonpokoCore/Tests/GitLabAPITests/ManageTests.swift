@@ -44,4 +44,33 @@ import Testing
         let call = Calls.delete(in: .group("a/b"), variable: Variable(key: "TOKEN", value: "x", environmentScope: "review/*"))
         #expect(call.path == "groups/a%2Fb/variables/TOKEN" && call.query == [URLQueryItem(name: "filter[environment_scope]", value: "review/*")])
     }
+
+    @Test(arguments: ["15 * * * *", "0 3 * * *", "30 9 * * 1,3,5", "0 4 1 * *"]) func cronComesBackAsItWas(_ text: String) {
+        #expect(Cron(text)?.text == text)
+    }
+
+    @Test func cronKnowsTheDaysOfAWeek() {
+        #expect(Cron("0 9 * * mon-fri") == .weekly(days: [1, 2, 3, 4, 5], hour: 9, minute: 0))
+        #expect(Cron(" 0  9 * * 5-7 ") == .weekly(days: [5, 6, 0], hour: 9, minute: 0))
+        // what isn't understood is left for a person to write
+        for text in ["", "*/5 * * * *", "0 3 * *", "0 3 1 * 1", "0 3 * 6 *", "60 3 * * *", "0 24 * * *", "0 3 32 * *", "0 3 * * 8", "0 3 * * 5-1", "0 3 * * 1-2-3", "@daily"] { #expect(Cron(text) == nil, "\(text)") }
+    }
+
+    @Test func aFileOfAPackageIsAskedForByItsKind() throws {
+        func path(_ kind: String, _ name: String, _ file: String) throws -> String? {
+            let package = try GitLab.read(Package.self, from: Data(#"{"id": 1, "name": "\#(name)", "version": "1.2.0", "package_type": "\#(kind)"}"#.utf8))
+            let file = try GitLab.read(Package.File.self, from: Data(#"{"id": 2, "file_name": "\#(file)", "size": 3}"#.utf8))
+            return Calls.download("a/b", package, file)?.path.removingPercentEncoding
+        }
+        #expect(try path("generic", "sky", "mac/sky.zip") == "projects/a/b/packages/generic/sky/1.2.0/mac/sky.zip")
+        #expect(try path("npm", "@sky/map", "map-1.2.0.tgz") == "projects/a/b/packages/npm/@sky/map/-/map-1.2.0.tgz")
+        #expect(try path("maven", "org/sky/map", "map.jar") == "projects/a/b/packages/maven/org/sky/map/1.2.0/map.jar")
+        #expect(try path("conan", "sky", "x") == nil)
+    }
+
+    @Test func aFilterNamesTheKindOfIssue() {
+        var filter = IssueFilter()
+        filter.type = "incident"
+        #expect(filter.count == 1 && !filter.isPlain && Calls.issues(.assigned, filter).query.contains(URLQueryItem(name: "issue_type", value: "incident")))
+    }
 }

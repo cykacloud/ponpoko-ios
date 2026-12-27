@@ -1,0 +1,131 @@
+{
+  "hooks.title": {
+    "about": "Name of a list"
+  },
+  "hooks.empty": {
+    "about": "An empty list"
+  },
+  "hooks.about": {
+    "about": "Under it"
+  },
+  "hook.title": {
+    "about": "Title of the page of one"
+  },
+  "hook.new": {
+    "about": "Makes a webhook"
+  },
+  "hook.name": {
+    "about": "Name of a field"
+  },
+  "hook.works": {
+    "about": "State of a webhook"
+  },
+  "hook.failing": {
+    "about": "State of a webhook: it is paused for a while after failures"
+  },
+  "hook.disabled": {
+    "about": "State of a webhook: GitLab gave up"
+  },
+  "hook.until": {
+    "about": "When GitLab tries again: \"in 10 minutes\""
+  },
+  "hook.tells": {
+    "about": "Heading over the events"
+  },
+  "hook.events": {
+    "about": "How many events it tells about"
+  },
+  "hook.branches": {
+    "about": "Name of a field: which branches count"
+  },
+  "hook.secret": {
+    "about": "Name of a field"
+  },
+  "hook.secretSet": {
+    "about": "In the empty field when there is one already"
+  },
+  "hook.secretText": {
+    "about": "Under the field"
+  },
+  "hook.checks": {
+    "about": "Switch"
+  },
+  "hook.checksText": {
+    "about": "Under the switch"
+  },
+  "hook.insecure": {
+    "about": "A mark"
+  },
+  "hook.push": {
+    "about": "An event"
+  },
+  "hook.tag": {
+    "about": "An event"
+  },
+  "hook.secretIssues": {
+    "about": "An event"
+  },
+  "hook.notes": {
+    "about": "An event"
+  },
+  "hook.secretNotes": {
+    "about": "An event"
+  },
+  "hook.jobs": {
+    "about": "An event"
+  },
+  "hook.emoji": {
+    "about": "An event"
+  },
+  "hook.tokens": {
+    "about": "An event"
+  },
+  "hook.vulnerability": {
+    "about": "An event"
+  },
+  "hook.deliveries": {
+    "about": "Heading over what was sent lately"
+  },
+  "hook.noDeliveries": {
+    "about": "Nothing was sent yet"
+  },
+  "hook.noAnswer": {
+    "about": "The service didn't answer"
+  },
+  "hook.seconds": {
+    "about": "How long the answer took"
+  },
+  "hook.answer": {
+    "about": "Name of a row"
+  },
+  "hook.when": {
+    "about": "Name of a row"
+  },
+  "hook.came": {
+    "about": "Heading over the text of the answer"
+  },
+  "hook.sent": {
+    "about": "Heading over the text that was sent"
+  },
+  "hook.headers": {
+    "about": "Heading over the headers of the request"
+  },
+  "hook.resend": {
+    "about": "Sends the same again"
+  },
+  "hook.resent": {
+    "about": "Said when it is done"
+  },
+  "hook.test": {
+    "about": "Opens a list of events to try"
+  },
+  "hook.tested": {
+    "about": "Said when it is done"
+  },
+  "hook.delete": {
+    "about": "Deletes a webhook"
+  },
+  "hook.deleteAsk": {
+    "about": "Question"
+  }
+}

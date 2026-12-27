@@ -51,5 +51,23 @@
     "many": "просрочено на {count} дней",
     "other": "просрочено на {count} дня"
   },
-  "pick.project": "Проект"
+  "pick.project": "Проект",
+  "common.address": "Адрес",
+  "common.yes": "Да",
+  "common.no": "Нет",
+  "secret.title": "Скопируйте сейчас",
+  "secret.text": "GitLab больше его не покажет.",
+  "rank.nobody": "Никто",
+  "rank.minimal": "Минимальный доступ",
+  "rank.guest": "Гость",
+  "rank.planner": "Планировщик",
+  "rank.reporter": "Репортёр",
+  "rank.developer": "Разработчик",
+  "rank.maintainer": "Мейнтейнер",
+  "rank.owner": "Владелец",
+  "rank.admin": "Администратор",
+  "rank.developers": "Разработчики и выше",
+  "rank.maintainers": "Мейнтейнеры и выше",
+  "rank.owners": "Владельцы",
+  "rank.admins": "Администраторы"
 }

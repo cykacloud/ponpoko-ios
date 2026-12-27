@@ -17,12 +17,12 @@ public struct Server: Codable, Sendable, Hashable {
     }
 
     public enum Feature: String, Sendable, CaseIterable {
-        case draftReviews, live, livePipelines, glql, readConflicts, resolveConflicts, snoozeTodos, workItems
+        case draftReviews, live, livePipelines, glql, readConflicts, resolveConflicts, snoozeTodos, workItems, planner, hiddenVariables
     }
 
     static let since: [Feature: Version] = [
         .draftReviews: "15.10", .live: "17.0", .livePipelines: "17.10", .glql: "18.7", .readConflicts: "19.4", .resolveConflicts: "19.6",
-        .snoozeTodos: "17.9", .workItems: "17.0",
+        .snoozeTodos: "17.9", .workItems: "17.0", .planner: "17.7", .hiddenVariables: "17.6",
     ]
 
     public func has(_ feature: Feature) -> Bool { version >= (Self.since[feature] ?? "0.0") }

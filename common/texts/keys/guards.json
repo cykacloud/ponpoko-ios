@@ -1,0 +1,71 @@
+{
+  "guard.branches": {
+    "about": "Name of a list"
+  },
+  "guard.branchesEmpty": {
+    "about": "An empty list"
+  },
+  "guard.branchesAbout": {
+    "about": "Under it"
+  },
+  "guard.tags": {
+    "about": "Name of a list"
+  },
+  "guard.tagsEmpty": {
+    "about": "An empty list"
+  },
+  "guard.tagsAbout": {
+    "about": "Under it"
+  },
+  "guard.new": {
+    "about": "Protects a branch"
+  },
+  "guard.newTag": {
+    "about": "Protects tags"
+  },
+  "guard.add": {
+    "about": "The button that protects"
+  },
+  "guard.pick": {
+    "about": "Opens the list of branches"
+  },
+  "guard.mask": {
+    "about": "Under the field"
+  },
+  "guard.inherited": {
+    "about": "A mark on a branch protected by its group"
+  },
+  "guard.merge": {
+    "about": "In a list: who may merge"
+  },
+  "guard.push": {
+    "about": "In a list: who may push"
+  },
+  "guard.makes": {
+    "about": "In a list: who may make a tag"
+  },
+  "guard.whoMerges": {
+    "about": "Name of a row"
+  },
+  "guard.whoPushes": {
+    "about": "Name of a row"
+  },
+  "guard.whoMakes": {
+    "about": "Name of a row"
+  },
+  "guard.force": {
+    "about": "Switch, and a mark in a list"
+  },
+  "guard.forceText": {
+    "about": "Under the switch"
+  },
+  "guard.remove": {
+    "about": "Takes the protection away"
+  },
+  "guard.removeAsk": {
+    "about": "Question"
+  },
+  "guard.removeText": {
+    "about": "Under the question"
+  }
+}

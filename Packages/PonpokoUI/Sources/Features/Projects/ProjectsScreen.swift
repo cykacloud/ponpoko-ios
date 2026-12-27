@@ -13,10 +13,12 @@ public struct ProjectsScreen: View {
     @State private var top: Grove.Node?
     @State private var search = ""
     @State private var asked = ""
+    @State private var making: Newcomers.Kind?
+    @Environment(Router.self) private var router
     enum Tab: String { case groups, mine, starred, all }
 
     public init() {}
-    private struct Key: Hashable { var tab: Tab; var search: String }
+    private struct Key: Hashable { var tab: Tab; var search: String; var changes: Int }
 
     private var tab: Tab { session.grounds.list.flatMap(Tab.init(rawValue:)) ?? .groups }
     private var open: Set<String> { session.grounds.open ?? first }
@@ -41,7 +43,11 @@ public struct ProjectsScreen: View {
             Categories(Binding { tab } set: { session.grounds.list = $0.rawValue }, [.init(.groups, T.projectsGroups, .usersGroup, .purple), .init(.mine, T.projectsMine, .userFilled, .blue), .init(.starred, T.projectsStarred, .starFilled, .yellow), .init(.all, T.projectsAll, .world, .teal)])
         }
         .screen(T.projectsTitle, large: true)
+        .sheet(item: $making) { what in
+            switch what { case .project: ProjectEditor(under: nil) { router.open(.project(ProjectID(path: $0.pathWithNamespace))) }; case .group: GroupEditor(under: nil) { router.open(.group($0.fullPath)) } }
+        }
         .toolbar {
+            if session.canWrite { ToolbarItem { Newcomers(making: $making) } }
             if tab == .groups, let top, !top.paths.isEmpty {
                 ToolbarItem {
                     Menu {
@@ -54,7 +60,7 @@ public struct ProjectsScreen: View {
         }
         .task(id: search) { if (try? await Task.sleep(for: .milliseconds(search.isEmpty ? 0 : 350))) != nil { asked = search } }
         // the tree is all here already: only the other lists ask the server for a word
-        .task(id: Key(tab: tab, search: tab == .groups ? "" : asked)) { projects.clear(); await load() }
+        .task(id: Key(tab: tab, search: tab == .groups ? "" : asked, changes: session.changes)) { projects.clear(); await load() }
         .onChange(of: grove.value, initial: true) { top = grove.value?.planted() }
     }
 
@@ -94,7 +100,7 @@ struct GroupRow: View {
 /// A group: what is planned in it, its subgroups and projects.
 public struct GroupScreen: View {
     /// Epics and a wiki of its own a group has only on a paid tier: the server is asked once whether they are there.
-    nonisolated struct Whole: Codable, Sendable { var group: GitLabAPI.Group; var subgroups: [GitLabAPI.Group]; var epics: Bool?; var wiki: Bool? }
+    nonisolated struct Whole: Codable, Sendable { var group: GitLabAPI.Group; var subgroups: [GitLabAPI.Group]; var epics: Bool?; var wiki: Bool?; var level: Int? }
     @Environment(Session.self) private var session
     @Environment(Router.self) private var router
     var path: String
@@ -103,6 +109,7 @@ public struct GroupScreen: View {
     @State private var inside = Loaded<Grove>()
     @State private var top: Grove.Node?
     @State private var projects = Pages<Project>()
+    @State private var making: Newcomers.Kind?
 
     public init(_ path: String) { self.path = path }
 
@@ -118,6 +125,12 @@ public struct GroupScreen: View {
                     if whole.epics == true { DoorRow(T.epicsTitle, .epic, .orange, to: .epics(g.fullPath)) }
                     DoorRow(T.milestonesTitle, .flag, .red, to: .milestones(.group(g.fullPath)))
                     if whole.wiki == true { DoorRow(T.wikiTitle, .wiki, .brown, to: .wiki(.group(g.fullPath), nil)) }
+                }
+                Section {
+                    DoorRow(T.packagesTitle, .box, .orange, to: .packages(.group(g.fullPath)))
+                    DoorRow(T.imagesTitle, .cube, .blue, to: .images(.group(g.fullPath)))
+                    DoorRow(T.membersTitle, .users, .blue, to: .members(.group(g.fullPath)))
+                    if whole.level ?? 0 >= 40 { DoorRow(T.manageTitle, .settings, .gray, to: .manage(.group(g.fullPath), nil)) }
                 }
                 if let top, inside.value?.cut == false {
                     Part(T.groveInside) {
@@ -136,8 +149,14 @@ public struct GroupScreen: View {
         }
         .page(named: whole.value?.group.name ?? path.split(separator: "/").last.map(String.init) ?? path)
         .onChange(of: inside.value, initial: true) { top = inside.value?.planted() }
-        .toolbar { if let url = whole.value.flatMap({ URL(string: $0.group.webUrl) }) { ToolbarItem { Menu { WebActions(url) } label: { Image(icon: .dots) }.accessibilityLabel(T.commonMore) } } }
-        .task { await load() }
+        .toolbar {
+            if session.canWrite, whole.value?.level ?? 0 >= 30 { ToolbarItem { Newcomers(making: $making) } }
+            if let url = whole.value.flatMap({ URL(string: $0.group.webUrl) }) { ToolbarItem { Menu { WebActions(url) } label: { Image(icon: .dots) }.accessibilityLabel(T.commonMore) } }
+        }
+        .sheet(item: $making) { what in
+            switch what { case .project: ProjectEditor(under: whole.value?.group) { router.open(.project(ProjectID(path: $0.pathWithNamespace))) }; case .group: GroupEditor(under: whole.value?.group) { router.open(.group($0.fullPath)) } }
+        }
+        .task(id: session.changes) { await load() }
     }
 
     private func header(_ g: GitLabAPI.Group) -> some View {
@@ -157,9 +176,10 @@ public struct GroupScreen: View {
         await whole.load("group \(path)", session) { gitlab in
             let group = try await gitlab.get(Endpoint<GitLabAPI.Group>(.get, ["groups", path], query: ["with_projects": "false"]))
             async let subgroups = try? gitlab.all(Calls.subgroups(group.id), most: 200)
+            async let level = try? gitlab.level(in: .group(group.fullPath), path: group.fullPath)
             async let epics = try? gitlab.page(Calls.epics(group.fullPath), 1, size: 1)
             async let wiki = try? gitlab.page(Calls.wiki(.group(group.fullPath)), 1, size: 1)
-            return await Whole(group: group, subgroups: subgroups ?? [], epics: epics != nil, wiki: wiki != nil)
+            return await Whole(group: group, subgroups: subgroups ?? [], epics: epics != nil, wiki: wiki != nil, level: level)
         }
         guard let group = whole.value?.group else { return }
         await inside.load("grove \(path)", session) { try await $0.grove(under: group) }

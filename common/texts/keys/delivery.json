@@ -1,0 +1,221 @@
+{
+  "releases.title": {
+    "about": "Name of a list: what a project has given out"
+  },
+  "releases.empty": {
+    "about": "An empty list of releases"
+  },
+  "releases.emptyText": {
+    "about": "Under it"
+  },
+  "release.new": {
+    "about": "Makes a release"
+  },
+  "release.latest": {
+    "about": "A mark on the newest release"
+  },
+  "release.upcoming": {
+    "about": "A mark on a release whose day hasn't come"
+  },
+  "release.files": {
+    "about": "Said by VoiceOver: how many files a release has"
+  },
+  "release.code": {
+    "about": "Row: the project's files as they were in this release"
+  },
+  "release.downloads": {
+    "about": "Heading over the files of a release"
+  },
+  "release.source": {
+    "about": "Row: the code of a release as an archive"
+  },
+  "release.edit": {
+    "about": "Changes a release"
+  },
+  "release.delete": {
+    "about": "Deletes a release"
+  },
+  "release.deleteAsk": {
+    "about": "Question"
+  },
+  "release.deleteText": {
+    "about": "Under the question"
+  },
+  "release.deleted": {
+    "about": "Said when it is done"
+  },
+  "release.created": {
+    "about": "Said when a release has been published"
+  },
+  "release.publish": {
+    "about": "The button that publishes a release"
+  },
+  "release.tag": {
+    "about": "Name of a field: the tag of a release"
+  },
+  "release.tagPick": {
+    "about": "Button beside the field: a list of tags"
+  },
+  "release.tagHint": {
+    "about": "Under the field"
+  },
+  "release.defaultBranch": {
+    "about": "Where a new tag goes when nothing was chosen"
+  },
+  "release.notes": {
+    "about": "Name of a field: what is new in a release"
+  },
+  "release.fromCommits": {
+    "about": "Button: fills the notes with the commits since the release before"
+  },
+  "release.noCommits": {
+    "about": "Said when there is nothing to list"
+  },
+  "release.linkNew": {
+    "about": "Adds a link to a release"
+  },
+  "release.linkName": {
+    "about": "Name of a field: how the link is called"
+  },
+  "release.linkKind": {
+    "about": "Name of a row: what the link leads to"
+  },
+  "release.linkRemove": {
+    "about": "Takes a link off a release"
+  },
+  "asset.package": {
+    "about": "What a link leads to"
+  },
+  "asset.image": {
+    "about": "What a link leads to"
+  },
+  "asset.runbook": {
+    "about": "What a link leads to: instructions"
+  },
+  "asset.other": {
+    "about": "What a link leads to"
+  },
+  "environments.title": {
+    "about": "Name of a list: where a project runs"
+  },
+  "environments.empty": {
+    "about": "An empty list"
+  },
+  "environments.emptyText": {
+    "about": "Under it"
+  },
+  "environments.search": {
+    "about": "In the search field"
+  },
+  "environment.active": {
+    "about": "Segment: environments that run"
+  },
+  "environment.stopped": {
+    "about": "Segment: environments that have been stopped"
+  },
+  "environment.stoppedOne": {
+    "about": "State of one environment"
+  },
+  "environment.runs": {
+    "about": "State of one environment"
+  },
+  "environment.stopping": {
+    "about": "State of one environment"
+  },
+  "environment.new": {
+    "about": "Makes an environment"
+  },
+  "environment.name": {
+    "about": "Name of a field"
+  },
+  "environment.tier": {
+    "about": "Name of a row: what an environment is for"
+  },
+  "environment.never": {
+    "about": "An environment where nothing has been put yet"
+  },
+  "environment.autoStop": {
+    "about": "When an environment stops by itself: \"in 3 hours\""
+  },
+  "environment.stop": {
+    "about": "Stops an environment"
+  },
+  "environment.stopAsk": {
+    "about": "Question"
+  },
+  "environment.stopText": {
+    "about": "Under the question"
+  },
+  "environment.force": {
+    "about": "Stops an environment without its clean-up job"
+  },
+  "environment.forceText": {
+    "about": "Under the question"
+  },
+  "environment.stoppedDone": {
+    "about": "Said when it is done"
+  },
+  "environment.delete": {
+    "about": "Deletes a stopped environment"
+  },
+  "environment.deleteAsk": {
+    "about": "Question"
+  },
+  "environment.deleted": {
+    "about": "Said when it is done"
+  },
+  "environment.created": {
+    "about": "Said when it is done"
+  },
+  "tier.production": {
+    "about": "What an environment is for"
+  },
+  "tier.staging": {
+    "about": "What an environment is for"
+  },
+  "tier.testing": {
+    "about": "What an environment is for"
+  },
+  "tier.development": {
+    "about": "What an environment is for"
+  },
+  "tier.other": {
+    "about": "What an environment is for"
+  },
+  "deployments.title": {
+    "about": "Heading over everything that was put in an environment"
+  },
+  "deployments.hint": {
+    "about": "Under the list"
+  },
+  "deployment.now": {
+    "about": "A mark on what stands there now"
+  },
+  "deployment.again": {
+    "about": "Puts the same version once more"
+  },
+  "deployment.againAsk": {
+    "about": "Question"
+  },
+  "deployment.back": {
+    "about": "Puts an earlier version back"
+  },
+  "deployment.backAsk": {
+    "about": "Question; {commit} is the title of a commit"
+  },
+  "deployment.backText": {
+    "about": "Under the question"
+  },
+  "deployment.started": {
+    "about": "Said when it has begun"
+  },
+  "deployment.approve": {
+    "about": "Agrees to a deployment"
+  },
+  "deployment.reject": {
+    "about": "Refuses a deployment"
+  },
+  "deployment.waits": {
+    "about": "How many people still have to agree"
+  }
+}

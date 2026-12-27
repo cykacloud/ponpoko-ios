@@ -24,7 +24,7 @@ public enum Access: Int, Codable, Sendable, CaseIterable {
     public static let given: [Access] = [.guest, .planner, .reporter, .developer, .maintainer, .owner]
 }
 
-public struct Invitation: Codable, Sendable, Hashable, Identifiable {
+public struct Invited: Codable, Sendable, Hashable, Identifiable {
     public var inviteEmail: String
     public var accessLevel: Int
     public var createdAt: Date?
@@ -365,7 +365,7 @@ public extension Calls {
     }
     static func remove(in space: Space, member user: Int) -> Endpoint<Nothing> { Endpoint(.delete, space.path + ["members", String(user)]) }
     static func people(_ words: String) -> Endpoint<[User]> { Endpoint(.get, ["users"], query: ["search": words, "active": "true", "without_project_bots": "true"]) }
-    static func invitations(in space: Space) -> Endpoint<[Invitation]> { Endpoint(.get, space.path + ["invitations"]) }
+    static func invitations(in space: Space) -> Endpoint<[Invited]> { Endpoint(.get, space.path + ["invitations"]) }
     static func invite(in space: Space, _ email: String, _ level: Int, until day: String?) -> Endpoint<JSON> {
         Endpoint(.post, space.path + ["invitations"], body: ["email": .string(email), "access_level": .int(level), "expires_at": day.map(JSON.string) ?? .null])
     }

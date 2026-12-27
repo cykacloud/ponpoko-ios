@@ -49,5 +49,23 @@
   },
   "state.locked": {
     "about": "State of a merge request"
+  },
+  "status.blocked": {
+    "about": "A deployment that waits for people to agree"
+  },
+  "type.title": {
+    "about": "What kind of issue: an issue, a task, an incident"
+  },
+  "type.issue": {
+    "about": "A kind of issue"
+  },
+  "type.task": {
+    "about": "A kind of issue: a small part of another one"
+  },
+  "type.incident": {
+    "about": "A kind of issue: something is broken right now"
+  },
+  "type.incidentHint": {
+    "about": "Under the switch in the sheet of a new issue"
   }
 }

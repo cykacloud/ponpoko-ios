@@ -1,0 +1,101 @@
+{
+  "packages.title": {
+    "about": "Name of a list: the package registry"
+  },
+  "packages.empty": {
+    "about": "An empty list"
+  },
+  "packages.emptyText": {
+    "about": "Under it"
+  },
+  "packages.search": {
+    "about": "In the search field"
+  },
+  "package.type": {
+    "about": "Name of a filter: npm, Maven…"
+  },
+  "package.generic": {
+    "about": "A type of package: any files"
+  },
+  "package.version": {
+    "about": "Name of a row"
+  },
+  "package.taken": {
+    "about": "Name of a row: when it was last downloaded"
+  },
+  "package.files": {
+    "about": "Heading over the files of a package"
+  },
+  "package.noFiles": {
+    "about": "A package without files"
+  },
+  "package.broken": {
+    "about": "A mark on a package that didn't get through"
+  },
+  "package.deprecated": {
+    "about": "A mark on a package its authors ask not to use"
+  },
+  "package.sum": {
+    "about": "Copies the checksum of a file"
+  },
+  "package.delete": {
+    "about": "Deletes this version of a package"
+  },
+  "package.deleteAsk": {
+    "about": "Question"
+  },
+  "package.deleteText": {
+    "about": "Under the question"
+  },
+  "package.deleted": {
+    "about": "Said when it is done"
+  },
+  "package.fileDeleteAsk": {
+    "about": "Question about one file"
+  },
+  "images.title": {
+    "about": "Name of a list: the container registry"
+  },
+  "images.empty": {
+    "about": "An empty list"
+  },
+  "images.emptyText": {
+    "about": "Under it"
+  },
+  "image.tags": {
+    "about": "How many tags an image has"
+  },
+  "image.going": {
+    "about": "An image that the server is deleting"
+  },
+  "image.address": {
+    "about": "Name of a row: where the image is pulled from"
+  },
+  "image.noTags": {
+    "about": "An image without tags"
+  },
+  "image.copyPull": {
+    "about": "Copies the command that downloads the image"
+  },
+  "image.copyDigest": {
+    "about": "Copies the digest of an image"
+  },
+  "image.delete": {
+    "about": "Deletes an image with all its tags"
+  },
+  "image.deleteAsk": {
+    "about": "Question"
+  },
+  "image.deleteText": {
+    "about": "Under the question"
+  },
+  "image.deleted": {
+    "about": "Said when it has begun"
+  },
+  "image.tagDeleteAsk": {
+    "about": "Question about one tag"
+  },
+  "image.tagDeleteText": {
+    "about": "Under the question"
+  }
+}

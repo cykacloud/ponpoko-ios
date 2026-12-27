@@ -118,5 +118,47 @@
   },
   "grove.inside": {
     "about": "Heading over the subgroups and projects of one group"
+  },
+  "project.new": {
+    "about": "Makes a project"
+  },
+  "project.path": {
+    "about": "Name of a field: how the project is called in addresses"
+  },
+  "project.where": {
+    "about": "Name of a row: the group or the person a project goes to"
+  },
+  "project.readme": {
+    "about": "Switch in the sheet of a new project"
+  },
+  "project.readmeText": {
+    "about": "Under the switch"
+  },
+  "project.made": {
+    "about": "Said when a project has been made"
+  },
+  "project.fork": {
+    "about": "Makes one's own copy of a project"
+  },
+  "project.forkAll": {
+    "about": "Switch in the sheet of a fork"
+  },
+  "project.forkOne": {
+    "about": "Under the switch when it is off"
+  },
+  "project.forked": {
+    "about": "Said when a fork has been started"
+  },
+  "group.new": {
+    "about": "Makes a group"
+  },
+  "group.newUnder": {
+    "about": "Makes a group inside the open one"
+  },
+  "group.under": {
+    "about": "Under the name of a new group: what it will be in"
+  },
+  "group.made": {
+    "about": "Said when a group has been made"
   }
 }

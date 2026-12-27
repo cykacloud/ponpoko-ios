@@ -187,8 +187,20 @@ public extension Calls {
     static func delete(_ id: ProjectID, package: Int) -> Endpoint<Nothing> { Endpoint(.delete, ["projects", id.raw, "packages", String(package)]) }
     static func delete(_ id: ProjectID, package: Int, file: Int) -> Endpoint<Nothing> { Endpoint(.delete, ["projects", id.raw, "packages", String(package), "package_files", String(file)]) }
 
+    /// A file of a package. Each kind of registry gives them out at an address of its own; nil for those that want a sign-in of their own too.
+    static func download(_ id: ProjectID, _ package: Package, _ file: Package.File) -> Endpoint<Data>? {
+        let version = package.version ?? "", home = ["projects", id.raw, "packages", package.packageType]
+        return switch package.packageType {
+        case "generic": Endpoint(.get, home + [package.name, version] + file.fileName.split(separator: "/").map(String.init))
+        case "npm": Endpoint(.get, home + package.name.split(separator: "/").map(String.init) + ["-"] + file.fileName.split(separator: "/").map(String.init))
+        case "maven": Endpoint(.get, home + package.name.split(separator: "/").map(String.init) + [version, file.fileName])
+        default: nil
+        }
+    }
+
     // MARK: container images
 
+    static func repository(_ number: Int) -> Endpoint<ImageRepository> { Endpoint(.get, ["registry", "repositories", String(number)], query: ["tags_count": "true"]) }
     static func images(in space: Space) -> Endpoint<[ImageRepository]> { Endpoint(.get, space.path + ["registry", "repositories"], query: ["tags_count": space.isGroup ? nil : "true"]) }
     static func delete(_ id: ProjectID, images repository: Int) -> Endpoint<Nothing> { Endpoint(.delete, ["projects", id.raw, "registry", "repositories", String(repository)]) }
     static func tags(_ id: ProjectID, images repository: Int) -> Endpoint<[ImageTag]> { Endpoint(.get, ["projects", id.raw, "registry", "repositories", String(repository), "tags"]) }

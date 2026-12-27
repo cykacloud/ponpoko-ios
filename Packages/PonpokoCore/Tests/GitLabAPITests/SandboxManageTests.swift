@@ -124,8 +124,13 @@ extension Sandbox {
     @Test func registries() async throws {
         let packages = try await gitlab.page(Calls.packages(in: space)).items
         if let p = packages.first {
-            #expect(try await !gitlab.all(Calls.files(project, package: p.id)).isEmpty)
-            #expect(try await gitlab.get(Calls.package(project, p.id)).name == p.name)
+            let files = try await gitlab.all(Calls.files(project, package: p.id))
+            #expect(try await gitlab.get(Calls.package(project, p.id)).name == p.name && !files.isEmpty)
+            if let file = files.first, let call = Calls.download(project, p, file) {
+                let here = try await gitlab.file(call)
+                #expect(try Data(contentsOf: here).count == file.size)
+                try? FileManager.default.removeItem(at: here)
+            }
         }
         if let r = try await gitlab.page(Calls.images(in: space)).items.first, let t = try await gitlab.page(Calls.tags(project, images: r.id)).items.first {
             #expect(try await gitlab.get(Calls.tag(project, images: r.id, t.name)).totalSize ?? 0 > 0)

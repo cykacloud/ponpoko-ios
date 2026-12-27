@@ -1,0 +1,287 @@
+{
+  "variables.title": {
+    "about": "Name of a list: CI/CD variables"
+  },
+  "variables.empty": {
+    "about": "An empty list"
+  },
+  "variables.about": {
+    "about": "Under it"
+  },
+  "variable.new": {
+    "about": "Makes a variable"
+  },
+  "variable.key": {
+    "about": "Name of a field"
+  },
+  "variable.show": {
+    "about": "Shows the hidden value"
+  },
+  "variable.copy": {
+    "about": "Copies the value without showing it"
+  },
+  "variable.scope": {
+    "about": "Name of a field: for which environment"
+  },
+  "variable.scopeHint": {
+    "about": "Under it"
+  },
+  "variable.everywhere": {
+    "about": "A variable or a flag that counts in all environments"
+  },
+  "variable.protected": {
+    "about": "A mark and a switch"
+  },
+  "variable.protectedText": {
+    "about": "Under the switch"
+  },
+  "variable.seen": {
+    "about": "Name of a row: whether the value may be seen"
+  },
+  "variable.plain": {
+    "about": "The value is seen in logs"
+  },
+  "variable.masked": {
+    "about": "The value is starred out in logs"
+  },
+  "variable.hidden": {
+    "about": "The value is never shown again, even in settings"
+  },
+  "variable.plainText": {
+    "about": "Under the row"
+  },
+  "variable.maskedText": {
+    "about": "Under the row"
+  },
+  "variable.hiddenText": {
+    "about": "Under the row"
+  },
+  "variable.hiddenPrompt": {
+    "about": "In the empty field of a hidden value"
+  },
+  "variable.badMask": {
+    "about": "Under the field"
+  },
+  "variable.file": {
+    "about": "Switch"
+  },
+  "variable.fileText": {
+    "about": "Under the switch"
+  },
+  "variable.expands": {
+    "about": "Switch"
+  },
+  "variable.expandsText": {
+    "about": "Under the switch"
+  },
+  "variable.deleteAsk": {
+    "about": "Question"
+  },
+  "schedules.title": {
+    "about": "Name of a list: pipelines that start by the clock"
+  },
+  "schedules.empty": {
+    "about": "An empty list"
+  },
+  "schedules.about": {
+    "about": "Under it"
+  },
+  "schedule.new": {
+    "about": "Makes a schedule"
+  },
+  "schedule.name": {
+    "about": "Name of a field"
+  },
+  "schedule.on": {
+    "about": "Switch"
+  },
+  "schedule.off": {
+    "about": "A mark on a schedule that is switched off"
+  },
+  "schedule.next": {
+    "about": "When it runs next: \"in 3 hours\""
+  },
+  "schedule.last": {
+    "about": "Name of a row: how the last pipeline went"
+  },
+  "schedule.run": {
+    "about": "Starts it at once"
+  },
+  "schedule.own": {
+    "about": "Makes the person its owner"
+  },
+  "schedule.ownText": {
+    "about": "Under the button"
+  },
+  "schedule.zone": {
+    "about": "Name of a row"
+  },
+  "schedule.pace": {
+    "about": "Name of a row: how often"
+  },
+  "schedule.deleteAsk": {
+    "about": "Question"
+  },
+  "pace.hour": {
+    "about": "How often"
+  },
+  "pace.day": {
+    "about": "How often"
+  },
+  "pace.week": {
+    "about": "How often"
+  },
+  "pace.month": {
+    "about": "How often"
+  },
+  "pace.own": {
+    "about": "How often: written in cron's own words"
+  },
+  "pace.minute": {
+    "about": "Name of a row: at which minute of an hour"
+  },
+  "pace.date": {
+    "about": "Name of a row: the day of a month"
+  },
+  "pace.time": {
+    "about": "Name of a row"
+  },
+  "pace.ownText": {
+    "about": "Under the field with cron's five words"
+  },
+  "pace.shortMonth": {
+    "about": "Under the day of a month"
+  },
+  "cron.hourly": {
+    "about": "When it runs"
+  },
+  "cron.daily": {
+    "about": "When it runs"
+  },
+  "cron.workdays": {
+    "about": "When it runs"
+  },
+  "cron.weekly": {
+    "about": "When it runs; {days} is \"Mon, Wed\""
+  },
+  "cron.monthly": {
+    "about": "When it runs"
+  },
+  "triggers.title": {
+    "about": "Name of a list: tokens that start a pipeline from outside"
+  },
+  "triggers.empty": {
+    "about": "An empty list"
+  },
+  "triggers.about": {
+    "about": "Under it"
+  },
+  "trigger.new": {
+    "about": "Makes a trigger"
+  },
+  "trigger.hint": {
+    "about": "Under the field"
+  },
+  "trigger.deleteAsk": {
+    "about": "Question"
+  },
+  "trigger.deleteText": {
+    "about": "Under the question"
+  },
+  "runners.title": {
+    "about": "Name of a list: machines that do the jobs"
+  },
+  "runners.empty": {
+    "about": "An empty list"
+  },
+  "runners.about": {
+    "about": "Under it"
+  },
+  "runners.project": {
+    "about": "Heading"
+  },
+  "runners.group": {
+    "about": "Heading"
+  },
+  "runners.instance": {
+    "about": "Heading"
+  },
+  "runner.title": {
+    "about": "Title of the page of one"
+  },
+  "runner.newOne": {
+    "about": "Makes a runner"
+  },
+  "runner.online": {
+    "about": "State of a runner"
+  },
+  "runner.offline": {
+    "about": "State of a runner"
+  },
+  "runner.stale": {
+    "about": "State of a runner: silent for months"
+  },
+  "runner.new": {
+    "about": "State of a runner: hasn't come yet"
+  },
+  "runner.paused": {
+    "about": "State of a runner"
+  },
+  "runner.pause": {
+    "about": "Makes it take no new jobs"
+  },
+  "runner.resume": {
+    "about": "Makes it take jobs again"
+  },
+  "runner.seen": {
+    "about": "When it last spoke with the server"
+  },
+  "runner.untagged": {
+    "about": "Name of a row and a switch"
+  },
+  "runner.guarded": {
+    "about": "Name of a row and a switch"
+  },
+  "runner.guardedText": {
+    "about": "Under the switch"
+  },
+  "runner.locked": {
+    "about": "Switch"
+  },
+  "runner.lockedText": {
+    "about": "Under the switch"
+  },
+  "runner.timeout": {
+    "about": "Name of a row and a field"
+  },
+  "runner.timeoutText": {
+    "about": "Under the field"
+  },
+  "runner.version": {
+    "about": "Name of a row"
+  },
+  "runner.jobs": {
+    "about": "Heading over what it has done"
+  },
+  "runner.tagsHint": {
+    "about": "Under the field"
+  },
+  "runner.command": {
+    "about": "Over a command to run on the machine"
+  },
+  "runner.delete": {
+    "about": "Deletes a runner"
+  },
+  "runner.deleteAsk": {
+    "about": "Question"
+  },
+  "runner.deleteText": {
+    "about": "Under the question"
+  },
+  "runner.detach": {
+    "about": "Takes a runner of several projects away from this one"
+  },
+  "runner.detachAsk": {
+    "about": "Question"
+  }
+}

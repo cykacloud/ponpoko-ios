@@ -98,6 +98,7 @@ struct World: @unchecked Sendable {
         switch path.first {
         case "user": return path.count > 1 ? json(["id": 15, "token": "glrt-" + String(repeating: "demo", count: 4)]) : json(person(me))
         case "runners": return runner(method, path, query, body)
+        case "registry": return image(path)
         case "metadata", "version": return json(["version": "19.7.0-ee", "enterprise": true])
         case "personal_access_tokens": return json(["id": 1, "name": "demo", "scopes": ["api"], "active": true])
         case "users":
@@ -107,9 +108,11 @@ struct World: @unchecked Sendable {
             return list("people").first { "\($0["id"]!)" == path[1] }.map { json($0) } ?? .nothing
         case "events": return page(list("events"), query)
         case "todos": return todos(method, path, query)
+        case "namespaces" where path.count == 1: return page(spaces(query["search"]), query)
         case "namespaces": return json(["id": 10, "name": path.last!, "kind": list("groups").contains { $0["full_path"] as? String == path.last } ? "group" : "user", "full_path": path.last!])
         case "groups":
             let groups = list("groups"), word = query["search"]?.lowercased()
+            if path.count == 1, method == "POST" { return made("groups", body) }
             if path.count == 1 { return page(groups.filter { g in (query["top_level_only"] == nil || g["parent_id"] is NSNull) && (word == nil || (g["full_path"] as! String).contains(word!)) }, query) }
             guard let group = groups.first(where: { $0["full_path"] as? String == path[1] || "\($0["id"]!)" == path[1] }) else { return .nothing }
             guard path.count > 2 else { return whole(method, "group", group, body) }
@@ -132,6 +135,7 @@ struct World: @unchecked Sendable {
         case "search": return found(query)
         case "projects":
             if path.count == 1 {
+                if method == "POST" { return made("projects", body) }
                 let word = query["search"]?.lowercased()
                 return page(list("projects").filter { p in (word == nil || (p["path_with_namespace"] as! String).lowercased().contains(word!)) && (query["starred"] == nil || (p["star_count"] as! Int) > 300) }, query)
             }

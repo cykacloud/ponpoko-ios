@@ -41,5 +41,19 @@
   "grove.rest": "All groups",
   "grove.unfold": "Expand all",
   "grove.fold": "Collapse all",
-  "grove.inside": "Inside"
+  "grove.inside": "Inside",
+  "project.new": "New project",
+  "project.path": "In the address",
+  "project.where": "Where",
+  "project.readme": "Start with a README",
+  "project.readmeText": "Without it the repository is empty until the first push.",
+  "project.made": "Project created",
+  "project.fork": "Fork",
+  "project.forkAll": "All branches",
+  "project.forkOne": "Only {branch} is copied.",
+  "project.forked": "Fork created",
+  "group.new": "New group",
+  "group.newUnder": "New subgroup",
+  "group.under": "Inside {group}",
+  "group.made": "Group created"
 }

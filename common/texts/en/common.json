@@ -47,5 +47,23 @@
     "one": "{count} day late",
     "other": "{count} days late"
   },
-  "pick.project": "Project"
+  "pick.project": "Project",
+  "common.address": "Address",
+  "common.yes": "Yes",
+  "common.no": "No",
+  "secret.title": "Copy it now",
+  "secret.text": "GitLab won't show it again.",
+  "rank.nobody": "Nobody",
+  "rank.minimal": "Minimal access",
+  "rank.guest": "Guest",
+  "rank.planner": "Planner",
+  "rank.reporter": "Reporter",
+  "rank.developer": "Developer",
+  "rank.maintainer": "Maintainer",
+  "rank.owner": "Owner",
+  "rank.admin": "Administrator",
+  "rank.developers": "Developers and up",
+  "rank.maintainers": "Maintainers and up",
+  "rank.owners": "Owners",
+  "rank.admins": "Administrators"
 }

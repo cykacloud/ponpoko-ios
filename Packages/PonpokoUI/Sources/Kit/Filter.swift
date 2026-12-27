@@ -50,7 +50,12 @@ struct FilterSheet: View {
                         row(T.mrMilestone, .flag, .red, .milestone, filter.milestone.map { $0 == "None" ? T.milestoneNone : $0 == "Any" ? T.filterWithMilestone : $0 } ?? T.commonAny)
                     }
                 }
-                Section { Toggle(isOn: $filter.confidential) { TileLabel(T.filterConfidential, .eyeOff, .gray) } }
+                Section {
+                    Picker(selection: $filter.type) {
+                        Text(T.commonAny).tag(String?.none); Text(T.typeIssue).tag(Optional("issue")); Text(T.typeTask).tag(Optional("task")); Text(T.typeIncident).tag(Optional("incident"))
+                    } label: { TileLabel(T.typeTitle, .bolt, .yellow) }
+                    Toggle(isOn: $filter.confidential) { TileLabel(T.filterConfidential, .eyeOff, .gray) }
+                }
                 if !filter.isPlain { Section { Button(T.filterClear, role: .destructive) { var new = IssueFilter(state: filter.state); new.search = filter.search; withAnimation { filter = new } }.frame(maxWidth: .infinity) } }
             }
             .screen(T.filterTitle)
