@@ -40,6 +40,8 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 mkdir "$tmp/Payload"
 cp -R "$app" "$tmp/Payload/"
+# the demo is for the app alone, and Xcode sometimes copies it into an extension after the target's own script has cleaned up
+rm -rf "$tmp"/Payload/Ponpoko.app/PlugIns/*.appex/PonpokoCore_Demo.bundle
 # names of functions are a third of the file and nobody needs them on a phone; the dSYM beside the build has them all.
 # The signature is nobody's (ad hoc): it is there to say which App Group the parts share, and signing tools read it from it.
 for lib in "$tmp"/Payload/Ponpoko.app/Frameworks/*.framework; do
