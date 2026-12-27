@@ -77,14 +77,14 @@ public struct ImageScreen: View {
             }
         }
         .confirmationDialog(T.imageDeleteAsk, isPresented: $deleting, titleVisibility: .visible) { Button(T.commonDelete, role: .destructive) { Task { await delete() } } } message: { Text(T.imageDeleteText) }
-        .confirmationDialog(T.imageTagDeleteAsk(name: dropping?.name ?? ""), isPresented: Binding { dropping != nil } set: { if !$0 { dropping = nil } }, titleVisibility: .visible, presenting: dropping) { t in Button(T.commonDelete, role: .destructive) { Task { await drop(t) } } } message: { _ in Text(T.imageTagDeleteText) }
+        .confirmationDialog(T.imageTagDeleteAsk(name: dropping?.name ?? ""), isPresented: Binding { dropping != nil } set: { if !$0 { dropping = nil } }, titleVisibility: .visible, presenting: dropping) { t in Button(T.commonDelete, role: .destructive) { Task { await drop(t) } } } message: { _ in Text(T.commonNoReturn) }
         .task { await load(); await loadTags() }
     }
 
     private func row(_ tag: ImageTag) -> some View {
         let more = details[tag.name]
         return HStack(spacing: 8) {
-            NamedRow(tag.name, [more?.totalSize.map(bytes), more?.createdAt.map { Ago.words($0) }, more?.digest.map { String($0.replacing("sha256:", with: "").prefix(12)) }].compactMap(\.self).joined(separator: " · ")) { IconView(.tag, size: 22).foregroundStyle(.secondary) }
+            NamedRow(tag.name, [more?.totalSize.map(bytes), more?.createdAt.map { Ago.words($0) }].compactMap(\.self).joined(separator: " · ")) { IconView(.tag, size: 22).foregroundStyle(.secondary) }
             CopyButton("docker pull \(tag.location)", label: T.imageCopyPull)
         }
         .contextMenu {

@@ -218,4 +218,19 @@ import Testing
         #expect(copy.pathWithNamespace == "sora/my-sky" && copy.id != one.id)
         #expect(try await gitlab.get(Calls.repository(2)).id == 2)
     }
+
+    @Test func tellsAnIncident() async throws {
+        let home: ProjectID = "hoshi/ephemeris"
+        let one = try #require(try await gitlab.get(Calls.issue(home, 13)).first)
+        #expect(one.issueType == "incident" && one.severity == "HIGH")
+        let story = try await gitlab.happenings(home.raw, issue: one.id)
+        #expect(story.count == 4 && story.map(\.occurredAt) == story.map(\.occurredAt).sorted() && story.first?.editable == false)
+        try await gitlab.add(happening: "All fresh", at: .now, toIssue: one.id)
+        let mine = try #require(try await gitlab.happenings(home.raw, issue: one.id).last)
+        #expect(mine.note == "All fresh" && mine.editable)
+        try await gitlab.delete(happening: mine.id)
+        #expect(try await gitlab.happenings(home.raw, issue: one.id).count == 4)
+        try await gitlab.set(.low, project: home.raw, issue: 13)
+        #expect(try await gitlab.get(Calls.issue(home, 13)).first?.severity == "LOW")
+    }
 }

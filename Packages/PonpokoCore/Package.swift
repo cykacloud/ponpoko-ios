@@ -15,12 +15,9 @@ let package = Package(
     defaultLocalization: "en",
     platforms: [.iOS(.v26), .macOS(.v26)],
     products: [
-        .library(name: "GitLabAPI", targets: ["GitLabAPI"]),
-        .library(name: "Vault", targets: ["Vault"]),
+        // one file for the app, the widgets and the share sheet: linked into each of them it would lie in the download three times
+        .library(name: "PonpokoCore", type: .dynamic, targets: ["GitLabAPI", "Vault", "Texts", "Rounds", "Demo"]),
         .library(name: "Markup", targets: ["Markup"]),
-        .library(name: "Texts", targets: ["Texts"]),
-        .library(name: "Rounds", targets: ["Rounds"]),
-        .library(name: "Demo", targets: ["Demo"]),
     ],
     dependencies: [
         .package(url: "https://github.com/swiftlang/swift-markdown", exact: "0.9.0"),

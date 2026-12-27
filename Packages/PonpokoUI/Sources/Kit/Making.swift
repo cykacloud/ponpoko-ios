@@ -147,7 +147,8 @@ public struct CodeField: View {
         LabeledContent {
             TextField(title, text: $text, prompt: Text(verbatim: prompt), axis: lines.upperBound > 1 ? .vertical : .horizontal)
                 .font(Mono.body).lineLimit(lines).autocorrectionDisabled().textInputAutocapitalization(.never).multilineTextAlignment(lines.upperBound > 1 ? .leading : .trailing)
-        } label: { Text(title) }
+                .accessibilityLabel(title)
+        } label: { Text(title).accessibilityHidden(true) }
             .labeledContentStyle(Stacked(under: lines.upperBound > 1))
     }
 

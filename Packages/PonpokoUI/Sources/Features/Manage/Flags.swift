@@ -35,7 +35,7 @@ struct FlagsScreen: View {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(f.name).font(Mono.body.weight(.medium)).lineLimit(2)
                                 if let about = f.description, !about.isEmpty { Text(about).font(.subheadline).foregroundStyle(.secondary).lineLimit(2) }
-                                ForEach(f.strategies ?? []) { s in Meta("\(s.words) · \(s.places)", f.active ? .users : nil) }
+                                ForEach(f.strategies ?? []) { s in Meta("\(s.words) · \(s.places)", .users) }
                             }
                             .frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
                         }

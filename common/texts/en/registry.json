@@ -33,6 +33,5 @@
   "image.deleteAsk": "Delete this image with all its tags?",
   "image.deleteText": "It takes the server a while.",
   "image.deleted": "Image is being deleted",
-  "image.tagDeleteAsk": "Delete the tag {name}?",
-  "image.tagDeleteText": "Other tags of the same image go too."
+  "image.tagDeleteAsk": "Delete the tag {name}?"
 }

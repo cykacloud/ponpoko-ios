@@ -28,6 +28,10 @@ import Testing
         #expect(place("https://git.example.org/a/b/-/packages/7") == .package("a/b", 7))
         #expect(place("https://git.example.org/groups/a/-/container_registries") == .images(.group("a")))
         #expect(place("https://git.example.org/a/b/-/container_registry/3") == .image("a/b", 3))
+        #expect(place("https://git.example.org/a/b/edit#js-shared-permissions") == .manage(.project("a/b"), .features))
+        #expect(place("https://git.example.org/groups/a/-/edit") == .manage(.group("a"), .general))
+        #expect(place("https://git.example.org/a/b/-/settings/ci_cd#js-pipeline-triggers") == .manage(.project("a/b"), .triggers))
+        #expect(place("https://git.example.org/a/b/-/settings/repository#js-protected-tags-settings") == .manage(.project("a/b"), .tags))
         // the page of images is the one that has no dash
         #expect(place("https://git.example.org/a/b/container_registry") == .images(.project("a/b")))
         #expect(place("https://git.example.org/a/b/container_registry/3") == .image("a/b", 3))

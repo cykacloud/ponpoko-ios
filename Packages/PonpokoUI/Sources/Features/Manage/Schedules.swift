@@ -46,7 +46,7 @@ struct SchedulesScreen: View {
                 Text(Cron.words(s.cron)).font(.subheadline).foregroundStyle(.secondary)
                 Flow(spacing: 10) {
                     Meta(s.branch, .gitBranch)
-                    if s.active { if let next = s.nextRunAt { Meta(T.scheduleNext(time: Ago.words(next)), .clock) } } else { Mark(T.scheduleOff, .playerStop, Color.gray) }
+                    if s.active { if let next = s.nextRunAt { Meta(T.scheduleNext(time: Ago.words(next)), .clock) } } else { Mark(T.scheduleOff, .playerPause, Color.gray) }
                     if let name = s.owner?.name { Meta(name, .user) }
                 }
             }

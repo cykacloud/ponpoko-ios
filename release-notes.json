@@ -1,5 +1,37 @@
 [
   {
+    "version": "0.5.0",
+    "date": "2026-12-27",
+    "notes": {
+      "en": [
+        "Releases: write one, gather the notes from commits, add links, download the files.",
+        "Environments: what stands where, who put it there, and a way back to an earlier version with one swipe. Stop, start and approve deployments.",
+        "Packages and container images: look through them, download files, copy addresses, delete what is old.",
+        "Settings of projects and groups: access, features, merging, CI/CD, archiving, moving and deleting.",
+        "Variables, schedules, triggers and runners. A value stays covered until you ask for it, and a secret that is shown once is easy to copy.",
+        "Members: let in those who ask, invite by email, change a role, set the last day.",
+        "Protected branches and tags, webhooks with what was sent and what came back, deploy keys, deploy tokens and access tokens.",
+        "Feature flags, Pages and Terraform states.",
+        "Incidents: how bad it is and what happened, by the hour.",
+        "New projects, groups and forks right from the app.",
+        "The download is smaller for what it holds, and leaving an account now takes its pictures away too."
+      ],
+      "ru": [
+        "Релизы: написать новый, собрать описание из коммитов, добавить ссылки, скачать файлы.",
+        "Окружения: что где стоит, кто выкатил, и возврат к прошлой версии одним смахиванием. Деплои можно остановить, повторить и одобрить.",
+        "Пакеты и образы контейнеров: посмотреть, скачать файлы, скопировать адрес, удалить старое.",
+        "Настройки проектов и групп: доступ, возможности, слияние, CI/CD, архив, перенос и удаление.",
+        "Переменные, расписания, триггеры и раннеры. Значение закрыто, пока вы его не откроете, а секрет, который показывают один раз, легко скопировать.",
+        "Участники: впустить тех, кто просится, пригласить по почте, сменить роль, назначить последний день.",
+        "Защищённые ветки и теги, вебхуки с тем, что ушло и что вернулось, ключи и токены развёртывания, токены доступа.",
+        "Фича-флаги, Pages и состояния Terraform.",
+        "Инциденты: насколько всё плохо и что происходило, по часам.",
+        "Новые проекты, группы и форки прямо из приложения.",
+        "Приложение весит меньше, чем могло бы, а выход из аккаунта теперь убирает и его картинки."
+      ]
+    }
+  },
+  {
     "version": "0.4.0",
     "date": "2026-12-27",
     "notes": {

@@ -7,7 +7,7 @@ import Texts
 extension Runner {
     /// paused, online, offline, stale, never_contacted
     var state: (String, Icon, Color) {
-        if paused == true { return (T.runnerPaused, .playerStop, Theme.warn) }
+        if paused == true { return (T.runnerPaused, .playerPause, Theme.warn) }
         return switch status {
         case "online": (T.runnerOnline, .circleCheckFilled, Theme.ok)
         case "never_contacted": (T.runnerNew, .circleDashed, .gray)
@@ -85,10 +85,10 @@ public struct RunnerScreen: View {
                     if let tags = r.tagList, !tags.isEmpty { VStack(alignment: .leading, spacing: 8) { Text(T.projectTags); Flow { ForEach(tags, id: \.self) { Pill($0, .tag) } } } }
                     if let on = r.runUntagged { ValueRow(T.runnerUntagged, on ? T.commonYes : T.commonNo) }
                     ValueRow(T.runnerGuarded, r.accessLevel == "ref_protected" ? T.commonYes : T.commonNo)
-                    if let s = r.maximumTimeout { ValueRow(T.runnerTimeout, Ago.length(Double(s))) }
+                    if let s = r.maximumTimeout { ValueRow(T.runnerLimit, Ago.span(s)) }
                     if let v = r.version, !v.isEmpty { ValueRow(T.runnerVersion, [v, r.platform, r.architecture].compactMap(\.self).joined(separator: " · ")) }
                 }
-                if mine { Section { Button { Task { await pause(r) } } label: { Label(r.paused == true ? T.runnerResume : T.runnerPause, r.paused == true ? .playerPlay : .playerStop) } } }
+                if mine { Section { Button { Task { await pause(r) } } label: { Label(r.paused == true ? T.runnerResume : T.runnerPause, r.paused == true ? .playerPlay : .playerPause) } } }
                 if !jobs.items.isEmpty {
                     Part(T.runnerJobs) { ForEach(jobs.items) { job($0) }; ListEnd(jobs, retry: load) { EmptyView() } }
                 }

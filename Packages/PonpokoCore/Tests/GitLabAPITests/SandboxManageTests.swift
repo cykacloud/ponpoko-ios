@@ -137,4 +137,19 @@ extension Sandbox {
         }
         for r in try await gitlab.page(Calls.runners(in: space)).items.prefix(1) { #expect(try await gitlab.get(Calls.runner(r.id)).id == r.id) }
     }
+
+    @Test func anIncidentAndItsStory() async throws {
+        let one = try await gitlab.get(Calls.createIssue(project, title: "Incident \(now)", description: "", ["issue_type": "incident"]))
+        do {
+            let path = one.path
+            try await gitlab.set(.high, project: path, issue: one.iid)
+            #expect(try await gitlab.get(Calls.issue(project, one.iid)).first?.severity == "HIGH")
+            try await gitlab.add(happening: "Looked at it", at: .now.addingTimeInterval(-60), toIssue: one.id)
+            let story = try await gitlab.happenings(path, issue: one.id)
+            let mine = try #require(story.first { $0.note == "Looked at it" })
+            #expect(mine.editable && story.contains { !$0.editable })
+            try await gitlab.delete(happening: mine.id)
+        } catch { _ = try? await gitlab.run(Calls.delete(project, issue: one.iid)); throw error }
+        try await gitlab.run(Calls.delete(project, issue: one.iid))
+    }
 }

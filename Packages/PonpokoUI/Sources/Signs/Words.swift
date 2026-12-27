@@ -25,6 +25,9 @@ public enum Ago {
         return s >= 3600 ? String(format: "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60) : String(format: "%d:%02d", s / 60, s % 60)
     }
 
+    /// `1 hr, 30 min`: a limit, not a clock.
+    public static func span(_ seconds: Int) -> String { Duration.seconds(seconds).formatted(.units(allowed: [.days, .hours, .minutes, .seconds], width: .abbreviated).locale(T.locale)) }
+
     public static func full(_ date: Date) -> String { date.formatted(.dateTime.day().month().year().hour().minute().locale(T.locale)) }
 }
 

@@ -33,7 +33,7 @@ struct ReachPicker: View {
             ForEach(all[...end], id: \.self) { r in
                 switch r { case "public": Label(T.projectPublic, .world).tag(r); case "internal": Label(T.projectInternal, .shield).tag(r); default: Label(T.projectPrivate, .lock).tag(r) }
             }
-        }
+        } currentValueLabel: { Text(reach == "public" ? T.projectPublic : reach == "internal" ? T.projectInternal : T.projectPrivate) }
     }
 }
 

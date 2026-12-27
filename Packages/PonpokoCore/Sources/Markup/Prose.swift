@@ -99,16 +99,20 @@ public struct Prose: Sendable, Hashable {
 
     /// The first words, for a row in a list.
     public static func summary(_ source: String, most: Int = 200) -> String {
+        func words(_ i: [Inline]) -> String { i.filter { $0.picture == nil }.map(\.text).joined().trimmingCharacters(in: .whitespaces) }
         func flat(_ b: Block) -> String {
             switch b {
-            case let .heading(_, i), let .paragraph(i): i.filter { $0.picture == nil }.map(\.text).joined()
-            case let .list(items): items.flatMap(\.blocks).map(flat).joined(separator: " ")
-            case let .quote(b), let .centered(b), let .details(_, b), let .alert(_, _, b): b.map(flat).joined(separator: " ")
-            default: ""
+            // a title and what follows it, and the lines of a list, don't run into one another
+            case let .heading(_, i): let title = words(i); return title.isEmpty || title.last?.isPunctuation == true ? title : title + ":"
+            case let .paragraph(i): return words(i)
+            case let .list(items): return items.map { $0.blocks.map(flat).joined(separator: " ") }.filter { !$0.isEmpty }.joined(separator: "; ")
+            case let .quote(b), let .centered(b), let .details(_, b), let .alert(_, _, b): return b.map(flat).joined(separator: " ")
+            default: return ""
             }
         }
         let text = Prose(String(source.prefix(most * 6))).blocks.map(flat).filter { !$0.isEmpty }.joined(separator: " ")
-        return String(text.split(whereSeparator: \.isWhitespace).joined(separator: " ").prefix(most))
+        let line = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        return String((line.last == ":" ? line.dropLast() : line[...]).prefix(most))
     }
 }
 

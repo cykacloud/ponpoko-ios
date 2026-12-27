@@ -18,8 +18,8 @@ settings:
     TARGETED_DEVICE_FAMILY: "1,2"
     CODE_SIGN_STYLE: Automatic
     ENABLE_USER_SCRIPT_SANDBOXING: YES
-    MARKETING_VERSION: 0.4.0
-    CURRENT_PROJECT_VERSION: "4"
+    MARKETING_VERSION: 0.5.0
+    CURRENT_PROJECT_VERSION: "5"
 targets:
   Ponpoko:
     type: application
@@ -35,10 +35,7 @@ targets:
       - &privacy { path: Config/PrivacyInfo.xcprivacy, buildPhase: resources }
     dependencies:
       - package: PonpokoUI
-      - { package: PonpokoCore, product: GitLabAPI }
-      - { package: PonpokoCore, product: Vault }
-      - { package: PonpokoCore, product: Rounds }
-      - { package: PonpokoCore, product: Texts }
+      - { package: PonpokoCore, product: PonpokoCore, embed: true }
       - { target: Widgets, embed: true }
       - { target: Share, embed: true }
     entitlements: &group
@@ -93,10 +90,7 @@ targets:
     sources: [Widgets, { path: Shared, excludes: ["**/AppShortcuts.strings"] }, *privacy]
     dependencies:
       - { package: PonpokoUI, product: Glance }
-      - { package: PonpokoCore, product: GitLabAPI }
-      - { package: PonpokoCore, product: Vault }
-      - { package: PonpokoCore, product: Rounds }
-      - { package: PonpokoCore, product: Texts }
+      - { package: PonpokoCore, product: PonpokoCore }
     entitlements: { <<: *group, path: Config/Widgets.entitlements }
     info:
       path: Widgets/Info.plist
@@ -108,17 +102,18 @@ targets:
         NSAppTransportSecurity: { NSAllowsLocalNetworking: true }
         NSExtension: { NSExtensionPointIdentifier: com.apple.widgetkit-extension }
     settings:
-      base: { PRODUCT_BUNDLE_IDENTIFIER: cloud.cyka.ponpoko.widgets, SKIP_INSTALL: YES }
+      base: { PRODUCT_BUNDLE_IDENTIFIER: cloud.cyka.ponpoko.widgets, SKIP_INSTALL: YES, ENABLE_USER_SCRIPT_SANDBOXING: NO }
+    postBuildScripts: &without
+      - name: The demo is for the app alone
+        basedOnDependencyAnalysis: false
+        script: 'rm -rf "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/PonpokoCore_Demo.bundle"'
   Share:
     type: app-extension
     platform: iOS
     sources: [Share, *privacy]
     dependencies:
       - { package: PonpokoUI, product: Glance }
-      - { package: PonpokoCore, product: GitLabAPI }
-      - { package: PonpokoCore, product: Vault }
-      - { package: PonpokoCore, product: Rounds }
-      - { package: PonpokoCore, product: Texts }
+      - { package: PonpokoCore, product: PonpokoCore }
     entitlements: { <<: *group, path: Config/Share.entitlements }
     info:
       path: Share/Info.plist
@@ -139,7 +134,8 @@ targets:
               NSExtensionActivationSupportsMovieWithMaxCount: 1
               NSExtensionActivationSupportsFileWithMaxCount: 10
     settings:
-      base: { PRODUCT_BUNDLE_IDENTIFIER: cloud.cyka.ponpoko.share, SKIP_INSTALL: YES }
+      base: { PRODUCT_BUNDLE_IDENTIFIER: cloud.cyka.ponpoko.share, SKIP_INSTALL: YES, ENABLE_USER_SCRIPT_SANDBOXING: NO }
+    postBuildScripts: *without
   Taps:
     type: bundle.ui-testing
     platform: iOS

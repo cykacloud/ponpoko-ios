@@ -577,7 +577,7 @@ extension T {
     public static var featureAnalytics: String { say("feature.analytics") }
     /// Repository
     public static var featureCode: String { say("feature.code") }
-    /// Everyone with access
+    /// Everyone
     public static var featureEverybody: String { say("feature.everybody") }
     /// Members only
     public static var featureMembers: String { say("feature.members") }
@@ -591,7 +591,7 @@ extension T {
     public static var featurePublic: String { say("feature.public") }
     /// Security
     public static var featureSecurity: String { say("feature.security") }
-    /// What is off disappears from the project for everybody.
+    /// “Everyone” is everybody who can see the project. What is off disappears from it.
     public static var featuresHint: String { say("features.hint") }
     /// This isn't text
     public static var fileBinary: String { say("file.binary") }
@@ -919,8 +919,6 @@ extension T {
     public static var imageNoTags: String { say("image.noTags") }
     /// Delete the tag {name}?
     public static func imageTagDeleteAsk(name: String) -> String { say("image.tagDeleteAsk", ["name": name]) }
-    /// Other tags of the same image go too.
-    public static var imageTagDeleteText: String { say("image.tagDeleteText") }
     /// {count} tags
     public static func imageTags(count: Int) -> String { say("image.tags", count: count, [:]) }
     /// No images yet
@@ -959,6 +957,26 @@ extension T {
     public static var inboxShowWaiting: String { say("inbox.showWaiting") }
     /// Inbox
     public static var inboxTitle: String { say("inbox.title") }
+    /// Add what happened
+    public static var incidentAdd: String { say("incident.add") }
+    /// Critical
+    public static var incidentCritical: String { say("incident.critical") }
+    /// High
+    public static var incidentHigh: String { say("incident.high") }
+    /// Low
+    public static var incidentLow: String { say("incident.low") }
+    /// Medium
+    public static var incidentMedium: String { say("incident.medium") }
+    /// Severity
+    public static var incidentSeverity: String { say("incident.severity") }
+    /// Timeline
+    public static var incidentStory: String { say("incident.story") }
+    /// Not set
+    public static var incidentUnknown: String { say("incident.unknown") }
+    /// What happened
+    public static var incidentWhat: String { say("incident.what") }
+    /// When
+    public static var incidentWhen: String { say("incident.when") }
     /// Close
     public static var issueClose: String { say("issue.close") }
     /// Confidential
@@ -1921,6 +1939,8 @@ extension T {
     public static var runnerGuardedText: String { say("runner.guardedText") }
     /// Jobs
     public static var runnerJobs: String { say("runner.jobs") }
+    /// Job timeout
+    public static var runnerLimit: String { say("runner.limit") }
     /// This project only
     public static var runnerLocked: String { say("runner.locked") }
     /// It can't be added to other projects.
@@ -1959,11 +1979,11 @@ extension T {
     public static var runnersAbout: String { say("runners.about") }
     /// No runners yet
     public static var runnersEmpty: String { say("runners.empty") }
-    /// The group's
+    /// Group
     public static var runnersGroup: String { say("runners.group") }
-    /// The whole instance's
+    /// Whole instance
     public static var runnersInstance: String { say("runners.instance") }
-    /// This project's
+    /// This project
     public static var runnersProject: String { say("runners.project") }
     /// Runners
     public static var runnersTitle: String { say("runners.title") }

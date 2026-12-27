@@ -273,6 +273,8 @@ public struct Issue: Codable, Sendable, Hashable, Identifiable {
     public var webUrl: String
     public var references: References?
     public var issueType: String?
+    /// Of an incident; everything else says `UNKNOWN`.
+    public var severity: String?
     /// Weights are of a paid tier.
     public var weight = Known<Int>()
     public var startDate: String?

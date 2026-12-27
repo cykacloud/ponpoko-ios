@@ -188,6 +188,23 @@ extension World {
         return json(one)
     }
 
+    /// The job behind a deployment. Run again, it puts the same version there once more.
+    mutating func deploying(_ method: String, _ path: [String]) -> Answer? {
+        let all = setup["deployments"] as? [Map] ?? []
+        guard let old = all.first(where: { "\(($0["deployable"] as? Map)?["id"] ?? "")" == path[3] }), var job = old["deployable"] as? Map else { return nil }
+        if path.last == "trace" { return Answer(body: Data(((self.all["logs"] as? [String: String])?[""] ?? "").utf8), plain: true) }
+        if method == "POST", path.last == "retry" {
+            let next = (all.compactMap { $0["id"] as? Int }.max() ?? 0) + 1
+            job["id"] = next + 100
+            job["status"] = "running"
+            var new = old
+            new.merge(["id": next, "iid": next, "status": "running", "created_at": time, "updated_at": time, "deployable": job, "user": person(me)]) { $1 }
+            setup["deployments"] = [new] + all
+        }
+        job.merge(["created_at": job["created_at"] ?? old["created_at"]!, "started_at": old["created_at"]!, "duration": 48, "allow_failure": false, "web_url": "https://gitlab.example/\(Self.home)/-/jobs/\(job["id"]!)", "pipeline": ["id": 9215, "status": "success"] as Map]) { old, _ in old }
+        return json(job)
+    }
+
     /// `registry/repositories/21`: one by its number alone.
     func image(_ path: [String]) -> Answer { (setup["images"] as? [Map] ?? []).first { path.count == 3 && $0["id"] as? Int == Int(path[2]) }.map { json($0) } ?? .nothing }
 

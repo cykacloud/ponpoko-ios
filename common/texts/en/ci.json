@@ -65,9 +65,9 @@
   "runners.title": "Runners",
   "runners.empty": "No runners yet",
   "runners.about": "Machines that do the jobs.",
-  "runners.project": "This project's",
-  "runners.group": "The group's",
-  "runners.instance": "The whole instance's",
+  "runners.project": "This project",
+  "runners.group": "Group",
+  "runners.instance": "Whole instance",
   "runner.title": "Runner",
   "runner.newOne": "New runner",
   "runner.online": "Online",
@@ -93,5 +93,6 @@
   "runner.deleteAsk": "Delete this runner?",
   "runner.deleteText": "Its machine can't take jobs any more.",
   "runner.detach": "Remove from project",
-  "runner.detachAsk": "Remove the runner from this project?"
+  "runner.detachAsk": "Remove the runner from this project?",
+  "runner.limit": "Job timeout"
 }

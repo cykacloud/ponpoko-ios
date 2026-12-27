@@ -65,9 +65,9 @@
   "runners.title": "Раннеры",
   "runners.empty": "Раннеров пока нет",
   "runners.about": "Машины, которые выполняют задания.",
-  "runners.project": "Этого проекта",
-  "runners.group": "Группы",
-  "runners.instance": "Всего инстанса",
+  "runners.project": "Этот проект",
+  "runners.group": "Группа",
+  "runners.instance": "Весь инстанс",
   "runner.title": "Раннер",
   "runner.newOne": "Новый раннер",
   "runner.online": "На связи",
@@ -93,5 +93,6 @@
   "runner.deleteAsk": "Удалить этот раннер?",
   "runner.deleteText": "Его машина больше не сможет брать задания.",
   "runner.detach": "Убрать из проекта",
-  "runner.detachAsk": "Убрать раннер из этого проекта?"
+  "runner.detachAsk": "Убрать раннер из этого проекта?",
+  "runner.limit": "Предел для задания"
 }

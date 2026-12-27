@@ -43,6 +43,8 @@ public struct Grouped<Content: View>: View {
         List { content.listRowInsets(.vertical, Look.shared.compact ? 6 : 10) }
             .listStyle(.insetGrouped)
             .listSectionSpacing(Look.shared.compact ? 16 : 20)
+            // the system leaves 35 points of nothing under the bar
+            .contentMargins(.top, 8, for: .scrollContent)
             .environment(\.defaultMinListRowHeight, Look.shared.compact ? 40 : 48)
             .scrollContentBackground(.hidden)
             .background { Backdrop(glow) }
@@ -53,7 +55,7 @@ public extension View {
     /// What stands on a page's ground above its groups. A section cuts its rows by its round corners even when it has no
     /// ground of its own, so what is in them keeps away from the top.
     func pageHead() -> some View {
-        listRowBackground(Color.clear).listRowSeparator(.hidden).listRowInsets(.init(top: 14, leading: 4, bottom: 8, trailing: 4))
+        listRowBackground(Color.clear).listRowSeparator(.hidden).listRowInsets(.init(top: 4, leading: 4, bottom: 8, trailing: 4))
     }
 }
 
@@ -128,15 +130,21 @@ public struct Meta: View {
 
 // MARK: buttons
 
+/// The icon of a button right by its word and of its colour: in a list a label is laid out as a row, with the icon apart
+/// and tinted, and on a filled button it can't be seen.
+private struct Tight: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View { HStack(spacing: 6) { configuration.icon.imageScale(.small); configuration.title } }
+}
+
 public extension View {
     /// An ordinary button inside content.
     func softButton(_ size: ControlSize = .regular, bad: Bool = false) -> some View {
-        buttonStyle(.bordered).controlSize(size).buttonBorderShape(.capsule).tint(bad ? Theme.bad : Theme.accent)
+        labelStyle(Tight()).buttonStyle(.bordered).controlSize(size).buttonBorderShape(.capsule).tint(bad ? Theme.bad : Theme.accent)
     }
 
     /// The one button a screen is for.
     func mainButton(_ size: ControlSize = .large) -> some View {
-        buttonStyle(.borderedProminent).controlSize(size).buttonBorderShape(.capsule).fontWeight(.semibold).tint(Theme.accent)
+        labelStyle(Tight()).buttonStyle(.borderedProminent).controlSize(size).buttonBorderShape(.capsule).fontWeight(.semibold).tint(Theme.accent)
     }
 
     /// What a vertical `ScrollView` holds: exactly as wide as what is seen of it, or one long line would let the whole

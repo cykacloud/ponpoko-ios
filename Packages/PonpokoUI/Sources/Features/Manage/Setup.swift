@@ -288,7 +288,7 @@ struct GeneralScreen: View {
                 .foregroundStyle(.primary)
             }
             Section {
-                Picker(T.projectAccess, selection: Binding { setup.text("visibility") ?? "private" } set: { asks = .reach($0) }) { ForEach(Reach.all, id: \.self) { Label(Reach.words($0), Reach.icon($0)).tag($0) } }
+                Picker(T.projectAccess, selection: Binding { setup.text("visibility") ?? "private" } set: { asks = .reach($0) }) { ForEach(Reach.all, id: \.self) { Label(Reach.words($0), Reach.icon($0)).tag($0) } } currentValueLabel: { Text(Reach.words(setup.text("visibility") ?? "private")) }
                 if space.project != nil, let now = setup.text("default_branch") { Button { branch = true } label: { LabeledContent(T.setupMainBranch, value: now).contentShape(.rect) }.foregroundStyle(.primary) }
             } footer: { Text(Reach.text(setup.text("visibility"))) }
             Section {

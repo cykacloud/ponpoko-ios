@@ -360,7 +360,7 @@ struct World: @unchecked Sendable {
                 return json(j)
             }
         }
-        return .nothing
+        return deploying(method, path) ?? .nothing
     }
 
     // MARK: GraphQL

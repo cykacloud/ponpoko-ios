@@ -110,7 +110,7 @@ public struct HookScreen: View {
                 Part(T.hookDeliveries) {
                     ForEach(deliveries.items) { d in
                         Button { reading = d } label: {
-                            NamedRow(d.trigger.flatMap(Hook.Event.init(rawValue:))?.words ?? d.trigger ?? "", [d.responseStatus.map { Int($0) == nil ? T.hookNoAnswer : "HTTP \($0)" }, d.executionDuration.map { T.hookSeconds(seconds: $0.formatted(.number.precision(.fractionLength(0...2)).locale(T.locale))) }].compactMap(\.self).joined(separator: " · ")) {
+                            NamedRow(d.trigger.flatMap(Hook.Event.init(delivery:))?.words ?? d.trigger ?? "", [d.responseStatus.map { Int($0) == nil ? T.hookNoAnswer : "HTTP \($0)" }, d.executionDuration.map { T.hookSeconds(seconds: $0.formatted(.number.precision(.fractionLength(0...2)).locale(T.locale))) }].compactMap(\.self).joined(separator: " · ")) {
                                 IconView(d.isFine ? .circleCheckFilled : .circleXFilled, size: 24).foregroundStyle(d.isFine ? Theme.ok : Theme.bad)
                             } trail: { if let date = d.createdAt { Text(Ago.words(date)).font(.subheadline).foregroundStyle(.secondary) } }
                         }
@@ -176,7 +176,7 @@ private struct DeliverySheet: View {
                 if let heads = delivery.requestHeaders, !heads.isEmpty { code(T.hookHeaders, heads.sorted { $0.key < $1.key }.map { "\($0): \($1)" }.joined(separator: "\n"), "yaml") }
                 if session.canWrite { Section { Button { busy = true; Task { if await resend() { dismiss() }; busy = false } } label: { HStack { Label(T.hookResend, .refresh); Spacer(); if busy { ProgressView() } } }.disabled(busy) } }
             }
-            .screen(delivery.trigger.flatMap(Hook.Event.init(rawValue:))?.words ?? "")
+            .screen(delivery.trigger.flatMap(Hook.Event.init(delivery:))?.words ?? delivery.trigger ?? "")
             .toolbar { ToolbarItem(placement: .cancellationAction) { CloseButton() } }
         }
     }

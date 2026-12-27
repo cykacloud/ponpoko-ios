@@ -27,6 +27,11 @@ get() { /usr/libexec/PlistBuddy -c "Print $1" "$app/Info.plist"; }
 for part in Widgets Share; do
   [ "$(/usr/libexec/PlistBuddy -c "Print CFBundleVersion" "$app/PlugIns/$part.appex/Info.plist")" = "$number" ] || { echo "$part has another build number"; exit 1; }
 done
+# a library that is linked and isn't there stops the app before its first screen
+for binary in "$app/Ponpoko" "$app"/PlugIns/*.appex/{Widgets,Share}; do
+  [ -f "$binary" ] || continue
+  for lib in $(otool -L "$binary" | sed -n 's|.*@rpath/\([^ ]*\).*|\1|p'); do [ -f "$app/Frameworks/$lib" ] || { echo "$(basename "$binary") needs $lib, and it isn't in the app"; exit 1; }; done
+done
 for file in tree-sitter-grammars-MIT.txt JetBrainsMono.ttf world.json emoji.json; do
   [ -n "$(find "$app" -name "$file" -print -quit)" ] || { echo "no $file in the app"; exit 1; }
 done
@@ -37,6 +42,10 @@ mkdir "$tmp/Payload"
 cp -R "$app" "$tmp/Payload/"
 # names of functions are a third of the file and nobody needs them on a phone; the dSYM beside the build has them all.
 # The signature is nobody's (ad hoc): it is there to say which App Group the parts share, and signing tools read it from it.
+for lib in "$tmp"/Payload/Ponpoko.app/Frameworks/*.framework; do
+  xcrun strip -Sx "$lib/$(basename "$lib" .framework)" 2> /dev/null
+  codesign --force --sign - "$lib" 2> /dev/null
+done
 for part in Widgets Share App; do
   if [ $part = App ]; then at="$tmp/Payload/Ponpoko.app" name=Ponpoko; else at="$tmp/Payload/Ponpoko.app/PlugIns/$part.appex" name=$part; fi
   xcrun strip -Tx "$at/$name" 2> /dev/null

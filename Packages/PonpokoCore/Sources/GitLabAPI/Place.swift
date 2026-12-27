@@ -75,7 +75,7 @@ public enum Place: Sendable, Hashable, Codable {
             case "epics" where rest.count == 1: self = .epics(group)
             // what a group has for itself in the new lists is an epic
             case "epics", "work_items": guard let n = Int(rest[1]) else { return nil }; self = .epic(group, n)
-            default: guard let shared = Self.shared(.group(group), rest) else { return nil }; self = shared
+            default: guard let shared = Self.shared(.group(group), rest, url.fragment()) else { return nil }; self = shared
             }
             return
         }
@@ -90,7 +90,8 @@ public enum Place: Sendable, Hashable, Codable {
         guard !Self.pages.contains(first) else { return nil }
 
         guard let dash = parts.firstIndex(of: "-") else {
-            // the one page of a project that has no dash before it
+            // two pages of a project have no dash before them
+            if parts.count > 2, parts.last == "edit" { self = .manage(.project(ProjectID(path: parts.dropLast().joined(separator: "/"))), url.fragment() == "js-shared-permissions" ? .features : .general); return }
             if let cut = parts.firstIndex(of: "container_registry"), cut > 1 {
                 let project = ProjectID(path: parts[..<cut].joined(separator: "/"))
                 self = cut + 1 < parts.count ? Int(parts[cut + 1]).map { .image(project, $0) } ?? .images(.project(project)) : .images(.project(project))
@@ -142,12 +143,12 @@ public enum Place: Sendable, Hashable, Codable {
         case "pages": self = .manage(.project(project), .pages)
         case "snippets" where rest.count == 1: self = .snippets(project)
         case "snippets" where rest.count == 2: guard let number else { return nil }; self = .snippet(project, number)
-        default: guard let shared = Self.shared(.project(project), rest) else { return nil }; self = shared
+        default: guard let shared = Self.shared(.project(project), rest, url.fragment()) else { return nil }; self = shared
         }
     }
 
     /// Pages that a project and a group both have.
-    private static func shared(_ space: Space, _ rest: [String]) -> Place? {
+    private static func shared(_ space: Space, _ rest: [String], _ fragment: String?) -> Place? {
         let number = rest.count > 1 ? Int(rest[1]) : nil
         switch rest.first {
         case "boards": return rest.count == 1 ? .board(space, nil) : number.map { .board(space, $0) }
@@ -160,10 +161,12 @@ public enum Place: Sendable, Hashable, Codable {
         case "project_members", "group_members": return .members(space)
         case "hooks": return number.map { .hook(space, $0) } ?? .manage(space, .hooks)
         case "runners": return number.map { .runner(space, $0) } ?? .manage(space, .runners)
+        case "edit": return .manage(space, fragment == "js-shared-permissions" ? .features : .general)
         case "settings":
             switch rest.count > 1 ? rest[1] : "" {
-            case "ci_cd": return .manage(space, .variables)
-            case "repository": return space.isGroup ? .manage(space, .deployTokens) : .manage(space, .branches)
+            // one page of the web is several screens here, and the part of it that is meant comes after `#`
+            case "ci_cd": return .manage(space, ["js-general-pipeline-settings": .ci, "js-pipeline-triggers": .triggers, "js-runners-settings": .runners][fragment ?? ""] ?? .variables)
+            case "repository": return .manage(space, space.isGroup ? .deployTokens : ["js-protected-tags-settings": .tags, "js-deploy-tokens": .deployTokens, "js-deploy-keys-settings": .deployKeys][fragment ?? ""] ?? .branches)
             case "access_tokens": return .manage(space, .accessTokens)
             case "merge_requests": return .manage(space, .merging)
             default: return .manage(space, nil)

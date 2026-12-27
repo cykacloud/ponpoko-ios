@@ -187,6 +187,11 @@ public struct Hook: Codable, Sendable, Hashable, Identifiable {
         case push = "push_events", tagPush = "tag_push_events", mergeRequests = "merge_requests_events", issues = "issues_events", confidentialIssues = "confidential_issues_events", note = "note_events", confidentialNote = "confidential_note_events",
              pipeline = "pipeline_events", job = "job_events", deployment = "deployment_events", releases = "releases_events", wikiPage = "wiki_page_events", featureFlag = "feature_flag_events", emoji = "emoji_events", milestone = "milestone_events",
              accessToken = "resource_access_token_events", member = "member_events", subgroup = "subgroup_events", project = "project_events", vulnerability = "vulnerability_events"
+        /// A delivery names its reason another way: `merge_request_hooks`, `push_hooks`.
+        public init?(delivery word: String) {
+            let stem = word.replacing("_hooks", with: "")
+            self.init(rawValue: (["merge_request": "merge_requests", "issue": "issues", "confidential_issue": "confidential_issues", "release": "releases"][stem] ?? stem) + "_events")
+        }
         /// What a test can be sent for, and its word in an address.
         public static let tested: [Event] = [.push, .tagPush, .mergeRequests, .issues, .note, .pipeline, .job, .deployment, .releases, .wikiPage, .emoji]
     }

@@ -7,6 +7,7 @@ import Testing
     @Test func aHookKeepsWhatItIsToldAbout() throws {
         let hook = try GitLab.read(Hook.self, from: Data(##"{"id": 4, "url": "https://example.org", "push_events": true, "merge_requests_events": true, "tag_push_events": false, "issues_events": null, "wiki_page_events": true, "alert_status": "disabled"}"##.utf8))
         #expect(hook.events == [.push, .mergeRequests, .wikiPage] && hook.isBroken)
+        #expect(["push_hooks", "merge_request_hooks", "issue_hooks", "resource_access_token_hooks", "sky_hooks"].map(Hook.Event.init(delivery:)) == [.push, .mergeRequests, .issues, .accessToken, nil])
         // the way it is kept on the device is another one
         #expect(try JSONDecoder().decode(Hook.self, from: JSONEncoder().encode(hook)) == hook)
     }

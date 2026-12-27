@@ -1,0 +1,32 @@
+{
+  "incident.severity": {
+    "about": "A row of an incident: how bad it is"
+  },
+  "incident.unknown": {
+    "about": "A severity nobody has said yet"
+  },
+  "incident.low": {
+    "about": "A severity"
+  },
+  "incident.medium": {
+    "about": "A severity"
+  },
+  "incident.high": {
+    "about": "A severity"
+  },
+  "incident.critical": {
+    "about": "A severity"
+  },
+  "incident.story": {
+    "about": "Name of a part: what happened during the incident, by the hour"
+  },
+  "incident.add": {
+    "about": "Adds a line to the timeline"
+  },
+  "incident.what": {
+    "about": "An empty field for that line"
+  },
+  "incident.when": {
+    "about": "A row with a day and a time"
+  }
+}

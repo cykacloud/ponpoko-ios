@@ -64,7 +64,7 @@ struct EnvironmentRow: View {
     var body: some View {
         let last = environment.lastDeployment, commit = last?.deployable?.commit
         PlaceLink(.environment(project, environment.id), web: session.web(.project(project), "-/environments/\(environment.id)")) {
-            FeedRow(environment.folder.map { String(environment.name.dropFirst($0.count + 1)) } ?? environment.name, over: Tier.words(environment.tier), date: last?.updatedAt ?? last?.createdAt, text: commit?.title ?? (last == nil ? T.environmentNever : nil), dim: environment.isStopped) {
+            FeedRow(environment.folder.map { String(environment.name.dropFirst($0.count + 1)) } ?? environment.name, over: environment.tier == environment.name ? environment.externalUrl.flatMap(URL.init(string:))?.host() ?? "" : Tier.words(environment.tier), date: last?.updatedAt ?? last?.createdAt, text: commit?.title ?? (last == nil ? T.environmentNever : nil), dim: environment.isStopped) {
                 IconTile(.server, environment.isStopped ? .gray : Tier.color(environment.tier))
             } foot: {
                 Flow(spacing: 10) {

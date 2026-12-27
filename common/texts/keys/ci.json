@@ -283,5 +283,8 @@
   },
   "runner.detachAsk": {
     "about": "Question"
+  },
+  "runner.limit": {
+    "about": "A row with how long a job may take, the value is a length of time"
   }
 }

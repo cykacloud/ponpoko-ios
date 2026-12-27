@@ -1,0 +1,12 @@
+{
+  "incident.severity": "Severity",
+  "incident.unknown": "Not set",
+  "incident.low": "Low",
+  "incident.medium": "Medium",
+  "incident.high": "High",
+  "incident.critical": "Critical",
+  "incident.story": "Timeline",
+  "incident.add": "Add what happened",
+  "incident.what": "What happened",
+  "incident.when": "When"
+}

@@ -186,7 +186,8 @@ struct Texts {
         #expect(Prose.tick(s, task: 2, false) == "- [ ] a\n```\n- [ ] not this\n```\n> 1. [ ] b\n")
         #expect(["- [x] b", "1. [x] b", "> - [x] b", "> 1. [x] b", "- a\n  - [ ] b", "- - [ ] b"].map { Prose($0).tasks } == [1, 1, 1, 1, 1, 1])
         #expect(Prose(s).tasks == 2)
-        #expect(Prose.summary("# A\n\nb **c**\n\n```\nx\n```") == "A b c")
+        #expect(Prose.summary("# A\n\nb **c**\n\n```\nx\n```") == "A: b c")
+        #expect(Prose.summary("## Fixed\n- the **compass**\n- the moon\n\n## Links") == "Fixed: the compass; the moon Links")
     }
 }
 

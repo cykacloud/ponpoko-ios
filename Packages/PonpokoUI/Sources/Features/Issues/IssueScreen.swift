@@ -17,6 +17,7 @@ public struct IssueScreen: View {
     var iid: Int
     @State private var issue = Loaded<Issue>()
     @State private var around = Loaded<Around>()
+    @State private var story = Loaded<[Happening]>()
     @State private var talk: Talk?
     @State private var sheet: Sheet?
     @State private var deleting = false
@@ -43,6 +44,7 @@ public struct IssueScreen: View {
                     if let talk { SubjectCheers(talk).listRowSeparator(.hidden) }
                 }
                 fields(issue, open: open)
+                if let all = story.value { StoryPart(story: all, issue: issue.id, project: path, reload: loadStory) }
                 if let family = around.value?.family, family.taskType != nil || !family.children.isEmpty { PartsSection(family: family, project: path, reload: load) }
                 links
                 reviews(issue, open: open)
@@ -76,6 +78,7 @@ public struct IssueScreen: View {
             if let parent = around.value?.family?.parent { above(parent.title, "\(parent.type == "Epic" ? "&" : "#")\(parent.iid)", parent.type == "Epic" ? .epic : .circleDot, parent.webUrl) } else if let epic = issue.epic { above(epic.title, "&\(epic.iid)", .epic, epic.url) }
             Flow(spacing: 8) {
                 issue.state == "opened" ? StatePill(T.stateOpen, .circleDot, Theme.ok) : StatePill(T.stateClosed, .circleCheckFilled, Theme.merged)
+                if issue.issueType == "incident" { StatePill(T.typeIncident, .alertTriangle, Theme.bad) }
                 if issue.confidential == true { StatePill(T.issueConfidential, .eyeOff, Theme.warn) }
             }
             Text(issue.title).font(.title.weight(.bold)).textSelection(.enabled).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
@@ -97,6 +100,7 @@ public struct IssueScreen: View {
 
     private func fields(_ issue: Issue, open: Bool) -> some View {
         Section {
+            if issue.issueType == "incident" { SeverityRow(now: issue.severity.flatMap(Severity.init(rawValue:)) ?? .unknown) { await set($0) } }
             row(T.mrAssignees, .userFilled, .green, .assignees) { if let people = issue.assignees, !people.isEmpty { if people.count == 1 { Text(people[0].name).lineLimit(1) }; Faces(people, size: 26) } else { Text(T.commonNobody) } }
             row(T.mrLabels, .tag, .orange, .labels) { Text(issue.labels.map { $0.isEmpty ? T.commonNone : String($0.count) } ?? "") }
             row(T.mrMilestone, .flag, .red, .milestone) { Text(issue.milestone?.title ?? T.commonNone).lineLimit(1) }
@@ -198,7 +202,14 @@ public struct IssueScreen: View {
             guard let one = try await gitlab.get(Calls.issue(project, iid)).first else { throw Failure.notFound }
             return one
         }
+        await loadStory()
         _ = await (words, rest)
+    }
+
+    /// A server without a timeline answers with an error, and then there is nothing to show.
+    private func loadStory() async {
+        guard let issue = issue.value, issue.issueType == "incident", let path = try? await session.path(of: project) else { return }
+        await story.load("story \(issue.id)", session) { try await $0.happenings(path, issue: issue.id) }
     }
 
     private func loadAround() async {
@@ -210,6 +221,11 @@ public struct IssueScreen: View {
             async let reviews = try? gitlab.get(Calls.mergeRequests(project, issue: iid))
             return await Around(family: family, links: links ?? [], reviews: reviews ?? [])
         }
+    }
+
+    private func set(_ severity: Severity) async {
+        guard let path = try? await session.path(of: project) else { return }
+        if await work.act(nil, { try await session.gitlab.set(severity, project: path, issue: iid) }) { session.changes += 1 } else { await load() }
     }
 
     @discardableResult private func set(_ fields: [String: JSON]) async -> Bool {

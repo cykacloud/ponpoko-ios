@@ -11,7 +11,9 @@ let ui: [SwiftSetting] = [
     .treatAllWarnings(as: .error),
 ]
 
-func core(_ name: String) -> Target.Dependency { .product(name: name, package: "PonpokoCore") }
+/// `GitLabAPI`, `Vault`, `Rounds`, `Texts` and `Demo`, one library for all.
+let core: Target.Dependency = .product(name: "PonpokoCore", package: "PonpokoCore")
+let markup: Target.Dependency = .product(name: "Markup", package: "PonpokoCore")
 
 let features = ["Welcome", "Home", "Inbox", "Reviews", "Issues", "Projects", "Code", "Pipelines", "Planning", "Wiki", "Snippets", "Delivery", "Manage", "Search", "Settings"]
 /// Those that show or change code as an editor does.
@@ -35,12 +37,12 @@ let package = Package(
         .package(url: "https://github.com/simonbs/TreeSitterLanguages", exact: "0.1.10"),
     ],
     targets: [
-        .target(name: "Signs", dependencies: [core("GitLabAPI"), core("Texts")], swiftSettings: ui),
-        .target(name: "Glance", dependencies: ["Signs", core("GitLabAPI"), core("Vault"), core("Rounds"), core("Texts")], swiftSettings: ui),
-        .target(name: "Design", dependencies: ["Signs", core("Texts"), core("Markup")], resources: [.process("Resources")], swiftSettings: ui),
-        .target(name: "Kit", dependencies: ["Design", core("GitLabAPI"), core("Vault"), core("Markup"), core("Texts"), core("Rounds"), core("Demo")], swiftSettings: ui),
-        .target(name: "Editor", dependencies: ["Design", core("Texts"), .product(name: "Runestone", package: "Runestone")] + grammars.map { .product(name: "TreeSitter\($0)Runestone", package: "TreeSitterLanguages") }, swiftSettings: ui),
+        .target(name: "Signs", dependencies: [core], swiftSettings: ui),
+        .target(name: "Glance", dependencies: ["Signs", core], swiftSettings: ui),
+        .target(name: "Design", dependencies: ["Signs", core, markup], resources: [.process("Resources")], swiftSettings: ui),
+        .target(name: "Kit", dependencies: ["Design", core, markup], swiftSettings: ui),
+        .target(name: "Editor", dependencies: ["Design", core, .product(name: "Runestone", package: "Runestone")] + grammars.map { .product(name: "TreeSitter\($0)Runestone", package: "TreeSitterLanguages") }, swiftSettings: ui),
     ] + features.map {
-        .target(name: $0, dependencies: ["Design", "Kit", core("GitLabAPI"), core("Vault"), core("Rounds"), core("Markup"), core("Texts")] + (coders.contains($0) ? ["Editor"] : []) + ($0 == "Settings" ? ["Glance"] : []), path: "Sources/Features/\($0)", swiftSettings: ui)
+        .target(name: $0, dependencies: ["Design", "Kit", core, markup] + (coders.contains($0) ? ["Editor"] : []) + ($0 == "Settings" ? ["Glance"] : []), path: "Sources/Features/\($0)", swiftSettings: ui)
     }
 )

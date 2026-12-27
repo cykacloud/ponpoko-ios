@@ -1,0 +1,12 @@
+{
+  "incident.severity": "Важность",
+  "incident.unknown": "Не указана",
+  "incident.low": "Низкая",
+  "incident.medium": "Средняя",
+  "incident.high": "Высокая",
+  "incident.critical": "Критическая",
+  "incident.story": "Хронология",
+  "incident.add": "Записать событие",
+  "incident.what": "Что произошло",
+  "incident.when": "Когда"
+}

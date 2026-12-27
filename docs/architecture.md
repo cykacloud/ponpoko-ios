@@ -12,7 +12,7 @@ Packages/PonpokoUI       screens (iOS only)
   Design                 colours, type, icons, small parts
   Kit                    session, loading, navigation, rows, Markdown and diffs drawn
   Editor                 the code editor, over Runestone and tree-sitter
-  Features/*             Home, Inbox, Reviews, Issues, Planning, Projects, Code, Wiki, Snippets, Pipelines, Search, Settings, Welcome
+  Features/*             Home, Inbox, Reviews, Issues, Planning, Projects, Code, Wiki, Snippets, Pipelines, Delivery, Manage, Search, Settings, Welcome
 Packages/PonpokoCore     no screens; builds and tests on a Mac in seconds
   GitLabAPI              requests, models, live updates, versions of GitLab
   Vault                  accounts, the Keychain, kept screens, change sets, copies of projects, the outbox
@@ -35,6 +35,10 @@ REST for most things, GraphQL where a screen would need many requests or where R
 the server asks for one. A write is never repeated by itself. An error arrives as a `Failure` with words for a person.
 
 Instances differ. `Server.has(_:)` says what the version at hand can do, and a screen asks it before showing a button.
+
+Settings are read as a dictionary (`Setup`), not as a model: what a server or a tier doesn't have isn't in it, and the row
+isn't there. Tokens that come along with them are dropped at once. Variables, hooks, tokens, schedules and runners are the
+only lists that aren't kept on the device: they hold other people's secrets.
 
 ## Changing code
 

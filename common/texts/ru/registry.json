@@ -35,6 +35,5 @@
   "image.deleteAsk": "Удалить этот образ со всеми тегами?",
   "image.deleteText": "Сервер сделает это не сразу.",
   "image.deleted": "Образ удаляется",
-  "image.tagDeleteAsk": "Удалить тег {name}?",
-  "image.tagDeleteText": "Другие теги того же образа тоже исчезнут."
+  "image.tagDeleteAsk": "Удалить тег {name}?"
 }

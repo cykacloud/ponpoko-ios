@@ -271,7 +271,8 @@ extension World {
     mutating func plans(_ name: String, _ variables: Map) -> Answer? {
         let path = variables["path"] as? String ?? "", input = variables["input"] as? Map ?? [:]
         let field = path == "hoshi" ? "group" : "project"
-        func number(_ key: String) -> Int { Int((input[key] as? String ?? "").split(separator: "/").last ?? "") ?? 0 }
+        func number(_ id: Any?) -> Int { Int((id as? String ?? "").split(separator: "/").last ?? "") ?? 0 }
+        func number(_ key: String) -> Int { number(input[key] as Any?) }
         func own(_ m: Map) -> Bool { path == "hoshi" || full(m).hasPrefix(path + "#") }
         let fine = json(["data": ["done": ["errors": [String]()]]])
         var boards = list("boards")
@@ -308,6 +309,16 @@ extension World {
                  "dueDate": i["due_date"] ?? NSNull(), "userNotesCount": i["user_notes_count"]!, "createdAt": i["created_at"]!, "updatedAt": i["updated_at"]!, "milestone": (i["milestone"] as? Map).map { ["title": $0["title"]!] as Any } ?? NSNull(),
                  "assignees": ["nodes": (i["assignees"] as! [Map]).map(graphPerson)], "labels": ["nodes": (i["labels"] as! [Map]).map { ["title": $0["name"]!, "color": $0["color"]!] }]]
             }]]]]]]]])
+        case "Happenings":
+            let id = number(variables["id"])
+            return json(["data": ["project": ["incidentManagementTimelineEvents": ["nodes": list("happenings").filter { $0["_issue"] as? Int == id }]]]])
+        case "AddHappening":
+            all["happenings"] = list("happenings") + [["id": "gid://gitlab/IncidentManagement::TimelineEvent/\(list("happenings").count + 100)", "_issue": number(input["incidentId"]), "note": input["note"]!, "occurredAt": input["occurredAt"]!, "editable": true, "author": ["name": person(me)["name"]!]]]
+            return fine
+        case "DeleteHappening": all["happenings"] = list("happenings").filter { $0["id"] as? String != input["id"] as? String }; return fine
+        case "SetSeverity":
+            _ = edit("issues", "\(input["projectPath"] ?? "")#\(input["iid"] ?? "")") { $0["severity"] = input["severity"] }
+            return fine
         case "MoveCard":
             let lists = boards.first { $0["id"] as? Int == number("boardId") }?["lists"] as? [Map] ?? []
             func list(_ key: String) -> Map? { lists.first { $0["id"] as? Int == number(key) } }
