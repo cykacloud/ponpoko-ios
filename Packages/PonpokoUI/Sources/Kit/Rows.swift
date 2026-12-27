@@ -286,7 +286,7 @@ public struct CommitRow: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(commit.title ?? commit.id).font(.body).foregroundStyle(.primary).lineLimit(3).multilineTextAlignment(.leading)
                 HStack(spacing: 6) {
-                    Avatar(commit.authorName ?? "?", nil, size: 20)
+                    AuthorPicture(commit, in: project, size: 20)
                     Text(commit.authorName ?? "").lineLimit(1)
                     if !type.isAccessibilitySize {
                         if let date { Text("· " + Ago.words(date)).lineLimit(1).layoutPriority(1) }

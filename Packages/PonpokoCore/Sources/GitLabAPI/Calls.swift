@@ -97,6 +97,8 @@ public enum Calls {
     public static func commit(_ id: ProjectID, _ sha: String) -> Endpoint<Commit> {
         Endpoint(.get, ["projects", id.raw, "repository", "commits", sha], query: ["stats": "true"])
     }
+    /// The picture of whoever shows this email to everybody, or the one Gravatar has for it.
+    public static func portrait(of email: String) -> Endpoint<Portrait> { Endpoint(.get, ["avatar"], query: ["email": email]) }
     /// The commit again on another branch, or its opposite.
     public static func carry(_ id: ProjectID, _ sha: String, to branch: String, back: Bool) -> Endpoint<Commit> {
         Endpoint(.post, ["projects", id.raw, "repository", "commits", sha, back ? "revert" : "cherry_pick"], body: ["branch": .string(branch)])

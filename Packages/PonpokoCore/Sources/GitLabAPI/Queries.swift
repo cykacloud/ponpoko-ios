@@ -245,6 +245,24 @@ public extension GitLab {
         return Slice(list.nodes.map(Brief.init), next: list.pageInfo.flatMap { $0.hasNextPage ? $0.endCursor : nil })
     }
 
+    /// The picture of who wrote a commit, the same as on the site: GraphQL knows a person by any of their emails, the call of
+    /// the API only by the one they show to everybody.
+    @concurrent func portrait(of commit: Commit, in project: String) async throws -> Portrait {
+        struct Answer: Decodable, Sendable {
+            var project: P?
+            struct P: Decodable, Sendable { var repository: R? }
+            struct R: Decodable, Sendable { var commit: C? }
+            struct C: Decodable, Sendable { var authorGravatar: String?; var author: Portrait? }
+        }
+        let query = "query Author($path: ID!, $sha: String!) { project(fullPath: $path) { repository { commit(ref: $sha) { authorGravatar author { avatarUrl } } } } }"
+        if let found = try? await graphQL(query, ["path": .string(project), "sha": .string(commit.id)], as: Answer.self).project?.repository?.commit {
+            return Portrait(avatarUrl: found.author?.avatarUrl ?? found.authorGravatar)
+        }
+        // an older server doesn't know the field
+        guard let email = commit.authorEmail else { return Portrait(avatarUrl: nil) }
+        return try await get(Calls.portrait(of: email))
+    }
+
     /// The newest pipeline of each project the person has been active in.
     @concurrent func pulses(_ count: Int = 12) async throws -> [Pulse] {
         struct Answer: Decodable, Sendable { var projects: Graph.Nodes<P>?; struct P: Decodable, Sendable { var fullPath, name: String; var avatarUrl: String?; var pipelines: Graph.Nodes<Graph.Run>? } }

@@ -112,7 +112,7 @@ public struct CommitScreen: View {
         return VStack(alignment: .leading, spacing: 12) {
             Text(commit.title ?? "").font(.title2.weight(.bold)).textSelection(.enabled).accessibilityAddTraits(.isHeader)
             HStack(spacing: 12) {
-                Avatar(commit.authorName ?? "?", nil, size: 36)
+                AuthorPicture(commit, in: project, size: 36)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(commit.authorName ?? "").font(.subheadline.weight(.semibold))
                     if let date = commit.authoredDate { Text(Ago.full(date)).font(.subheadline).foregroundStyle(.secondary) }
@@ -203,7 +203,7 @@ private struct BlamePart: View {
             VStack(alignment: .leading, spacing: 4) {
                 NavigationLink(value: Place.commit(project, part.commit.id)) {
                     HStack(spacing: 8) {
-                        Avatar(part.commit.authorName ?? "?", nil, size: 20)
+                        AuthorPicture(part.commit, in: project, size: 20)
                         Text(part.commit.title ?? "").font(.footnote.weight(.medium)).lineLimit(1)
                         Spacer(minLength: 0)
                         if let date = part.commit.authoredDate { Text(Ago.words(date)).font(.footnote).foregroundStyle(.secondary).lineLimit(1).layoutPriority(1) }

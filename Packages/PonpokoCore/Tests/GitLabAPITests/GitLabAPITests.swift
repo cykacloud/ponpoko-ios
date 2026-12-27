@@ -83,6 +83,24 @@ struct Requests {
         #expect(script.asked.withLock { $0.count } == 1)
     }
 
+    /// The person of this GitLab first, then Gravatar; a server that doesn't know the field is asked by the email.
+    @Test(arguments: [
+        (#"{"data":{"project":{"repository":{"commit":{"authorGravatar":"https://g.example/1","author":{"avatarUrl":"/uploads/2.png"}}}}}}"#, "/uploads/2.png", 1),
+        (#"{"data":{"project":{"repository":{"commit":{"authorGravatar":"https://g.example/1","author":null}}}}}"#, "https://g.example/1", 1),
+        (#"{"data":{"project":{"repository":{"commit":{"authorGravatar":null,"author":null}}}}}"#, nil, 1),
+        (#"{"errors":[{"message":"Field 'commit' doesn't exist on type 'Repository'"}]}"#, "https://g.example/a+b", 2),
+    ] as [(String, String?, Int)])
+    func whoWroteACommitHasAPicture(answer: String, picture: String?, calls: Int) async throws {
+        let script = Script { r, _ in
+            if r.url!.path().hasSuffix("api/graphql") { return (200, answer, [:]) }
+            return r.url!.path().hasSuffix("/api/v4/avatar") && r.url!.query() == "email=a%2Bb@example.com" ? (200, #"{"avatar_url":"https://g.example/a+b"}"#, [:]) : (404, "{}", [:])
+        }
+        var commit = Commit(id: "9b7e51d0")
+        commit.authorEmail = "a+b@example.com"
+        #expect(try await GitLab(lab, credential: .token("t"), transport: script).portrait(of: commit, in: "a/b").avatarUrl == picture)
+        #expect(script.asked.withLock { $0.count } == calls)
+    }
+
     @Test func aPictureElsewhereGetsNoToken() async throws {
         let script = Script { _, _ in (200, "x", [:]) }
         let g = GitLab(lab, credential: .token("secret"), transport: script)

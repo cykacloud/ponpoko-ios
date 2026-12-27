@@ -99,6 +99,7 @@ struct World: @unchecked Sendable {
         case "user": return path.count > 1 ? json(["id": 15, "token": "glrt-" + String(repeating: "demo", count: 4)]) : json(person(me))
         case "runners": return runner(method, path, query, body)
         case "registry": return image(path)
+        case "avatar": return json(["avatar_url": NSNull()])
         case "metadata", "version": return json(["version": "19.7.0-ee", "enterprise": true])
         case "personal_access_tokens": return json(["id": 1, "name": "demo", "scopes": ["api"], "active": true])
         case "users":

@@ -513,6 +513,12 @@ public struct Commit: Codable, Sendable, Hashable, Identifiable {
     public struct Stats: Codable, Sendable, Hashable { public var additions: Int; public var deletions: Int; public var total: Int }
 }
 
+/// Where a person's picture is, when nothing else of them is known.
+public struct Portrait: Codable, Sendable, Hashable {
+    public var avatarUrl: String?
+    public init(avatarUrl: String?) { self.avatarUrl = avatarUrl }
+}
+
 public struct Branch: Codable, Sendable, Hashable, Identifiable {
     public var name: String
     public var merged: Bool?

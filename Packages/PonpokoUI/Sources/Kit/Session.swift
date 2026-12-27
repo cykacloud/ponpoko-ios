@@ -33,6 +33,7 @@ public final class Session: Identifiable {
     public let desk: Desk
     public let post: Post
     public let offline: Offline
+    @ObservationIgnored let authors = Authors()
     /// Questions in GLQL the person keeps: cards of the home screen and widgets.
     public var questions: [Question] { didSet { if questions != oldValue { keepQuestions() } } }
     @ObservationIgnored private let questionShelves: [Shelf<[Question]>]
