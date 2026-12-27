@@ -30,6 +30,10 @@ SwiftUI, no trackers, no server in between.
 | **Planning** | boards with dragging, milestones with a burndown, epics where the group's plan has them |
 | **Shipping** | releases with notes and files, environments with a way back to an earlier version, packages and container images |
 | **Settings** | of projects and groups: members, variables, schedules, runners, protected branches, webhooks, tokens, feature flags, Pages, Terraform states |
+| **Security** | vulnerabilities by severity with a fix beside them, what a pipeline's scanners found, dependencies |
+| **Analytics** | time to merge, pipelines, DORA, languages and people, by week, month or year |
+| **Your own instance** | people, projects, settings, appearance, announcements, background jobs, the audit log; Ponpoko registered for everybody with one tap |
+| **Help** | GitLab Duo where your GitLab has it; Apple's model on the device explains a failed job, sums up a long talk, suggests a commit message |
 | **Projects and groups** | a tree that opens in place to any depth, with search and pins; every part of a path is a way there |
 | **Wikis and snippets** | read, write and edit, with highlighting |
 | **Queries** | GLQL, written by you or started from a ready one; answers stand on the home screen, in a widget and inside pages |
@@ -44,7 +48,8 @@ and asks about the rest.
 **Your token stays with you.** It lives in the Keychain of the device, where only the app,
 its widgets and its share sheet can read it, and goes only to your GitLab. The app has no analytics and no server of ours. Besides your GitLab it
 asks GitHub whether there is a newer version, and loads pictures from where pages and
-avatars point to.
+avatars point to. Explanations and summaries are written by Apple's model on the device itself,
+and only GitLab Duo, when you ask it, answers on your GitLab.
 
 **Notifications without a server.** Push would need somebody in the middle who sees your
 work. Instead iOS wakes the app now and then, and it asks your GitLab itself. News can

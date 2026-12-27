@@ -43,6 +43,7 @@ final class ListTaps: Taps {
         shot("found")
         tap("Lesson Plans")
         tap("outreach")
+        for _ in 0..<4 where !find("Inside").exists { app.swipeUp(velocity: .slow) }
         see("Inside", .any)
         shot("group")
         // every screen on the way has its name in the list behind the back button

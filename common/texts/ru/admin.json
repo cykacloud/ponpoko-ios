@@ -132,7 +132,7 @@
   "instance.approve": "Одобрять новые аккаунты вручную",
   "instance.confirm": "Подтверждение почты",
   "instance.confirmOff": "Не нужно",
-  "instance.confirmSoft": "В течение трёх дней",
+  "instance.confirmSoft": "За три дня",
   "instance.confirmHard": "До первого входа",
   "instance.password": "Вход по паролю",
   "instance.passwordText": "Отключайте, только если у всех есть другой вход, например SSO.",

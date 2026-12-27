@@ -194,6 +194,21 @@ extension Sandbox {
         try await gitlab.run(Calls.delete(in: here, milestone: stone.id))
     }
 
+    /// Only reads. What the plan doesn't have has to come back as nothing, not as an error.
+    @Test func numbersAndWhatThePlanHas() async throws {
+        let path = try await gitlab.get(Calls.project(project)).pathWithNamespace
+        for period in Insight.Period.allCases {
+            let all = try await gitlab.insight(in: .project(project), path: path, period)
+            #expect(all.merged.now > 0 && all.pipelines != nil)
+        }
+        // a project of nothing but text has no languages
+        _ = try await gitlab.get(Calls.languages(project))
+        #expect(try await !gitlab.get(Calls.contributors(project)).isEmpty)
+        _ = try await gitlab.severities(in: .project(project), path: path)
+        #expect(try await gitlab.vulnerabilities(in: .project(project), path: path, VulnerabilityFilter()).items.isEmpty)
+        _ = await gitlab.powers()
+    }
+
     @Test func aBoard() async throws {
         let path = try await gitlab.get(Calls.project(project)).pathWithNamespace, mark = "b\(Int(Date.now.timeIntervalSince1970))", here = Space.project(project)
         var issues: [GitLabAPI.Issue] = []

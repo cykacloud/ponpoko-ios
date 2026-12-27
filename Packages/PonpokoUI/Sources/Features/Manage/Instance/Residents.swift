@@ -68,7 +68,7 @@ struct ResidentsScreen: View {
         VStack(alignment: .leading, spacing: 8) {
             NavigationLink(value: Place.account(r.username)) { NamedRow(r.name, r.email ?? "@" + r.username) { Avatar(r.user, size: 40) } trail: { if let date = r.createdAt { Text(Ago.words(date)).font(.subheadline).foregroundStyle(.secondary) } } }
             if session.canWrite {
-                HStack(spacing: 8) {
+                Flow(spacing: 8) {
                     Button(T.memberLetIn) { Task { await take(.approve, r) } }.softButton()
                     Button(T.memberRefuse) { refusing = r }.softButton(bad: true)
                 }

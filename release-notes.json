@@ -1,5 +1,33 @@
 [
   {
+    "version": "0.6.0",
+    "date": "2026-12-27",
+    "notes": {
+      "en": [
+        "Security: vulnerabilities of a project or a group by severity, what each one is and how to fix it. Confirm, dismiss with a reason, or make an issue of it. What the scanners of a pipeline have found, and what a project depends on.",
+        "Analytics: how fast things get merged, how pipelines do, the four DORA numbers, languages and people. A week, a month or a year, next to the time before.",
+        "Administration of your own GitLab: people, projects, groups, settings, appearance, announcements, background jobs and the audit log. Let in those who wait with one tap.",
+        "Register Ponpoko on your GitLab with one tap and share a link or a QR code: your people then sign in through the browser, without tokens.",
+        "GitLab Duo: ask about a merge request, an issue, a failed job or a vulnerability, where your GitLab has it.",
+        "Apple's model right on the device explains why a job failed, sums up long talks, and suggests a commit message or a merge request's description. Nothing leaves your device, and it can be switched off in Settings.",
+        "The field for comments stays at the bottom of the page, and commits show their authors' pictures.",
+        "Commits in blame no longer lose their titles.",
+        "What a server or a plan doesn't have isn't shown."
+      ],
+      "ru": [
+        "Безопасность: уязвимости проекта и группы по серьёзности, что это такое и как исправить. Можно подтвердить, отклонить с причиной или завести задачу. Видно, что нашли сканеры пайплайна и от чего зависит проект.",
+        "Аналитика: как быстро вливают, как идут пайплайны, четыре показателя DORA, языки и люди. Неделя, месяц или год рядом с прошлым таким же сроком.",
+        "Админка своего GitLab: люди, проекты, группы, настройки, оформление, объявления, фоновые задачи и журнал аудита. Тех, кто ждёт одобрения, можно впустить одним касанием.",
+        "Зарегистрируйте Ponpoko на своём GitLab одним касанием и поделитесь ссылкой или QR-кодом: дальше люди входят через браузер, без токенов.",
+        "GitLab Duo: спросите о мердж-реквесте, задаче, упавшем задании или уязвимости, если он есть на вашем GitLab.",
+        "Модель Apple прямо на устройстве объясняет, почему упало задание, пересказывает длинные обсуждения, предлагает текст коммита и описание мердж-реквеста. С устройства ничего не уходит, а в настройках это можно выключить.",
+        "Поле для комментария всегда внизу страницы, а у коммитов видны аватары авторов.",
+        "В blame у коммитов больше не пропадают заголовки.",
+        "Чего нет на сервере или в тарифе, то и не показывается."
+      ]
+    }
+  },
+  {
     "version": "0.5.0",
     "date": "2026-12-27",
     "notes": {

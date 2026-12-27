@@ -135,11 +135,11 @@ private struct Numbers: View {
     var counts: Counts
     var body: some View {
         let all = [(counts.activeUsers, T.adminPeople), (counts.projects, T.projectsTitle), (counts.groups, T.adminGroups), (counts.issues, T.issuesTitle), (counts.mergeRequests, T.reviewsTitle), (counts.notes, T.adminNotes)]
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .topLeading), count: type.isAccessibilitySize ? 1 : 3), alignment: .leading, spacing: 16) {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .topLeading), count: type.isAccessibilitySize ? 1 : 3), alignment: .leading, spacing: 16) {
             ForEach(all, id: \.1) { n, name in
                 VStack(alignment: .leading, spacing: 0) {
                     Text(n.formatted(.number.notation(n > 99_999 ? .compactName : .automatic).locale(T.locale))).font(.title3.weight(.semibold)).monospacedDigit().contentTransition(.numericText())
-                    Text(name).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+                    Text(name).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
                 .accessibilityElement(children: .combine)
             }

@@ -12,7 +12,7 @@ Packages/PonpokoUI       screens (iOS only)
   Design                 colours, type, icons, small parts
   Kit                    session, loading, navigation, rows, Markdown and diffs drawn
   Editor                 the code editor, over Runestone and tree-sitter
-  Features/*             Home, Inbox, Reviews, Issues, Planning, Projects, Code, Wiki, Snippets, Pipelines, Delivery, Manage, Search, Settings, Welcome
+  Features/*             Home, Inbox, Reviews, Issues, Planning, Projects, Code, Wiki, Snippets, Pipelines, Delivery, Scans, Insights, Manage, Assistant, Search, Settings, Welcome
 Packages/PonpokoCore     no screens; builds and tests on a Mac in seconds
   GitLabAPI              requests, models, live updates, versions of GitLab
   Vault                  accounts, the Keychain, kept screens, change sets, copies of projects, the outbox
@@ -35,6 +35,8 @@ REST for most things, GraphQL where a screen would need many requests or where R
 the server asks for one. A write is never repeated by itself. An error arrives as a `Failure` with words for a person.
 
 Instances differ. `Server.has(_:)` says what the version at hand can do, and a screen asks it before showing a button.
+What depends on the person (running the instance, GitLab Duo) is asked for at sign-in and again at every start, and kept in
+`Server` too. What depends on the plan shows itself in the answer: an empty field of GraphQL means a row that isn't there.
 
 Settings are read as a dictionary (`Setup`), not as a model: what a server or a tier doesn't have isn't in it, and the row
 isn't there. Tokens that come along with them are dropped at once. Variables, hooks, tokens, schedules and runners are the
@@ -66,6 +68,13 @@ app wouldn't start.
 
 `Courier` looks for new to-dos when iOS wakes the app, tells about each of them once, and takes back what has been dealt with
 elsewhere. A followed pipeline is asked about for as long as the system lets the app run.
+
+## The model on the device
+
+`Pocket` in `Kit` asks Apple's model, `Errand` says what to read and what to write. It gets a few thousand letters at most
+(the end of a log, a fair part of every file), is never asked to decide anything, and what it writes is either marked as
+such or stands in a field a person still has to send. Where the device has no such model, the buttons aren't there. A
+log can hold anything, so nothing the model says is ever run or sent by itself.
 
 ## The demo server
 
