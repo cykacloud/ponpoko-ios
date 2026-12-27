@@ -13,7 +13,7 @@ SwiftUI, no trackers, no server in between.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screens-dark.webp" />
-  <img src="assets/screens-light.webp" width="100%" alt="The home screen, a merge request, its changes and the code editor" />
+  <img src="assets/screens-light.webp" width="100%" alt="The home screen, a merge request, its changes, the code editor and analytics" />
 </picture>
 
 </div>
