@@ -409,13 +409,37 @@ public struct LineEditor: View {
     }
 }
 
-/// Where a comment is written, in sight all the time. It looks like the field it leads to, which needs the whole screen.
-public struct CommentField: View {
+/// Where a comment is written, in sight all the time, and what else there is to do beside it. It looks like the field it
+/// leads to, which needs the whole screen, and on a phone it takes all the width that the button leaves.
+private struct CommentBar<Beside: View>: View {
     @Environment(\.horizontalSizeClass) private var width
     var write: () -> Void
-    public init(write: @escaping () -> Void) { self.write = write }
-    public var body: some View {
-        Button(action: write) { Text(T.talkField).foregroundStyle(Color(uiColor: .secondaryLabel)).lineLimit(1).frame(width: width == .regular ? 320 : 168, alignment: .leading).padding(.horizontal, 4).contentShape(.rect) }
-            .accessibilityLabel(T.talkComment)
+    var beside: Beside
+    var body: some View {
+        GlassEffectContainer(spacing: 8) {
+            HStack(spacing: 8) {
+                Button(action: write) {
+                    Text(T.talkField).foregroundStyle(.secondary).lineLimit(1)
+                        .frame(maxWidth: width == .regular ? 320 : .infinity, alignment: .leading)
+                        .padding(.horizontal, 20).frame(height: 48).contentShape(.capsule)
+                }
+                .buttonStyle(.plain)
+                .glassEffect(.regular.interactive(), in: .capsule)
+                .accessibilityLabel(T.talkComment)
+                if width == .regular { Spacer(minLength: 0) }
+                beside.buttonStyle(.glass).buttonBorderShape(.capsule).controlSize(.large).lineLimit(1).fixedSize()
+            }
+        }
+        .padding(.horizontal, 16).padding(.top, 8)
+        // as in the system's own bars: larger letters would leave the field no room
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+    }
+}
+
+public extension View {
+    /// The field for a comment at the foot of the screen, with a button beside it.
+    func commentBar(_ shown: Bool, write: @escaping () -> Void, @ViewBuilder beside: () -> some View) -> some View {
+        let beside = beside()
+        return safeAreaBar(edge: .bottom) { if shown { CommentBar(write: write, beside: beside) } }
     }
 }

@@ -64,19 +64,13 @@ private struct MergeRequestPage: View {
         .onGeometryChange(for: Bool.self) { $0.size.width > 1000 } action: { wide = $0 }
         .screen("!\(review.iid)")
         .navigationSubtitle(review.path.split(separator: "/").last.map(String.init) ?? "")
-        .toolbar {
-            ToolbarItem { menu(mr) }
-            if session.canWrite { bottom }
-        }
-    }
-
-    @ToolbarContentBuilder private var bottom: some ToolbarContent {
-        ToolbarItem(placement: .bottomBar) { CommentField { sheet = .comment } }
-        ToolbarSpacer(.flexible, placement: .bottomBar)
-        if mr.state == "opened" {
-            if !review.drafts.isEmpty || wide {
-                ToolbarItem(placement: .bottomBar) { FinishButton(review: review) { sheet = .finish } }
-            } else if let a = review.approvals, a.userHasApproved == true || a.userCanApprove == true { ToolbarItem(placement: .bottomBar) { ApproveButton(review: review, mine: a.userHasApproved == true) } }
+        .toolbar { ToolbarItem { menu(mr) } }
+        .commentBar(session.canWrite) { sheet = .comment } beside: {
+            if mr.state == "opened" {
+                if !review.drafts.isEmpty || wide {
+                    FinishButton(review: review) { sheet = .finish }
+                } else if let a = review.approvals, a.userHasApproved == true || a.userCanApprove == true { ApproveButton(review: review, mine: a.userHasApproved == true) }
+            }
         }
     }
 

@@ -97,12 +97,8 @@ public struct EpicScreen: View {
             }
             .follows(talk)
             .refreshable { await load() }
-            .toolbar {
-                if session.canWrite {
-                    ToolbarItem(placement: .bottomBar) { CommentField { sheet = .comment } }
-                    ToolbarSpacer(.flexible, placement: .bottomBar)
-                    ToolbarItem(placement: .bottomBar) { Button { Task { await set(["state_event": open ? "close" : "reopen"]) } } label: { Text(open ? T.issueClose : T.issueReopen).fontWeight(.semibold) } }
-                }
+            .commentBar(session.canWrite) { sheet = .comment } beside: {
+                Button { Task { await set(["state_event": open ? "close" : "reopen"]) } } label: { Text(open ? T.issueClose : T.issueReopen).fontWeight(.semibold) }
             }
         }
         .screen("&\(iid)")
