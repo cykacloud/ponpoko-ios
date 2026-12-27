@@ -92,7 +92,7 @@ public struct MembersScreen: View {
         // the person's page is one tap away for those who can't change anything, and in the menu for those who can
         return Button { if changes { sheet = .change(m) } else { router.open(.user(m.user.username)) } } label: {
             NamedRow(m.user.name, ["@" + m.user.username, m.source.map { T.memberFrom(group: $0) }].compactMap(\.self).joined(separator: " · ")) { Avatar(m.user, size: 40) } trail: {
-                VStack(alignment: .trailing, spacing: 2) {
+                Trail {
                     Text(Rank.words(m.level)).font(.subheadline).foregroundStyle(.secondary)
                     if let day = m.expires { Text(T.dayUntil(day: Day.words(day))).font(.footnote).foregroundStyle(Theme.warn) }
                 }

@@ -288,7 +288,7 @@ private struct LinkEditor: View {
     @State private var kind = Release.Link.Kind.other
 
     var body: some View {
-        EditSheet(T.releaseLinkNew, confirm: T.commonCreate, ready: !name.isEmpty && URL(string: url)?.scheme != nil, save: save) {
+        EditSheet(T.releaseLinkNew, confirm: T.commonCreate, ready: !name.isEmpty && url.asAddress != nil, save: save) {
             Section {
                 TextField(T.releaseLinkName, text: $name)
                 CodeField(T.commonAddress, "https://", text: $url).keyboardType(.URL)
@@ -299,7 +299,7 @@ private struct LinkEditor: View {
     }
 
     private func save() async -> Bool {
-        guard await work.act(nil, { _ = try await session.gitlab.get(Calls.addLink(project, release: tag, name: name, url: url, kind)) }) else { return false }
+        guard await work.act(nil, { _ = try await session.gitlab.get(Calls.addLink(project, release: tag, name: name, url: url.asAddress ?? url, kind)) }) else { return false }
         session.changes += 1
         return true
     }

@@ -4,6 +4,11 @@ import XCTest
 final class OutsideTaps: Taps {
     let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
 
+    /// The app's icon and its widgets go by the same name; only the size tells them apart.
+    private func named(widgets: Bool) -> [XCUIElement] {
+        home.icons.matching(identifier: "Ponpoko").allElementsBoundByIndex.filter { $0.isHittable && ($0.frame.width > 120) == widgets }
+    }
+
     /// Puts the app's widget on the home screen as a person does: `page` counts the pictures in the system's gallery.
     private func add(_ page: Int, _ name: String) {
         home.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.76)).press(forDuration: 2)
@@ -36,6 +41,7 @@ final class OutsideTaps: Taps {
         add(3, "run")
         sleep(3)
         shot("home", of: home)
+        XCTAssertEqual(named(widgets: true).count, 2)
     }
 
     /// A followed pipeline: the card in the Island and on the lock screen.
@@ -63,9 +69,8 @@ final class OutsideTaps: Taps {
         see("Inbox", .button)
         XCUIDevice.shared.press(.home)
         sleep(2)
-        // a widget goes by the app's name too, and stands before it
-        let icons = home.icons.matching(identifier: "Ponpoko")
-        icons.element(boundBy: icons.count - 1).press(forDuration: 1.3)
+        guard let icon = named(widgets: false).first else { return XCTFail("no icon on the first page") }
+        icon.press(forDuration: 1.3)
         shot("menu", of: home)
         home.buttons.matching(NSPredicate(format: "label BEGINSWITH 'New issue'")).firstMatch.tap()
         see("Project")

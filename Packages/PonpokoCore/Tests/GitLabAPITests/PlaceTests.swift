@@ -60,6 +60,13 @@ import Testing
         #expect(place("https://elsewhere.org/a/b/-/issues/7") == nil)
     }
 
+    @Test func completesAnAddress() {
+        #expect("hoshi.example/look".asAddress == "https://hoshi.example/look")
+        #expect(" http://localhost:3000/hook ".asAddress == "http://localhost:3000/hook")
+        #expect("https://hoshi.example?a=1".asAddress == "https://hoshi.example?a=1")
+        for no in ["", " ", "https:", "https:/", "https://", "two words", "/look"] { #expect(no.asAddress == nil, "\(no)") }
+    }
+
     @Test func knowsAnInstanceUnderAPath() {
         let under = Instance(url: URL(string: "https://example.org/git")!)
         #expect(Place(url: URL(string: "https://example.org/git/a/b/-/jobs/5")!, on: under) == .job("a/b", 5))

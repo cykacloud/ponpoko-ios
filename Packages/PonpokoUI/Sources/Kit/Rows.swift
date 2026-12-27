@@ -263,7 +263,7 @@ public struct PipelineRow: View {
         let status = Status(pipeline.status)
         PlaceLink(.pipeline(ProjectID(path: project), pipeline.id), web: pipeline.webUrl.flatMap(URL.init(string:))) {
             NamedRow(name ?? pipeline.name ?? status.word, line) { StatusMark(status, size: 30) } trail: {
-                VStack(alignment: .trailing, spacing: 2) {
+                Trail {
                     if let date = pipeline.createdAt { Text(Ago.words(date)).lineLimit(1) }
                     if let length = pipeline.duration { Text(Ago.length(length)).monospacedDigit() }
                 }
@@ -521,4 +521,12 @@ public struct FoundRow: View {
         }
         .accessibilityElement(children: .combine)
     }
+}
+
+/// Two short lines at the end of a row. With large letters the end of a row stands under its name, and they start from the left.
+public struct Trail<Content: View>: View {
+    @Environment(\.dynamicTypeSize) private var type
+    @ViewBuilder var content: Content
+    public init(@ViewBuilder content: () -> Content) { self.content = content() }
+    public var body: some View { VStack(alignment: type.isAccessibilitySize ? .leading : .trailing, spacing: 2) { content } }
 }

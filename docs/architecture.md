@@ -60,6 +60,10 @@ which then asks GitLab itself; the last answers lie there as `Glimpses`, so a wi
 connection. A tap leads back through a `Door`, an address like `ponpoko://section?name=inbox`. Where the group is missing,
 because the app was signed without it, the app keeps working by itself and says why widgets can't.
 
+All but `Markup` of the core is one dynamic library that lies in the app once and serves the app and both extensions; linked
+into each of them it would be downloaded three times. `scripts/ipa.sh` refuses a build whose library didn't get in: such an
+app wouldn't start.
+
 `Courier` looks for new to-dos when iOS wakes the app, tells about each of them once, and takes back what has been dealt with
 elsewhere. A followed pipeline is asked about for as long as the system lets the app run.
 

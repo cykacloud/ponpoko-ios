@@ -14,7 +14,8 @@
         "Feature flags, Pages and Terraform states.",
         "Incidents: how bad it is and what happened, by the hour.",
         "New projects, groups and forks right from the app.",
-        "The download is smaller for what it holds, and leaving an account now takes its pictures away too."
+        "Less empty space over every page. The download is a little smaller, though there is much more in it.",
+        "Leaving an account now takes its pictures away too."
       ],
       "ru": [
         "Релизы: написать новый, собрать описание из коммитов, добавить ссылки, скачать файлы.",
@@ -27,7 +28,8 @@
         "Фича-флаги, Pages и состояния Terraform.",
         "Инциденты: насколько всё плохо и что происходило, по часам.",
         "Новые проекты, группы и форки прямо из приложения.",
-        "Приложение весит меньше, чем могло бы, а выход из аккаунта теперь убирает и его картинки."
+        "Меньше пустого места над каждой страницей. Приложение стало чуть легче, хотя умеет намного больше.",
+        "Выход из аккаунта теперь убирает и его картинки."
       ]
     }
   },

@@ -31,7 +31,7 @@ final class ShipTaps: Taps {
         tap("More")
         tap("Delete release")
         shot("ask")
-        app.sheets.buttons["Delete release"].firstMatch.exists ? app.sheets.buttons["Delete release"].firstMatch.tap() : app.buttons["Delete release"].firstMatch.tap()
+        app.buttons["Delete"].firstMatch.tap()
         XCTAssert(holds("Fixed").waitForExistence(timeout: 6))
         XCTAssertFalse(holds("v3.3.0").exists)
         shot("list")

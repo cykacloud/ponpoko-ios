@@ -218,7 +218,7 @@ private struct HookEditor: View {
     }
 
     var body: some View {
-        EditSheet(hook == nil ? T.hookNew : T.commonEdit, confirm: hook == nil ? T.commonCreate : T.commonSave, ready: URL(string: url)?.host() != nil && !events.isEmpty,
+        EditSheet(hook == nil ? T.hookNew : T.commonEdit, confirm: hook == nil ? T.commonCreate : T.commonSave, ready: url.asAddress != nil && !events.isEmpty,
                   removal: nil, save: save) {
             Section {
                 CodeField(T.commonAddress, "https://", text: $url, lines: 1...3).keyboardType(.URL)
@@ -237,7 +237,7 @@ private struct HookEditor: View {
     }
 
     private func save() async -> Bool {
-        var fields: [String: JSON] = ["url": .string(url), "name": .string(name), "description": .string(about), "enable_ssl_verification": .bool(checks), "push_events_branch_filter": .string(mask), "branch_filter_strategy": .string(mask.isEmpty ? "all_branches" : "wildcard")]
+        var fields: [String: JSON] = ["url": .string(url.asAddress ?? url), "name": .string(name), "description": .string(about), "enable_ssl_verification": .bool(checks), "push_events_branch_filter": .string(mask), "branch_filter_strategy": .string(mask.isEmpty ? "all_branches" : "wildcard")]
         for e in Hook.Event.all(space) { fields[e.rawValue] = .bool(events.contains(e)) }
         if !token.isEmpty { fields["token"] = .string(token) }
         var one: Hook?

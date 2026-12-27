@@ -152,4 +152,31 @@ extension Sandbox {
         } catch { _ = try? await gitlab.run(Calls.delete(project, issue: one.iid)); throw error }
         try await gitlab.run(Calls.delete(project, issue: one.iid))
     }
+
+    /// Takes away for good what a test has made: a server keeps a deleted project for some days otherwise.
+    private func erase(_ id: Int) async {
+        let space = Space.project(ProjectID(id))
+        _ = try? await gitlab.run(Calls.delete(space))
+        for _ in 0..<5 {
+            guard let left = try? await gitlab.get(Calls.settings(space)) else { return }
+            _ = try? await gitlab.run(Endpoint<Nothing>(.delete, space.path, query: ["permanently_remove": "true", "full_path": left.text("path_with_namespace")]))
+            try? await Task.sleep(for: .seconds(2))
+        }
+    }
+
+    /// Without a group: one of the first level can't be taken away at once.
+    @Test func aProjectAndItsCopy() async throws {
+        let name = "ponpoko-test-\(now)", me = try await gitlab.get(Calls.me).username
+        #expect(try await gitlab.page(Calls.namespaces(me)).items.contains { $0.fullPath == me && $0.kind == "user" })
+        let one = try await gitlab.get(Calls.createProject(["name": .string(name), "path": .string(name), "visibility": "private", "initialize_with_readme": true]))
+        var copy: Project?
+        do {
+            #expect(one.pathWithNamespace == "\(me)/\(name)" && one.defaultBranch != nil)
+            copy = try await gitlab.get(Calls.fork(ProjectID(one.id), ["name": .string(name + "-copy"), "path": .string(name + "-copy"), "namespace_path": .string(me), "visibility": "private"]))
+            #expect(copy?.pathWithNamespace == "\(me)/\(name)-copy")
+        } catch { await erase(one.id); throw error }
+        if let copy { await erase(copy.id) }
+        await erase(one.id)
+        await #expect(throws: Failure.self) { try await gitlab.get(Calls.settings(.project(ProjectID(one.id)))) }
+    }
 }

@@ -241,7 +241,7 @@ private struct EnvironmentEditor: View {
     }
 
     var body: some View {
-        EditSheet(environment == nil ? T.environmentNew : T.commonEdit, confirm: environment == nil ? T.commonCreate : T.commonSave, ready: !name.isEmpty && (url.isEmpty || URL(string: url)?.scheme != nil), save: save) {
+        EditSheet(environment == nil ? T.environmentNew : T.commonEdit, confirm: environment == nil ? T.commonCreate : T.commonSave, ready: !name.isEmpty && (url.isEmpty || url.asAddress != nil), save: save) {
             Section {
                 // the name is what jobs call it by, and stays
                 if environment == nil { CodeField(T.environmentName, "staging", text: $name) }
@@ -255,7 +255,7 @@ private struct EnvironmentEditor: View {
 
     private func save() async -> Bool {
         var one: DeployEnvironment?
-        var fields: [String: JSON] = ["external_url": .string(url), "tier": .string(tier)]
+        var fields: [String: JSON] = ["external_url": .string(url.asAddress ?? ""), "tier": .string(tier)]
         if environment != nil || !about.isEmpty { fields["description"] = .string(about) }
         let ok = await work.act(environment == nil ? T.environmentCreated : nil) {
             one = try await session.gitlab.get(environment.map { Calls.update(project, environment: $0.id, fields) } ?? Calls.createEnvironment(project, fields.merging(["name": .string(name)]) { $1 }))

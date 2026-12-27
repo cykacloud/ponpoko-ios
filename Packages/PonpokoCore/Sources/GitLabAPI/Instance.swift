@@ -102,3 +102,13 @@ public struct Instance: Hashable, Codable, Sendable {
         "\(url.scheme ?? "https")://\(url.host() ?? "")" + (url.port.map { ":\($0)" } ?? "")
     }
 }
+
+extension String {
+    /// What a person means by an address in a field: `example.com/look` is as good as `https://example.com/look`. Nil if it isn't one.
+    public var asAddress: String? {
+        let text = trimmingCharacters(in: .whitespacesAndNewlines), whole = text.contains("://") ? text : "https://" + text
+        // "https:" on its way to "https://" isn't a host yet
+        guard !text.contains(where: \.isWhitespace), whole == text || !text.lowercased().hasPrefix("http:") && !text.lowercased().hasPrefix("https:"), let host = URL(string: whole)?.host(), !host.isEmpty else { return nil }
+        return whole
+    }
+}
