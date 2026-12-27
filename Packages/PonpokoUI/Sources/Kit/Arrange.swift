@@ -5,14 +5,21 @@ import Vault
 
 public extension Preferences.Place {
     var title: String {
-        switch self { case .home: T.homeTitle; case .inbox: T.inboxTitle; case .reviews: T.reviewsTab; case .issues: T.issuesTitle; case .projects: T.projectsTitle; case .pipelines: T.pipelinesTab; case .activity: T.homeActivity; case .snippets: T.snippetsTitle; case .profile: T.profileTitle; case .settings: T.settingsTitle }
+        switch self { case .home: T.homeTitle; case .inbox: T.inboxTitle; case .reviews: T.reviewsTab; case .issues: T.issuesTitle; case .projects: T.projectsTitle; case .pipelines: T.pipelinesTab; case .activity: T.homeActivity; case .snippets: T.snippetsTitle; case .duo: "GitLab Duo"; case .admin: T.adminTitle; case .profile: T.profileTitle; case .settings: T.settingsTitle }
     }
     var icon: Icon {
-        switch self { case .home: .home; case .inbox: .inbox; case .reviews: .gitPullRequest; case .issues: .circleDot; case .projects: .folders; case .pipelines: .rocket; case .activity: .activity; case .snippets: .snippet; case .profile: .userFilled; case .settings: .settings }
+        switch self { case .home: .home; case .inbox: .inbox; case .reviews: .gitPullRequest; case .issues: .circleDot; case .projects: .folders; case .pipelines: .rocket; case .activity: .activity; case .snippets: .snippet; case .duo: .duo; case .admin: .gears; case .profile: .userFilled; case .settings: .settings }
     }
     var color: Color {
-        switch self { case .home: .blue; case .inbox: .blue; case .reviews: .indigo; case .issues: .green; case .projects: .orange; case .pipelines: .teal; case .activity: .pink; case .snippets: .purple; case .profile: .indigo; case .settings: .gray }
+        switch self { case .home: .blue; case .inbox: .blue; case .reviews: .indigo; case .issues: .green; case .projects: .orange; case .pipelines: .teal; case .activity: .pink; case .snippets: .purple; case .duo: .purple; case .admin: .indigo; case .profile: .indigo; case .settings: .gray }
     }
+}
+
+public extension Session {
+    /// The sections there are for this person: running the instance is for its administrators, and Duo for those GitLab gives it to.
+    var offers: [Preferences.Place] { Preferences.Place.allCases.filter { switch $0 { case .admin: runs; case .duo: server.duo == true; default: true } } }
+    /// This person runs the instance.
+    var runs: Bool { me.isAdmin == true || server.admin == true }
 }
 
 public extension Preferences.Card {

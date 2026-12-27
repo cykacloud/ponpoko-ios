@@ -6,7 +6,7 @@ import GitLabAPI
 public struct Preferences: Codable, Sendable, Hashable {
     public enum Look: String, Codable, Sendable, CaseIterable { case system, light, dark }
     public enum Density: String, Codable, Sendable, CaseIterable { case roomy, compact }
-    public enum Place: String, Codable, Sendable, CaseIterable { case home, inbox, reviews, issues, projects, pipelines, activity, snippets, profile, settings }
+    public enum Place: String, Codable, Sendable, CaseIterable { case home, inbox, reviews, issues, projects, pipelines, activity, snippets, duo, admin, profile, settings }
     public enum Card: String, Codable, Sendable, CaseIterable { case attention, reviews, mine, issues, pipelines, projects, activity, places, questions }
     /// What shows a followed pipeline on the lock screen: the system's own card of a running task, or ours with stages.
     public enum Following: String, Codable, Sendable, CaseIterable { case system, own }

@@ -145,7 +145,7 @@ public struct HomeScreen: View {
 
     /// Sections that have no tab of their own.
     @ViewBuilder private var places: some View {
-        let rest = Preferences.Place.allCases.filter { !work.preferences.tabs.contains($0) && $0 != .settings && $0 != .profile && $0 != .home }
+        let rest = session.offers.filter { !work.preferences.tabs.contains($0) && $0 != .settings && $0 != .profile && $0 != .home }
         if !rest.isEmpty {
             VStack(spacing: 0) {
                 ForEach(rest, id: \.self) { place in

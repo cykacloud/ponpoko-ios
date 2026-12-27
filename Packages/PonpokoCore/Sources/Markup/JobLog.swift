@@ -165,13 +165,42 @@ public struct JobLog: Sendable {
         return s
     }
 
-    /// Where to look first when a job has failed.
-    public var firstError: Int? {
+    private static func isTrouble(_ line: Line) -> Bool {
         let strong = /(?i)(^|[^a-z])(error|fatal|panic|exception|traceback|failed|failure)([^a-z]|$)/
         let weak = /(?i)(0 (errors|failed|failures))|(no errors)|(errors?: 0)|(--fail)/
-        return lines.first { l in
-            let t = l.text
-            return l.opens == nil && t.contains(strong) && !t.contains(weak)
-        }?.id ?? lines.last { $0.text.hasPrefix("ERROR:") }?.id
+        let t = line.text
+        return line.opens == nil && t.contains(strong) && !t.contains(weak)
+    }
+
+    /// Where to look first when a job has failed.
+    public var firstError: Int? { lines.first(where: Self.isTrouble)?.id ?? lines.last { $0.text.hasPrefix("ERROR:") }?.id }
+
+    /// The part of the log that tells why it ended as it did, in about `most` characters: the first error with what stands
+    /// around it, how it ended, and as many of the other errors as fit. For a reader with little room, as the phone's own model is.
+    public func excerpt(_ most: Int = 6000) -> String {
+        // what the runner tidies up afterwards has nothing to say
+        let service = Set(sections.filter { $0.name.hasPrefix("cleanup") || $0.name.hasPrefix("prepare") || $0.name.hasPrefix("get_sources") || $0.name.hasPrefix("restore_cache") }.map(\.id))
+        let useful = lines.filter { l in !l.inside.contains(where: service.contains) && !(l.opens.map(service.contains) ?? false) && !l.text.trimmingCharacters(in: .whitespaces).isEmpty }
+        let troubles = useful.indices.filter { Self.isTrouble(useful[$0]) }
+        var taken: Set<Int> = [], room = most
+        func take(_ range: Range<Int>) {
+            for i in range where useful.indices.contains(i) && !taken.contains(i) {
+                let size = min(useful[i].text.count, 240) + 1
+                guard size <= room else { return }
+                taken.insert(i)
+                room -= size
+            }
+        }
+        if let first = troubles.first { take(first - 6..<first + 14) }
+        take(useful.count - 16..<useful.count)
+        for i in troubles.dropFirst() { take(i - 1..<i + 4) }
+        if troubles.isEmpty { for end in stride(from: useful.count - 16, to: 0, by: -10) where room > 200 { take(end - 10..<end) } }
+        var out = "", last: Int?
+        for i in taken.sorted() {
+            if let last, i > last + 1 { out += "…\n" }
+            out += useful[i].text.prefix(240) + "\n"
+            last = i
+        }
+        return out
     }
 }

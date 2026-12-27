@@ -45,6 +45,66 @@ extension T {
     public static var activityEmpty: String { say("activity.empty") }
     /// Mine
     public static var activityMine: String { say("activity.mine") }
+    /// Announcements
+    public static var adminAnnouncements: String { say("admin.announcements") }
+    /// Appearance
+    public static var adminAppearance: String { say("admin.appearance") }
+    /// Applications
+    public static var adminApplications: String { say("admin.applications") }
+    /// Audit log
+    public static var adminAudit: String { say("admin.audit") }
+    /// Background jobs
+    public static var adminBackground: String { say("admin.background") }
+    /// Recently active
+    public static var adminByActivity: String { say("admin.byActivity") }
+    /// Newest first
+    public static var adminByAge: String { say("admin.byAge") }
+    /// Largest first
+    public static var adminBySize: String { say("admin.bySize") }
+    /// GitLab wants one more key
+    public static var adminClosed: String { say("admin.closed") }
+    /// This instance has Admin Mode on, and signing in through the browser doesn't get past it. Sign in with a token that has the api and admin_mode scopes.
+    public static var adminClosedOAuth: String { say("admin.closedOAuth") }
+    /// This instance has Admin Mode on, so a token needs the admin_mode scope too. Create a new one and sign in with it again.
+    public static var adminClosedText: String { say("admin.closedText") }
+    /// Background jobs have stopped
+    public static var adminDown: String { say("admin.down") }
+    /// No worker answers. Pipelines, emails and webhooks wait until Sidekiq is started again.
+    public static var adminDownText: String { say("admin.downText") }
+    /// The licence has expired
+    public static var adminExpired: String { say("admin.expired") }
+    /// For every project
+    public static var adminForAll: String { say("admin.forAll") }
+    /// What is set here works in every project of the instance.
+    public static var adminForAllText: String { say("admin.forAllText") }
+    /// Groups
+    public static var adminGroups: String { say("admin.groups") }
+    /// Search every group
+    public static var adminGroupsSearch: String { say("admin.groupsSearch") }
+    /// Background jobs are running late
+    public static var adminLate: String { say("admin.late") }
+    /// Create a token
+    public static var adminNewToken: String { say("admin.newToken") }
+    /// No groups yet
+    public static var adminNoGroups: String { say("admin.noGroups") }
+    /// Comments
+    public static var adminNotes: String { say("admin.notes") }
+    /// People
+    public static var adminPeople: String { say("admin.people") }
+    /// {plan}, until {day}
+    public static func adminPlan(day: String, plan: String) -> String { say("admin.plan", ["day": day, "plan": plan]) }
+    /// Search every project
+    public static var adminProjectsSearch: String { say("admin.projectsSearch") }
+    /// Settings
+    public static var adminSettings: String { say("admin.settings") }
+    /// {count} migrations have stopped
+    public static func adminStuck(count: Int) -> String { say("admin.stuck", count: count, [:]) }
+    /// Admin
+    public static var adminTitle: String { say("admin.title") }
+    /// People
+    public static var adminUsers: String { say("admin.users") }
+    /// {count} people are waiting to be let in
+    public static func adminWaiting(count: Int) -> String { say("admin.waiting", count: count, [:]) }
     /// Caution
     public static var alertCaution: String { say("alert.caution") }
     /// Important
@@ -55,6 +115,36 @@ extension T {
     public static var alertTip: String { say("alert.tip") }
     /// Warning
     public static var alertWarning: String { say("alert.warning") }
+    /// Analytics
+    public static var analyticsTitle: String { say("analytics.title") }
+    /// Bar on top
+    public static var announcementBanner: String { say("announcement.banner") }
+    /// Can be closed
+    public static var announcementCloses: String { say("announcement.closes") }
+    /// Colour
+    public static var announcementColour: String { say("announcement.colour") }
+    /// Delete the announcement?
+    public static var announcementDeleteAsk: String { say("announcement.deleteAsk") }
+    /// From
+    public static var announcementFrom: String { say("announcement.from") }
+    /// New announcement
+    public static var announcementNew: String { say("announcement.new") }
+    /// Note in the corner
+    public static var announcementNotice: String { say("announcement.notice") }
+    /// Only on pages
+    public static var announcementPath: String { say("announcement.path") }
+    /// Empty shows it everywhere. An asterisk stands for anything: /group/*
+    public static var announcementPathText: String { say("announcement.pathText") }
+    /// On air
+    public static var announcementShown: String { say("announcement.shown") }
+    /// What to say
+    public static var announcementText: String { say("announcement.text") }
+    /// Until
+    public static var announcementTo: String { say("announcement.to") }
+    /// Everybody sees them on top of the pages: maintenance, an update, a new rule.
+    public static var announcementsAbout: String { say("announcements.about") }
+    /// No announcements
+    public static var announcementsNone: String { say("announcements.none") }
     /// Container image
     public static var assetImage: String { say("asset.image") }
     /// Something else
@@ -63,6 +153,32 @@ extension T {
     public static var assetPackage: String { say("asset.package") }
     /// Instructions
     public static var assetRunbook: String { say("asset.runbook") }
+    /// Nothing in the log yet
+    public static var auditNone: String { say("audit.none") }
+    /// {busy} of {of} busy
+    public static func backgroundBusy(busy: String, of: String) -> String { say("background.busy", ["busy": busy, "of": of]) }
+    /// Given up
+    public static var backgroundDead: String { say("background.dead") }
+    /// Failed jobs are tried again. Those that never worked out are given up.
+    public static var backgroundDeadText: String { say("background.deadText") }
+    /// Done
+    public static var backgroundDone: String { say("background.done") }
+    /// Empty
+    public static var backgroundEmpty: String { say("background.empty") }
+    /// Failed
+    public static var backgroundFailed: String { say("background.failed") }
+    /// Database migrations
+    public static var backgroundMigrations: String { say("background.migrations") }
+    /// They run after an update of GitLab. The next update waits until they are over.
+    public static var backgroundMigrationsText: String { say("background.migrationsText") }
+    /// Queues
+    public static var backgroundQueues: String { say("background.queues") }
+    /// Started {time}
+    public static func backgroundSince(time: String) -> String { say("background.since", ["time": time]) }
+    /// {count} jobs waiting
+    public static func backgroundWaiting(count: Int) -> String { say("background.waiting", count: count, [:]) }
+    /// Workers
+    public static var backgroundWorkers: String { say("background.workers") }
     /// Add a column
     public static var boardAddColumn: String { say("board.addColumn") }
     /// Delete board
@@ -173,6 +289,38 @@ extension T {
     public static var ciTimeout: String { say("ci.timeout") }
     /// A job that runs longer is stopped.
     public static var ciTimeoutText: String { say("ci.timeoutText") }
+    /// Redirect addresses
+    public static var clientCallback: String { say("client.callback") }
+    /// One on each line.
+    public static var clientCallbackText: String { say("client.callbackText") }
+    /// Confidential
+    public static var clientConfidential: String { say("client.confidential") }
+    /// For services with a server of their own. Apps on phones and computers can’t keep a secret.
+    public static var clientConfidentialText: String { say("client.confidentialText") }
+    /// Copy application ID
+    public static var clientCopy: String { say("client.copy") }
+    /// Delete {name}?
+    public static func clientDeleteAsk(name: String) -> String { say("client.deleteAsk", ["name": name]) }
+    /// Everybody who signed in through it is signed out there.
+    public static var clientDeleteText: String { say("client.deleteText") }
+    /// Application ID
+    public static var clientId: String { say("client.id") }
+    /// New application
+    public static var clientNew: String { say("client.new") }
+    /// Secret
+    public static var clientSecret: String { say("client.secret") }
+    /// Invite to Ponpoko
+    public static var clientsInvite: String { say("clients.invite") }
+    /// A QR code or a link that sets the app up for this GitLab. A colleague signs in through the browser, without a token.
+    public static var clientsInviteText: String { say("clients.inviteText") }
+    /// No applications yet
+    public static var clientsNone: String { say("clients.none") }
+    /// Register Ponpoko here
+    public static var clientsRegister: String { say("clients.register") }
+    /// One tap, and everybody on this GitLab can sign in to the app through the browser instead of a token.
+    public static var clientsRegisterText: String { say("clients.registerText") }
+    /// Ponpoko is registered
+    public static var clientsRegistered: String { say("clients.registered") }
     /// A column holds the open issues with its label.
     public static var columnHint: String { say("column.hint") }
     /// Move left
@@ -261,6 +409,8 @@ extension T {
     public static var commonFolded: String { say("common.folded") }
     /// More
     public static var commonMore: String { say("common.more") }
+    /// Name
+    public static var commonName: String { say("common.name") }
     /// Next
     public static var commonNext: String { say("common.next") }
     /// No
@@ -273,8 +423,12 @@ extension T {
     public static var commonNone: String { say("common.none") }
     /// now
     public static var commonNow: String { say("common.now") }
+    /// Off
+    public static var commonOff: String { say("common.off") }
     /// Showing what was here {time}
     public static func commonOld(time: String) -> String { say("common.old", ["time": time]) }
+    /// On
+    public static var commonOn: String { say("common.on") }
     /// Unfolded
     public static var commonOpened: String { say("common.opened") }
     /// Picture
@@ -375,6 +529,24 @@ extension T {
     public static var dayToday: String { say("day.today") }
     /// until {day}
     public static func dayUntil(day: String) -> String { say("day.until", ["day": day]) }
+    /// No dependencies found
+    public static var dependenciesNone: String { say("dependencies.none") }
+    /// Dependency scanning in CI fills this list.
+    public static var dependenciesNoneText: String { say("dependencies.noneText") }
+    /// Search dependencies
+    public static var dependenciesSearch: String { say("dependencies.search") }
+    /// Dependencies
+    public static var dependenciesTitle: String { say("dependencies.title") }
+    /// With vulnerabilities
+    public static var dependenciesWeak: String { say("dependencies.weak") }
+    /// File
+    public static var dependencyFile: String { say("dependency.file") }
+    /// Licence
+    public static var dependencyLicence: String { say("dependency.licence") }
+    /// Package manager
+    public static var dependencyManager: String { say("dependency.manager") }
+    /// Version
+    public static var dependencyVersion: String { say("dependency.version") }
     /// A login and a password for a machine that pulls code, images or packages.
     public static var deployTokensAbout: String { say("deployTokens.about") }
     /// No deploy tokens yet
@@ -419,6 +591,70 @@ extension T {
     public static var diffOnlyRenamed: String { say("diff.onlyRenamed") }
     /// The server didn't send this change: it is too large.
     public static var diffTooLarge: String { say("diff.tooLarge") }
+    /// Change failure rate
+    public static var doraFailures: String { say("dora.failures") }
+    /// Deployment frequency
+    public static var doraFrequency: String { say("dora.frequency") }
+    /// Lead time for changes
+    public static var doraLead: String { say("dora.lead") }
+    /// {number} a day
+    public static func doraPerDay(number: String) -> String { say("dora.perDay", ["number": number]) }
+    /// Time to restore
+    public static var doraRestore: String { say("dora.restore") }
+    /// The four DORA metrics: how fast and how safely code reaches production.
+    public static var doraText: String { say("dora.text") }
+    /// About this issue
+    public static var duoAboutIssue: String { say("duo.aboutIssue") }
+    /// About this job
+    public static var duoAboutJob: String { say("duo.aboutJob") }
+    /// About this merge request
+    public static var duoAboutMerge: String { say("duo.aboutMerge") }
+    /// About this vulnerability
+    public static var duoAboutWeakness: String { say("duo.aboutWeakness") }
+    /// What does it change?
+    public static var duoAskChanges: String { say("duo.askChanges") }
+    /// How do I cache dependencies in CI?
+    public static var duoAskCi: String { say("duo.askCi") }
+    /// How dangerous is it?
+    public static var duoAskDanger: String { say("duo.askDanger") }
+    /// How do I fix it?
+    public static var duoAskFix: String { say("duo.askFix") }
+    /// How do I undo a pushed commit?
+    public static var duoAskGit: String { say("duo.askGit") }
+    /// What’s left to do?
+    public static var duoAskNext: String { say("duo.askNext") }
+    /// What makes a good merge request?
+    public static var duoAskReview: String { say("duo.askReview") }
+    /// What could break?
+    public static var duoAskRisks: String { say("duo.askRisks") }
+    /// Sum it up
+    public static var duoAskSummary: String { say("duo.askSummary") }
+    /// Why did it fail?
+    public static var duoAskWhy: String { say("duo.askWhy") }
+    /// Ask GitLab Duo
+    public static var duoExplain: String { say("duo.explain") }
+    /// Ask about anything
+    public static var duoHello: String { say("duo.hello") }
+    /// GitLab Duo answers on your server. It can be wrong.
+    public static var duoHelloText: String { say("duo.helloText") }
+    /// No answer came. Try once more.
+    public static var duoLost: String { say("duo.lost") }
+    /// New chat
+    public static var duoNew: String { say("duo.new") }
+    /// No chats yet
+    public static var duoNoTalks: String { say("duo.noTalks") }
+    /// Message
+    public static var duoPrompt: String { say("duo.prompt") }
+    /// Send
+    public static var duoSend: String { say("duo.send") }
+    /// Stop
+    public static var duoStop: String { say("duo.stop") }
+    /// Chats
+    public static var duoTalks: String { say("duo.talks") }
+    /// Thinking…
+    public static var duoThinking: String { say("duo.thinking") }
+    /// Untitled
+    public static var duoUntitled: String { say("duo.untitled") }
     /// Comment
     public static var editorComment: String { say("editor.comment") }
     /// Move line down
@@ -637,6 +873,10 @@ extension T {
     public static var filterTurned: String { say("filter.turned") }
     /// Any milestone
     public static var filterWithMilestone: String { say("filter.withMilestone") }
+    /// The scanners found nothing
+    public static var findingsNone: String { say("findings.none") }
+    /// Security findings
+    public static var findingsTitle: String { say("findings.title") }
     /// Delete the flag {name}?
     public static func flagDeleteAsk(name: String) -> String { say("flag.deleteAsk", ["name": name]) }
     /// Code that asks for it gets “off”.
@@ -871,6 +1111,8 @@ extension T {
     public static var hookTokens: String { say("hook.tokens") }
     /// Next try {time}
     public static func hookUntil(time: String) -> String { say("hook.until", ["time": time]) }
+    /// Repository updates
+    public static var hookUpdates: String { say("hook.updates") }
     /// Vulnerabilities
     public static var hookVulnerability: String { say("hook.vulnerability") }
     /// Sent
@@ -977,6 +1219,128 @@ extension T {
     public static var incidentWhat: String { say("incident.what") }
     /// When
     public static var incidentWhen: String { say("incident.when") }
+    /// Issues closed
+    public static var insightClosed: String { say("insight.closed") }
+    /// Cycle time
+    public static var insightCycle: String { say("insight.cycle") }
+    /// Failed
+    public static var insightFailed: String { say("insight.failed") }
+    /// Languages
+    public static var insightLanguages: String { say("insight.languages") }
+    /// Lead time
+    public static var insightLead: String { say("insight.lead") }
+    /// {part} less than before
+    public static func insightLess(part: String) -> String { say("insight.less", ["part": part]) }
+    /// Merged
+    public static var insightMerged: String { say("insight.merged") }
+    /// Month
+    public static var insightMonth: String { say("insight.month") }
+    /// {part} more than before
+    public static func insightMore(part: String) -> String { say("insight.more", ["part": part]) }
+    /// Not passed
+    public static var insightNotPassed: String { say("insight.notPassed") }
+    /// Issues opened
+    public static var insightOpened: String { say("insight.opened") }
+    /// Passed
+    public static var insightPassed: String { say("insight.passed") }
+    /// passed of {count}
+    public static func insightPassedOf(count: Int) -> String { say("insight.passedOf", count: count, [:]) }
+    /// Contributors
+    public static var insightPeople: String { say("insight.people") }
+    /// By commits in the default branch, of all time.
+    public static var insightPeopleText: String { say("insight.peopleText") }
+    /// Others
+    public static var insightRest: String { say("insight.rest") }
+    /// Same as before
+    public static var insightSame: String { say("insight.same") }
+    /// Slowest jobs
+    public static var insightSlow: String { say("insight.slow") }
+    /// At worst
+    public static var insightSlowest: String { say("insight.slowest") }
+    /// Stopped
+    public static var insightStopped: String { say("insight.stopped") }
+    /// Usually takes
+    public static var insightUsual: String { say("insight.usual") }
+    /// Time to merge
+    public static var insightWaiting: String { say("insight.waiting") }
+    /// Week
+    public static var insightWeek: String { say("insight.week") }
+    /// Year
+    public static var insightYear: String { say("insight.year") }
+    /// Approve new accounts by hand
+    public static var instanceApprove: String { say("instance.approve") }
+    /// Artifacts size limit
+    public static var instanceArtifacts: String { say("instance.artifacts") }
+    /// Keep artifacts for
+    public static var instanceArtifactsLife: String { say("instance.artifactsLife") }
+    /// As in CI: 30 days, 2 weeks, 12 hours. 0 keeps them forever.
+    public static var instanceArtifactsLifeText: String { say("instance.artifactsLifeText") }
+    /// Attachment size limit
+    public static var instanceAttachment: String { say("instance.attachment") }
+    /// Email confirmation
+    public static var instanceConfirm: String { say("instance.confirm") }
+    /// Before signing in
+    public static var instanceConfirmHard: String { say("instance.confirmHard") }
+    /// Off
+    public static var instanceConfirmOff: String { say("instance.confirmOff") }
+    /// Within three days
+    public static var instanceConfirmSoft: String { say("instance.confirmSoft") }
+    /// Signing in
+    public static var instanceDoor: String { say("instance.door") }
+    /// External by default
+    public static var instanceExternal: String { say("instance.external") }
+    /// Two-factor grace period
+    public static var instanceGrace: String { say("instance.grace") }
+    /// Hours a person can go on without it. 0 asks for it at once.
+    public static var instanceGraceText: String { say("instance.graceText") }
+    /// Pictures of people by their email, from gravatar.com.
+    public static var instanceGravatar: String { say("instance.gravatar") }
+    /// Group visibility
+    public static var instanceGroupReach: String { say("instance.groupReach") }
+    /// Can create top-level groups
+    public static var instanceGroups: String { say("instance.groups") }
+    /// Keep after deletion
+    public static var instanceKept: String { say("instance.kept") }
+    /// Days a deleted project or group can still be restored.
+    public static var instanceKeptText: String { say("instance.keptText") }
+    /// In megabytes.
+    public static var instanceMegabytes: String { say("instance.megabytes") }
+    /// Admin Mode
+    public static var instanceMode: String { say("instance.mode") }
+    /// Administrators confirm their password before admin pages. A token then needs the admin_mode scope.
+    public static var instanceModeText: String { say("instance.modeText") }
+    /// New projects and groups
+    public static var instanceNew: String { say("instance.new") }
+    /// Sign in with a password
+    public static var instancePassword: String { say("instance.password") }
+    /// Turn it off only if everybody has another way in, SSO for example.
+    public static var instancePasswordText: String { say("instance.passwordText") }
+    /// New accounts
+    public static var instancePeople: String { say("instance.people") }
+    /// Send usage data to GitLab
+    public static var instancePing: String { say("instance.ping") }
+    /// Counts of projects, issues and features in use, without names.
+    public static var instancePingText: String { say("instance.pingText") }
+    /// Project visibility
+    public static var instanceProjectReach: String { say("instance.projectReach") }
+    /// Safety
+    public static var instanceSafety: String { say("instance.safety") }
+    /// Session length
+    public static var instanceSession: String { say("instance.session") }
+    /// In minutes. Works after GitLab is restarted.
+    public static var instanceSessionText: String { say("instance.sessionText") }
+    /// Open sign-up
+    public static var instanceSignUp: String { say("instance.signUp") }
+    /// Anybody who knows the address can create an account.
+    public static var instanceSignUpText: String { say("instance.signUpText") }
+    /// Check for updates
+    public static var instanceVersion: String { say("instance.version") }
+    /// QR code with the invitation
+    public static var inviteCode: String { say("invite.code") }
+    /// Share the link
+    public static var inviteShare: String { say("invite.share") }
+    /// Point the iPhone’s camera at it. The app must be installed already.
+    public static var inviteText: String { say("invite.text") }
     /// Close
     public static var issueClose: String { say("issue.close") }
     /// Confidential
@@ -1113,6 +1477,28 @@ extension T {
     public static var lockOpen: String { say("lock.open") }
     /// To open your GitLab
     public static var lockReason: String { say("lock.reason") }
+    /// Bars on every page
+    public static var lookBars: String { say("look.bars") }
+    /// Bottom bar
+    public static var lookFooter: String { say("look.footer") }
+    /// Background colour
+    public static var lookGround: String { say("look.ground") }
+    /// Top bar
+    public static var lookHeader: String { say("look.header") }
+    /// Hints
+    public static var lookHints: String { say("look.hints") }
+    /// Text colour
+    public static var lookInk: String { say("look.ink") }
+    /// Show in emails
+    public static var lookLetters: String { say("look.letters") }
+    /// Markdown works here.
+    public static var lookMarkdown: String { say("look.markdown") }
+    /// New project
+    public static var lookNewProject: String { say("look.newProject") }
+    /// Profile picture
+    public static var lookPicture: String { say("look.picture") }
+    /// Sign-in page
+    public static var lookSignIn: String { say("look.signIn") }
     /// Access
     public static var manageAccess: String { say("manage.access") }
     /// Pipelines
@@ -1243,6 +1629,14 @@ extension T {
     public static var mergingThreads: String { say("merging.threads") }
     /// Merge trains
     public static var mergingTrains: String { say("merging.trains") }
+    /// Failed
+    public static var migrationFailed: String { say("migration.failed") }
+    /// Pause
+    public static var migrationPause: String { say("migration.pause") }
+    /// Paused
+    public static var migrationPaused: String { say("migration.paused") }
+    /// Resume
+    public static var migrationResume: String { say("migration.resume") }
     /// Active
     public static var milestoneActive: String { say("milestone.active") }
     /// Active
@@ -1837,6 +2231,16 @@ extension T {
     public static var reachPrivate: String { say("reach.private") }
     /// Seen by anybody, without signing in.
     public static var reachPublic: String { say("reach.public") }
+    /// Mitigated another way
+    public static var reasonControl: String { say("reason.control") }
+    /// False positive
+    public static var reasonMistake: String { say("reason.mistake") }
+    /// Acceptable risk
+    public static var reasonRisk: String { say("reason.risk") }
+    /// Only used in tests
+    public static var reasonTests: String { say("reason.tests") }
+    /// Not applicable
+    public static var reasonUnrelated: String { say("reason.unrelated") }
     /// Files
     public static var releaseCode: String { say("release.code") }
     /// Release published
@@ -1893,6 +2297,130 @@ extension T {
     public static var releasesEmptyText: String { say("releases.emptyText") }
     /// Releases
     public static var releasesTitle: String { say("releases.title") }
+    /// Activate
+    public static var residentActivate: String { say("resident.activate") }
+    /// Sees and changes everything on the instance.
+    public static var residentAdminText: String { say("resident.adminText") }
+    /// Deactivated
+    public static var residentAsleep: String { say("resident.asleep") }
+    /// Ban
+    public static var residentBan: String { say("resident.ban") }
+    /// Ban {name}?
+    public static func residentBanAsk(name: String) -> String { say("resident.banAsk", ["name": name]) }
+    /// They can’t sign in, and their issues, merge requests and comments are hidden.
+    public static var residentBanText: String { say("resident.banText") }
+    /// Banned
+    public static var residentBanned: String { say("resident.banned") }
+    /// Block
+    public static var residentBlock: String { say("resident.block") }
+    /// Block {name}?
+    public static func residentBlockAsk(name: String) -> String { say("resident.blockAsk", ["name": name]) }
+    /// They can’t sign in or use Git. Everything they made stays.
+    public static var residentBlockText: String { say("resident.blockText") }
+    /// Blocked
+    public static var residentBlocked: String { say("resident.blocked") }
+    /// Bot
+    public static var residentBot: String { say("resident.bot") }
+    /// Set it now
+    public static var residentByHand: String { say("resident.byHand") }
+    /// At least 8 characters. The email counts as confirmed.
+    public static var residentByHandText: String { say("resident.byHandText") }
+    /// Link by email
+    public static var residentByLetter: String { say("resident.byLetter") }
+    /// GitLab emails a link, and the person sets a password themselves.
+    public static var residentByLetterText: String { say("resident.byLetterText") }
+    /// Joined
+    public static var residentCreated: String { say("resident.created") }
+    /// Deactivate
+    public static var residentDeactivate: String { say("resident.deactivate") }
+    /// Deactivate {name}?
+    public static func residentDeactivateAsk(name: String) -> String { say("resident.deactivateAsk", ["name": name]) }
+    /// The account takes no seat and gets no emails. It wakes up at the next sign-in.
+    public static var residentDeactivateText: String { say("resident.deactivateText") }
+    /// Delete account
+    public static var residentDelete: String { say("resident.delete") }
+    /// Delete the account of {name}?
+    public static func residentDeleteAsk(name: String) -> String { say("resident.deleteAsk", ["name": name]) }
+    /// Personal projects are deleted. Issues, merge requests and comments stay, signed by Ghost User. This can’t be undone.
+    public static var residentDeleteText: String { say("resident.deleteText") }
+    /// Being deleted
+    public static var residentDeleted: String { say("resident.deleted") }
+    /// Turn off two-factor
+    public static var residentDropFactor: String { say("resident.dropFactor") }
+    /// Turn off two-factor sign-in for {name}?
+    public static func residentDropFactorAsk(name: String) -> String { say("resident.dropFactorAsk", ["name": name]) }
+    /// A password will be enough to sign in. Make sure it is really them asking.
+    public static var residentDropFactorText: String { say("resident.dropFactorText") }
+    /// Email
+    public static var residentEmail: String { say("resident.email") }
+    /// External
+    public static var residentExternal: String { say("resident.external") }
+    /// Sees only the projects they are added to.
+    public static var residentExternalText: String { say("resident.externalText") }
+    /// Two-factor sign-in
+    public static var residentFactor: String { say("resident.factor") }
+    /// Two-factor is off
+    public static var residentFactorDropped: String { say("resident.factorDropped") }
+    /// Group
+    public static var residentGroup: String { say("resident.group") }
+    /// Let in
+    public static var residentLetIn: String { say("resident.letIn") }
+    /// Personal projects limit
+    public static var residentLimit: String { say("resident.limit") }
+    /// Can create groups
+    public static var residentMakesGroups: String { say("resident.makesGroups") }
+    /// Never
+    public static var residentNever: String { say("resident.never") }
+    /// New account
+    public static var residentNew: String { say("resident.new") }
+    /// Note
+    public static var residentNote: String { say("resident.note") }
+    /// Only administrators see it.
+    public static var residentNoteText: String { say("resident.noteText") }
+    /// In no project or group
+    public static var residentNowhere: String { say("resident.nowhere") }
+    /// Password
+    public static var residentPassword: String { say("resident.password") }
+    /// Member of
+    public static var residentPlaces: String { say("resident.places") }
+    /// Project
+    public static var residentProject: String { say("resident.project") }
+    /// Refuse {name}?
+    public static func residentRefuseAsk(name: String) -> String { say("resident.refuseAsk", ["name": name]) }
+    /// The account is deleted. The person gets an email about it.
+    public static var residentRefuseText: String { say("resident.refuseText") }
+    /// Last active
+    public static var residentSeen: String { say("resident.seen") }
+    /// Unban
+    public static var residentUnban: String { say("resident.unban") }
+    /// Unblock
+    public static var residentUnblock: String { say("resident.unblock") }
+    /// Username
+    public static var residentUsername: String { say("resident.username") }
+    /// Waiting
+    public static var residentWaiting: String { say("resident.waiting") }
+    /// Delete with everything
+    public static var residentWhole: String { say("resident.whole") }
+    /// Issues, merge requests, comments and groups where nobody else is an owner go too. This can’t be undone. Type {name} to go on.
+    public static func residentWholeText(name: String) -> String { say("resident.wholeText", ["name": name]) }
+    /// Active
+    public static var residentsActive: String { say("residents.active") }
+    /// Everybody
+    public static var residentsAll: String { say("residents.all") }
+    /// Blocked
+    public static var residentsBlocked: String { say("residents.blocked") }
+    /// Bots
+    public static var residentsBots: String { say("residents.bots") }
+    /// External
+    public static var residentsExternal: String { say("residents.external") }
+    /// Nobody here
+    public static var residentsNone: String { say("residents.none") }
+    /// Without two-factor
+    public static var residentsOpen: String { say("residents.open") }
+    /// Name, username or email
+    public static var residentsSearch: String { say("residents.search") }
+    /// Waiting to be let in
+    public static var residentsWaiting: String { say("residents.waiting") }
     /// Assigned
     public static var reviewsAssigned: String { say("reviews.assigned") }
     /// Closed
@@ -1987,6 +2515,16 @@ extension T {
     public static var runnersProject: String { say("runners.project") }
     /// Runners
     public static var runnersTitle: String { say("runners.title") }
+    /// API fuzzing
+    public static var scannerApi: String { say("scanner.api") }
+    /// Code
+    public static var scannerCode: String { say("scanner.code") }
+    /// Containers
+    public static var scannerContainers: String { say("scanner.containers") }
+    /// Fuzz testing
+    public static var scannerFuzzing: String { say("scanner.fuzzing") }
+    /// Secrets
+    public static var scannerSecrets: String { say("scanner.secrets") }
     /// Delete the schedule “{name}”?
     public static func scheduleDeleteAsk(name: String) -> String { say("schedule.deleteAsk", ["name": name]) }
     /// Last pipeline
@@ -2211,6 +2749,8 @@ extension T {
     public static var setupUnarchiveText: String { say("setup.unarchiveText") }
     /// Default
     public static var setupUsual: String { say("setup.usual") }
+    /// Info
+    public static var severityInfo: String { say("severity.info") }
     /// As code
     public static var shareAsCode: String { say("share.asCode") }
     /// A long text is folded, so the issue stays readable.
@@ -2697,6 +3237,60 @@ extension T {
     public static var variablesEmpty: String { say("variables.empty") }
     /// Variables
     public static var variablesTitle: String { say("variables.title") }
+    /// Comment, if needed
+    public static var weaknessComment: String { say("weakness.comment") }
+    /// Confirm
+    public static var weaknessConfirm: String { say("weakness.confirm") }
+    /// Confirmed
+    public static var weaknessConfirmed: String { say("weakness.confirmed") }
+    /// Needs triage
+    public static var weaknessDetected: String { say("weakness.detected") }
+    /// Dismiss
+    public static var weaknessDismiss: String { say("weakness.dismiss") }
+    /// Dismissed
+    public static var weaknessDismissed: String { say("weakness.dismissed") }
+    /// Found
+    public static var weaknessFound: String { say("weakness.found") }
+    /// No longer found
+    public static var weaknessGone: String { say("weakness.gone") }
+    /// The last scan of the default branch didn’t find it. If it is fixed, mark it as resolved.
+    public static var weaknessGoneText: String { say("weakness.goneText") }
+    /// Create an issue
+    public static var weaknessIssue: String { say("weakness.issue") }
+    /// Vulnerability: {name}
+    public static func weaknessIssueTitle(name: String) -> String { say("weakness.issueTitle", ["name": name]) }
+    /// Package
+    public static var weaknessPackage: String { say("weakness.package") }
+    /// Reason
+    public static var weaknessReason: String { say("weakness.reason") }
+    /// Back to triage
+    public static var weaknessReopen: String { say("weakness.reopen") }
+    /// Reset the filter
+    public static var weaknessReset: String { say("weakness.reset") }
+    /// Resolve
+    public static var weaknessResolve: String { say("weakness.resolve") }
+    /// Resolved
+    public static var weaknessResolved: String { say("weakness.resolved") }
+    /// Scanner
+    public static var weaknessScanner: String { say("weakness.scanner") }
+    /// Solution
+    public static var weaknessSolution: String { say("weakness.solution") }
+    /// State
+    public static var weaknessState: String { say("weakness.state") }
+    /// Vulnerability
+    public static var weaknessTitle: String { say("weakness.title") }
+    /// Where
+    public static var weaknessWhere: String { say("weakness.where") }
+    /// Work on it
+    public static var weaknessWork: String { say("weakness.work") }
+    /// {count} vulnerabilities
+    public static func weaknessesCount(count: Int) -> String { say("weaknesses.count", count: count, [:]) }
+    /// No vulnerabilities
+    public static var weaknessesNone: String { say("weaknesses.none") }
+    /// The scanners of the default branch have found nothing.
+    public static var weaknessesNoneText: String { say("weaknesses.noneText") }
+    /// Vulnerabilities
+    public static var weaknessesTitle: String { say("weaknesses.title") }
     /// Address
     public static var welcomeAddress: String { say("welcome.address") }
     /// Type an address

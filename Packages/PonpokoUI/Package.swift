@@ -15,7 +15,7 @@ let ui: [SwiftSetting] = [
 let core: Target.Dependency = .product(name: "PonpokoCore", package: "PonpokoCore")
 let markup: Target.Dependency = .product(name: "Markup", package: "PonpokoCore")
 
-let features = ["Welcome", "Home", "Inbox", "Reviews", "Issues", "Projects", "Code", "Pipelines", "Planning", "Wiki", "Snippets", "Delivery", "Manage", "Search", "Settings"]
+let features = ["Welcome", "Home", "Inbox", "Reviews", "Issues", "Projects", "Code", "Pipelines", "Planning", "Wiki", "Snippets", "Delivery", "Scans", "Insights", "Assistant", "Manage", "Search", "Settings"]
 /// Those that show or change code as an editor does.
 let coders: Set = ["Code", "Reviews", "Snippets"]
 

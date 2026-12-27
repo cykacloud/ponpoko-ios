@@ -7,7 +7,7 @@ import Synchronization
 public final class Demo: Transport {
     public static let shared = Demo()
     public static let instance = Instance(url: URL(string: "https://gitlab.example")!)
-    public static let server = Server(version: "19.7.0-ee", enterprise: true, scopes: ["api"])
+    public static let server = Server(version: "19.7.0-ee", enterprise: true, scopes: ["api"], admin: true, duo: true)
     public static var me: User { shared.world.withLock { w in try! GitLab.read(User.self, from: JSONSerialization.data(withJSONObject: w.person(w.me))) } }
 
     private let world: Mutex<World>
@@ -95,6 +95,7 @@ struct World: @unchecked Sendable {
         let path = parts.percentEncodedPath[range.upperBound...].split(separator: "/").map { String($0).removingPercentEncoding ?? String($0) }
         let query = Dictionary((parts.queryItems ?? []).map { ($0.name, $0.value ?? "") }) { _, b in b }
         let method = request.httpMethod ?? "GET"
+        if let answer = instance(method, path, query, body) { return answer }
         switch path.first {
         case "user": return path.count > 1 ? json(["id": 15, "token": "glrt-" + String(repeating: "demo", count: 4)]) : json(person(me))
         case "runners": return runner(method, path, query, body)
@@ -185,6 +186,7 @@ struct World: @unchecked Sendable {
         if let answer = given(method, in: name, path, query, body) { return answer }
         switch path[2] {
         case "star", "unstar": return json(p)
+        case "dependencies": return page(list("components").filter { $0["_in"] as? String == name }, query)
         case "labels": return page(list("labels"), query)
         case "events": return page(list("events"), query)
         case "merge_requests" where path.count == 3:
@@ -195,7 +197,9 @@ struct World: @unchecked Sendable {
         case "snippets": return snippet(method, id, Array(path.dropFirst(3)), query, body)
         case "pipelines", "pipeline": return pipelines(method, id, name, path, query)
         case "jobs": return job(method, path)
+        case "repository" where path.last == "contributors": return page(zip(["sora", "mika", "taro", "juno", "ines"], [412, 288, 141, 96, 17]).map { ["name": person($0)["name"]!, "email": "\($0)@hoshi.example", "commits": $1] }, query)
         case "repository": return repository(method, name, path, query, body)
+        case "languages": return json(name == "hoshi/ephemeris" ? ["Rust": 91.2, "PLpgSQL": 5.1, "Dockerfile": 3.7] : ["Swift": 84.6, "Metal": 9.8, "Python": 3.4, "Shell": 2.2])
         case "members": return page(list("people").filter { query["search"] == nil || ($0["name"] as! String).lowercased().contains(query["search"]!.lowercased()) }, query)
         case "ci": return lint(body)
         case "uploads": return json(["markdown": "![photo](/uploads/00000000000000000000000000000000/photo.jpg)", "url": "/uploads/00000000000000000000000000000000/photo.jpg"])
@@ -434,7 +438,7 @@ struct World: @unchecked Sendable {
         case "GroupReviews":
             let state = variables["state"] as? String
             return json(["data": ["group": ["mergeRequests": ["nodes": mrs.filter { state == nil || $0["state"] as? String == state }.map(row), "pageInfo": Self.last]]]])
-        default: return plans(String(name), variables) ?? setups(String(name), query, variables) ?? json(["errors": [["message": "The demo doesn't know \(name)"]]])
+        default: return plans(String(name), variables) ?? setups(String(name), query, variables) ?? numbers(String(name), query, variables) ?? json(["errors": [["message": "The demo doesn't know \(name)"]]])
         }
     }
 }

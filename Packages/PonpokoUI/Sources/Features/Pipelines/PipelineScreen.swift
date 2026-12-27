@@ -14,6 +14,8 @@ public struct PipelineScreen: View {
     @State private var flow = Loaded<GitLabAPI.Flow>()
     @State private var path: String?
     @State private var busy = false
+    /// How many things its scanners have found; nil where they found nothing or there are none.
+    @State private var findings: Int?
 
     public init(_ project: ProjectID, _ id: Int) { self.project = project; self.id = id }
 
@@ -27,6 +29,7 @@ public struct PipelineScreen: View {
                 }
                 .pageHead()
                 ForEach(flow.stages) { stage in StagePart(stage: stage, project: ProjectID(path: path ?? project.raw)) { job, action in await act(job, action) } }
+                if let findings { Section { DoorRow(T.findingsTitle, .shieldAlert, .red, value: String(findings), to: .findings(ProjectID(path: path ?? project.raw), id)) } }
                 if !flow.downstream.isEmpty {
                     Part(T.pipelineDownstream) {
                         ForEach(flow.downstream) { child in
@@ -65,6 +68,8 @@ public struct PipelineScreen: View {
         let (project, id, session) = (project, id, session)
         path = try? await session.path(of: project)
         await flow.load("flow \(project.raw) \(id)", session) { try await $0.flow(session.path(of: project), pipeline: id) }
+        // the scanners report when everything is over
+        if findings == nil, flow.value?.going == false, let path, let iid = flow.value?.pipeline.iid, let found = try? await session.gitlab.findings(path, pipeline: iid), !found.items.isEmpty { findings = found.items.count }
     }
 
     private func header(_ flow: GitLabAPI.Flow) -> some View {

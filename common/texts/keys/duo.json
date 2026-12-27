@@ -1,0 +1,80 @@
+{
+  "duo.explain": {
+    "about": "A button: asks GitLab Duo about what is open"
+  },
+  "duo.talks": {
+    "about": "The list of earlier talks"
+  },
+  "duo.new": {
+    "about": "A button: starts anew"
+  },
+  "duo.noTalks": {
+    "about": "The list is empty"
+  },
+  "duo.untitled": {
+    "about": "A talk without a name"
+  },
+  "duo.hello": {
+    "about": "Title of an empty talk"
+  },
+  "duo.helloText": {
+    "about": "Under it"
+  },
+  "duo.prompt": {
+    "about": "Placeholder of the field"
+  },
+  "duo.send": {
+    "about": "A button for a screen reader"
+  },
+  "duo.stop": {
+    "about": "A button for a screen reader"
+  },
+  "duo.thinking": {
+    "about": "While it writes the answer"
+  },
+  "duo.lost": {
+    "about": "No answer has come"
+  },
+  "duo.aboutIssue": {
+    "about": "What the talk is about"
+  },
+  "duo.aboutMerge": {
+    "about": "What the talk is about"
+  },
+  "duo.aboutJob": {
+    "about": "What the talk is about"
+  },
+  "duo.aboutWeakness": {
+    "about": "What the talk is about"
+  },
+  "duo.askSummary": {
+    "about": "A question ready to be sent"
+  },
+  "duo.askNext": {
+    "about": "A question ready to be sent"
+  },
+  "duo.askChanges": {
+    "about": "A question ready to be sent"
+  },
+  "duo.askRisks": {
+    "about": "A question ready to be sent"
+  },
+  "duo.askWhy": {
+    "about": "A question ready to be sent"
+  },
+  "duo.askFix": {
+    "about": "A question ready to be sent"
+  },
+  "duo.askDanger": {
+    "about": "A question ready to be sent"
+  },
+  "duo.askCi": {
+    "about": "A question ready to be sent"
+  },
+  "duo.askGit": {
+    "about": "A question ready to be sent"
+  },
+  "duo.askReview": {
+    "about": "A question ready to be sent"
+  }
+}

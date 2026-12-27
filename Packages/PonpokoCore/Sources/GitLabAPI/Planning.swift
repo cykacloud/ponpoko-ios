@@ -6,15 +6,17 @@ import Foundation
 public enum Space: Sendable, Hashable, Codable {
     case project(ProjectID)
     case group(String)
+    /// The whole GitLab, for those who run it.
+    case instance
 
-    var path: [String] { switch self { case let .project(id): ["projects", id.raw]; case let .group(path): ["groups", path] } }
-    public var raw: String { switch self { case let .project(id): id.raw; case let .group(path): path } }
+    var path: [String] { switch self { case let .project(id): ["projects", id.raw]; case let .group(path): ["groups", path]; case .instance: [] } }
+    public var raw: String { switch self { case let .project(id): id.raw; case let .group(path): path; case .instance: "" } }
     public var project: ProjectID? { if case let .project(id) = self { id } else { nil } }
-    public var isGroup: Bool { project == nil }
+    public var isGroup: Bool { if case .group = self { true } else { false } }
     /// What GraphQL calls it.
     var field: String { isGroup ? "group" : "project" }
     /// What it is kept under on the device.
-    public var key: String { (isGroup ? "group " : "") + raw }
+    public var key: String { switch self { case let .project(id): id.raw; case let .group(path): "group " + path; case .instance: "instance" } }
 }
 
 /// What a list of issues is narrowed to, and how it is sorted.

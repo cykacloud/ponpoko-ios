@@ -1,7 +1,12 @@
 import Foundation
 
-/// How bad an incident is, the worst last.
-public enum Severity: String, Codable, Sendable, CaseIterable { case unknown = "UNKNOWN", low = "LOW", medium = "MEDIUM", high = "HIGH", critical = "CRITICAL" }
+/// How bad an incident or a weakness is, the worst last.
+public enum Severity: String, Codable, Sendable, CaseIterable, Comparable {
+    case info = "INFO", unknown = "UNKNOWN", low = "LOW", medium = "MEDIUM", high = "HIGH", critical = "CRITICAL"
+    /// The steps an incident can have.
+    public static let ofIncident: [Severity] = [.unknown, .low, .medium, .high, .critical]
+    public static func < (a: Severity, b: Severity) -> Bool { allCases.firstIndex(of: a)! < allCases.firstIndex(of: b)! }
+}
 
 /// What happened during an incident, and when: some of it GitLab writes itself, the rest people do.
 public struct Happening: Codable, Sendable, Hashable, Identifiable {

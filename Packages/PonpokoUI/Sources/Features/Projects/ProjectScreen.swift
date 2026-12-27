@@ -7,7 +7,7 @@ import Texts
 
 /// A project's front page: what it is, the ways into it, its readme.
 public struct ProjectScreen: View {
-    nonisolated struct Whole: Codable, Sendable { var project: Project; var pipeline: Pipeline?; var readme: String?; var level: Int? }
+    nonisolated struct Whole: Codable, Sendable { var project: Project; var pipeline: Pipeline?; var readme: String?; var level: Int?; var weak: Severities? }
     @Environment(Router.self) private var router
     @Environment(Session.self) private var session
     @Environment(Workspace.self) private var work
@@ -59,6 +59,13 @@ public struct ProjectScreen: View {
                     if p.jobsEnabled != false, p.uses(\.environmentsAccessLevel) { DoorRow(T.environmentsTitle, .server, .green, to: .environments(pid)) }
                     if p.packagesEnabled != false, p.uses(\.packageRegistryAccessLevel) { DoorRow(T.packagesTitle, .box, .orange, to: .packages(.project(pid))) }
                     if p.containerRegistryEnabled == true, p.uses(\.containerRegistryAccessLevel) { DoorRow(T.imagesTitle, .cube, .blue, to: .images(.project(pid))) }
+                }
+                Section {
+                    if let weak = whole.weak {
+                        DoorRow(T.weaknessesTitle, .shieldAlert, .red, value: weak.all > 0 ? String(weak.all) : nil, to: .vulnerabilities(.project(pid)))
+                        DoorRow(T.dependenciesTitle, .blocks, .brown, to: .dependencies(.project(pid)))
+                    }
+                    if p.emptyRepo != true { DoorRow(T.analyticsTitle, .chart, .indigo, to: .analytics(.project(pid))) }
                 }
                 Section {
                     DoorRow(T.membersTitle, .users, .blue, to: .members(.project(pid)))
@@ -134,9 +141,10 @@ public struct ProjectScreen: View {
             let p = try await gitlab.get(Calls.project(id))
             async let level = try? gitlab.level(in: .project(id), path: p.pathWithNamespace)
             async let runs = p.jobsEnabled == false ? nil : try? gitlab.page(Calls.pipelines(id, ref: p.defaultBranch), 1, size: 1).items.first
+            async let weak = try? gitlab.severities(in: .project(id), path: p.pathWithNamespace)
             var readme: String?
             if let path = p.readmePath, let branch = p.defaultBranch, let file = try? await gitlab.get(Calls.file(id, path, ref: branch)), let data = file.data { readme = String(decoding: data, as: UTF8.self) }
-            return Whole(project: p, pipeline: await runs, readme: readme, level: await level ?? p.permissions?.level)
+            return Whole(project: p, pipeline: await runs, readme: readme, level: await level ?? p.permissions?.level, weak: await weak ?? nil)
         }
         // an address with several words may be a group's
         if whole.value == nil, whole.failure == .notFound, id.raw.contains("/"), (try? await session.gitlab.get(Endpoint<GitLabAPI.Namespace>(.get, ["namespaces", id.raw])).kind) == "group" { isGroup = true }

@@ -97,6 +97,9 @@ public final class Session: Identifiable {
         return path
     }
 
+    /// The path of whatever a question is about; a group is known by its path already.
+    public func way(to space: Space) async throws -> String { if let project = space.project { try await path(of: project) } else { space.raw } }
+
     /// Asks how many to-dos wait: the header of a page of one says it.
     public func count() async {
         guard let page = try? await gitlab.page(Calls.todos(), 1, size: 1), let total = page.total else { return }

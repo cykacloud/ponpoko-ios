@@ -39,9 +39,16 @@ extension Hook.Event {
         case .subgroup: T.groupSubgroups
         case .project: T.projectsTitle
         case .vulnerability: T.hookVulnerability
+        case .repositoryUpdate: T.hookUpdates
         }
     }
-    static func all(_ space: Space) -> [Hook.Event] { allCases.filter { space.isGroup || ![.member, .subgroup, .project].contains($0) } }
+    static func all(_ space: Space) -> [Hook.Event] {
+        switch space {
+        case .instance: [.push, .tagPush, .mergeRequests, .repositoryUpdate]
+        case .group: allCases.filter { $0 != .repositoryUpdate }
+        case .project: allCases.filter { ![.member, .subgroup, .project, .repositoryUpdate].contains($0) }
+        }
+    }
 }
 
 struct HooksScreen: View {
@@ -107,7 +114,8 @@ public struct HookScreen: View {
                     if let mask = h.pushEventsBranchFilter, !mask.isEmpty { ValueRow(T.hookBranches, mask) }
                     if h.enableSslVerification == false { Mark(T.hookInsecure, .alertTriangle, Theme.warn) }
                 }
-                Part(T.hookDeliveries) {
+                // the instance keeps no record of its own
+                if space != .instance { Part(T.hookDeliveries) {
                     ForEach(deliveries.items) { d in
                         Button { reading = d } label: {
                             NamedRow(d.trigger.flatMap(Hook.Event.init(delivery:))?.words ?? d.trigger ?? "", [d.responseStatus.map { Int($0) == nil ? T.hookNoAnswer : "HTTP \($0)" }, d.executionDuration.map { T.hookSeconds(seconds: $0.formatted(.number.precision(.fractionLength(0...2)).locale(T.locale))) }].compactMap(\.self).joined(separator: " · ")) {
@@ -117,7 +125,7 @@ public struct HookScreen: View {
                         .foregroundStyle(.primary).accessibilityElement(children: .combine)
                     }
                     ListEnd(deliveries, retry: load) { Text(T.hookNoDeliveries).foregroundStyle(.secondary) }
-                }
+                } }
             } else { ListEnd(hook, retry: load) { EmptyView() } }
         }
         .refreshable { await load() }
@@ -132,7 +140,9 @@ public struct HookScreen: View {
     private func menu(_ h: Hook) -> some View {
         Menu {
             Button { editing = true } label: { Label(T.commonEdit, .pencil) }
-            Menu { ForEach(Hook.Event.tested.filter(h.events.contains), id: \.self) { e in Button(e.words) { Task { await test(e) } } } } label: { Label(T.hookTest, .send) }
+            if space == .instance { Button { Task { await test(.push) } } label: { Label(T.hookTest, .send) } } else {
+                Menu { ForEach(Hook.Event.tested.filter(h.events.contains), id: \.self) { e in Button(e.words) { Task { await test(e) } } } } label: { Label(T.hookTest, .send) }
+            }
             Button(role: .destructive) { deleting = true } label: { Label(T.hookDelete, .trash) }
         } label: { Image(icon: .dots) }
             .accessibilityLabel(T.commonMore)
@@ -141,7 +151,7 @@ public struct HookScreen: View {
     private func load() async {
         let (space, id) = (space, id)
         await hook.load(nil, session) { gitlab, _ in try await Slice([gitlab.get(Calls.hook(in: space, id))]) }
-        await deliveries.load(nil, session) { try await Slice($0.page(Calls.deliveries(in: space, hook: id), Int($1 ?? "1") ?? 1, size: 20)) }
+        if space != .instance { await deliveries.load(nil, session) { try await Slice($0.page(Calls.deliveries(in: space, hook: id), Int($1 ?? "1") ?? 1, size: 20)) } }
     }
     private func test(_ event: Hook.Event) async { if await work.act(T.hookTested, { try await session.gitlab.run(Calls.test(in: space, hook: id, event)) }) { session.changes += 1 } }
     private func resend(_ d: Hook.Delivery) async -> Bool {

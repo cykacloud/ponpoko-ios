@@ -26,12 +26,14 @@ public struct NewIssue: View {
     private enum Field: String, Identifiable { case project, people, labels, milestone, due, text; var id: String { rawValue } }
 
     /// Without a project it is asked for: of `group`, or any of the person's own.
-    public init(project: ProjectID?, group: String? = nil, labels: [String] = [], milestone: Milestone? = nil, made: @escaping (Issue) -> Void) {
+    public init(project: ProjectID?, group: String? = nil, labels: [String] = [], milestone: Milestone? = nil, title: String = "", text: String = "", made: @escaping (Issue) -> Void) {
         self.group = group
         self.made = made
         _project = State(initialValue: project)
         _labels = State(initialValue: labels)
         _milestone = State(initialValue: milestone)
+        _title = State(initialValue: title)
+        _text = State(initialValue: text)
         asksProject = project == nil
     }
     private let asksProject: Bool

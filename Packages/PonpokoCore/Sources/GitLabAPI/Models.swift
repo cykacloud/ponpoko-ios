@@ -80,7 +80,7 @@ public struct Project: Codable, Sendable, Hashable, Identifiable {
     public func uses(_ level: KeyPath<Project, String?>) -> Bool { self[keyPath: level] != "disabled" }
 
     public struct Parent: Codable, Sendable, Hashable { public var id: Int; public var pathWithNamespace: String }
-    public struct Statistics: Codable, Sendable, Hashable { public var commitCount: Int?; public var repositorySize: Int? }
+    public struct Statistics: Codable, Sendable, Hashable { public var commitCount: Int?; public var repositorySize: Int?; public var storageSize: Int? }
     public struct Permissions: Codable, Sendable, Hashable {
         public var projectAccess: Access?
         public var groupAccess: Access?
@@ -120,6 +120,7 @@ public struct Group: Codable, Sendable, Hashable, Identifiable {
     public var parentId: Int?
     public var sharedWithGroups: [SharedGroup]?
     public var markedForDeletionOn: String?
+    public var statistics: Project.Statistics?
 }
 
 public struct Label: Codable, Sendable, Hashable, Identifiable {

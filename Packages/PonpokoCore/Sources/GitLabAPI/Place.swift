@@ -55,6 +55,20 @@ public enum Place: Sendable, Hashable, Codable {
     case manage(Space, ManagePart?)
     case hook(Space, Int)
     case runner(Space, Int)
+    /// What scanners have found. Without a project or a group there is nothing to look through.
+    case vulnerabilities(Space)
+    case vulnerability(ProjectID, Int)
+    /// What the scanners said about one pipeline: by its number inside the project.
+    case findings(ProjectID, Int)
+    case dependencies(Space)
+    /// Numbers of a while: pipelines, merging, deployments.
+    case analytics(Space)
+    /// The whole GitLab, for those who run it; without a part, how it is doing.
+    case admin(AdminPart?)
+    /// Somebody as an administrator sees them.
+    case account(String)
+    /// GitLab's own assistant, asked about one thing or about anything.
+    case duo(Duo.Subject?)
 
     /// nil for another host and for pages the app has no screen for: those open in the browser.
     public init?(url: URL, on instance: Instance) {
@@ -87,6 +101,7 @@ public enum Place: Sendable, Hashable, Codable {
             return
         }
         if first == "users", parts.count == 2 { self = .user(parts[1]); return }
+        if first == "admin" { guard let place = Self.admin(Array(parts.dropFirst())) else { return nil }; self = place; return }
         guard !Self.pages.contains(first) else { return nil }
 
         guard let dash = parts.firstIndex(of: "-") else {
@@ -108,6 +123,7 @@ public enum Place: Sendable, Hashable, Codable {
         case "merge_requests" where rest.count == 1: self = .mergeRequests(project)
         case "issues" where rest.count == 1: self = .issues(project)
         case "pipelines" where rest.count == 1: self = .pipelines(project)
+        case "pipelines" where rest[1] == "charts": self = .analytics(.project(project))
         case "branches": self = .branches(project)
         case "tags" where rest.count == 1: self = .tags(project)
         case "compare" where rest.count == 1: self = .compare(project, from: nil, to: nil)
@@ -147,6 +163,21 @@ public enum Place: Sendable, Hashable, Codable {
         }
     }
 
+    private static func admin(_ rest: [String]) -> Place? {
+        let number = rest.count > 1 ? Int(rest[1]) : nil
+        switch rest.first {
+        case nil: return .admin(nil)
+        case "users" where rest.count > 1: return rest[1] == "new" ? .admin(.users) : .account(rest[1])
+        case "runners": return number.map { .runner(.instance, $0) } ?? .manage(.instance, .runners)
+        case "hooks": return number.map { .hook(.instance, $0) } ?? .manage(.instance, .hooks)
+        case "application_settings": return rest.dropFirst().first == "ci_cd" ? .manage(.instance, .variables) : rest.dropFirst().first == "appearance" ? .admin(.appearance) : .admin(.settings)
+        case "background_jobs", "background_migrations", "sidekiq": return .admin(.background)
+        case "broadcast_messages": return .admin(.announcements)
+        case "audit_logs": return .admin(.audit)
+        case let word?: return AdminPart(rawValue: word).map { .admin($0) }
+        }
+    }
+
     /// Pages that a project and a group both have.
     private static func shared(_ space: Space, _ rest: [String], _ fragment: String?) -> Place? {
         let number = rest.count > 1 ? Int(rest[1]) : nil
@@ -159,6 +190,11 @@ public enum Place: Sendable, Hashable, Codable {
         case "packages" where rest.count == 1: return .packages(space)
         case "container_registry" where rest.count == 1, "container_registries" where rest.count == 1: return .images(space)
         case "project_members", "group_members": return .members(space)
+        case "security" where rest.count > 2 && rest[1] == "vulnerabilities": return space.project.flatMap { p in Int(rest[2]).map { .vulnerability(p, $0) } }
+        case "security" where rest.count > 1 && ["vulnerabilities", "vulnerability_report", "dashboard"].contains(rest[1]): return .vulnerabilities(space)
+        case "dependencies": return .dependencies(space)
+        case "analytics", "value_stream_analytics", "contribution_analytics": return .analytics(space)
+        case "graphs" where rest.last == "charts": return .analytics(space)
         case "hooks": return number.map { .hook(space, $0) } ?? .manage(space, .hooks)
         case "runners": return number.map { .runner(space, $0) } ?? .manage(space, .runners)
         case "edit": return .manage(space, fragment == "js-shared-permissions" ? .features : .general)
@@ -194,12 +230,29 @@ public enum Place: Sendable, Hashable, Codable {
     }
 }
 
+/// What there is to run in a GitLab of one's own. Variables, hooks and runners are the same screens as a project's.
+public enum AdminPart: String, Sendable, Hashable, Codable, CaseIterable {
+    case users, projects, groups, settings, appearance, announcements, applications, background, audit
+    /// The page of the web with the same.
+    public var address: String {
+        switch self {
+        case .settings: "application_settings/general"
+        case .appearance: "application_settings/appearance"
+        case .announcements: "broadcast_messages"
+        case .background: "background_jobs"
+        case .audit: "audit_logs"
+        default: rawValue
+        }
+    }
+}
+
 /// The parts of what a project and a group are set up with.
 public enum ManagePart: String, Sendable, Hashable, Codable, CaseIterable {
     case general, features, merging, ci, variables, schedules, triggers, runners, branches, tags, hooks, deployKeys, deployTokens, accessTokens, flags, terraform, pages
     /// The page of the web with the same.
     public func address(_ space: Space) -> String {
-        switch self {
+        if space == .instance { return self == .variables ? "application_settings/ci_cd" : rawValue }
+        return switch self {
         case .general, .features: space.isGroup ? "-/edit" : "edit"
         case .merging: "-/settings/merge_requests"
         case .ci, .variables, .triggers: "-/settings/ci_cd"
@@ -226,5 +279,5 @@ public extension Instance {
 
     /// The page of a project or anything under it.
     func page(_ project: ProjectID, _ rest: String = "") -> URL { url.appending(path: project.raw).appending(path: rest) }
-    func page(_ space: Space, _ rest: String = "") -> URL { url.appending(path: space.isGroup ? "groups/" + space.raw : space.raw).appending(path: rest) }
+    func page(_ space: Space, _ rest: String = "") -> URL { url.appending(path: space.isGroup ? "groups/" + space.raw : space == .instance ? "admin" : space.raw).appending(path: rest) }
 }

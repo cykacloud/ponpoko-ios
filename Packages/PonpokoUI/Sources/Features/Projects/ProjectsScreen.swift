@@ -100,7 +100,7 @@ struct GroupRow: View {
 /// A group: what is planned in it, its subgroups and projects.
 public struct GroupScreen: View {
     /// Epics and a wiki of its own a group has only on a paid tier: the server is asked once whether they are there.
-    nonisolated struct Whole: Codable, Sendable { var group: GitLabAPI.Group; var subgroups: [GitLabAPI.Group]; var epics: Bool?; var wiki: Bool?; var level: Int? }
+    nonisolated struct Whole: Codable, Sendable { var group: GitLabAPI.Group; var subgroups: [GitLabAPI.Group]; var epics: Bool?; var wiki: Bool?; var level: Int?; var weak: Severities? }
     @Environment(Session.self) private var session
     @Environment(Router.self) private var router
     var path: String
@@ -125,6 +125,10 @@ public struct GroupScreen: View {
                     if whole.epics == true { DoorRow(T.epicsTitle, .epic, .orange, to: .epics(g.fullPath)) }
                     DoorRow(T.milestonesTitle, .flag, .red, to: .milestones(.group(g.fullPath)))
                     if whole.wiki == true { DoorRow(T.wikiTitle, .wiki, .brown, to: .wiki(.group(g.fullPath), nil)) }
+                }
+                Section {
+                    if let weak = whole.weak { DoorRow(T.weaknessesTitle, .shieldAlert, .red, value: weak.all > 0 ? String(weak.all) : nil, to: .vulnerabilities(.group(g.fullPath))) }
+                    DoorRow(T.analyticsTitle, .chart, .indigo, to: .analytics(.group(g.fullPath)))
                 }
                 Section {
                     DoorRow(T.packagesTitle, .box, .orange, to: .packages(.group(g.fullPath)))
@@ -179,7 +183,8 @@ public struct GroupScreen: View {
             async let level = try? gitlab.level(in: .group(group.fullPath), path: group.fullPath)
             async let epics = try? gitlab.page(Calls.epics(group.fullPath), 1, size: 1)
             async let wiki = try? gitlab.page(Calls.wiki(.group(group.fullPath)), 1, size: 1)
-            return await Whole(group: group, subgroups: subgroups ?? [], epics: epics != nil, wiki: wiki != nil, level: level)
+            async let weak = try? gitlab.severities(in: .group(group.fullPath), path: group.fullPath)
+            return await Whole(group: group, subgroups: subgroups ?? [], epics: epics != nil, wiki: wiki != nil, level: level, weak: weak ?? nil)
         }
         guard let group = whole.value?.group else { return }
         await inside.load("grove \(path)", session) { try await $0.grove(under: group) }

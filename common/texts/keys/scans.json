@@ -1,0 +1,149 @@
+{
+  "severity.info": {
+    "about": "A severity: only worth knowing"
+  },
+  "weaknesses.title": {
+    "about": "The list of what security scanners have found"
+  },
+  "weaknesses.count": {
+    "about": "How many are open, in large letters"
+  },
+  "weaknesses.none": {
+    "about": "Nothing was found"
+  },
+  "weaknesses.noneText": {
+    "about": "Under it"
+  },
+  "weakness.title": {
+    "about": "The page of one"
+  },
+  "weakness.detected": {
+    "about": "A state: found, nobody has looked at it"
+  },
+  "weakness.confirmed": {
+    "about": "A state: it is real"
+  },
+  "weakness.dismissed": {
+    "about": "A state: it was decided that it is no trouble"
+  },
+  "weakness.resolved": {
+    "about": "A state: it is mended"
+  },
+  "weakness.gone": {
+    "about": "It isn't in the default branch any more"
+  },
+  "weakness.goneText": {
+    "about": "Under it"
+  },
+  "weakness.confirm": {
+    "about": "A button: it is real"
+  },
+  "weakness.dismiss": {
+    "about": "A button and a title: it is no trouble"
+  },
+  "weakness.resolve": {
+    "about": "A button: it is mended"
+  },
+  "weakness.reopen": {
+    "about": "A button: it has to be looked at again"
+  },
+  "weakness.issue": {
+    "about": "A button: writes an issue about it"
+  },
+  "weakness.issueTitle": {
+    "about": "The title of such an issue"
+  },
+  "weakness.reason": {
+    "about": "A choice: why it is dismissed"
+  },
+  "weakness.comment": {
+    "about": "A field: a word about the decision"
+  },
+  "weakness.work": {
+    "about": "Header: the issues and the merge request about it"
+  },
+  "weakness.where": {
+    "about": "Header: the file or the image it is in"
+  },
+  "weakness.package": {
+    "about": "The package that has it"
+  },
+  "weakness.solution": {
+    "about": "Header: how it is mended"
+  },
+  "weakness.scanner": {
+    "about": "What has found it"
+  },
+  "weakness.found": {
+    "about": "When it was found"
+  },
+  "reason.risk": {
+    "about": "A reason to dismiss"
+  },
+  "reason.mistake": {
+    "about": "A reason to dismiss"
+  },
+  "reason.control": {
+    "about": "A reason to dismiss: something else guards against it"
+  },
+  "reason.tests": {
+    "about": "A reason to dismiss"
+  },
+  "reason.unrelated": {
+    "about": "A reason to dismiss"
+  },
+  "scanner.code": {
+    "about": "A kind of scanner: reads the code"
+  },
+  "scanner.secrets": {
+    "about": "A kind of scanner: looks for keys and passwords"
+  },
+  "scanner.containers": {
+    "about": "A kind of scanner: looks into images"
+  },
+  "scanner.api": {
+    "about": "A kind of scanner: throws odd requests at an API"
+  },
+  "scanner.fuzzing": {
+    "about": "A kind of scanner: throws odd input at a program"
+  },
+  "findings.title": {
+    "about": "What the scanners of one pipeline have found"
+  },
+  "findings.none": {
+    "about": "Nothing was found"
+  },
+  "dependencies.title": {
+    "about": "What a project is built from"
+  },
+  "dependencies.weak": {
+    "about": "Header: those with vulnerabilities"
+  },
+  "dependencies.none": {
+    "about": "The list is empty"
+  },
+  "dependencies.noneText": {
+    "about": "Under it"
+  },
+  "dependencies.search": {
+    "about": "Placeholder of the search"
+  },
+  "dependency.version": {
+    "about": "A row"
+  },
+  "dependency.manager": {
+    "about": "A row: npm, bundler…"
+  },
+  "dependency.file": {
+    "about": "A row: the file it is written in"
+  },
+  "dependency.licence": {
+    "about": "A row"
+  },
+  "weakness.state": {
+    "about": "A part of the filter"
+  },
+  "weakness.reset": {
+    "about": "A button: takes all the conditions away"
+  }
+}

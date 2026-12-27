@@ -436,7 +436,8 @@ struct TabSettings: View {
     @Environment(Workspace.self) private var work
     var body: some View {
         @Bindable var work = work
-        Arranging(T.tabsShown, T.tabsHidden, note: T.tabsText(count: Preferences.mostTabs), all: Preferences.Place.allCases, most: Preferences.mostTabs, least: 1, shown: $work.preferences.tabs) { ($0.title, $0.icon, $0.color) } extra: {
+        let offers = work.session?.offers ?? Preferences.Place.allCases
+        Arranging(T.tabsShown, T.tabsHidden, note: T.tabsText(count: Preferences.mostTabs), all: offers, most: Preferences.mostTabs, least: 1, shown: Binding { work.preferences.tabs.filter(offers.contains) } set: { work.preferences.tabs = $0 }) { ($0.title, $0.icon, $0.color) } extra: {
             Section { Toggle(T.tabsFolds, isOn: $work.preferences.folds) } footer: { Text(T.tabsFoldsText) }
         }
     }

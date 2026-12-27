@@ -218,3 +218,22 @@ struct Texts {
     #expect(["- ", "- [ ] ", "3. ", "> "].map(ListLine.init(after:)) == [.ends, .ends, .ends, .ends])
     #expect(["", "a", "-a", "**b** c", "1.5 m", "---"].map(ListLine.init(after:)) == [nil, nil, nil, nil, nil, nil])
 }
+
+@Suite struct ExcerptTests {
+    @Test func keepsWhatTellsWhy() {
+        var log = JobLog()
+        log.feed("section_start:1:prepare_executor\r\u{1B}[0KPreparing\nError: not this one\nsection_end:1:prepare_executor\r\u{1B}[0K\n")
+        log.feed((1...400).map { "step \($0) of the build goes on as it should" }.joined(separator: "\n") + "\n")
+        log.feed("Sky.swift:12: error: cannot find 'cloud' in scope\n")
+        log.feed((1...400).map { "more \($0) of the same" }.joined(separator: "\n") + "\nERROR: Job failed: exit code 65\n")
+        let text = log.excerpt(1500)
+        #expect(text.count <= 1500 + 20 && text.contains("cannot find 'cloud'") && text.contains("step 400 ") && text.contains("exit code 65") && text.contains("…") && !text.contains("not this one"))
+        #expect(!text.contains("step 300 "))
+    }
+    @Test func tellsTheEndWhenNothingWentWrong() {
+        var log = JobLog()
+        log.feed((1...300).map { "line \($0)" }.joined(separator: "\n") + "\n")
+        let text = log.excerpt(400)
+        #expect(text.contains("line 300") && !text.contains("line 1\n") && text.count <= 420)
+    }
+}

@@ -1,10 +1,23 @@
 /// The app's icons by what they mean. The pictures are the system's own, SF Symbols, so they sit right next to its text.
 public enum Icon: Sendable, Hashable, CaseIterable {
+    case gears, megaphone, apps, chart, qr, shieldAlert, journal, duo, personCheck, personOff, ghost, gauge
     case pin, pinOff, unfold, fold, board, epic, wiki, snippet, stopwatch, subtask, duplicate, activity, adjustments, alertCircle, alertTriangle, appearance, approved, archive, arrowBackUp, arrowDown, arrowRight, at, bell, blame, bolt, book, box, browser, bug, bulb, calendar, calendarDue, check, checkbox, checklist, checks, chevronDown, chevronRight, chevronUp, chevronUpDown, circle, circleCheck, circleCheckFilled, circleDashed, circleDot, circleMinus, circleXFilled, clock, clockPause, cloud, code, codeBlock, compare, conflict, copy, deviceFloppy, dots, download, edit, externalLink, eye, eyeOff, faceid, file, fileCode, fileDiff, fileMinus, filePlus, fileText, filter, flag, folder, folderFilled, folderPlus, folders, font, gitBranch, gitCommit, gitFork, gitMerge, gitPullRequest, gitPullRequestClosed, gitPullRequestDraft, goto, hash, history, home, hourglass, inbox, inboxFull, indent, infoCircle, key, keyboardDown, language, layoutGrid, link, list, listDetails, lock, lockOpen, logout, mapPin, message, message2, messageCircle, moodEmpty, move, note, offline, palette, pencil, photo, playerPlay, playerPause, playerSkipForward, playerStop, plus, plusFilled, progress, quote, redo, refresh, rename, replace, rocket, search, send, server, server2, settings, share, shield, shieldCheck, shieldLock, sparkles, square, squareCheckFilled, stairs, star, starFilled, swipe, tabs, tag, terminal, terminal2, trash, undo, user, userFilled, users, usersGroup, versions, wand, wifiOff, world, wrap, x, cursor, smile, commitUp, arrowUp, outdent, question, follow, unfollow, widget, shortcuts, bellOff, badge, gift, cube, blocks, toggle, runner, hook, ticket, keyCard, doorOpen, personPlus, dice
 
     public var symbol: String {
         switch self {
         case .board: "rectangle.split.3x1"
+        case .gears: "gearshape.2"
+        case .megaphone: "megaphone"
+        case .apps: "app.connected.to.app.below.fill"
+        case .chart: "chart.bar.xaxis"
+        case .qr: "qrcode"
+        case .shieldAlert: "exclamationmark.shield"
+        case .journal: "list.clipboard"
+        case .duo: "bubbles.and.sparkles"
+        case .personCheck: "person.badge.clock"
+        case .personOff: "person.slash"
+        case .ghost: "person.fill.questionmark"
+        case .gauge: "gauge.with.dots.needle.50percent"
         case .pin: "pin"
         case .pinOff: "pin.slash"
         case .unfold: "rectangle.expand.vertical"

@@ -1,0 +1,575 @@
+{
+  "common.name": {
+    "about": "The name of something: an application, a title"
+  },
+  "common.on": {
+    "about": "Something is turned on, as a state"
+  },
+  "common.off": {
+    "about": "Something is turned off, as a state"
+  },
+  "admin.title": {
+    "about": "The part for those who run a whole GitLab"
+  },
+  "admin.users": {
+    "about": "Everybody who has an account on the instance"
+  },
+  "admin.groups": {
+    "about": "Every group of the instance"
+  },
+  "admin.settings": {
+    "about": "The settings of the whole instance"
+  },
+  "admin.appearance": {
+    "about": "How the instance looks: its title, bars, hints"
+  },
+  "admin.announcements": {
+    "about": "Messages shown to everybody on the instance"
+  },
+  "admin.applications": {
+    "about": "OAuth applications of the instance"
+  },
+  "admin.background": {
+    "about": "Background jobs and migrations of the server"
+  },
+  "admin.audit": {
+    "about": "The journal of who did what"
+  },
+  "admin.plan": {
+    "about": "The licence of the instance: its plan and the day it ends"
+  },
+  "admin.forAll": {
+    "about": "Header over variables, runners and webhooks of the whole instance"
+  },
+  "admin.forAllText": {
+    "about": "Under variables, runners and webhooks of the whole instance"
+  },
+  "admin.waiting": {
+    "about": "A row: people have signed up and wait to be let in"
+  },
+  "admin.down": {
+    "about": "A warning: nobody works on background jobs"
+  },
+  "admin.downText": {
+    "about": "What it means that nobody works on background jobs"
+  },
+  "admin.late": {
+    "about": "A warning: background jobs wait longer than five minutes"
+  },
+  "admin.stuck": {
+    "about": "A warning: migrations that have stopped"
+  },
+  "admin.expired": {
+    "about": "A warning: the licence of the instance is over"
+  },
+  "admin.people": {
+    "about": "Under the number of active people"
+  },
+  "admin.notes": {
+    "about": "Under the number of comments"
+  },
+  "admin.closed": {
+    "about": "Title: the server has refused the admin's part"
+  },
+  "admin.closedText": {
+    "about": "The token lacks the scope admin_mode"
+  },
+  "admin.closedOAuth": {
+    "about": "Signed in through the browser, and that can't enter Admin Mode"
+  },
+  "admin.newToken": {
+    "about": "Button: opens GitLab's page to make a token"
+  },
+  "admin.bySize": {
+    "about": "Order of a list: the largest first"
+  },
+  "admin.byActivity": {
+    "about": "Order of a list: the lately changed first"
+  },
+  "admin.byAge": {
+    "about": "Order of a list: the newest first"
+  },
+  "admin.projectsSearch": {
+    "about": "Placeholder of a search among all projects"
+  },
+  "admin.groupsSearch": {
+    "about": "Placeholder of a search among all groups"
+  },
+  "admin.noGroups": {
+    "about": "An instance without groups"
+  },
+  "resident.waiting": {
+    "about": "A person who has signed up and isn't let in yet"
+  },
+  "resident.blocked": {
+    "about": "An account that is blocked"
+  },
+  "resident.banned": {
+    "about": "An account that is banned"
+  },
+  "resident.asleep": {
+    "about": "An account that is deactivated"
+  },
+  "resident.external": {
+    "about": "Somebody from outside who sees only what they are invited to"
+  },
+  "resident.bot": {
+    "about": "An account of a machine"
+  },
+  "resident.note": {
+    "about": "A note about a person that only administrators see"
+  },
+  "resident.noteText": {
+    "about": "Under the note"
+  },
+  "resident.email": {
+    "about": "The email of an account"
+  },
+  "resident.factor": {
+    "about": "Whether two-factor sign-in is on"
+  },
+  "resident.created": {
+    "about": "The day the account was made"
+  },
+  "resident.seen": {
+    "about": "When the person was here last"
+  },
+  "resident.never": {
+    "about": "The person has never been here"
+  },
+  "resident.limit": {
+    "about": "How many personal projects one may have"
+  },
+  "resident.places": {
+    "about": "Header: projects and groups the person is in"
+  },
+  "resident.project": {
+    "about": "A row is a project"
+  },
+  "resident.group": {
+    "about": "A row is a group"
+  },
+  "resident.nowhere": {
+    "about": "The person is in no project or group"
+  },
+  "resident.new": {
+    "about": "Title: a new account"
+  },
+  "resident.username": {
+    "about": "A field: the name in addresses"
+  },
+  "resident.password": {
+    "about": "A field and a choice: how the password is made"
+  },
+  "resident.byLetter": {
+    "about": "The person gets a letter with a link to set a password"
+  },
+  "resident.byHand": {
+    "about": "The administrator types the password"
+  },
+  "resident.byLetterText": {
+    "about": "Under the choice of a letter"
+  },
+  "resident.byHandText": {
+    "about": "Under the choice of a typed password"
+  },
+  "resident.adminText": {
+    "about": "Under the switch that makes somebody an administrator"
+  },
+  "resident.externalText": {
+    "about": "Under the switch that makes somebody external"
+  },
+  "resident.makesGroups": {
+    "about": "A switch: may make groups"
+  },
+  "resident.letIn": {
+    "about": "A message: the person is let in now"
+  },
+  "resident.refuseAsk": {
+    "about": "A question before a sign-up is refused"
+  },
+  "resident.refuseText": {
+    "about": "What refusing does"
+  },
+  "resident.dropFactor": {
+    "about": "An action: turns two-factor off for somebody who lost their phone"
+  },
+  "resident.dropFactorAsk": {
+    "about": "A question before two-factor is turned off"
+  },
+  "resident.dropFactorText": {
+    "about": "What turning it off does"
+  },
+  "resident.factorDropped": {
+    "about": "A message: two-factor is off"
+  },
+  "resident.deactivate": {
+    "about": "An action: puts an unused account to sleep"
+  },
+  "resident.deactivateAsk": {
+    "about": "A question before that"
+  },
+  "resident.deactivateText": {
+    "about": "What it does"
+  },
+  "resident.block": {
+    "about": "An action: the account can't sign in"
+  },
+  "resident.blockAsk": {
+    "about": "A question before that"
+  },
+  "resident.blockText": {
+    "about": "What it does"
+  },
+  "resident.unblock": {
+    "about": "An action: takes the block away"
+  },
+  "resident.ban": {
+    "about": "An action: blocks and hides what the person wrote"
+  },
+  "resident.banAsk": {
+    "about": "A question before that"
+  },
+  "resident.banText": {
+    "about": "What it does"
+  },
+  "resident.unban": {
+    "about": "An action: takes the ban away"
+  },
+  "resident.activate": {
+    "about": "An action: wakes a deactivated account"
+  },
+  "resident.delete": {
+    "about": "An action: removes the account, what it made goes to a ghost"
+  },
+  "resident.deleteAsk": {
+    "about": "A question before that"
+  },
+  "resident.deleteText": {
+    "about": "What it does"
+  },
+  "resident.deleted": {
+    "about": "A message: the server is deleting the account"
+  },
+  "resident.whole": {
+    "about": "An action: removes the account and everything it made"
+  },
+  "resident.wholeText": {
+    "about": "What it does; a name has to be typed"
+  },
+  "residents.active": {
+    "about": "A cut of the list"
+  },
+  "residents.waiting": {
+    "about": "A cut of the list and a header"
+  },
+  "residents.external": {
+    "about": "A cut of the list"
+  },
+  "residents.open": {
+    "about": "A cut of the list: without two-factor"
+  },
+  "residents.blocked": {
+    "about": "A cut of the list"
+  },
+  "residents.bots": {
+    "about": "A cut of the list"
+  },
+  "residents.all": {
+    "about": "A cut of the list"
+  },
+  "residents.none": {
+    "about": "The list is empty"
+  },
+  "residents.search": {
+    "about": "Placeholder of the search"
+  },
+  "background.queues": {
+    "about": "Header: queues of background jobs"
+  },
+  "background.empty": {
+    "about": "A queue with nothing in it"
+  },
+  "background.waiting": {
+    "about": "How many jobs stand in a queue"
+  },
+  "background.workers": {
+    "about": "Header: processes that do background jobs"
+  },
+  "background.since": {
+    "about": "When a worker was started; time is \"3 days ago\""
+  },
+  "background.busy": {
+    "about": "How many threads of a worker are busy"
+  },
+  "background.done": {
+    "about": "How many jobs have been done since the start"
+  },
+  "background.failed": {
+    "about": "How many jobs have failed since the start"
+  },
+  "background.dead": {
+    "about": "How many jobs were given up"
+  },
+  "background.deadText": {
+    "about": "Under the numbers of background jobs"
+  },
+  "background.migrations": {
+    "about": "Header: long changes of the database after an update"
+  },
+  "background.migrationsText": {
+    "about": "Under the migrations"
+  },
+  "migration.paused": {
+    "about": "A migration somebody has paused"
+  },
+  "migration.failed": {
+    "about": "A migration that has failed"
+  },
+  "migration.pause": {
+    "about": "A button for a screen reader"
+  },
+  "migration.resume": {
+    "about": "A button for a screen reader"
+  },
+  "audit.none": {
+    "about": "The journal is empty"
+  },
+  "instance.door": {
+    "about": "Header: who gets in and how"
+  },
+  "instance.signUp": {
+    "about": "A switch: anybody may sign up"
+  },
+  "instance.signUpText": {
+    "about": "Under the switch"
+  },
+  "instance.approve": {
+    "about": "A switch: a new account waits for an administrator"
+  },
+  "instance.confirm": {
+    "about": "A choice: whether an email has to be confirmed"
+  },
+  "instance.confirmOff": {
+    "about": "The email isn't confirmed"
+  },
+  "instance.confirmSoft": {
+    "about": "It may be confirmed within three days"
+  },
+  "instance.confirmHard": {
+    "about": "It has to be confirmed before the first sign-in"
+  },
+  "instance.password": {
+    "about": "A switch: signing in with a password on the site"
+  },
+  "instance.passwordText": {
+    "about": "Under the switch"
+  },
+  "instance.safety": {
+    "about": "Header: two-factor, sessions"
+  },
+  "instance.grace": {
+    "about": "A number: hours one may put two-factor off"
+  },
+  "instance.graceText": {
+    "about": "Under the number"
+  },
+  "instance.mode": {
+    "about": "The name of GitLab's Admin Mode"
+  },
+  "instance.modeText": {
+    "about": "Under Admin Mode"
+  },
+  "instance.session": {
+    "about": "A number: how long a session lives"
+  },
+  "instance.sessionText": {
+    "about": "Under the number"
+  },
+  "instance.people": {
+    "about": "Header: what new people may do"
+  },
+  "instance.external": {
+    "about": "A switch: new people are external"
+  },
+  "instance.groups": {
+    "about": "A switch: people may make top-level groups"
+  },
+  "instance.new": {
+    "about": "Header: what new projects and groups are like"
+  },
+  "instance.projectReach": {
+    "about": "A choice: who sees a new project"
+  },
+  "instance.groupReach": {
+    "about": "A choice: who sees a new group"
+  },
+  "instance.kept": {
+    "about": "A number: days a deleted project is kept"
+  },
+  "instance.keptText": {
+    "about": "Under the number"
+  },
+  "instance.artifacts": {
+    "about": "A number: how big the artifacts of a job may be"
+  },
+  "instance.megabytes": {
+    "about": "A number is in megabytes"
+  },
+  "instance.artifactsLife": {
+    "about": "A text: how long artifacts are kept"
+  },
+  "instance.artifactsLifeText": {
+    "about": "Under the text"
+  },
+  "instance.attachment": {
+    "about": "A number: how big an attached file may be"
+  },
+  "instance.gravatar": {
+    "about": "Under the switch Gravatar"
+  },
+  "instance.version": {
+    "about": "A switch: asks GitLab about updates"
+  },
+  "instance.ping": {
+    "about": "A switch: sends usage numbers to GitLab"
+  },
+  "instance.pingText": {
+    "about": "Under the switch"
+  },
+  "look.signIn": {
+    "about": "Header: the page where one signs in"
+  },
+  "look.markdown": {
+    "about": "Under a field that takes Markdown"
+  },
+  "look.header": {
+    "about": "The text of the bar on top of every page"
+  },
+  "look.footer": {
+    "about": "The text of the bar at the bottom of every page"
+  },
+  "look.ground": {
+    "about": "A colour"
+  },
+  "look.ink": {
+    "about": "A colour"
+  },
+  "look.letters": {
+    "about": "A switch: the bars are in emails too"
+  },
+  "look.bars": {
+    "about": "Header: bars on every page"
+  },
+  "look.hints": {
+    "about": "Header: texts shown next to forms"
+  },
+  "look.newProject": {
+    "about": "A hint next to the form of a new project"
+  },
+  "look.picture": {
+    "about": "A hint next to the form of a profile picture"
+  },
+  "announcements.none": {
+    "about": "The list is empty"
+  },
+  "announcements.about": {
+    "about": "What announcements are for"
+  },
+  "announcement.new": {
+    "about": "Title and the plus"
+  },
+  "announcement.deleteAsk": {
+    "about": "A question before one is deleted"
+  },
+  "announcement.shown": {
+    "about": "It is on the pages right now"
+  },
+  "announcement.text": {
+    "about": "A field"
+  },
+  "announcement.banner": {
+    "about": "A kind: a bar over the page"
+  },
+  "announcement.notice": {
+    "about": "A kind: a small window in the corner"
+  },
+  "announcement.colour": {
+    "about": "A choice of colour"
+  },
+  "announcement.from": {
+    "about": "When it appears"
+  },
+  "announcement.to": {
+    "about": "When it goes away"
+  },
+  "announcement.closes": {
+    "about": "A switch: it can be closed by a reader"
+  },
+  "announcement.path": {
+    "about": "A field: on which pages it is shown"
+  },
+  "announcement.pathText": {
+    "about": "Under the field of pages"
+  },
+  "clients.invite": {
+    "about": "A row and a title: a QR code that sets the app up"
+  },
+  "clients.inviteText": {
+    "about": "Under the row"
+  },
+  "clients.register": {
+    "about": "A button: makes this app known to the instance"
+  },
+  "clients.registerText": {
+    "about": "Under the button"
+  },
+  "clients.registered": {
+    "about": "A message"
+  },
+  "clients.none": {
+    "about": "The list is empty"
+  },
+  "client.new": {
+    "about": "Title and the plus"
+  },
+  "client.confidential": {
+    "about": "An application that keeps a secret on its own server"
+  },
+  "client.confidentialText": {
+    "about": "Under the switch"
+  },
+  "client.copy": {
+    "about": "An action"
+  },
+  "client.deleteAsk": {
+    "about": "A question before one is deleted"
+  },
+  "client.deleteText": {
+    "about": "What it does"
+  },
+  "client.callback": {
+    "about": "A field: where the browser goes back to"
+  },
+  "client.callbackText": {
+    "about": "Under the field"
+  },
+  "client.id": {
+    "about": "A label over the number of an application"
+  },
+  "client.secret": {
+    "about": "A label over the secret of an application"
+  },
+  "invite.code": {
+    "about": "A picture for a screen reader"
+  },
+  "invite.text": {
+    "about": "Under the QR code"
+  },
+  "invite.share": {
+    "about": "A button"
+  },
+  "hook.updates": {
+    "about": "A webhook event of the whole instance: any change of a repository"
+  }
+}

@@ -186,7 +186,7 @@ public struct Hook: Codable, Sendable, Hashable, Identifiable {
     public enum Event: String, Codable, Sendable, CaseIterable {
         case push = "push_events", tagPush = "tag_push_events", mergeRequests = "merge_requests_events", issues = "issues_events", confidentialIssues = "confidential_issues_events", note = "note_events", confidentialNote = "confidential_note_events",
              pipeline = "pipeline_events", job = "job_events", deployment = "deployment_events", releases = "releases_events", wikiPage = "wiki_page_events", featureFlag = "feature_flag_events", emoji = "emoji_events", milestone = "milestone_events",
-             accessToken = "resource_access_token_events", member = "member_events", subgroup = "subgroup_events", project = "project_events", vulnerability = "vulnerability_events"
+             accessToken = "resource_access_token_events", member = "member_events", subgroup = "subgroup_events", project = "project_events", vulnerability = "vulnerability_events", repositoryUpdate = "repository_update_events"
         /// A delivery names its reason another way: `merge_request_hooks`, `push_hooks`.
         public init?(delivery word: String) {
             let stem = word.replacing("_hooks", with: "")
@@ -344,7 +344,13 @@ public struct Setup: Codable, Sendable, Hashable {
     public private(set) var fields: [String: JSON]
     private static let secret: Set<String> = ["runners_token", "import_url", "owner", "permissions", "_links", "container_expiration_policy", "secret_push_protection_enabled", "statistics"]
 
-    public init(_ fields: [String: JSON]) { self.fields = fields.filter { !Self.secret.contains($0.key) && $0.value != .null } }
+    /// The settings of a whole instance are full of keys to other services; none of them is ever kept or shown.
+    private static func isSecret(_ key: String, _ value: JSON) -> Bool {
+        if secret.contains(key) { return true }
+        switch value { case .bool, .int, .double: return false; default: return ["token", "secret", "password", "_key", "credential", "certificate", "dsn", "salt"].contains(where: key.contains) }
+    }
+
+    public init(_ fields: [String: JSON]) { self.fields = fields.filter { $0.value != .null && !Self.isSecret($0.key, $0.value) } }
     public init(from decoder: any Decoder) throws { self.init(try decoder.singleValueContainer().decode([String: JSON].self)) }
     public func encode(to encoder: any Encoder) throws { var c = encoder.singleValueContainer(); try c.encode(fields) }
 
@@ -385,13 +391,14 @@ public extension Calls {
 
     // MARK: variables
 
-    static func variables(in space: Space) -> Endpoint<[Variable]> { Endpoint(.get, space.path + ["variables"]) }
-    static func createVariable(in space: Space, _ fields: [String: JSON]) -> Endpoint<Variable> { Endpoint(.post, space.path + ["variables"], body: fields) }
+    private static func values(_ space: Space, _ rest: String...) -> [String] { (space == .instance ? ["admin", "ci"] : space.path) + ["variables"] + rest }
+    static func variables(in space: Space) -> Endpoint<[Variable]> { Endpoint(.get, values(space)) }
+    static func createVariable(in space: Space, _ fields: [String: JSON]) -> Endpoint<Variable> { Endpoint(.post, values(space), body: fields) }
     /// The same name may stand for several environments, so the scope is part of which one it is.
     static func update(in space: Space, variable: Variable, _ fields: [String: JSON]) -> Endpoint<Variable> {
-        Endpoint(.put, space.path + ["variables", variable.key], query: ["filter[environment_scope]": variable.environmentScope], body: fields)
+        Endpoint(.put, values(space, variable.key), query: ["filter[environment_scope]": variable.environmentScope], body: fields)
     }
-    static func delete(in space: Space, variable: Variable) -> Endpoint<Nothing> { Endpoint(.delete, space.path + ["variables", variable.key], query: ["filter[environment_scope]": variable.environmentScope]) }
+    static func delete(in space: Space, variable: Variable) -> Endpoint<Nothing> { Endpoint(.delete, values(space, variable.key), query: ["filter[environment_scope]": variable.environmentScope]) }
 
     // MARK: schedules and triggers
 
@@ -417,7 +424,7 @@ public extension Calls {
 
     // MARK: runners
 
-    static func runners(in space: Space) -> Endpoint<[Runner]> { Endpoint(.get, space.path + ["runners"]) }
+    static func runners(in space: Space) -> Endpoint<[Runner]> { Endpoint(.get, space.path + (space == .instance ? ["runners", "all"] : ["runners"])) }
     static func runner(_ id: Int) -> Endpoint<Runner> { Endpoint(.get, ["runners", String(id)]) }
     static func jobs(runner id: Int) -> Endpoint<[Job]> { Endpoint(.get, ["runners", String(id), "jobs"], query: ["order_by": "id", "sort": "desc"]) }
     /// `runner_type` with `project_id` or `group_id` says whom it serves.
@@ -456,7 +463,8 @@ public extension Calls {
     static func createHook(in space: Space, _ fields: [String: JSON]) -> Endpoint<Hook> { Endpoint(.post, space.path + ["hooks"], body: fields) }
     static func update(in space: Space, hook id: Int, _ fields: [String: JSON]) -> Endpoint<Hook> { Endpoint(.put, space.path + ["hooks", String(id)], body: fields) }
     static func delete(in space: Space, hook id: Int) -> Endpoint<Nothing> { Endpoint(.delete, space.path + ["hooks", String(id)]) }
-    static func test(in space: Space, hook id: Int, _ event: Hook.Event) -> Endpoint<Nothing> { Endpoint(.post, space.path + ["hooks", String(id), "test", event.rawValue]) }
+    /// A hook of the instance has one test for everything.
+    static func test(in space: Space, hook id: Int, _ event: Hook.Event) -> Endpoint<Nothing> { Endpoint(.post, space.path + ["hooks", String(id)] + (space == .instance ? [] : ["test", event.rawValue])) }
     /// By twenty at most: a server refuses a larger page of them.
     static func deliveries(in space: Space, hook id: Int) -> Endpoint<[Hook.Delivery]> { Endpoint(.get, space.path + ["hooks", String(id), "events"]) }
     static func resend(in space: Space, hook id: Int, _ delivery: Int) -> Endpoint<Nothing> { Endpoint(.post, space.path + ["hooks", String(id), "events", String(delivery), "resend"]) }
@@ -507,8 +515,8 @@ public extension Calls {
 
     // MARK: settings
 
-    static func settings(_ space: Space) -> Endpoint<Setup> { Endpoint(.get, space.path, query: space.isGroup ? ["with_projects": "false"] : [:]) }
-    static func update(_ space: Space, settings: [String: JSON]) -> Endpoint<Setup> { Endpoint(.put, space.path, body: settings) }
+    static func settings(_ space: Space) -> Endpoint<Setup> { Endpoint(.get, space == .instance ? ["application", "settings"] : space.path, query: space.isGroup ? ["with_projects": "false"] : [:]) }
+    static func update(_ space: Space, settings: [String: JSON]) -> Endpoint<Setup> { Endpoint(.put, space == .instance ? ["application", "settings"] : space.path, body: settings) }
     static func archive(_ id: ProjectID, _ on: Bool) -> Endpoint<Nothing> { Endpoint(.post, ["projects", id.raw, on ? "archive" : "unarchive"]) }
     static func transfer(_ id: ProjectID, to namespace: String) -> Endpoint<Project> { Endpoint(.put, ["projects", id.raw, "transfer"], body: ["namespace": .string(namespace)]) }
     /// On most servers it can be brought back for some days.

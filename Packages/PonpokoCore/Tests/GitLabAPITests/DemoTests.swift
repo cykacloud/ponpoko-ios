@@ -234,3 +234,80 @@ import Testing
         #expect(try await gitlab.get(Calls.issue(home, 13)).first?.severity == "LOW")
     }
 }
+
+/// What came with 0.6: most servers haven't got some of it, so the demo is where it is seen whole.
+extension DemoTests {
+    @Test func findsWeaknesses() async throws {
+        let group = Space.group("hoshi"), api = Space.project("hoshi/ephemeris")
+        let counts = try #require(try await gitlab.severities(in: group, path: "hoshi"))
+        #expect(counts[.critical] == 1 && counts[.high] == 2 && counts.grave == 3 && counts.all == 6)
+        let all = try await gitlab.vulnerabilities(in: group, path: "hoshi", VulnerabilityFilter()).items
+        #expect(all.first?.severity == .critical && all.first?.location?.words == "src/orbits/search.rs:42" && all.first?.number == 71)
+        var filter = VulnerabilityFilter()
+        filter.severities = [.high]
+        filter.kinds = ["DEPENDENCY_SCANNING"]
+        #expect(filter.count == 2)
+        let one = try #require(try await gitlab.vulnerabilities(in: api, path: "hoshi/ephemeris", filter).items.first)
+        #expect(one.location?.package == "ring-tls 0.21.4")
+        try await gitlab.set(.dismissed, of: one.id, because: .risk, "Only inside the dome")
+        let after = try await gitlab.vulnerability(one.number)
+        #expect(after.state == .dismissed && after.reason == .risk && after.comment == "Only inside the dome" && after.scanner == "Trivy" && after.blob != nil)
+        #expect(try await gitlab.vulnerability(75).issues.map(\.iid) == ["12"])
+        #expect(try await gitlab.findings("hoshi/ephemeris", pipeline: 902)?.items.count == 2)
+        let parts = try await gitlab.page(Calls.components("hoshi/ephemeris")).items
+        #expect(parts.count == 4 && parts.first?.worst == .high)
+    }
+
+    @Test func countsAWhile() async throws {
+        for period in Insight.Period.allCases {
+            let i = try await gitlab.insight(in: .project(sky), path: sky.raw, period)
+            let p = try #require(i.pipelines)
+            #expect(p.bars.count == [.week: 7, .month: 30, .year: 12][period] && p.exact && p.all > 0 && (0.5...1).contains(p.rate ?? 0) && p.usual == 412)
+            #expect(i.merged.growth! > 0 && i.waiting != nil && i.deployed?.now == 19 && i.dora.map(\.measure) == Insight.Dora.Measure.allCases && i.dora[0].points.count == p.bars.count)
+            #expect(i.steps.first?.name == "test: iPhone" && abs((i.steps.first?.failures ?? 0) - 0.114) < 0.001)
+        }
+        #expect(try await gitlab.insight(in: .group("hoshi"), path: "hoshi", .month).steps.isEmpty)
+        #expect(try await gitlab.page(Calls.contributors(sky)).items.first?.commits == 412)
+        #expect(try await gitlab.get(Calls.languages(sky))["Swift"] == 84.6)
+    }
+
+    @Test func isRunByItsAdministrator() async throws {
+        #expect(try await gitlab.get(Calls.me).isAdmin == true)
+        #expect(try await gitlab.get(Calls.counts).projects == 2310)
+        #expect(try await gitlab.get(Calls.workshop).latency == 1.4)
+        #expect(try await gitlab.get(Calls.license)?.plan == "ultimate")
+        try await gitlab.run(Calls.resume(migration: "117"))
+        #expect(try await gitlab.page(Calls.migrations).items.map(\.status) == ["active", "active", "finished"])
+        let waiting = try await gitlab.page(Calls.residents(.waiting)).items.filter { $0.standing == .waiting }
+        #expect(waiting.map(\.username) == ["pavel", "noor"])
+        try await gitlab.run(Calls.take(.approve, waiting[0].id))
+        #expect(try await gitlab.get(Calls.resident(waiting[0].id)).standing == .active)
+        #expect(try await gitlab.page(Calls.residents(.admins)).items.count == 2)
+        #expect(try await gitlab.page(Calls.residents(.all, "contractor")).items.first?.external == true)
+        #expect(try await gitlab.get(Calls.resident(named: "sora")).first?.email == "sora@hoshi.example")
+        #expect(try await gitlab.page(Calls.memberships(1)).items.count == 2)
+        #expect(try await gitlab.get(Calls.createUser(["username": "new", "name": "New", "email": "new@hoshi.example"])).standing == .active)
+        #expect(try await gitlab.get(Calls.createAnnouncement(["message": "Hello"])).theme == "indigo")
+        #expect(try await gitlab.get(Calls.update(appearance: ["title": "Sky"])).text("title") == "Sky")
+        #expect(try await gitlab.get(Calls.createClient(name: "Ponpoko", address: "ponpoko://oauth", scopes: ["api"], confidential: false)).callbackUrl == "ponpoko://oauth")
+        #expect(try await gitlab.get(Calls.settings(.instance)).on("signup_enabled") == true)
+        #expect(try await gitlab.page(Calls.variables(in: .instance)).items.count == 2)
+        #expect(try await gitlab.page(Calls.hooks(in: .instance)).items.first?.events == [.push, .repositoryUpdate])
+        #expect(try await gitlab.page(Calls.runners(in: .instance)).items.count > 2)
+        #expect(try await gitlab.page(Calls.audit).items.count == 3)
+        // whoever only looks for a person isn't given addresses and notes
+        #expect(try await gitlab.page(Calls.people("sora")).items.count == 1)
+    }
+
+    @Test func talksWithDuo() async throws {
+        #expect(await gitlab.powers() == (true, true))
+        let asked = try await gitlab.ask(duo: "Why?", about: .job(612), threads: true)
+        #expect(try await gitlab.answer(duo: asked)?.text.contains("leap second") == true)
+        let talk = try #require(asked.talk)
+        _ = try await gitlab.ask(duo: "And then?", in: talk, threads: true)
+        #expect(try await gitlab.messages(talk: talk).map(\.mine) == [true, false, true, false])
+        #expect(try await gitlab.talks().count == 2)
+        try await gitlab.forget(talk: talk)
+        #expect(try await gitlab.talks().count == 1)
+    }
+}

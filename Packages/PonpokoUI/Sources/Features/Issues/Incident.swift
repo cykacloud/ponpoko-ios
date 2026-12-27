@@ -5,17 +5,13 @@ import Markup
 import SwiftUI
 import Texts
 
-extension Severity {
-    var words: String { switch self { case .unknown: T.incidentUnknown; case .low: T.incidentLow; case .medium: T.incidentMedium; case .high: T.incidentHigh; case .critical: T.incidentCritical } }
-}
-
 struct SeverityRow: View {
     @Environment(Session.self) private var session
     var now: Severity
     var set: (Severity) async -> Void
     var body: some View {
         Picker(selection: Binding { now } set: { new in Task { await set(new) } }) {
-            ForEach(Severity.allCases.reversed(), id: \.self) { Text($0.words).tag($0) }
+            ForEach(Severity.ofIncident.reversed(), id: \.self) { Text($0.words).tag($0) }
         } label: { TileLabel(T.incidentSeverity, .alertTriangle, .red) }
             .disabled(!session.canWrite)
     }

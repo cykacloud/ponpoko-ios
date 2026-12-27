@@ -1,0 +1,95 @@
+{
+  "analytics.title": {
+    "about": "Numbers of a project or a group"
+  },
+  "insight.week": {
+    "about": "The while the numbers are of"
+  },
+  "insight.month": {
+    "about": "The while the numbers are of"
+  },
+  "insight.year": {
+    "about": "The while the numbers are of"
+  },
+  "insight.merged": {
+    "about": "How many merge requests were merged"
+  },
+  "insight.waiting": {
+    "about": "How long a merge request waits on average"
+  },
+  "insight.lead": {
+    "about": "From an issue being opened to closed"
+  },
+  "insight.cycle": {
+    "about": "From the first work on an issue to its end"
+  },
+  "insight.opened": {
+    "about": "How many issues were opened"
+  },
+  "insight.closed": {
+    "about": "How many issues were closed"
+  },
+  "insight.same": {
+    "about": "The number is as before"
+  },
+  "insight.more": {
+    "about": "For a screen reader; part is a percentage"
+  },
+  "insight.less": {
+    "about": "For a screen reader; part is a percentage"
+  },
+  "insight.passed": {
+    "about": "Pipelines that passed"
+  },
+  "insight.failed": {
+    "about": "Pipelines that failed"
+  },
+  "insight.stopped": {
+    "about": "Pipelines cancelled or skipped"
+  },
+  "insight.notPassed": {
+    "about": "Pipelines that failed or were cancelled: the server doesn't tell them apart"
+  },
+  "insight.passedOf": {
+    "about": "After a percentage: passed, of so many pipelines"
+  },
+  "insight.usual": {
+    "about": "A half of pipelines take no longer"
+  },
+  "insight.slowest": {
+    "about": "Nineteen of twenty pipelines take no longer"
+  },
+  "insight.slow": {
+    "about": "Header: jobs that take the longest"
+  },
+  "insight.languages": {
+    "about": "Header: languages of the code"
+  },
+  "insight.rest": {
+    "about": "The other languages together"
+  },
+  "insight.people": {
+    "about": "Header: who has written the code"
+  },
+  "insight.peopleText": {
+    "about": "Under it"
+  },
+  "dora.text": {
+    "about": "What DORA is"
+  },
+  "dora.frequency": {
+    "about": "A measure"
+  },
+  "dora.lead": {
+    "about": "A measure: from merge to production"
+  },
+  "dora.restore": {
+    "about": "A measure: how long an incident lasts"
+  },
+  "dora.failures": {
+    "about": "A measure: how many deployments end in an incident"
+  },
+  "dora.perDay": {
+    "about": "Deployments a day"
+  }
+}

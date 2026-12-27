@@ -8,21 +8,27 @@ public struct Server: Codable, Sendable, Hashable {
     /// The token's own scopes; nil when the server didn't say, as with OAuth.
     public var scopes: [String]?
     public var expires: String?
+    /// The person runs this GitLab. Said here because their own page may keep it back while the instance waits for a password.
+    public var admin: Bool?
+    /// They may talk to GitLab Duo.
+    public var duo: Bool?
 
-    public init(version: Version, enterprise: Bool, scopes: [String]? = nil, expires: String? = nil) {
+    public init(version: Version, enterprise: Bool, scopes: [String]? = nil, expires: String? = nil, admin: Bool? = nil, duo: Bool? = nil) {
         self.version = version
         self.enterprise = enterprise
         self.scopes = scopes
         self.expires = expires
+        self.admin = admin
+        self.duo = duo
     }
 
     public enum Feature: String, Sendable, CaseIterable {
-        case draftReviews, live, livePipelines, glql, readConflicts, resolveConflicts, snoozeTodos, workItems, planner, hiddenVariables
+        case draftReviews, live, livePipelines, glql, readConflicts, resolveConflicts, snoozeTodos, workItems, planner, hiddenVariables, duoTalks
     }
 
     static let since: [Feature: Version] = [
         .draftReviews: "15.10", .live: "17.0", .livePipelines: "17.10", .glql: "18.7", .readConflicts: "19.4", .resolveConflicts: "19.6",
-        .snoozeTodos: "17.9", .workItems: "17.0", .planner: "17.7", .hiddenVariables: "17.6",
+        .snoozeTodos: "17.9", .workItems: "17.0", .planner: "17.7", .hiddenVariables: "17.6", .duoTalks: "17.10",
     ]
 
     public func has(_ feature: Feature) -> Bool { version >= (Self.since[feature] ?? "0.0") }
@@ -39,7 +45,8 @@ public struct Server: Codable, Sendable, Hashable {
         do { about = try await gitlab.get(Calls.metadata) } catch Failure.notFound { about = try await gitlab.get(Calls.version) }
         // an OAuth token has no page of its own to ask about
         let token = try? await gitlab.get(Calls.token)
-        return Server(version: Version(about.version), enterprise: about.enterprise ?? about.version.hasSuffix("-ee"), scopes: token?.scopes, expires: token?.expiresAt)
+        let powers = await gitlab.powers()
+        return Server(version: Version(about.version), enterprise: about.enterprise ?? about.version.hasSuffix("-ee"), scopes: token?.scopes, expires: token?.expiresAt, admin: powers.admin, duo: powers.duo)
     }
 }
 

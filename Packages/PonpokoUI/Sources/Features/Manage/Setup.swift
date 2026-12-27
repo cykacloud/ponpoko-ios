@@ -4,21 +4,27 @@ import Kit
 import SwiftUI
 import Texts
 
-/// The settings of one project or group on the screen: a change is seen at once and taken back when the server refuses.
+/// The settings of one project, group or instance on the screen: a change is seen at once and taken back when the server refuses.
 @Observable
 final class Console {
     let space: Space
     let loaded = Loaded<Setup>()
-    init(_ space: Space) { self.space = space }
+    private let key: String
+    private let ask: Endpoint<Setup>
+    private let tell: ([String: JSON]) -> Endpoint<Setup>
 
-    func load(_ session: Session) async { let space = space; await loaded.load("setup \(space.key)", session) { try await $0.get(Calls.settings(space)) } }
+    init(_ space: Space) { self.space = space; key = "setup \(space.key)"; ask = Calls.settings(space); tell = { Calls.update(space, settings: $0) } }
+    /// How the instance looks is asked for apart from the rest of it.
+    init(looksOf space: Space) { self.space = space; key = "looks \(space.key)"; ask = Calls.appearance; tell = { Calls.update(appearance: $0) } }
+
+    func load(_ session: Session) async { await loaded.load(key, session) { [ask] in try await $0.get(ask) } }
 
     @discardableResult
     func set(_ fields: [String: JSON], _ session: Session, _ work: Workspace) async -> Bool {
         let before = loaded.value
         for (key, value) in fields { loaded.value?[key] = value }
         var fresh: Setup?
-        let ok = await work.act(nil) { fresh = try await session.gitlab.get(Calls.update(space, settings: fields)) }
+        let ok = await work.act(nil) { fresh = try await session.gitlab.get(tell(fields)) }
         if ok { if let fresh { loaded.value = fresh }; session.changes += 1 } else { loaded.value = before }
         return ok
     }

@@ -1,9 +1,11 @@
+import Assistant
 import Code
 import Delivery
 import Design
 import GitLabAPI
 import Home
 import Inbox
+import Insights
 import Issues
 import Kit
 import Manage
@@ -12,6 +14,7 @@ import Planning
 import Projects
 import Reviews
 import Rounds
+import Scans
 import Search
 import Settings
 import Snippets
@@ -69,8 +72,9 @@ struct Main: View {
 
     // a phone has room for the chosen four; the sidebar of an iPad shows everything
     private var places: [Preferences.Place] {
-        let chosen = work.preferences.tabs
-        return width == .regular ? chosen + Preferences.Place.allCases.filter { !chosen.contains($0) } : chosen
+        // a tab chosen on one server may be of no use on another
+        let offers = session.offers, chosen = work.preferences.tabs.filter(offers.contains)
+        return width == .regular || chosen.isEmpty ? chosen + offers.filter { !chosen.contains($0) } : chosen
     }
 
     var body: some View {
@@ -253,6 +257,14 @@ enum Destination {
         case let .manage(space, part): ManageScreen(space, part)
         case let .hook(space, id): HookScreen(space, id)
         case let .runner(space, id): RunnerScreen(space, id)
+        case let .admin(part): AdminScreen(part)
+        case let .account(name): AccountScreen(name)
+        case let .vulnerabilities(space): WeaknessesScreen(space)
+        case let .vulnerability(p, id): WeaknessScreen(p, id)
+        case let .findings(p, id): FindingsScreen(p, id)
+        case let .dependencies(space): DependenciesScreen(space)
+        case let .analytics(space): AnalyticsScreen(space)
+        case let .duo(subject): DuoScreen(subject)
         }
     }
 
@@ -266,6 +278,8 @@ enum Destination {
         case .pipelines: PipelinesScreen()
         case .activity: ActivityScreen()
         case .snippets: SnippetsScreen(large: true)
+        case .duo: DuoScreen(nil)
+        case .admin: AdminScreen()
         case .profile: ProfileScreen { AddAccount(instance: $0) }
         case .settings: SettingsScreen { AddAccount(instance: $0) }
         }
