@@ -7,6 +7,8 @@ import UIKit
 public final class Paint {
     public static let shared = Paint()
     public var accent = Accent.indigo
+    /// Days and hours as they are instead of how long ago.
+    public var exactDates = false
     private init() {}
 }
 

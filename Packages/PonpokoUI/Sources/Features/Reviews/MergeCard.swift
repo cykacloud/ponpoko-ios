@@ -3,6 +3,7 @@ import GitLabAPI
 import Kit
 import SwiftUI
 import Texts
+import Vault
 
 /// Can it be merged, and if not, what is missing.
 struct MergePart: View {
@@ -127,6 +128,7 @@ struct MergePart: View {
 
 struct MergeSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(Workspace.self) private var work
     var review: Review
     @State private var squash = false
     @State private var remove = true
@@ -164,8 +166,9 @@ struct MergeSheet: View {
         }
         .presentationDetents([.medium, .large])
         .onAppear {
-            squash = review.mr?.squash ?? false
-            remove = review.mr?.shouldRemoveSourceBranch ?? review.mr?.forceRemoveSourceBranch ?? true
+            func wanted(_ habit: Preferences.Habit, _ asked: Bool) -> Bool { habit == .asked ? asked : habit == .always }
+            squash = wanted(work.preferences.squash, review.mr?.squash ?? false)
+            remove = wanted(work.preferences.removesBranch, review.mr?.shouldRemoveSourceBranch ?? review.mr?.forceRemoveSourceBranch ?? true)
         }
     }
 }

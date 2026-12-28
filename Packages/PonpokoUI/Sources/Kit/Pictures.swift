@@ -4,6 +4,7 @@ import Foundation
 import GitLabAPI
 import SwiftUI
 import Texts
+import Vault
 
 /// Pictures from the server and from Gravatar, kept in memory and in the caches folder.
 public final class Pictures {
@@ -14,33 +15,39 @@ public final class Pictures {
 
     private init() { memory.countLimit = 400 }
 
+    /// What the person allows.
+    var when = Preferences.Pictures.always { didSet { if when != oldValue { missing = [:] } } }
+    public var isOff: Bool { when == .never || when == .wifi && Reach.shared.dear }
+
     // a drawn picture may have its own look on a dark screen
     private func key(_ url: URL, _ dark: Bool) -> String { url.absoluteString + (dark ? " dark" : "") }
 
     public func ready(_ url: URL, dark: Bool = false) -> UIImage? { memory.object(forKey: key(url, dark) as NSString) }
 
     /// `side` in points: a large picture is made small once, not on every frame.
-    public func picture(_ url: URL, side: CGFloat, dark: Bool = false, gitlab: GitLab) async -> UIImage? {
-        let key = key(url, dark)
+    /// `asked`: the person wants this one, whatever the settings say.
+    public func picture(_ url: URL, side: CGFloat, dark: Bool = false, asked: Bool = false, gitlab: GitLab) async -> UIImage? {
+        let key = key(url, dark), net = asked || !isOff
         if let ready = memory.object(forKey: key as NSString) { return ready }
         // what didn't come may come later: the connection was lost, or the server was busy
-        if let at = missing[key], at.timeIntervalSinceNow > -60 { return nil }
+        if !asked, let at = missing[key], at.timeIntervalSinceNow > -60 { return nil }
         if let task = asking[key] { return await task.value }
-        let task = Task { await Self.load(url, side: side * 3, dark: dark, gitlab) }
+        let task = Task { await Self.load(url, side: side * 3, dark: dark, net: net, gitlab) }
         asking[key] = task
         let image = await task.value
         asking[key] = nil
-        if let image { memory.setObject(image, forKey: key as NSString) } else { missing[key] = .now }
+        if let image { memory.setObject(image, forKey: key as NSString) } else if net { missing[key] = .now }
         return image
     }
 
     private nonisolated static let folder = URL.cachesDirectory.appending(path: "Ponpoko/pictures")
 
-    @concurrent private static func load(_ url: URL, side: CGFloat, dark: Bool, _ gitlab: GitLab) async -> UIImage? {
+    @concurrent private static func load(_ url: URL, side: CGFloat, dark: Bool, net: Bool, _ gitlab: GitLab) async -> UIImage? {
         let name = SHA256.hash(data: Data("\(url.absoluteString) \(Int(side))".utf8)).map { String(format: "%02x", $0) }.joined()
         let file = folder.appending(path: name), drawn = folder.appending(path: name + (dark ? "-dark" : "-light"))
         if let data = try? Data(contentsOf: file), let image = UIImage(data: data) { return image.preparingForDisplay() ?? image }
         if let data = try? Data(contentsOf: drawn), let image = UIImage(data: data, scale: Drawing.scale) { return image.preparingForDisplay() ?? image }
+        guard net else { return nil }
         var data: Data?
         // the site itself answers with a sign-in page, or with nothing
         if let api = gitlab.instance.viaAPI(url) { data = try? await gitlab.bytes(api) }

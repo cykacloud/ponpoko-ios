@@ -33,7 +33,7 @@ public struct MergePicker: View {
             }
         }
         .background(theme.paper)
-        .task(id: Key(merge: merge, theme: theme.id)) { paint(theme) }
+        .task(id: Key(merge: merge, theme: theme.key)) { paint(theme) }
     }
     private struct Key: Hashable { var merge: Merge; var theme: String }
 

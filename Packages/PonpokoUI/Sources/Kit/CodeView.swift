@@ -139,7 +139,7 @@ public struct CodeFileView: View {
             .overlay { if painted == nil { ProgressView().controlSize(.large) } }
         }
         .background(theme.paper)
-        .task(id: Key(text: text.hashValue, theme: theme.id)) { painted = await Self.paint(text, path: path, theme: theme) }
+        .task(id: Key(text: text.hashValue, theme: theme.key)) { painted = await Self.paint(text, path: path, theme: theme) }
     }
 
     private static nonisolated let size = 100

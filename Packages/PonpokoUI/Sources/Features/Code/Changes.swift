@@ -193,6 +193,7 @@ private struct FileChangeScreen: View {
             }
             .page(1100)
         }
+        .splitsDiff()
         .background(Color(uiColor: .systemBackground))
         .screen(file.name)
         .toolbar { ToolbarItem { Button(role: .destructive) { discard(); dismiss() } label: { Image(icon: .undo) }.accessibilityLabel(T.fileRevert) } }

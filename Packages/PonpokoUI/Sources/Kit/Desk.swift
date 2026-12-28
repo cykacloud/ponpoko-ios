@@ -121,11 +121,13 @@ public final class Offline {
 public final class Reach {
     public static let shared = Reach()
     public private(set) var online = true
+    /// The connection is paid for: a mobile network, or somebody's phone.
+    public private(set) var dear = false
     @ObservationIgnored private let monitor = NWPathMonitor()
     private init() {
         monitor.pathUpdateHandler = { path in
-            let on = path.status == .satisfied
-            Task { @MainActor in if Reach.shared.online != on { Reach.shared.online = on } }
+            let on = path.status == .satisfied, dear = path.isExpensive || path.isConstrained
+            Task { @MainActor in if Reach.shared.online != on { Reach.shared.online = on }; if Reach.shared.dear != dear { Reach.shared.dear = dear } }
         }
         monitor.start(queue: .global(qos: .utility))
     }

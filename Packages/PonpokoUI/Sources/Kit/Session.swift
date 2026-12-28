@@ -159,7 +159,14 @@ public final class Workspace {
         look.accent = .named(preferences.accent)
         look.glow = preferences.glow
         look.compact = preferences.density == .compact
-        look.code = .named(preferences.codeTheme)
+        look.code = .named(preferences.codeTheme, own: preferences.ownThemes)
+        look.code.distinct = preferences.distinct
+        look.splits = preferences.splits
+        look.indent = preferences.indent
+        look.invisibles = preferences.invisibles
+        look.numbers = preferences.numbers
+        look.exactDates = preferences.exactDates
+        Pictures.shared.when = preferences.pictures
         look.codeFace = CodeFace(rawValue: preferences.codeFace) ?? .jetbrains
         look.codeSize = preferences.codeSize
         look.codeWraps = preferences.codeWraps

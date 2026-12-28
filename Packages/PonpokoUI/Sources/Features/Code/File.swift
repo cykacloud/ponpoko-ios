@@ -82,7 +82,7 @@ public struct FileScreen: View {
         }
     }
 
-    private var look: [String] { let l = Look.shared; return [l.code.id, l.codeFace.rawValue, "\(l.codeSize)", "\(l.codeWraps)", l.accent.id] }
+    private var look: [String] { let l = Look.shared; return [l.code.key, "\(l.invisibles) \(l.numbers)", l.codeFace.rawValue, "\(l.codeSize)", "\(l.codeWraps)", l.accent.id] }
 
     // MARK: the bar
 

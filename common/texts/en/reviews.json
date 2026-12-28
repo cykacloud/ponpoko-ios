@@ -112,5 +112,12 @@
     "one": "{count} commit",
     "other": "{count} commits"
   },
-  "conflicts.show": "Resolve conflicts"
+  "conflicts.show": "Resolve conflicts",
+  "mr.fixLine": "Edit line",
+  "mr.fixText": "A new line inside makes two of one. Leave it empty to remove the line.",
+  "mr.fixGone": "The line will be removed.",
+  "mr.fixMessage": "Update {file}",
+  "mr.fixKeep": "Commit it later with other changes",
+  "mr.fixKept": "Kept with your changes",
+  "mr.fixMoved": "This line is different in the branch by now. Refresh the changes and try again."
 }

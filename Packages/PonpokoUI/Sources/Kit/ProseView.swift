@@ -322,6 +322,8 @@ private struct Shown: View {
                 } else if large {
                     Button { whole = true } label: { drawn }.buttonStyle(.plain).fullScreenCover(isPresented: $whole) { WholePicture(image: image, about: inline.text) }
                 } else { drawn }
+            } else if failed, Pictures.shared.isOff, let url {
+                Button { failed = false; Task { image = await Pictures.shared.picture(url, side: 700, dark: scheme == .dark, asked: true, gitlab: session.gitlab); failed = image == nil } } label: { Pill(inline.text.isEmpty ? T.behaviourShowPicture : inline.text, .download) }.buttonStyle(.plain)
             } else if failed {
                 if !inline.text.isEmpty {
                     let pill = Pill(inline.text, .photo)

@@ -43,6 +43,7 @@ struct ChangesView: View {
                 .padding(.bottom, 24)
             }
             .refreshable { await review.loadFiles() }
+            .splitsDiff()
             .sheet(isPresented: $listing) {
                 FileList(review: review) { id in
                     listing = false
@@ -52,7 +53,7 @@ struct ChangesView: View {
             }
         }
         .task(id: review.mr?.sha) { await review.loadFiles() }
-        .task(id: Key(files: (review.files.value ?? []).map { $0.id + String($0.diff.count) }, theme: theme.id)) { await review.paint(theme) }
+        .task(id: Key(files: (review.files.value ?? []).map { $0.id + String($0.diff.count) }, theme: theme.key)) { await review.paint(theme) }
     }
 
     private func summary(_ painted: [PaintedFile]) -> some View {
@@ -60,6 +61,7 @@ struct ChangesView: View {
             Button { listing = true } label: { Label(T.mrFiles(count: painted.count), .listDetails) }.softButton(.small)
             Changes(painted.map(\.diff.added).reduce(0, +), painted.map(\.diff.removed).reduce(0, +))
             Spacer(minLength: 0)
+            SplitsButton()
             Text(T.mrSeen(all: String(painted.count), seen: String(review.seenCount))).font(.caption).foregroundStyle(Theme.text2).monospacedDigit()
         }
         .padding(.horizontal, 16).padding(.bottom, 10)

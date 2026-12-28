@@ -42,7 +42,7 @@ public nonisolated struct PaintedFile: Sendable, Identifiable {
                     func moved(_ n: Int) -> Int { n + 3 * tabs.prefix(n).count { $0 == 9 } }
                     let whole = text.utf16.startIndex, end = text.utf16.endIndex
                     if let a = text.utf16.index(whole, offsetBy: moved(r.lowerBound), limitedBy: end), let b = text.utf16.index(whole, offsetBy: moved(r.upperBound), limitedBy: end), a < b {
-                        text[a..<b].backgroundColor = line.kind == .added ? CodeTheme.addedStrong : CodeTheme.removedStrong
+                        text[a..<b].backgroundColor = line.kind == .added ? theme.addedStrong : theme.removedStrong
                     }
                 }
                 lines[line.id] = text
@@ -61,6 +61,39 @@ public struct LineKey: Hashable, Sendable {
     public init(path: String, old: Int?, new: Int?) { self.path = path; self.old = old; self.new = new }
 }
 
+public extension EnvironmentValues {
+    /// A change stands in two columns.
+    @Entry var splitsDiff = false
+    @Entry var splitsRoom = false
+}
+
+public extension View {
+    /// Two columns for the changes inside, when the person wants them and there is room.
+    func splitsDiff() -> some View { modifier(Splitting()) }
+}
+
+private struct Splitting: ViewModifier {
+    @State private var fits = false
+    func body(content: Content) -> some View {
+        content.environment(\.splitsDiff, Look.shared.splits && fits).environment(\.splitsRoom, fits).onGeometryChange(for: Bool.self) { $0.size.width >= Splits.least } action: { fits = $0 }
+    }
+}
+/// The narrowest two columns are of use at.
+public nonisolated enum Splits { public static let least: CGFloat = 680 }
+
+/// Turns the two columns on and off. Not there when there is no room for them.
+public struct SplitsButton: View {
+    @Environment(Workspace.self) private var work
+    @Environment(\.splitsRoom) private var fits
+    public init() {}
+    public var body: some View {
+        if fits {
+            Button { withAnimation(.snappy) { work.preferences.splits.toggle() } } label: { Image(icon: .columns) }.softButton(.small)
+                .accessibilityLabel(T.diffSplits).accessibilityAddTraits(.isToggle).accessibilityValue(work.preferences.splits ? T.settingsOn : "")
+        }
+    }
+}
+
 /// One file's change: a header that folds it, its lines, and whatever hangs under a line. Made to stand in a `LazyVStack`.
 public struct DiffFileView<Under: View, Trailing: View>: View {
     var painted: PaintedFile
@@ -70,6 +103,7 @@ public struct DiffFileView<Under: View, Trailing: View>: View {
     var trailing: Trailing
     var under: (LineKey) -> Under
     @Environment(\.horizontalSizeClass) private var wide
+    @Environment(\.splitsDiff) private var splits
 
     public init(_ painted: PaintedFile, folded: Binding<Bool>, hangs: Set<LineKey> = [], tap: ((Diff.Line) -> Void)? = nil,
                 @ViewBuilder trailing: () -> Trailing = { EmptyView() }, @ViewBuilder under: @escaping (LineKey) -> Under = { _ in EmptyView() }) {
@@ -82,11 +116,12 @@ public struct DiffFileView<Under: View, Trailing: View>: View {
     }
 
     private enum Piece: Identifiable {
-        case title(Diff.Hunk), lines([Diff.Line]), under(LineKey)
+        case title(Diff.Hunk), lines([Diff.Line]), pair(Diff.Pair), under(LineKey)
         var id: String {
             switch self {
             case let .title(h): "t\(h.id)"
             case let .lines(l): "l\(l.first?.id ?? 0)"
+            case let .pair(p): "p\(p.id)"
             case let .under(k): "u\(k.old ?? 0)-\(k.new ?? 0)"
             }
         }
@@ -99,6 +134,15 @@ public struct DiffFileView<Under: View, Trailing: View>: View {
         var out: [Piece] = []
         for hunk in painted.diff.hunks {
             out.append(.title(hunk))
+            if splits {
+                for pair in hunk.pairs {
+                    out.append(.pair(pair))
+                    for line in pair.left?.id == pair.right?.id ? [pair.left] : [pair.left, pair.right] {
+                        if let line { let key = LineKey(path: painted.file.newPath, old: line.old, new: line.new); if hangs.contains(key) { out.append(.under(key)) } }
+                    }
+                }
+                continue
+            }
             var run: [Diff.Line] = []
             func flush() { if !run.isEmpty { out.append(.lines(run)); run = [] } }
             for line in hunk.lines {
@@ -124,6 +168,7 @@ public struct DiffFileView<Under: View, Trailing: View>: View {
                     switch piece {
                     case let .title(hunk): title(hunk, theme)
                     case let .lines(lines): if wraps { wrapped(lines[0], theme, measure) } else { sideways(lines, theme, measure) }
+                    case let .pair(pair): beside(pair, theme, measure)
                     case let .under(key): under(key).frame(maxWidth: .infinity, alignment: .leading).background(Theme.surface2)
                     }
                 }
@@ -169,15 +214,46 @@ public struct DiffFileView<Under: View, Trailing: View>: View {
             .background(Theme.run.opacity(0.08)).background(theme.paper)
     }
 
-    private func paper(_ line: Diff.Line) -> Color { line.kind == .added ? CodeTheme.added : line.kind == .removed ? CodeTheme.removed : .clear }
+    private func paper(_ line: Diff.Line) -> Color { let theme = Look.shared.code; return line.kind == .added ? theme.added : line.kind == .removed ? theme.removed : .clear }
+
+    private var digits: CGFloat { CGFloat(max(3, String(max(painted.diff.hunks.last?.newEnd ?? 0, painted.diff.hunks.last?.oldEnd ?? 0)).count)) }
+
+    /// Before on the left, after on the right. Long lines go on under themselves: two that move apart can't be compared.
+    private func beside(_ pair: Diff.Pair, _ theme: CodeTheme, _ m: CodeMeasure) -> some View {
+        HStack(alignment: .top, spacing: 0) {
+            half(pair.left, pair.left?.old, spoken: pair.left?.kind != .same, theme, m)
+            theme.dim.opacity(0.3).frame(width: 0.5)
+            half(pair.right, pair.right?.new, spoken: true, theme, m)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .font(Font(m.font))
+        .background(theme.paper)
+    }
+    private func half(_ line: Diff.Line?, _ n: Int?, spoken said: Bool, _ theme: CodeTheme, _ m: CodeMeasure) -> some View {
+        HStack(alignment: .top, spacing: 0) {
+            if let line {
+                HStack(spacing: 4) {
+                    Text(n.map(String.init) ?? "").frame(width: digits * m.letter, alignment: .trailing)
+                    Text(line.kind == .added ? "+" : line.kind == .removed ? "−" : " ").foregroundStyle(line.kind == .added ? theme.plus : theme.minus)
+                }
+                .foregroundStyle(theme.dim).padding(.horizontal, 8).accessibilityHidden(true)
+                Text(painted.lines[line.id] ?? "").foregroundStyle(theme.ink).frame(maxWidth: .infinity, alignment: .leading).padding(.trailing, 8)
+            }
+        }
+        .padding(.vertical, 1.5)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background { if let line { paper(line) } else { theme.dim.opacity(0.08) } }
+        .contentShape(.rect)
+        .onTapGesture { if let line { tap?(line) } }
+        .accessibilityElement(children: .ignore).accessibilityLabel(line.map(spoken) ?? "").accessibilityAddTraits(tap == nil ? [] : .isButton).accessibilityHidden(line == nil || !said)
+    }
 
     private func number(_ line: Diff.Line, _ theme: CodeTheme, _ m: CodeMeasure) -> some View {
-        let digits = CGFloat(max(3, String(max(painted.diff.hunks.last?.newEnd ?? 0, painted.diff.hunks.last?.oldEnd ?? 0)).count))
-        return HStack(spacing: 6) {
+        HStack(spacing: 6) {
             // a phone has room for one number: the line's place in the file it is in
             if wide == .regular { Text(line.old.map(String.init) ?? "").frame(width: digits * m.letter, alignment: .trailing) }
             Text((wide == .regular ? line.new : line.new ?? line.old).map(String.init) ?? "").frame(width: digits * m.letter, alignment: .trailing)
-            Text(line.kind == .added ? "+" : line.kind == .removed ? "−" : " ").foregroundStyle(line.kind == .added ? Theme.ok : Theme.bad)
+            Text(line.kind == .added ? "+" : line.kind == .removed ? "−" : " ").foregroundStyle(line.kind == .added ? theme.plus : theme.minus)
         }
         .foregroundStyle(theme.dim)
         .padding(.leading, 8).padding(.trailing, 6)
@@ -212,7 +288,7 @@ public struct DiffFileView<Under: View, Trailing: View>: View {
                     ForEach(lines) { line in
                         Text(painted.lines[line.id] ?? "").foregroundStyle(theme.ink).lineLimit(1).fixedSize(horizontal: true, vertical: false)
                             .frame(height: m.line)
-                            .frame(minWidth: CGFloat(painted.width + 2) * m.letter, alignment: .leading)
+                            .frame(minWidth: CGFloat(painted.width + 2) * m.letter, maxWidth: .infinity, alignment: .leading)
                             .background(paper(line))
                             .contentShape(.rect)
                             .onTapGesture { tap?(line) }
@@ -240,11 +316,12 @@ public struct DiffList: View {
         let theme = Look.shared.code
         SwiftUI.Group {
             if let painted {
+                HStack { Spacer(minLength: 0); SplitsButton() }.padding(.horizontal, 16).padding(.bottom, 8)
                 ForEach(painted) { file in
                     DiffFileView(file, folded: Binding { folded[file.id] ?? file.startsFolded } set: { folded[file.id] = $0 })
                 }
             } else { ProgressView().frame(maxWidth: .infinity).padding(40) }
         }
-        .task(id: Key(files: files.map(\.id), theme: theme.id)) { painted = await PaintedFile.paint(files, theme: theme) }
+        .task(id: Key(files: files.map(\.id), theme: theme.key)) { painted = await PaintedFile.paint(files, theme: theme) }
     }
 }

@@ -219,11 +219,11 @@ private struct SuggestionView: View {
             ForEach(diff.hunks) { hunk in
                 ForEach(hunk.lines) { line in
                     HStack(alignment: .top, spacing: 8) {
-                        Text(line.kind == .added ? "+" : line.kind == .removed ? "−" : " ").foregroundStyle(line.kind == .added ? Theme.ok : Theme.bad)
+                        Text(line.kind == .added ? "+" : line.kind == .removed ? "−" : " ").foregroundStyle(line.kind == .added ? Look.shared.code.plus : Look.shared.code.minus)
                         Text(Paint.flat(line.text)).foregroundStyle(theme.ink).frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .font(Font(m.font)).padding(.horizontal, 10).padding(.vertical, 2)
-                    .background(line.kind == .added ? CodeTheme.added : line.kind == .removed ? CodeTheme.removed : .clear)
+                    .background(line.kind == .added ? Look.shared.code.added : line.kind == .removed ? Look.shared.code.removed : .clear)
                 }
             }
         }
@@ -273,15 +273,18 @@ public struct Composer: View {
     var send: (String) async -> Bool
     /// Another way to send, as "add to the review".
     var other: (String, (String) async -> Bool)?
+    /// Something else to do with what is commented on.
+    var aside: (String, () -> Void)?
     @State private var text: String
     @State private var preview = false
     @State private var busy = false
     private let key: String?
     private static var drafts: [String: String] = [:]
 
-    public init(_ title: String, start: String = "", key: String? = nil, place: Whereabouts, other: (String, (String) async -> Bool)? = nil, send: @escaping (String) async -> Bool) {
+    public init(_ title: String, start: String = "", key: String? = nil, place: Whereabouts, other: (String, (String) async -> Bool)? = nil, aside: (String, () -> Void)? = nil, send: @escaping (String) async -> Bool) {
         self.title = title
         self.place = place
+        self.aside = aside
         self.send = send
         self.other = other
         self.key = key
@@ -299,6 +302,7 @@ public struct Composer: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { CloseButton() }
+                if let aside { ToolbarItem { Button(action: aside.1) { Image(icon: .cursor) }.accessibilityLabel(aside.0) } }
                 ToolbarItem { Button { preview.toggle() } label: { Image(icon: preview ? .pencil : .eye) }.accessibilityLabel(preview ? T.commonEdit : T.talkPreview).disabled(empty) }
                 ToolbarItem(placement: .confirmationAction) { ConfirmButton(T.talkSend, busy: busy) { go(send) }.disabled(empty) }
             }

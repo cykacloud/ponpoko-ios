@@ -10,6 +10,12 @@ public struct Preferences: Codable, Sendable, Hashable {
     public enum Card: String, Codable, Sendable, CaseIterable { case attention, reviews, mine, issues, pipelines, projects, activity, places, questions }
     /// What shows a followed pipeline on the lock screen: the system's own card of a running task, or ours with stages.
     public enum Following: String, Codable, Sendable, CaseIterable { case system, own }
+    /// How an editor steps in: as the file does, or always in one way.
+    public enum Indent: String, Codable, Sendable, CaseIterable { case file, two, four, eight, tab }
+    /// When pictures are asked for over the network; those that are on the device are always shown.
+    public enum Pictures: String, Codable, Sendable, CaseIterable { case always, wifi, never }
+    /// Whether something is on from the start: as the merge request says, or as the person always wants it.
+    public enum Habit: String, Codable, Sendable, CaseIterable { case asked, always, never }
     public enum Swipe: String, Codable, Sendable, CaseIterable { case done, copyLink, browser, share, none }
 
     public var look = Look.system
@@ -47,12 +53,40 @@ public struct Preferences: Codable, Sendable, Hashable {
     /// Whether the model of the device may help.
     public var thinks = true
 
+    // the code
+    /// A change in two columns where there is room for them.
+    public var splits = false
+    /// Blue and orange for what was added and removed: green and red look the same to one man in twelve.
+    public var distinct = false
+    public var ownThemes: [OwnTheme] = []
+    public var indent = Indent.file
+    public var invisibles = false
+    public var numbers = true
+    // what the app does by itself
+    /// `28 Dec, 14:03` instead of `3 hr. ago`.
+    public var exactDates = false
+    public var pictures = Pictures.always
+    /// Pages the app has no screen for open over it, not in the browser.
+    public var staysInside = false
+    public var squash = Habit.asked
+    public var removesBranch = Habit.asked
+
     public init() {}
+
+    /// The same on another device, from a file: the lock belongs to the device, and a file can't take it off.
+    public func brought(from other: Preferences) -> Preferences {
+        var new = other
+        new.locked = locked
+        new.shows = shows
+        new.notifies = notifies
+        return new
+    }
 
     public static let mostTabs = 4
 
     enum CodingKeys: String, CodingKey {
         case look, accent, glow, density, haptics, codeTheme, codeFace, codeSize, codeWraps, ligatures, tabs, cards, start, leading, trailing, locked, icon, known, notifies, thinks, news, badge, following, searchable, shows, folds
+        case splits, distinct, ownThemes, indent, invisibles, numbers, exactDates, pictures, staysInside, squash, removesBranch
     }
 
     public init(from decoder: any Decoder) throws {
@@ -62,6 +96,8 @@ public struct Preferences: Codable, Sendable, Hashable {
         read(.codeTheme, &codeTheme); read(.codeFace, &codeFace); read(.codeSize, &codeSize); read(.codeWraps, &codeWraps); read(.ligatures, &ligatures)
         read(.start, &start); read(.leading, &leading); read(.trailing, &trailing); read(.locked, &locked)
         read(.notifies, &notifies); read(.badge, &badge); read(.following, &following); read(.searchable, &searchable); read(.thinks, &thinks); read(.shows, &shows); read(.folds, &folds)
+        read(.splits, &splits); read(.distinct, &distinct); read(.ownThemes, &ownThemes); read(.indent, &indent); read(.invisibles, &invisibles); read(.numbers, &numbers)
+        read(.exactDates, &exactDates); read(.pictures, &pictures); read(.staysInside, &staysInside); read(.squash, &squash); read(.removesBranch, &removesBranch)
         if let raw = try? c.decode([String].self, forKey: .news) { news = Self.unique(raw.compactMap(Todo.Kind.init(rawValue:))) }
         icon = try? c.decodeIfPresent(String.self, forKey: .icon)
         // a list keeps the entries this version knows

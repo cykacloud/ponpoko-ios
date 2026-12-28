@@ -34,6 +34,24 @@ final class PadTaps: Taps {
         shot("project")
     }
 
+    /// The old lines beside the new ones, where there is room.
+    func testColumns() {
+        start("-open", "https://gitlab.example/hoshi/planetarium/-/merge_requests/214/diffs")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        _ = code("final class SkyRenderer")
+        tap("Two columns", .any)
+        sleep(1)
+        shot("two")
+        app.swipeUp()
+        sleep(1)
+        shot("two-lower")
+        app.terminate()
+        start("-open", "https://gitlab.example/hoshi/planetarium/-/merge_requests/214/commits")
+        XCUIDevice.shared.orientation = .portrait
+        sleep(1)
+        shot("commits")
+    }
+
     /// Everything without a finger: sections by number, the palette, the page that is open, the way back.
     func testKeys() {
         start()

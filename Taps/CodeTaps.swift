@@ -78,4 +78,21 @@ final class CodeTaps: Taps {
         tap("Resolve conflicts")
         shot("conflicts")
     }
+
+    /// One line written anew from the changes of a merge request.
+    func testLine() {
+        start("-open", "https://gitlab.example/hoshi/planetarium/-/merge_requests/214/diffs")
+        code("private var limit: Float = 6.5").tap()
+        shot("line")
+        tap("Edit line")
+        see("Message")
+        shot("fix")
+        XCTAssert(app.keyboards.firstMatch.waitForExistence(timeout: 3))
+        app.typeText(" // the naked eye")
+        shot("typed")
+        tap("Commit")
+        _ = code("6.5 // the naked eye")
+        sleep(1)
+        shot("done")
+    }
 }

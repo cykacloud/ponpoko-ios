@@ -21,7 +21,13 @@ extension World {
         switch (path.count > 3 ? path[3] : "", method) {
         case ("tree", _): return (all["trees"] as! [String: [Map]])[query["path"] ?? ""].map { page($0, query) } ?? .nothing
         case ("files", _) where path.last == "blame": return blame(name)
-        case ("files", _): return files[name].map { json($0) } ?? .nothing
+        case ("files", _):
+            guard query["ref"] == Self.changed, let text = ahead[name] else { return files[name].map { json($0) } ?? .nothing }
+            var file: Map = files[name] ?? ["encoding": "base64", "blob_id": name, "commit_id": name, "last_commit_id": name, "file_path": name, "file_name": name.split(separator: "/").last.map(String.init) ?? name]
+            file["content"] = Data(text.utf8).base64EncodedString()
+            file["size"] = text.utf8.count
+            file["ref"] = Self.changed
+            return json(file)
         case ("archive.tar", _): return Answer(body: tar(), plain: true)
         case ("branches", "POST"):
             guard let from = list("branches").first(where: { $0["name"] as? String == body["ref"] as? String }) ?? list("branches").first, let new = body["branch"] as? String else { return .nothing }
@@ -46,6 +52,44 @@ extension World {
         }
     }
 
+    /// The branch of the merge request everybody looks at first.
+    private static let changed = "sky-tiles"
+
+    func firstAhead() -> [String: String] {
+        var out: [String: String] = [:]
+        for diff in list("diffs") {
+            guard let path = diff["new_path"] as? String, let patch = diff["diff"] as? String else { continue }
+            var lines = text(path)?.components(separatedBy: "\n") ?? [""], shift = 0, at = 0
+            for line in patch.components(separatedBy: "\n") where !line.isEmpty {
+                switch line.first {
+                case "@": at = max((line.split(separator: " ")[1].dropFirst().split(separator: ",").first.flatMap { Int($0) } ?? 1) - 1, 0) + shift
+                case "-": lines.remove(at: at); shift -= 1
+                case "+": lines.insert(String(line.dropFirst()), at: at); at += 1; shift += 1
+                default: at += 1
+                }
+            }
+            out[path] = lines.joined(separator: "\n")
+        }
+        return out
+    }
+
+    /// A commit to that branch changes what the merge request shows.
+    private mutating func write(_ new: String, to path: String) {
+        ahead[path] = new
+        let old = text(path)?.components(separatedBy: "\n") ?? [], lines = new.components(separatedBy: "\n"), steps = lines.difference(from: old)
+        let gone = Set(steps.removals.map { if case let .remove(i, _, _) = $0 { i } else { -1 } }), came = Set(steps.insertions.map { if case let .insert(i, _, _) = $0 { i } else { -1 } })
+        var out = ["@@ -\(old.isEmpty ? 0 : 1),\(old.count) +1,\(lines.count) @@"], i = 0, k = 0
+        while i < old.count || k < lines.count {
+            if gone.contains(i) { out.append("-" + old[i]); i += 1 } else if came.contains(k) { out.append("+" + lines[k]); k += 1 } else { out.append(" " + lines[k]); i += 1; k += 1 }
+        }
+        all["diffs"] = list("diffs").map { diff in
+            guard diff["new_path"] as? String == path else { return diff }
+            var diff = diff
+            diff["diff"] = out.joined(separator: "\n") + "\n"
+            return diff
+        }
+    }
+
     private mutating func branch(_ name: String, _ commit: Map) -> Map {
         let new: Map = ["name": name, "commit": commit, "default": false, "merged": false, "protected": false, "can_push": true]
         all["branches"] = list("branches").filter { $0["name"] as? String != name } + [new]
@@ -58,6 +102,7 @@ extension World {
         var files = files
         for action in body["actions"] as? [Map] ?? [] {
             let path = action["file_path"] as? String ?? ""
+            if body["branch"] as? String == Self.changed, let text = action["content"] as? String { write(text, to: path); continue }
             var file: Map = files[action["previous_path"] as? String ?? path] ?? ["encoding": "base64", "ref": "main", "blob_id": id, "commit_id": id, "size": 0, "content": ""]
             if let gone = action["action"] as? String == "delete" ? path : action["previous_path"] as? String { files[gone] = nil }
             if action["action"] as? String == "delete" { continue }

@@ -75,6 +75,7 @@ public struct CommitScreen: View {
                 .page(1100)
             }
             .refreshable { await load() }
+            .splitsDiff()
             .background(Color(uiColor: .systemBackground))
         }
         .screen(String(sha.prefix(8)))

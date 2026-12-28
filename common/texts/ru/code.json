@@ -18,5 +18,24 @@
   "commits.empty": "Коммитов нет",
   "commit.copy": "Скопировать SHA коммита",
   "branch.default": "основная",
-  "branch.protected": "Защищена"
+  "branch.protected": "Защищена",
+  "diff.splits": "Две колонки",
+  "diff.splitsText": "«Было» и «стало» стоят рядом, когда хватает места: на iPad или на телефоне, повёрнутом набок.",
+  "code.bringTheme": "Добавить тему VS Code",
+  "code.bringThemeText": "Файл с именем вроде night-owl-color-theme.json из репозитория темы или её расширения.",
+  "code.notTheme": "В файле {file} нет темы",
+  "code.changes": "Изменения",
+  "code.distinct": "Синий и оранжевый",
+  "code.editor": "Редактор",
+  "code.indent": "Отступ",
+  "code.indentFile": "Как в файле",
+  "code.indentSpaces": {
+    "one": "{count} пробел",
+    "few": "{count} пробела",
+    "many": "{count} пробелов",
+    "other": "{count} пробела"
+  },
+  "code.indentTab": "Табуляция",
+  "code.numbers": "Номера строк",
+  "code.invisibles": "Невидимые символы"
 }

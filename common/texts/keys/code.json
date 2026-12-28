@@ -58,5 +58,47 @@
   },
   "branch.protected": {
     "about": "VoiceOver: a shield on a branch"
+  },
+  "diff.splits": {
+    "about": "Switch and button: a change in two columns"
+  },
+  "diff.splitsText": {
+    "about": "Under the switch"
+  },
+  "code.bringTheme": {
+    "about": "Button: import a theme file"
+  },
+  "code.bringThemeText": {
+    "about": "Under the button"
+  },
+  "code.notTheme": {
+    "about": "The chosen file isn't a theme"
+  },
+  "code.changes": {
+    "about": "Section of the settings: how changes are shown"
+  },
+  "code.distinct": {
+    "about": "Switch: colours for colour-blind people"
+  },
+  "code.editor": {
+    "about": "Section of the settings"
+  },
+  "code.indent": {
+    "about": "How the editor steps in"
+  },
+  "code.indentFile": {
+    "about": "As the file does"
+  },
+  "code.indentSpaces": {
+    "about": "So many spaces"
+  },
+  "code.indentTab": {
+    "about": "A tab"
+  },
+  "code.numbers": {
+    "about": "Switch: numbers of lines in the editor"
+  },
+  "code.invisibles": {
+    "about": "Switch: spaces, tabs and ends of lines are drawn"
   }
 }

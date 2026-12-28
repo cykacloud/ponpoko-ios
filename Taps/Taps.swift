@@ -26,6 +26,13 @@ class Taps: XCTestCase {
         app.descendants(matching: kind).matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@ OR title == %@", words, words + ",", words)).firstMatch
     }
 
+    /// A line of code: it is spoken with its number and with what became of it.
+    func code(_ words: String, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        let it = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
+        if !it.waitForExistence(timeout: 6) { shot("missing"); XCTFail("“\(words)” isn't in the code", file: file, line: line) }
+        return it
+    }
+
     @discardableResult
     func see(_ words: String, _ kind: XCUIElement.ElementType = .any, within seconds: TimeInterval = 6, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         let it = find(words, kind)

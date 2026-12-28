@@ -179,6 +179,32 @@ extension T {
     public static func backgroundWaiting(count: Int) -> String { say("background.waiting", count: count, [:]) }
     /// Workers
     public static var backgroundWorkers: String { say("background.workers") }
+    /// Always
+    public static var behaviourAlways: String { say("behaviour.always") }
+    /// As in the request
+    public static var behaviourAsked: String { say("behaviour.asked") }
+    /// Dates
+    public static var behaviourDates: String { say("behaviour.dates") }
+    /// Open links in the app
+    public static var behaviourInside: String { say("behaviour.inside") }
+    /// Pages of your GitLab open in the app's own screens either way.
+    public static var behaviourInsideText: String { say("behaviour.insideText") }
+    /// When merging
+    public static var behaviourMerging: String { say("behaviour.merging") }
+    /// What is switched on when you press Merge. You can still change it there.
+    public static var behaviourMergingText: String { say("behaviour.mergingText") }
+    /// Never
+    public static var behaviourNever: String { say("behaviour.never") }
+    /// Load pictures
+    public static var behaviourPictures: String { say("behaviour.pictures") }
+    /// Those already on the device are always shown. A tap loads a picture that is missing.
+    public static var behaviourPicturesText: String { say("behaviour.picturesText") }
+    /// Show the picture
+    public static var behaviourShowPicture: String { say("behaviour.showPicture") }
+    /// Behaviour
+    public static var behaviourTitle: String { say("behaviour.title") }
+    /// On Wi-Fi
+    public static var behaviourWifi: String { say("behaviour.wifi") }
     /// Add a column
     public static var boardAddColumn: String { say("board.addColumn") }
     /// Delete board
@@ -321,6 +347,30 @@ extension T {
     public static var clientsRegisterText: String { say("clients.registerText") }
     /// Ponpoko is registered
     public static var clientsRegistered: String { say("clients.registered") }
+    /// Add a VS Code theme
+    public static var codeBringTheme: String { say("code.bringTheme") }
+    /// A file named like night-owl-color-theme.json, from the theme's repository or its extension.
+    public static var codeBringThemeText: String { say("code.bringThemeText") }
+    /// Changes
+    public static var codeChanges: String { say("code.changes") }
+    /// Blue and orange
+    public static var codeDistinct: String { say("code.distinct") }
+    /// Editor
+    public static var codeEditor: String { say("code.editor") }
+    /// Indent
+    public static var codeIndent: String { say("code.indent") }
+    /// As in the file
+    public static var codeIndentFile: String { say("code.indentFile") }
+    /// {count} spaces
+    public static func codeIndentSpaces(count: Int) -> String { say("code.indentSpaces", count: count, [:]) }
+    /// Tab
+    public static var codeIndentTab: String { say("code.indentTab") }
+    /// Invisible characters
+    public static var codeInvisibles: String { say("code.invisibles") }
+    /// {file} has no theme in it
+    public static func codeNotTheme(file: String) -> String { say("code.notTheme", ["file": file]) }
+    /// Line numbers
+    public static var codeNumbers: String { say("code.numbers") }
     /// A column holds the open issues with its label.
     public static var columnHint: String { say("column.hint") }
     /// Move left
@@ -591,6 +641,10 @@ extension T {
     public static var diffNoText: String { say("diff.noText") }
     /// Renamed, nothing else changed.
     public static var diffOnlyRenamed: String { say("diff.onlyRenamed") }
+    /// Two columns
+    public static var diffSplits: String { say("diff.splits") }
+    /// Before and after stand side by side where there is room: on an iPad, or on a phone lying on its side.
+    public static var diffSplitsText: String { say("diff.splitsText") }
     /// The server didn't send this change: it is too large.
     public static var diffTooLarge: String { say("diff.tooLarge") }
     /// Change failure rate
@@ -1773,6 +1827,20 @@ extension T {
     public static var mrFilesTitle: String { say("mr.filesTitle") }
     /// Finish review
     public static var mrFinish: String { say("mr.finish") }
+    /// The line will be removed.
+    public static var mrFixGone: String { say("mr.fixGone") }
+    /// Commit it later with other changes
+    public static var mrFixKeep: String { say("mr.fixKeep") }
+    /// Kept with your changes
+    public static var mrFixKept: String { say("mr.fixKept") }
+    /// Edit line
+    public static var mrFixLine: String { say("mr.fixLine") }
+    /// Update {file}
+    public static func mrFixMessage(file: String) -> String { say("mr.fixMessage", ["file": file]) }
+    /// This line is different in the branch by now. Refresh the changes and try again.
+    public static var mrFixMoved: String { say("mr.fixMoved") }
+    /// A new line inside makes two of one. Leave it empty to remove the line.
+    public static var mrFixText: String { say("mr.fixText") }
     /// From
     public static var mrFrom: String { say("mr.from") }
     /// There are conflicts
@@ -3007,8 +3075,24 @@ extension T {
     public static var statusWaiting: String { say("status.waiting") }
     /// Clear
     public static var storageClear: String { say("storage.clear") }
+    /// Export settings
+    public static var storageExport: String { say("storage.export") }
+    /// Everything you have set, your own code themes too. Accounts and tokens stay out of the file.
+    public static var storageExportText: String { say("storage.exportText") }
+    /// Ponpoko settings
+    public static var storageFile: String { say("storage.file") }
+    /// Import settings
+    public static var storageImport: String { say("storage.import") }
+    /// Settings imported
+    public static var storageImported: String { say("storage.imported") }
     /// Kept for offline
     public static var storageKept: String { say("storage.kept") }
+    /// This file has no Ponpoko settings in it
+    public static var storageNotFile: String { say("storage.notFile") }
+    /// Reset settings
+    public static var storageReset: String { say("storage.reset") }
+    /// Put every setting back to how it was at first? Accounts and drafts stay.
+    public static var storageResetAsk: String { say("storage.resetAsk") }
     /// Screens you have opened are kept on this device, so they open at once and without a connection.
     public static var storageText: String { say("storage.text") }
     /// To the left

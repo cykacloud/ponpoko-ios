@@ -1,5 +1,6 @@
 import Markup
 import SwiftUI
+import Vault
 import UIKit
 
 /// Colours for code, light and dark. The app's theme and the code's are chosen apart.
@@ -12,6 +13,17 @@ public nonisolated struct CodeTheme: Sendable, Hashable, Identifiable {
     public var name: String
     var light: Palette
     var dark: Palette
+    /// What was added and removed in blue and orange.
+    public var distinct = false
+    /// Everything that is painted into a text: with another one it has to be painted again.
+    public var key: String { id + (distinct ? " distinct" : "") }
+
+    /// A theme of VS Code has one face, and stays the same on a light and on a dark screen.
+    public init(_ own: OwnTheme) {
+        let face = Palette(paper: own.paper, ink: own.ink, dim: own.dim, comment: own.comment, string: own.string, number: own.number, word: own.word, type: own.type, function: own.function, tag: own.tag)
+        self.init(id: own.id, name: own.name, light: face, dark: face)
+    }
+    init(id: String, name: String, light: Palette, dark: Palette) { self.id = id; self.name = name; self.light = light; self.dark = dark }
 
     public static let ponpoko = CodeTheme(id: "ponpoko", name: "Ponpoko",
         light: .init(paper: 0xFFFFFF, ink: 0x1B1922, dim: 0x7A7587, comment: 0x716C7D, string: 0x15803D, number: 0xA14E00, word: 0x7E22CE, type: 0x0E7490, function: 0x1D4ED8, tag: 0xB91C1C),
@@ -39,7 +51,7 @@ public nonisolated struct CodeTheme: Sendable, Hashable, Identifiable {
             light: .init(paper: 0xF8F8FC, ink: 0x282A36, dim: 0x6E7394, comment: 0x656B8E, string: 0x7A6A00, number: 0x6E3FC4, word: 0xB92A7F, type: 0x0C7787, function: 0x1E7D3A, tag: 0xB92A7F),
             dark: .init(paper: 0x282A36, ink: 0xF8F8F2, dim: 0x8A93BB, comment: 0x8A93BB, string: 0xF1FA8C, number: 0xBD93F9, word: 0xFF79C6, type: 0x8BE9FD, function: 0x50FA7B, tag: 0xFF79C6)),
     ]
-    public static func named(_ id: String) -> CodeTheme { all.first { $0.id == id } ?? xcode }
+    public static func named(_ id: String, own: [OwnTheme] = []) -> CodeTheme { all.first { $0.id == id } ?? own.first { $0.id == id }.map(CodeTheme.init) ?? xcode }
 
     private func ui(_ path: KeyPath<Palette, UInt32>) -> UIColor { Theme.dynamic(light[keyPath: path], dark[keyPath: path]) }
     public var paper: Color { Color(uiColor: ui(\.paper)) }
@@ -58,10 +70,17 @@ public nonisolated struct CodeTheme: Sendable, Hashable, Identifiable {
         }
     }
 
-    public static let added = Color(uiColor: Theme.dynamic(0x1A9E4B, 0x2EA85A, alpha: 0.13, darkAlpha: 0.2))
-    public static let addedStrong = Color(uiColor: Theme.dynamic(0x1A9E4B, 0x2EA85A, alpha: 0.3, darkAlpha: 0.45))
-    public static let removed = Color(uiColor: Theme.dynamic(0xD92D2D, 0xE5534B, alpha: 0.11, darkAlpha: 0.19))
-    public static let removedStrong = Color(uiColor: Theme.dynamic(0xD92D2D, 0xE5534B, alpha: 0.26, darkAlpha: 0.44))
+    private func shade(_ plus: Bool, _ alpha: CGFloat, _ darkAlpha: CGFloat) -> Color {
+        let (light, dark): (UInt32, UInt32) = plus ? distinct ? (0x1A6FD4, 0x4A9BF5) : (0x1A9E4B, 0x2EA85A) : distinct ? (0xDB7100, 0xF08C2E) : (0xD92D2D, 0xE5534B)
+        return Color(uiColor: Theme.dynamic(light, dark, alpha: alpha, darkAlpha: darkAlpha))
+    }
+    public var added: Color { shade(true, 0.13, 0.2) }
+    public var addedStrong: Color { shade(true, 0.3, 0.45) }
+    public var removed: Color { shade(false, distinct ? 0.15 : 0.11, 0.19) }
+    public var removedStrong: Color { shade(false, distinct ? 0.34 : 0.26, 0.44) }
+    /// The signs before a line.
+    @MainActor public var plus: Color { distinct ? shade(true, 1, 1) : Theme.ok }
+    @MainActor public var minus: Color { distinct ? shade(false, 1, 1) : Theme.bad }
 
     /// A terminal's colours that stay readable on both papers.
     public static func terminal(_ n: Int) -> Color {

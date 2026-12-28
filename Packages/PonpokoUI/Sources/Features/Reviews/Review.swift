@@ -133,6 +133,38 @@ final class Review {
         mr?.diffRefs.map { Position(refs: $0, oldPath: file.oldPath, newPath: file.newPath, oldLine: old, newLine: new) }
     }
 
+    /// The words of a line as the merge request has them now.
+    func line(_ file: DiffFile, _ new: Int?) -> String? {
+        guard let new else { return nil }
+        return painted?.first { $0.file.id == file.id }?.diff.hunks.lazy.flatMap(\.lines).first { $0.new == new }?.text
+    }
+
+    /// Writes other words in place of a line, or takes it away. Commits at once, or leaves it with the rest of what is
+    /// being changed on the device.
+    func fix(_ file: DiffFile, line n: Int, was: String, now: String, _ message: String, commits: Bool) async -> Bool {
+        guard let branch = mr?.sourceBranch else { return false }
+        let (project, path, desk) = (project, path, session.desk)
+        func fixed(_ text: String) throws -> String {
+            var lines = text.components(separatedBy: "\n")
+            let ending = lines.indices.contains(n - 1) && lines[n - 1].hasSuffix("\r") ? "\r" : ""
+            guard lines.indices.contains(n - 1), lines[n - 1] == was + ending || lines[n - 1] == was else { throw Failure.invalid(message: T.mrFixMoved) }
+            if now.isEmpty, !was.isEmpty { lines.remove(at: n - 1) } else { lines[n - 1] = now.replacingOccurrences(of: "\n", with: ending + "\n") + (lines[n - 1].hasSuffix("\r") ? ending : "") }
+            return lines.joined(separator: "\n")
+        }
+        let done = await work.act(commits ? T.commitDone : T.mrFixKept) { [gitlab = session.gitlab] in
+            let there = try await gitlab.get(Calls.file(project, file.newPath, ref: branch))
+            guard let data = there.data, let text = String(data: data, encoding: .utf8) else { throw Failure.invalid(message: T.mrFixMoved) }
+            if commits {
+                _ = try await gitlab.get(Calls.commit(project, on: branch, message, [.update(file.newPath, text: fixed(text), seen: there.lastCommitId)]))
+            } else {
+                let mine = desk.set(path, branch)[file.newPath]?.after ?? text, new = try fixed(mine)
+                desk.change(path, branch) { $0.write(new, to: file.newPath, before: text, seen: there.lastCommitId) }
+            }
+        }
+        if done, commits { await load(); await loadFiles(); session.changes += 1 }
+        return done
+    }
+
     // MARK: changing
 
     @discardableResult private func change(_ done: String?, _ call: @escaping (GitLab) async throws -> Void) async -> Bool {

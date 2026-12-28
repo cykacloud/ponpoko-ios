@@ -15,6 +15,12 @@ public struct Diff: Sendable, Hashable {
         public var noNewline = false
     }
 
+    public struct Pair: Sendable, Hashable, Identifiable {
+        public var left: Line?
+        public var right: Line?
+        public var id: Int { left?.id ?? right?.id ?? 0 }
+    }
+
     public struct Hunk: Sendable, Hashable, Identifiable {
         public var id: Int
         public var oldStart: Int
@@ -22,6 +28,24 @@ public struct Diff: Sendable, Hashable {
         /// The function or section git names after `@@`.
         public var title: String
         public var lines: [Line]
+        /// Before on the left, after on the right: what was removed stands beside what came instead of it.
+        public var pairs: [Pair] {
+            var out: [Pair] = [], gone: [Line] = [], come: [Line] = []
+            func flush() {
+                for i in 0..<max(gone.count, come.count) { out.append(Pair(left: i < gone.count ? gone[i] : nil, right: i < come.count ? come[i] : nil)) }
+                gone = []; come = []
+            }
+            for line in lines {
+                switch line.kind {
+                case .same: flush(); out.append(Pair(left: line, right: line))
+                // a removed line after an added one begins another change
+                case .removed: if !come.isEmpty { flush() }; gone.append(line)
+                case .added: come.append(line)
+                }
+            }
+            flush()
+            return out
+        }
         public var oldEnd: Int { lines.last { $0.old != nil }?.old ?? oldStart }
         public var newEnd: Int { lines.last { $0.new != nil }?.new ?? newStart }
     }

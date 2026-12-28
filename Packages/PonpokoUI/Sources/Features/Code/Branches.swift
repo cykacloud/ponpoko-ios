@@ -267,6 +267,7 @@ public struct CompareScreen: View {
             .padding(.bottom, 24)
             .page(1100)
         }
+        .splitsDiff()
         .background { Backdrop() }
         .screen(T.compareTitle)
         .sheet(item: $choosing) { side in BranchPicker(side == .from ? T.compareBase : T.compareHead, project: project, chosen: side == .from ? from : to, withTags: true) { if side == .from { from = $0 } else { to = $0 } } }

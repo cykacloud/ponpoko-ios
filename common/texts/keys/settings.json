@@ -253,5 +253,68 @@
   },
   "about.privacy": {
     "about": "Row: opens the privacy policy"
+  },
+  "behaviour.title": {
+    "about": "Page of the settings: what the app does by default"
+  },
+  "behaviour.dates": {
+    "about": "Section: how dates are written"
+  },
+  "behaviour.pictures": {
+    "about": "When pictures are loaded"
+  },
+  "behaviour.always": {
+    "about": "Always"
+  },
+  "behaviour.wifi": {
+    "about": "Only over Wi-Fi"
+  },
+  "behaviour.never": {
+    "about": "Never"
+  },
+  "behaviour.picturesText": {
+    "about": "Under the choice"
+  },
+  "behaviour.showPicture": {
+    "about": "A picture that wasn't loaded"
+  },
+  "behaviour.inside": {
+    "about": "Switch: other sites open over the app"
+  },
+  "behaviour.insideText": {
+    "about": "Under the switch"
+  },
+  "behaviour.merging": {
+    "about": "Section: what is on when a merge starts"
+  },
+  "behaviour.mergingText": {
+    "about": "Under the section"
+  },
+  "behaviour.asked": {
+    "about": "As the merge request says"
+  },
+  "storage.file": {
+    "about": "Name of the file with the settings"
+  },
+  "storage.export": {
+    "about": "Button"
+  },
+  "storage.import": {
+    "about": "Button"
+  },
+  "storage.exportText": {
+    "about": "Under the buttons"
+  },
+  "storage.imported": {
+    "about": "Notice"
+  },
+  "storage.notFile": {
+    "about": "The chosen file is something else"
+  },
+  "storage.reset": {
+    "about": "Button"
+  },
+  "storage.resetAsk": {
+    "about": "Question before it"
   }
 }

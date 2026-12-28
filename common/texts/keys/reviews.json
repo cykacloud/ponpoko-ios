@@ -277,5 +277,26 @@
   },
   "conflicts.show": {
     "about": "Row that opens the conflicts of a merge request"
+  },
+  "mr.fixLine": {
+    "about": "Sheet and button: change the line of the changes itself"
+  },
+  "mr.fixText": {
+    "about": "Under the field with the line"
+  },
+  "mr.fixGone": {
+    "about": "Under the empty field"
+  },
+  "mr.fixMessage": {
+    "about": "Commit message used when none is written"
+  },
+  "mr.fixKeep": {
+    "about": "Button: don't commit now, keep with other changes"
+  },
+  "mr.fixKept": {
+    "about": "Notice after that"
+  },
+  "mr.fixMoved": {
+    "about": "The line in the branch differs from the one shown"
   }
 }

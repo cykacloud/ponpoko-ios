@@ -51,6 +51,8 @@ struct World: @unchecked Sendable {
     var drafts: [Map] = []
     var reactions: [String: [Map]] = [:]
     var tags: [Map] = []
+    /// The files as the branch with the changes has them.
+    var ahead: [String: String] = [:]
     var next = 90000
     let now: Date
 
@@ -58,6 +60,7 @@ struct World: @unchecked Sendable {
         self.now = now
         all = Self.dated(raw, now) as! Map
         tags = firstTags()
+        ahead = firstAhead()
     }
 
     var me: String { all["me"] as! String }

@@ -207,7 +207,16 @@ private struct SheetView: View {
     var sheet: MergeRequestSheet
     var review: Review
 
+    /// The line itself is being changed, not talked about.
+    @State private var fixes = false
+
     var body: some View { sheetView(sheet) }
+
+    private func fix(_ file: DiffFile, _ new: Int?) -> (String, () -> Void)? {
+        // a branch of another project, or a line that is no longer there, can't be written to from here
+        guard new != nil, !file.deletedFile, let mr = review.mr, mr.sourceProjectId == nil || mr.sourceProjectId == mr.projectId, review.line(file, new) != nil else { return nil }
+        return (T.mrFixLine, { fixes = true })
+    }
 
     @ViewBuilder private func sheetView(_ sheet: MergeRequestSheet) -> some View {
         let id = "\(review.project.raw)!\(review.iid)"
@@ -220,10 +229,10 @@ private struct SheetView: View {
         case let .line(file, old, new):
             let position = review.position(file, old: old, new: new)
             let name = "\(file.newPath.split(separator: "/").last ?? "")\((new ?? old).map { ":\($0)" } ?? "")"
-            if session.server.has(.draftReviews) {
-                Composer(name, key: "line \(id) \(sheet.id)", place: review.place, other: (T.mrAddToReview, { await review.draft($0, at: position) })) { await review.talk.start($0, at: position) }
+            if fixes, let new, let was = review.line(file, new) { LineFix(review: review, file: file, number: new, was: was) } else if session.server.has(.draftReviews) {
+                Composer(name, key: "line \(id) \(sheet.id)", place: review.place, other: (T.mrAddToReview, { await review.draft($0, at: position) }), aside: fix(file, new)) { await review.talk.start($0, at: position) }
             } else {
-                Composer(name, key: "line \(id) \(sheet.id)", place: review.place) { await review.talk.start($0, at: position) }
+                Composer(name, key: "line \(id) \(sheet.id)", place: review.place, aside: fix(file, new)) { await review.talk.start($0, at: position) }
             }
         }
     }

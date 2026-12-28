@@ -9,6 +9,7 @@ public enum Ago {
     private static var made: (Locale, RelativeDateTimeFormatter)?
 
     public static func words(_ date: Date, now: Date = .now) -> String {
+        if Paint.shared.exactDates { return exact(date, now) }
         if abs(date.timeIntervalSince(now)) < 45 { return T.commonNow }
         if let made, made.0 == T.locale { return made.1.localizedString(for: date, relativeTo: now) }
         let f = RelativeDateTimeFormatter()
@@ -17,6 +18,13 @@ public enum Ago {
         f.dateTimeStyle = .named
         made = (T.locale, f)
         return f.localizedString(for: date, relativeTo: now)
+    }
+
+    /// The hour of today, the day and the hour of this year, the day of another one.
+    static func exact(_ date: Date, _ now: Date) -> String {
+        let calendar = Calendar.current, style = Date.FormatStyle(locale: T.locale)
+        if calendar.isDate(date, inSameDayAs: now) { return date.formatted(style.hour().minute()) }
+        return date.formatted(calendar.component(.year, from: date) == calendar.component(.year, from: now) ? style.day().month().hour().minute() : style.day().month().year())
     }
 
     /// 1:04, 12:30, 1:02:07

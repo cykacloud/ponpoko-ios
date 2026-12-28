@@ -44,7 +44,7 @@ public final class Router {
     /// Links to the same GitLab lead to the app's own screens.
     fileprivate func links(_ session: Session) -> OpenURLAction {
         OpenURLAction { url in
-            guard let place = Place(url: url, on: session.instance) else { return .systemAction }
+            guard let place = Place(url: url, on: session.instance) else { return .systemAction(prefersInApp: Workspace.shared.preferences.staysInside) }
             self.open(place)
             return .handled
         }

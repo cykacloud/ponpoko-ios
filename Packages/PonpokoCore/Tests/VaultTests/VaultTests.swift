@@ -57,3 +57,44 @@ private func user(_ id: Int) throws -> User { try GitLab.read(User.self, from: D
     try shelf.write(p)
     #expect(shelf.read() == p)
 }
+
+    /// A theme as VS Code keeps it: with comments, spare commas, shades that shine through.
+    @Test func themes() throws {
+        let file = ##"""
+        {
+            // a comment
+            "name": "Night \"Owl\"", "type": "dark",
+            "colors": { "editor.background": "#011627", "editor.foreground": "#d6deeb", "editorLineNumber.foreground": "#ffffff80", /* spare */ "focusBorder": null, },
+            "tokenColors": [
+                { "settings": { "foreground": "#ffffff" } },
+                { "scope": "comment, punctuation.definition.comment", "settings": { "foreground": "#637777", "fontStyle": "italic" } },
+                { "scope": ["string"], "settings": { "foreground": "#ecc48d" } },
+                { "scope": "keyword", "settings": { "foreground": "#c792ea" } },
+                { "scope": "keyword.control", "settings": { "foreground": "#abc" } },
+                { "scope": "source.css keyword.control.flow", "settings": { "foreground": "#000000" } },
+                { "scope": "entity.name.function", "settings": { "foreground": "#82AAFF" } },
+                { "scope": "entity.name.type.class", "settings": { "fontStyle": "bold" } },
+            ],
+        }
+        """##
+        let theme = try OwnTheme(vscode: Data(file.utf8), name: "x")
+        #expect(theme.name == "Night \"Owl\"" && theme.dark)
+        #expect(theme.paper == 0x011627 && theme.ink == 0xD6DEEB)
+        #expect(theme.comment == 0x637777 && theme.string == 0xECC48D && theme.word == 0xAABBCC && theme.function == 0x82AAFF)
+        #expect(theme.dim == 0x808B93)
+        // a scope nobody has coloured is plain text
+        #expect(theme.type == theme.ink && theme.number == theme.ink)
+        #expect(throws: OwnTheme.Trouble.self) { try OwnTheme(vscode: Data("{\"a\": 1}".utf8), name: "x") }
+    }
+
+    /// Settings from a file of another device don't take the lock off.
+    @Test func bringsSettings() throws {
+        var mine = Preferences(), theirs = Preferences()
+        mine.locked = true
+        theirs.splits = true
+        theirs.squash = .always
+        theirs.accent = "pink"
+        let file = try JSONEncoder().encode(theirs)
+        let new = mine.brought(from: try JSONDecoder().decode(Preferences.self, from: file))
+        #expect(new.locked && new.splits && new.squash == .always && new.accent == "pink")
+    }

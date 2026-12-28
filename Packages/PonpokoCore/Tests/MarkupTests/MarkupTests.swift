@@ -236,4 +236,10 @@ struct Texts {
         let text = log.excerpt(400)
         #expect(text.contains("line 300") && !text.contains("line 1\n") && text.count <= 420)
     }
+
+    @Test func sideBySide() {
+        let diff = Diff(patch: "@@ -1,5 +1,5 @@\n one\n-two\n-three\n+2\n four\n+five\n-six\n")
+        let rows = diff.hunks[0].pairs.map { "\($0.left?.text ?? "") | \($0.right?.text ?? "")" }
+        #expect(rows == ["one | one", "two | 2", "three | ", "four | four", " | five", "six | "])
+    }
 }

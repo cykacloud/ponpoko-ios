@@ -30,7 +30,6 @@ public final class Source {
         view.isEditable = false
         view.lineSelectionDisplayType = .disabled
         view.alwaysBounceVertical = true
-        view.showLineNumbers = true
         view.gutterLeadingPadding = 8
         view.gutterTrailingPadding = 12
         view.textContainerInset = UIEdgeInsets(top: 8, left: 0, bottom: 8, right: 16)
@@ -58,10 +57,12 @@ public final class Source {
         let look = Colours(Look.shared)
         let box = await Self.parse(text, grammar, look)
         view.setState(box.state)
-        switch view.detectIndentStrategy() {
+        switch Look.shared.indent {
+        case .two: view.indentStrategy = .space(length: 2)
+        case .four: view.indentStrategy = .space(length: 4)
+        case .eight: view.indentStrategy = .space(length: 8)
         case .tab: view.indentStrategy = .tab(length: 4)
-        case let .space(n): view.indentStrategy = .space(length: n)
-        case .unknown: view.indentStrategy = ["yaml", "json", "html", "css", "scss", "javascript", "typescript", "tsx", "svelte", "ruby"].contains(grammar.id) ? .space(length: 2) : .space(length: 4)
+        case .file: asItStands()
         }
         ready = true
         if let line, line > 1 {
@@ -69,6 +70,14 @@ public final class Source {
             try? await Task.sleep(for: .milliseconds(60))
             _ = view.goToLine(line - 1)
             show(line)
+        }
+    }
+
+    private func asItStands() {
+        switch view.detectIndentStrategy() {
+        case .tab: view.indentStrategy = .tab(length: 4)
+        case let .space(n): view.indentStrategy = .space(length: n)
+        case .unknown: view.indentStrategy = ["yaml", "json", "html", "css", "scss", "javascript", "typescript", "tsx", "svelte", "ruby"].contains(grammar.id) ? .space(length: 2) : .space(length: 4)
         }
     }
 
@@ -92,6 +101,11 @@ public final class Source {
         view.theme = Colours(look)
         view.backgroundColor = UIColor(look.code.paper)
         view.isLineWrappingEnabled = look.codeWraps
+        view.showLineNumbers = look.numbers
+        view.showTabs = look.invisibles
+        view.showSpaces = look.invisibles
+        view.showNonBreakingSpaces = look.invisibles
+        view.showLineBreaks = look.invisibles
         view.insertionPointColor = UIColor(Theme.accent)
         view.selectionBarColor = UIColor(Theme.accent)
         view.selectionHighlightColor = UIColor(Theme.accent).withAlphaComponent(0.25)

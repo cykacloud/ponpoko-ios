@@ -2,12 +2,14 @@ import Observation
 import Signs
 import SwiftUI
 import UIKit
+import Vault
 
 /// What the person has chosen about looks. A view that reads it is drawn again when it changes.
 @Observable
 public final class Look {
     public static let shared = Look()
     public var accent: Accent { get { Paint.shared.accent } set { Paint.shared.accent = newValue } }
+    public var exactDates: Bool { get { Paint.shared.exactDates } set { Paint.shared.exactDates = newValue } }
     public var glow = true
     public var compact = false
     public var code = CodeTheme.xcode
@@ -15,6 +17,11 @@ public final class Look {
     public var codeSize = 12.0
     public var codeWraps = false
     public var ligatures = true
+    /// A change in two columns where there is room.
+    public var splits = false
+    public var indent = Preferences.Indent.file
+    public var invisibles = false
+    public var numbers = true
     private init() {}
 }
 

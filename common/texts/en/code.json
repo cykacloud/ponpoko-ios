@@ -18,5 +18,22 @@
   "commits.empty": "No commits",
   "commit.copy": "Copy commit SHA",
   "branch.default": "default",
-  "branch.protected": "Protected"
+  "branch.protected": "Protected",
+  "diff.splits": "Two columns",
+  "diff.splitsText": "Before and after stand side by side where there is room: on an iPad, or on a phone lying on its side.",
+  "code.bringTheme": "Add a VS Code theme",
+  "code.bringThemeText": "A file named like night-owl-color-theme.json, from the theme's repository or its extension.",
+  "code.notTheme": "{file} has no theme in it",
+  "code.changes": "Changes",
+  "code.distinct": "Blue and orange",
+  "code.editor": "Editor",
+  "code.indent": "Indent",
+  "code.indentFile": "As in the file",
+  "code.indentSpaces": {
+    "one": "{count} space",
+    "other": "{count} spaces"
+  },
+  "code.indentTab": "Tab",
+  "code.numbers": "Line numbers",
+  "code.invisibles": "Invisible characters"
 }

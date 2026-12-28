@@ -312,6 +312,8 @@ public struct MergeRequest: Codable, Sendable, Hashable, Identifiable {
     public var milestone: Milestone?
     public var sourceBranch: String
     public var targetBranch: String
+    /// Another project's when the branch comes from a fork.
+    public var sourceProjectId: Int?
     public var userNotesCount: Int?
     public var hasConflicts: Bool?
     public var detailedMergeStatus: String?

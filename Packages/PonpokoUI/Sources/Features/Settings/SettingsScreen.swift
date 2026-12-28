@@ -7,24 +7,25 @@ import Markup
 import Rounds
 import SwiftUI
 import Texts
+import UniformTypeIdentifiers
 import Vault
 
 /// A page of the settings. They are opened by value: a link that holds its own view breaks the way when a page under it
 /// opens a person or a project.
 public enum SettingsPage: Hashable {
-    case account, appearance, home, questions, tabs, swipes, code, thoughts, notices, outside, storage, news, about, licences, licence(String)
+    case account, appearance, home, questions, tabs, swipes, code, behaviour, thoughts, notices, outside, storage, news, about, licences, licence(String)
 
     /// Those that have a row and a name; the rest are inside of them.
-    public static let named: [SettingsPage] = [.account, .appearance, .home, .questions, .tabs, .swipes, .code, .thoughts, .notices, .outside, .storage, .news, .about]
+    public static let named: [SettingsPage] = [.account, .appearance, .home, .questions, .tabs, .swipes, .code, .behaviour, .thoughts, .notices, .outside, .storage, .news, .about]
     public var id: String { "\(self)" }
     // `-page code` at launch is for scripts/shots.sh
     static var asked: SettingsPage? { (UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)["page"] as? String).flatMap { name in named.first { $0.id == name } } }
 
     public var title: String {
-        switch self { case .account: T.profileTitle; case .appearance: T.settingsAppearance; case .home: T.settingsHome; case .questions: T.questionsTitle; case .tabs: T.settingsTabs; case .swipes: T.settingsSwipes; case .code: T.settingsCode; case .thoughts: T.pocketTitle; case .notices: T.noticesTitle; case .outside: T.outsideTitle; case .storage: T.settingsStorage; case .news: T.settingsWhatsNew; case .about: T.settingsAboutApp; case .licences: T.aboutLicences; case let .licence(id): id }
+        switch self { case .account: T.profileTitle; case .appearance: T.settingsAppearance; case .home: T.settingsHome; case .questions: T.questionsTitle; case .tabs: T.settingsTabs; case .swipes: T.settingsSwipes; case .code: T.settingsCode; case .behaviour: T.behaviourTitle; case .thoughts: T.pocketTitle; case .notices: T.noticesTitle; case .outside: T.outsideTitle; case .storage: T.settingsStorage; case .news: T.settingsWhatsNew; case .about: T.settingsAboutApp; case .licences: T.aboutLicences; case let .licence(id): id }
     }
     public var icon: Icon {
-        switch self { case .account: .userFilled; case .appearance: .appearance; case .home: .home; case .questions: .question; case .tabs: .tabs; case .swipes: .swipe; case .code: .code; case .thoughts, .news: .sparkles; case .notices: .bell; case .outside: .widget; case .storage: .deviceFloppy; case .about: .infoCircle; case .licences, .licence: .file }
+        switch self { case .account: .userFilled; case .appearance: .appearance; case .home: .home; case .questions: .question; case .tabs: .tabs; case .swipes: .swipe; case .code: .code; case .behaviour: .adjustments; case .thoughts, .news: .sparkles; case .notices: .bell; case .outside: .widget; case .storage: .deviceFloppy; case .about: .infoCircle; case .licences, .licence: .file }
     }
     public var color: Color {
         switch self { case .account, .tabs: .indigo; case .appearance, .outside: .blue; case .home: .orange; case .questions: .cyan; case .swipes: .pink; case .code: .teal; case .thoughts, .news: .purple; case .notices: .red; default: .gray }
@@ -73,7 +74,8 @@ public struct SettingsScreen<SignIn: View>: View {
                 page(.swipes)
             }
             Section {
-                page(.code, value: CodeTheme.named(work.preferences.codeTheme).name)
+                page(.code, value: Look.shared.code.name)
+                page(.behaviour)
                 language
                 if Pocket.state != .never { page(.thoughts, value: work.thinks ? T.settingsOn : nil) }
             }
@@ -137,6 +139,7 @@ public struct SettingsScreen<SignIn: View>: View {
         case .swipes: SwipeSettings().screen(page.title)
         case .questions: QuestionsScreen()
         case .code: CodeSettings().screen(page.title)
+        case .behaviour: BehaviourSettings().screen(page.title)
         case .notices: NoticeSettings().screen(page.title)
         case .outside: OutsideSettings().screen(page.title)
         case .storage: StorageSettings().screen(page.title)
@@ -371,6 +374,7 @@ extension Accent {
 
 struct CodeSettings: View {
     @Environment(Workspace.self) private var work
+    @State private var brings = false
     private static let sample = """
     struct Branch: Codable {
         let name: String
@@ -390,10 +394,11 @@ struct CodeSettings: View {
             }
             Part(T.settingsCodeTheme) {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 12) { ForEach(CodeTheme.all) { theme($0) } }.padding(.horizontal, 16).padding(.vertical, 12)
+                    HStack(alignment: .top, spacing: 12) { ForEach(CodeTheme.all) { theme($0) }; ForEach(work.preferences.ownThemes) { own in theme(CodeTheme(own)).contextMenu { Button(role: .destructive) { remove(own) } label: { Label(T.commonDelete, .trash) } } } }.padding(.horizontal, 16).padding(.vertical, 12)
                 }
                 .listRowInsets(EdgeInsets())
             }
+            Section { Button { brings = true } label: { Label(T.codeBringTheme, .download) } } footer: { Text(T.codeBringThemeText) }
             Part(T.settingsFont) {
                 Picker(T.settingsFont, selection: $work.preferences.codeFace) { ForEach(CodeFace.allCases, id: \.rawValue) { Text($0.name).tag($0.rawValue) } }.pickerStyle(.segmented).labelsHidden()
                 HStack(spacing: 12) {
@@ -407,6 +412,54 @@ struct CodeSettings: View {
                 Toggle(T.settingsCodeWraps, isOn: $work.preferences.codeWraps)
                 Toggle(T.settingsLigatures, isOn: $work.preferences.ligatures).disabled(work.preferences.codeFace != CodeFace.jetbrains.rawValue)
             }
+            Part(T.codeChanges, footer: T.diffSplitsText) {
+                Toggle(T.diffSplits, isOn: $work.preferences.splits)
+                Toggle(isOn: $work.preferences.distinct) {
+                    HStack(spacing: 12) {
+                        Text(T.codeDistinct)
+                        Spacer(minLength: 0)
+                        let look = Look.shared.code
+                        Text("+").foregroundStyle(look.plus).frame(width: 28, height: 28).background(look.addedStrong, in: .rect(cornerRadius: 8)).accessibilityHidden(true)
+                        Text("−").foregroundStyle(look.minus).frame(width: 28, height: 28).background(look.removedStrong, in: .rect(cornerRadius: 8)).accessibilityHidden(true)
+                    }
+                    .font(.body)
+                }
+            }
+            Part(T.codeEditor) {
+                Picker(T.codeIndent, selection: $work.preferences.indent) {
+                    Text(T.codeIndentFile).tag(Preferences.Indent.file)
+                    Text(T.codeIndentSpaces(count: 2)).tag(Preferences.Indent.two)
+                    Text(T.codeIndentSpaces(count: 4)).tag(Preferences.Indent.four)
+                    Text(T.codeIndentSpaces(count: 8)).tag(Preferences.Indent.eight)
+                    Text(T.codeIndentTab).tag(Preferences.Indent.tab)
+                }
+                Toggle(T.codeNumbers, isOn: $work.preferences.numbers)
+                Toggle(T.codeInvisibles, isOn: $work.preferences.invisibles)
+            }
+        }
+        .fileImporter(isPresented: $brings, allowedContentTypes: [.json, .text], allowsMultipleSelection: true) { if case let .success(files) = $0 { bring(files) } }
+    }
+
+    /// Files of themes: the last one is put on at once.
+    private func bring(_ files: [URL]) {
+        for file in files {
+            let open = file.startAccessingSecurityScopedResource()
+            defer { if open { file.stopAccessingSecurityScopedResource() } }
+            guard let data = try? Data(contentsOf: file), let theme = try? OwnTheme(vscode: data, name: file.deletingPathExtension().lastPathComponent) else {
+                work.notice = Notice(T.codeNotTheme(file: file.lastPathComponent), .alertTriangle, .bad)
+                continue
+            }
+            withAnimation(.snappy) {
+                work.preferences.ownThemes.removeAll { $0.id == theme.id }
+                work.preferences.ownThemes.append(theme)
+                work.preferences.codeTheme = theme.id
+            }
+        }
+    }
+    private func remove(_ own: OwnTheme) {
+        withAnimation(.snappy) {
+            work.preferences.ownThemes.removeAll { $0.id == own.id }
+            if work.preferences.codeTheme == own.id { work.preferences.codeTheme = Preferences().codeTheme }
         }
     }
 
@@ -420,7 +473,7 @@ struct CodeSettings: View {
                 .padding(10).frame(width: 92, height: 64, alignment: .leading)
                 .background(t.paper, in: .rect(cornerRadius: 12, style: .continuous))
                 .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(on ? Theme.accent : Color(uiColor: .separator), lineWidth: on ? 2.5 : 0.5) }
-                Text(t.name).font(.caption).foregroundStyle(on ? .primary : .secondary)
+                Text(t.name).font(.caption).lineLimit(2).multilineTextAlignment(.center).frame(width: 92).foregroundStyle(on ? .primary : .secondary)
             }
         }
         .buttonStyle(.plain).accessibilityElement(children: .combine).accessibilityAddTraits(on ? [.isSelected, .isButton] : .isButton)
@@ -483,10 +536,61 @@ struct SwipeSettings: View {
     }
 }
 
+/// All the settings in a file, to be sent to another device or put away. Accounts and tokens are not among them.
+nonisolated struct SettingsFile: Transferable {
+    var preferences: Preferences
+    static var transferRepresentation: some TransferRepresentation {
+        DataRepresentation(exportedContentType: .json) { file in
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+            return try encoder.encode(file.preferences)
+        }
+        .suggestedFileName("Ponpoko settings.json")
+    }
+}
+
+/// What the app does by itself until it is told otherwise.
+struct BehaviourSettings: View {
+    @Environment(Workspace.self) private var work
+    var body: some View {
+        @Bindable var work = work
+        Grouped {
+            Part(T.behaviourDates) {
+                choice(Ago.words(.now.addingTimeInterval(-10800)), !work.preferences.exactDates) { work.preferences.exactDates = false }
+                choice(Date.now.addingTimeInterval(-10800).formatted(Date.FormatStyle(locale: T.locale).day().month().hour().minute()), work.preferences.exactDates) { work.preferences.exactDates = true }
+            }
+            Section {
+                Picker(T.behaviourPictures, selection: $work.preferences.pictures) {
+                    Text(T.behaviourAlways).tag(Preferences.Pictures.always)
+                    Text(T.behaviourWifi).tag(Preferences.Pictures.wifi)
+                    Text(T.behaviourNever).tag(Preferences.Pictures.never)
+                }
+            } footer: { Text(T.behaviourPicturesText) }
+            Section { Toggle(T.behaviourInside, isOn: $work.preferences.staysInside) } footer: { Text(T.behaviourInsideText) }
+            Part(T.behaviourMerging, footer: T.behaviourMergingText) {
+                habit(T.mrSquash, $work.preferences.squash)
+                habit(T.mrRemoveBranch, $work.preferences.removesBranch)
+            }
+        }
+    }
+    private func habit(_ title: String, _ value: Binding<Preferences.Habit>) -> some View {
+        Picker(title, selection: value) {
+            Text(T.behaviourAsked).tag(Preferences.Habit.asked)
+            Text(T.behaviourAlways).tag(Preferences.Habit.always)
+            Text(T.behaviourNever).tag(Preferences.Habit.never)
+        }
+    }
+    private func choice(_ title: String, _ on: Bool, _ set: @escaping () -> Void) -> some View {
+        Button(action: set) { HStack { Text(title).foregroundStyle(Color.primary); Spacer(); if on { Image(icon: .check).fontWeight(.semibold) } }.contentShape(.rect) }.accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
 struct StorageSettings: View {
     @Environment(Workspace.self) private var work
     @Environment(Session.self) private var session
     @State private var size: Int?
+    @State private var brings = false
+    @State private var asksReset = false
     var body: some View {
         Grouped {
             Section {
@@ -497,8 +601,28 @@ struct StorageSettings: View {
                 if session.offline.copies.isEmpty { Text(T.offlineNone).foregroundStyle(.secondary) }
             } header: { Text(T.offlineTitle) }
             Part(footer: T.storageText) { ValueRow(T.storageKept, size.map(bytes) ?? "…") }
+            Section {
+                ShareLink(item: SettingsFile(preferences: work.preferences), preview: SharePreview(T.storageFile)) { Label(T.storageExport, .share) }
+                Button { brings = true } label: { Label(T.storageImport, .download) }
+                Button(role: .destructive) { asksReset = true } label: { Label(T.storageReset, .undo) }.tint(Theme.bad)
+                    .confirmationDialog(T.storageResetAsk, isPresented: $asksReset, titleVisibility: .visible) { Button(T.storageReset, role: .destructive) { withAnimation { work.preferences = work.preferences.brought(from: Preferences()) }; Haptics.done() } }
+            } header: { Text(T.settingsTitle) } footer: { Text(T.storageExportText) }
             Section { Button(T.storageClear, role: .destructive) { Task { await work.cache?.forgetAll(); Pictures.forget(); size = await work.cache?.size; Haptics.done() } }.frame(maxWidth: .infinity) }
         }
         .task { size = await work.cache?.size ?? 0 }
+        .fileImporter(isPresented: $brings, allowedContentTypes: [.json]) { if case let .success(file) = $0 { bring(file) } }
+    }
+
+    private func bring(_ file: URL) {
+        let open = file.startAccessingSecurityScopedResource()
+        defer { if open { file.stopAccessingSecurityScopedResource() } }
+        // any JSON would do for a tolerant reader: a file of ours says at least how the app looks
+        guard let data = try? Data(contentsOf: file), let raw = try? JSONSerialization.jsonObject(with: data) as? [String: Any], raw["look"] != nil, raw["accent"] != nil, let theirs = try? JSONDecoder().decode(Preferences.self, from: data) else {
+            work.notice = Notice(T.storageNotFile, .alertTriangle, .bad)
+            return
+        }
+        withAnimation { work.preferences = work.preferences.brought(from: theirs) }
+        work.notice = Notice(T.storageImported, .check, .good)
+        Haptics.done()
     }
 }
