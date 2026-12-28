@@ -35,6 +35,7 @@ screens=(
   "set-outside|-section settings -page outside"
   "set-code|-section settings -page code"
   "set-behaviour|-section settings -page behaviour"
+  "machine|-open $web/blob/main/Sources/Sky/SkyRenderer.swift -sheet machine"
   "palette|-sheet palette"
   "set-swipes|-section settings -page swipes"
   "set-thoughts|-section settings -page thoughts"

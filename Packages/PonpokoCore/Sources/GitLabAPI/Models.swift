@@ -30,6 +30,10 @@ public struct TokenInfo: Codable, Sendable, Hashable {
     public var scopes: [String]?
     public var expiresAt: String?
     public var active: Bool?
+    public var createdAt: Date?
+    public var lastUsedAt: Date?
+    /// Its secret: only in the answer to a renewal, and only once.
+    public var token: String?
 }
 
 public struct Project: Codable, Sendable, Hashable, Identifiable {
@@ -621,6 +625,22 @@ public struct Lint: Codable, Sendable, Hashable {
     public var valid: Bool
     public var errors: [String]
     public var warnings: [String]
+    /// The file with everything it includes put in.
+    public var mergedYaml: String?
+    public var jobs: [Job]?
+
+    public struct Job: Codable, Sendable, Hashable, Identifiable {
+        public var name: String
+        public var stage: String
+        public var beforeScript: [String]?
+        public var script: [String]?
+        public var afterScript: [String]?
+        public var tagList: [String]?
+        public var environment: JSON?
+        public var when: String?
+        public var allowFailure: Bool?
+        public var id: String { name }
+    }
 }
 
 public struct Reaction: Codable, Sendable, Hashable, Identifiable {

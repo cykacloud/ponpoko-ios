@@ -12,5 +12,10 @@
   "wiki.saved": "Page saved",
   "wiki.delete": "Delete page",
   "wiki.deleteAsk": "Delete this page?",
-  "wiki.deleted": "Page deleted"
+  "wiki.deleted": "Page deleted",
+  "prose.formula": "Formula: {text}",
+  "prose.diagram": "Diagram",
+  "prose.diagramCopy": "Copy the diagram's text",
+  "prose.diagramClosed": "This GitLab doesn't draw diagrams for apps, so here is its text.",
+  "prose.diagramBroken": "Mermaid can't read this."
 }

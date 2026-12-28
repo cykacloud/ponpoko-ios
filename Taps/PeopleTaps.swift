@@ -135,4 +135,20 @@ final class PeopleTaps: Taps {
         see("Language, English")
         shot("settings")
     }
+
+    /// The token's own page, and a longer life for it.
+    func testAccess() {
+        start("-section", "profile")
+        tap("Access")
+        see("What it may do")
+        shot("access")
+        tap("Extend")
+        shot("asks")
+        app.buttons.matching(NSPredicate(format: "label == 'Extend'")).allElementsBoundByIndex.first { $0.isHittable && $0.frame.minX > 60 }?.tap()
+        // it was to end soon
+        let day = Date.now.addingTimeInterval(90 * 86400).formatted(.dateTime.month(.abbreviated).day().locale(Locale(identifier: "en_US")))
+        let ends = app.staticTexts.matching(NSPredicate(format: "label == %@", day))
+        XCTAssert(ends.firstMatch.waitForExistence(timeout: 5))
+        shot("extended")
+    }
 }

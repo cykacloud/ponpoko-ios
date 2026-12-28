@@ -250,6 +250,22 @@ public final class Workspace {
         } catch Failure.signedOut { session.signedOut = true } catch {}
     }
 
+    /// Signed in through the browser: such an access renews itself.
+    public func signsInByBrowser(_ account: Account) -> Bool { if case .oauth? = keychain.credential(for: account.id) { true } else { false } }
+
+    /// A new token in place of the open account's, good until `day`. The old one is gone the moment the server answers, so
+    /// the new one is kept before anything else is done.
+    public func lengthen(until day: String) async throws {
+        guard let session else { return }
+        let new = try await session.gitlab.get(Calls.renewToken(until: day))
+        guard let secret = new.token, !secret.isEmpty else { throw Failure.unreadable("a renewed token without its secret") }
+        var account = session.account
+        account.server.expires = new.expiresAt
+        if !account.demo { try keychain.save(.token(secret), for: account.id) }
+        if let i = book.accounts.firstIndex(where: { $0.id == account.id }) { book.accounts[i] = account; save() }
+        open(account)
+    }
+
     private func save() { try? bookShelf.write(book); mirror() }
 
     /// The parts of the app that run apart from it read copies: the app's own files stay with it, whatever happens to the group.

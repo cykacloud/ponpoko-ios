@@ -97,5 +97,47 @@
   },
   "pipeline.stop": {
     "about": "Button: cancels a running pipeline or job"
+  },
+  "twin.title": {
+    "about": "A page that puts a failed job beside the same job when it last passed; also the button that opens it"
+  },
+  "twin.none": {
+    "about": "The job has never passed on this branch or on the main one"
+  },
+  "twin.noneText": {
+    "about": "Under it. {ref} is a branch or a merge request"
+  },
+  "twin.news": {
+    "about": "Lines of the log that weren't there when the job passed"
+  },
+  "twin.newsText": {
+    "about": "Under the lines"
+  },
+  "twin.noNews": {
+    "about": "Instead of the lines"
+  },
+  "twin.show": {
+    "about": "Spoken with a line of the log: shows it in the whole log"
+  },
+  "twin.place": {
+    "about": "Heading over what is different in where the job ran"
+  },
+  "twin.runner": {
+    "about": "A row: the runner of the job"
+  },
+  "twin.version": {
+    "about": "A row: the version of the runner"
+  },
+  "twin.image": {
+    "about": "A row: the container image"
+  },
+  "twin.between": {
+    "about": "Heading over the commits made between the two jobs"
+  },
+  "twin.same": {
+    "about": "Instead of the commits"
+  },
+  "twin.changes": {
+    "about": "A row that opens all the changes between the two"
   }
 }

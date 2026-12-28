@@ -17,17 +17,18 @@ public final class Loaded<Value: Codable & Sendable> {
 
     public init() {}
 
-    public func load(_ key: String, _ session: Session, _ ask: (GitLab) async throws -> Value) async {
+    /// `key` nil: not kept.
+    public func load(_ key: String?, _ session: Session, _ ask: (GitLab) async throws -> Value) async {
         turn += 1
         let mine = turn
         busy = true
         defer { if mine == turn { busy = false } }
-        if value == nil, let (old, at) = await session.kept(key, as: Value.self), mine == turn, value == nil { (value, from) = (old, at) }
+        if value == nil, let key, let (old, at) = await session.kept(key, as: Value.self), mine == turn, value == nil { (value, from) = (old, at) }
         do {
             let new = try await ask(session.gitlab)
             guard mine == turn else { return }
             (value, from, failure) = (new, nil, nil)
-            session.keep(new, as: key)
+            if let key { session.keep(new, as: key) }
         } catch is CancellationError {} catch {
             guard mine == turn else { return }
             failure = error as? Failure ?? .unreadable("\(error)")

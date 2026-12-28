@@ -161,9 +161,6 @@
   "settings.full": {
     "about": "Value of \"Access\": may read and change"
   },
-  "settings.expires": {
-    "about": "Row: the day the token stops working"
-  },
   "settings.automatic": {
     "about": "Switch under the pictures of light and dark: follow the system"
   },

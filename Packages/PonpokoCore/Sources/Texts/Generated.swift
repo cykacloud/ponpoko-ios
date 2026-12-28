@@ -31,6 +31,26 @@ extension T {
     public static var accentRed: String { say("accent.red") }
     /// Teal
     public static var accentTeal: String { say("accent.teal") }
+    /// The browser
+    public static var accessBrowser: String { say("access.browser") }
+    /// This kind of access renews itself. You can take it back in GitLab, under Applications.
+    public static var accessBrowserText: String { say("access.browserText") }
+    /// Extend
+    public static var accessLonger: String { say("access.longer") }
+    /// Extend the token?
+    public static var accessLongerAsk: String { say("access.longerAsk") }
+    /// Extended until {day}
+    public static func accessLongerDone(day: String) -> String { say("access.longerDone", ["day": day]) }
+    /// The old one stops working at once.
+    public static var accessLongerNote: String { say("access.longerNote") }
+    /// GitLab makes a new token, and the app starts using it by itself. The old one stops working at once: if something else uses it, give it another one first.
+    public static var accessLongerText: String { say("access.longerText") }
+    /// The access token ends in {count} days
+    public static func accessSoon(count: Int) -> String { say("access.soon", count: count, [:]) }
+    /// Last used
+    public static var accessUsed: String { say("access.used") }
+    /// Signed in with
+    public static var accessWay: String { say("access.way") }
     /// They open this project to scripts and bots without anybody's account.
     public static var accessTokensAbout: String { say("accessTokens.about") }
     /// They open this group to scripts and bots without anybody's account.
@@ -511,6 +531,26 @@ extension T {
     public static var compareSwap: String { say("compare.swap") }
     /// Compare
     public static var compareTitle: String { say("compare.title") }
+    /// The configuration has mistakes
+    public static var configBroken: String { say("config.broken") }
+    /// With a delay
+    public static var configDelayed: String { say("config.delayed") }
+    /// The configuration is valid
+    public static var configFine: String { say("config.fine") }
+    /// As a push to the branch
+    public static var configImitate: String { say("config.imitate") }
+    /// Leaves only the jobs that rules let into a pipeline of {branch}. Nothing is started.
+    public static func configImitateText(branch: String) -> String { say("config.imitateText", ["branch": branch]) }
+    /// By hand
+    public static var configManual: String { say("config.manual") }
+    /// On failure
+    public static var configOnFailure: String { say("config.onFailure") }
+    /// Check the configuration
+    public static var configTitle: String { say("config.title") }
+    /// Full configuration
+    public static var configWhole: String { say("config.whole") }
+    /// With everything that is included and extended put in its place.
+    public static var configWholeText: String { say("config.wholeText") }
     /// Start over
     public static var conflictsAgain: String { say("conflicts.again") }
     /// Keep both
@@ -1555,6 +1595,26 @@ extension T {
     public static var lookPicture: String { say("look.picture") }
     /// Sign-in page
     public static var lookSignIn: String { say("look.signIn") }
+    /// Open the commit
+    public static var machineCommit: String { say("machine.commit") }
+    /// Newer version
+    public static var machineNewer: String { say("machine.newer") }
+    /// Older version
+    public static var machineOlder: String { say("machine.older") }
+    /// This is its only version
+    public static var machineOnly: String { say("machine.only") }
+    /// Open this version
+    public static var machineOpen: String { say("machine.open") }
+    /// Play from the beginning
+    public static var machinePlay: String { say("machine.play") }
+    /// Bring this version back
+    public static var machineRestore: String { say("machine.restore") }
+    /// It is among your changes now
+    public static var machineRestored: String { say("machine.restored") }
+    /// Stop
+    public static var machineStop: String { say("machine.stop") }
+    /// Time machine
+    public static var machineTitle: String { say("machine.title") }
     /// Access
     public static var manageAccess: String { say("manage.access") }
     /// Pipelines
@@ -2281,6 +2341,16 @@ extension T {
     public static var projectsStarred: String { say("projects.starred") }
     /// Projects
     public static var projectsTitle: String { say("projects.title") }
+    /// Diagram
+    public static var proseDiagram: String { say("prose.diagram") }
+    /// Mermaid can't read this.
+    public static var proseDiagramBroken: String { say("prose.diagramBroken") }
+    /// This GitLab doesn't draw diagrams for apps, so here is its text.
+    public static var proseDiagramClosed: String { say("prose.diagramClosed") }
+    /// Copy the diagram's text
+    public static var proseDiagramCopy: String { say("prose.diagramCopy") }
+    /// Formula: {text}
+    public static func proseFormula(text: String) -> String { say("prose.formula", ["text": text]) }
     /// Their answers stand on the home screen and in widgets.
     public static var questionsAbout: String { say("questions.about") }
     /// Answer
@@ -2779,8 +2849,6 @@ extension T {
     public static var settingsDark: String { say("settings.dark") }
     /// Made-up data
     public static var settingsDemo: String { say("settings.demo") }
-    /// Token expires
-    public static var settingsExpires: String { say("settings.expires") }
     /// Font
     public static var settingsFont: String { say("settings.font") }
     /// Full
@@ -3327,6 +3395,34 @@ extension T {
     public static var triggersEmpty: String { say("triggers.empty") }
     /// Triggers
     public static var triggersTitle: String { say("triggers.title") }
+    /// Committed in between
+    public static var twinBetween: String { say("twin.between") }
+    /// Changes in {count} files
+    public static func twinChanges(count: Int) -> String { say("twin.changes", count: count, [:]) }
+    /// Image
+    public static var twinImage: String { say("twin.image") }
+    /// New in the log
+    public static var twinNews: String { say("twin.news") }
+    /// What the log didn't say last time. A tap shows the line in its place.
+    public static var twinNewsText: String { say("twin.newsText") }
+    /// The log says nothing new
+    public static var twinNoNews: String { say("twin.noNews") }
+    /// It hasn't passed yet
+    public static var twinNone: String { say("twin.none") }
+    /// Neither on {ref} nor on the main branch lately.
+    public static func twinNoneText(ref: String) -> String { say("twin.noneText", ["ref": ref]) }
+    /// Ran elsewhere
+    public static var twinPlace: String { say("twin.place") }
+    /// Runner
+    public static var twinRunner: String { say("twin.runner") }
+    /// The same commit: the code hasn't changed. Try running it again.
+    public static var twinSame: String { say("twin.same") }
+    /// Shows it in the log
+    public static var twinShow: String { say("twin.show") }
+    /// Since it last passed
+    public static var twinTitle: String { say("twin.title") }
+    /// Runner version
+    public static var twinVersion: String { say("twin.version") }
     /// Incident
     public static var typeIncident: String { say("type.incident") }
     /// An incident is something broken right now.

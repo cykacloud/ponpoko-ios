@@ -68,6 +68,9 @@ public struct JobScreen: View {
     @State private var hit = 0
     @State private var playing = false
     @State private var errand: Errand?
+    @State private var twin = false
+    /// A line somebody asked to see from another page.
+    @State private var wanted: Int?
     @State private var position = ScrollPosition(edge: .top)
     @State private var atEnd = false
 
@@ -100,6 +103,7 @@ public struct JobScreen: View {
             .onChange(of: log.lines.count) { if follows, going { proxy.scrollTo("end", anchor: .bottom) } }
             .onChange(of: hit) { jump(proxy) }
             .onChange(of: search) { hit = 0; jump(proxy) }
+            .onChange(of: wanted) { if let line = wanted { log.reveal(line); withAnimation { proxy.scrollTo(line, anchor: .center) }; wanted = nil } }
             .safeAreaBar(edge: .top) { if let job = job.value { header(job) } }
             .safeAreaBar(edge: .bottom) { bar(proxy) }
         }
@@ -110,6 +114,7 @@ public struct JobScreen: View {
         .searchable(text: $search, isPresented: $searching, placement: .navigationBarDrawer(displayMode: .always), prompt: T.jobSearch)
         .toolbar { ToolbarItem { menu } }
         .sheet(item: $errand) { ErrandSheet($0) }
+        .navigationDestination(isPresented: $twin) { if let job = job.value { JobTwin(project: project, job: job) { wanted = $0 } } }
         .task(id: log.asked && job.value != nil) {
             // `-sheet explain` at launch is for scripts/shots.sh
             if log.asked, let job = job.value, UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)["sheet"] as? String == "explain" { errand = .explain(job, log: log.excerpt) }
@@ -163,21 +168,32 @@ public struct JobScreen: View {
     }
 
     private func bar(_ proxy: ScrollViewProxy) -> some View {
-        GlassEffectContainer(spacing: 10) {
-            HStack(spacing: 10) {
+        GlassEffectContainer(spacing: 8) {
+            HStack(spacing: 8) {
                 if searching, !hits.isEmpty {
                     Text("\(hit + 1) / \(hits.count)").font(.subheadline).monospacedDigit().padding(.horizontal, 14).frame(height: 44).glassEffect(.regular, in: .capsule)
                     round(.chevronUp, T.commonPrevious) { hit = (hit + hits.count - 1) % hits.count }
                     round(.chevronDown, T.commonNext) { hit = (hit + 1) % hits.count }
-                } else if let error = log.firstError, job.value?.status == "failed" {
-                    Button { log.reveal(error); withAnimation { proxy.scrollTo(error, anchor: .center) } } label: { Label(T.jobFirstError, .bug) }.softButton(.large, bad: true)
+                } else if !searching, let job = job.value, job.status == "failed" {
+                    // where the words don't fit, the signs are enough
+                    ViewThatFits(in: .horizontal) { help(job, proxy, words: true); help(job, proxy, words: false) }
                 }
-                if !searching, work.thinks, let job = job.value, job.status == "failed", !log.isEmpty { Button { errand = .explain(job, log: log.excerpt) } label: { Label(T.pocketExplain, .sparkles) }.softButton(.large) }
                 Spacer(minLength: 0)
                 if !atEnd, !log.isEmpty { round(.arrowDown, T.jobToEnd) { follows = true; withAnimation { proxy.scrollTo("end", anchor: .bottom) } } }
             }
         }
         .padding(.horizontal, 16).padding(.bottom, 6)
+    }
+    /// What there is for a job that has failed: where, why, and since when.
+    private func help(_ job: Job, _ proxy: ScrollViewProxy, words: Bool) -> some View {
+        HStack(spacing: 8) {
+            if let error = log.firstError { Button { log.reveal(error); withAnimation { proxy.scrollTo(error, anchor: .center) } } label: { Label(T.jobFirstError, .bug).lineLimit(1).fixedSize() }.softButton(.large, bad: true) }
+            if work.thinks, !log.isEmpty {
+                let explain = { errand = .explain(job, log: log.excerpt) }
+                if words { Button(action: explain) { Label(T.pocketExplain, .sparkles).lineLimit(1).fixedSize() }.softButton(.large) } else { round(.sparkles, T.pocketExplain, explain) }
+            }
+            round(.clockBack, T.twinTitle) { twin = true }
+        }
     }
     private func round(_ icon: Icon, _ name: String, _ act: @escaping () -> Void) -> some View {
         Button(action: act) { IconView(icon, size: 20).foregroundStyle(Theme.text).frame(width: 44, height: 44) }.buttonStyle(.plain).glassEffect(.regular.interactive(), in: .circle).accessibilityLabel(name)
@@ -186,6 +202,7 @@ public struct JobScreen: View {
     private var menu: some View {
         Menu {
             Button { searching = true } label: { Label(T.jobSearch, .search) }
+            if job.value?.status == "failed" { Button { twin = true } label: { Label(T.twinTitle, .clockBack) } }
             if session.server.duo == true { NavigationLink(value: Place.duo(.job(id))) { Label(T.duoExplain, .duo) } }
             if session.canWrite, let job = job.value {
                 if job.status == "manual" { Button { playing = true } label: { Label(T.jobPlay, .playerPlay) } } else if going {

@@ -27,7 +27,7 @@ public struct HomeScreen: View {
         GeometryReader { g in
             ScrollView {
                 VStack(spacing: 28) {
-                    if session.signedOut { SignedOutCard().padding(.horizontal, 16) }
+                    if session.signedOut { SignedOutCard().padding(.horizontal, 16) } else if let days = session.server.expires.flatMap(Day.left), days < 8, !session.account.demo { TokenCard(days: max(0, days)).padding(.horizontal, 16) }
                     OldNote(from: reviews.from, failure: reviews.failure).padding(.horizontal, 20)
                     let cards = work.preferences.cards
                     if g.size.width > 800 {
@@ -348,6 +348,18 @@ private struct SignedOutCard: View {
             }
             Button { sections?(.profile) } label: { Text(T.homeSignInAgain).frame(maxWidth: .infinity) }.mainButton()
         }
+    }
+}
+
+/// A week before the token ends, while it can still be given a longer life from here.
+private struct TokenCard: View {
+    @Environment(\.sections) private var sections
+    var days: Int
+    var body: some View {
+        Button { sections?(.profile) } label: {
+            Card { HStack(spacing: 12) { IconDisc(.key, .orange); Text(T.accessSoon(count: days)).font(.headline).frame(maxWidth: .infinity, alignment: .leading); Image(icon: .chevronRight).font(.footnote.weight(.semibold)).foregroundStyle(.tertiary) } }
+        }
+        .buttonStyle(.plain)
     }
 }
 

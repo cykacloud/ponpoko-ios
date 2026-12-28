@@ -100,5 +100,65 @@
   },
   "code.invisibles": {
     "about": "Switch: spaces, tabs and ends of lines are drawn"
+  },
+  "config.title": {
+    "about": "A menu item and the title of the sheet: asks the server whether .gitlab-ci.yml is right"
+  },
+  "config.fine": {
+    "about": "The .gitlab-ci.yml has no mistakes"
+  },
+  "config.broken": {
+    "about": "The .gitlab-ci.yml has mistakes"
+  },
+  "config.imitate": {
+    "about": "A switch: check as if there had been a push, with the rules"
+  },
+  "config.imitateText": {
+    "about": "Under the switch. {branch} is a name of a branch"
+  },
+  "config.whole": {
+    "about": "A row: the configuration with all the included files put in"
+  },
+  "config.wholeText": {
+    "about": "Under the row"
+  },
+  "config.onFailure": {
+    "about": "A job that runs only when an earlier one has failed"
+  },
+  "config.manual": {
+    "about": "A job started by hand"
+  },
+  "config.delayed": {
+    "about": "A job that starts after a delay"
+  },
+  "machine.title": {
+    "about": "A page that shows a file as it was after each of its commits, with a slider; a menu item that opens it"
+  },
+  "machine.older": {
+    "about": "A button: one version back"
+  },
+  "machine.newer": {
+    "about": "A button: one version forward"
+  },
+  "machine.only": {
+    "about": "Instead of the slider when there has been one commit only"
+  },
+  "machine.play": {
+    "about": "Shows the versions one after another by itself"
+  },
+  "machine.stop": {
+    "about": "Stops it"
+  },
+  "machine.commit": {
+    "about": "A menu item"
+  },
+  "machine.open": {
+    "about": "A menu item: the file as it was then"
+  },
+  "machine.restore": {
+    "about": "A menu item: the old text in place of the present one, as a change to be committed"
+  },
+  "machine.restored": {
+    "about": "Said when it is done"
   }
 }

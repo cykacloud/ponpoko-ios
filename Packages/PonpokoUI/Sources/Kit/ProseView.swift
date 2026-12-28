@@ -69,7 +69,7 @@ public struct Whereabouts: Hashable, Sendable {
     }
 }
 
-private extension EnvironmentValues {
+extension EnvironmentValues {
     /// How wide the text around is: a picture may ask for a part of it.
     @Entry var proseWidth: CGFloat = 360
     @Entry var proseCentered = false
@@ -123,6 +123,7 @@ private struct Blocks: View {
         case let .centered(inside):
             VStack(spacing: 12) { Blocks(blocks: inside, place: place, tick: tick) }.frame(maxWidth: .infinity).environment(\.proseCentered, true)
         case let .code("glql", text): QuestionBlock(text: text, place: place)
+        case let .code("mermaid", text): DiagramBlock(text: text)
         case let .code(language, text): CodeBlock(text, language: language)
         case let .list(items):
             VStack(alignment: .leading, spacing: 7) {
@@ -142,8 +143,7 @@ private struct Blocks: View {
         case let .table(columns, head, rows): TableView(columns: columns, head: head, rows: rows, place: place)
         case let .details(summary, inside):
             Unfold(title: summary) { VStack(alignment: .leading, spacing: 12) { Blocks(blocks: inside, place: place, tick: tick) } }
-        case let .formula(text):
-            ScrollView(.horizontal) { Text(text).font(Mono.body).padding(12) }.background(Theme.surface2, in: .rect(cornerRadius: 12))
+        case let .formula(text): FormulaBlock(text: text)
         case .rule: Divider().padding(.vertical, 4)
         }
     }
@@ -175,17 +175,29 @@ struct Words: View {
     var place: Whereabouts
     /// Pictures that stand between the words, by their number, as large as they are to be.
     var pictures: [Int: UIImage] = [:]
+    @State private var formulas: [String: Press.Print] = [:]
     init(_ inlines: [Prose.Inline], _ place: Whereabouts, pictures: [Int: UIImage] = [:]) { self.inlines = inlines; self.place = place; self.pictures = pictures }
 
-    var body: some View { text.foregroundStyle(.primary).lineSpacing(3).multilineTextAlignment(centered ? .center : side).fixedSize(horizontal: false, vertical: true).tint(Theme.accent) }
+    var body: some View {
+        let all = text.foregroundStyle(.primary).lineSpacing(3).multilineTextAlignment(centered ? .center : side).fixedSize(horizontal: false, vertical: true).tint(Theme.accent)
+        let asked = inlines.filter { $0.marks.contains(.formula) }.map(\.text)
+        if asked.isEmpty { all } else {
+            let size = (font ?? .body).resolve(in: context).pointSize
+            all.task(id: "\(size) \(asked)") { for tex in asked { if let done = try? await Press.shared.formula(tex, display: false, size: size) { formulas[tex] = done } } }
+        }
+    }
 
     private var text: Text {
-        guard inlines.contains(where: { $0.picture != nil }) else { return Text(string(inlines[...])) }
+        guard inlines.contains(where: { $0.picture != nil || formulas[$0.text] != nil && $0.marks.contains(.formula) }) else { return Text(string(inlines[...])) }
         var out = Text(verbatim: "")
         var from = 0
-        for (i, piece) in inlines.enumerated() where piece.picture != nil {
+        for (i, piece) in inlines.enumerated() {
+            let formula = piece.marks.contains(.formula) ? formulas[piece.text] : nil
+            guard piece.picture != nil || formula != nil else { continue }
             let before = Text(string(inlines[from..<i]))
-            if let image = pictures[i] {
+            if let formula, let cg = formula.image.cgImage {
+                out = Text("\(out)\(before)\(Text(Image(cg, scale: formula.image.scale, label: Text(piece.text)).renderingMode(.template)).baselineOffset(-formula.depth))")
+            } else if let image = pictures[i] {
                 // on the middle of the letters while it is small
                 let drop = image.size.height < 60 ? (12 - image.size.height) / 2 : 0
                 out = Text("\(out)\(before)\(Text(Image(uiImage: image)).baselineOffset(drop))")

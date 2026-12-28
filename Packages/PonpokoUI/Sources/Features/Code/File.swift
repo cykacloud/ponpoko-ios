@@ -25,6 +25,8 @@ public struct FileScreen: View {
     @State private var asksRevert = false
     @State private var number = ""
     @State private var showsChanges = false
+    @State private var checks = false
+    @State private var travels = false
 
     public init(_ project: ProjectID, ref: String, path: String, line: Int?) { place = .file(project, ref: ref, path: path, line: line); self.project = project }
 
@@ -47,6 +49,8 @@ public struct FileScreen: View {
             .toolbar { bar }
             .quickLookPreview($preview)
             .sheet(isPresented: $showsChanges) { if let whole = whole.value { ChangesSheet(session.desk.set(whole.project, whole.ref)) } }
+            .sheet(isPresented: $checks) { ConfigCheck(project: project, branch: whole.value?.ref ?? asked.ref, text: source?.text ?? text ?? "") { source?.go(to: $0) } }
+            .navigationDestination(isPresented: $travels) { if let whole = whole.value { TimeMachine(project: project, ref: whole.ref, path: whole.file.filePath, restore: session.canWrite && !fixed ? { bring(back: $0) } : nil) } }
             .alert(T.editorLine, isPresented: $asksLine) {
                 TextField("1", text: $number).keyboardType(.numberPad)
                 Button(T.commonCancel, role: .cancel) {}
@@ -115,6 +119,7 @@ public struct FileScreen: View {
                     }
                 }
                 if FileKind.isProse(name), !editing { Button { raw.toggle() } label: { Label(raw ? T.filePage : T.fileSource, raw ? .eye : .code) } }
+                if name.hasSuffix(".gitlab-ci.yml"), text != nil { Button { source?.say(); checks = true } label: { Label(T.configTitle, .circleCheck) } }
                 if text != nil, !showsPage { Toggle(isOn: Bindable(work).preferences.codeWraps) { Label(T.fileWrap, .wrap) } }
                 Divider()
                 if !editing {
@@ -122,6 +127,7 @@ public struct FileScreen: View {
                     if let data = text.map({ Data($0.utf8) }) ?? whole.file.data { ShareLink(item: SharedFile(name: whole.file.fileName, data: data), preview: SharePreview(whole.file.fileName)) { Label(T.fileShare, .share) } }
                     if change?.kind != .added {
                         Button { router.open(.commits(project, ref: whole.ref + "/" + whole.file.filePath)) } label: { Label(T.fileHistory, .history) }
+                        if original != nil { Button { travels = true } label: { Label(T.machineTitle, .clockBack) } }
                         if original != nil { Button { router.open(.blame(project, ref: whole.ref, path: whole.file.filePath)) } label: { Label(T.fileBlame, .blame) } }
                         if Int(project.raw) == nil { Button { UIApplication.shared.open(session.instance.page(project, "-/blob/\(whole.ref)/\(whole.file.filePath)")) } label: { Label(T.commonBrowser, .externalLink) } }
                     }
@@ -161,6 +167,17 @@ public struct FileScreen: View {
         session.desk.change(whole.project, whole.ref) { $0.drop(change) }
         source = nil
         if new { router.back() } else { build() }
+    }
+
+    /// An old version's text becomes a change of the branch, to be committed or dropped like any other.
+    private func bring(back text: String) {
+        guard let whole = whole.value else { return }
+        let seen = whole.file.lastCommitId, original = original ?? ""
+        session.desk.change(whole.project, whole.ref) { $0.write(text, to: whole.file.filePath, before: original, seen: seen.isEmpty ? nil : seen) }
+        travels = false
+        source = nil
+        build()
+        work.notice = Notice(T.machineRestored, .check, .good)
     }
 
     private func build() {
@@ -214,6 +231,7 @@ public struct FileScreen: View {
         if change?.kind == .added, change?.after == "" { source?.write() }
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-edit") { edit() }
+        if UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)["sheet"] as? String == "machine" { travels = true }
         #endif
     }
 }

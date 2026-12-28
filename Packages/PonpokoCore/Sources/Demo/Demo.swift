@@ -3,12 +3,17 @@ import GitLabAPI
 import Synchronization
 
 /// A GitLab that isn't there: answers the app's requests from made-up data and remembers what is changed until the app is
-/// closed. The app, the screenshots and the tests all stand on it; tools/demo.py writes its data.
+/// closed. The app, the screenshots and the tests all stand on it; its data is in Resources/world.json.
 public final class Demo: Transport {
     public static let shared = Demo()
     public static let instance = Instance(url: URL(string: "https://gitlab.example")!)
     public static let server = Server(version: "19.7.0-ee", enterprise: true, scopes: ["api"], admin: true, duo: true)
     public static var me: User { shared.world.withLock { w in try! GitLab.read(User.self, from: JSONSerialization.data(withJSONObject: w.person(w.me))) } }
+
+    /// A Mermaid diagram as a GitLab's own page would have drawn it: there is no page to ask here.
+    public static func diagram(_ source: String, dark: Bool) -> String? {
+        shared.world.withLock { w in w.list("diagrams").first { ($0["source"] as? String) == source.trimmingCharacters(in: .whitespacesAndNewlines) }?[dark ? "dark" : "light"] as? String }
+    }
 
     private let world: Mutex<World>
     /// A server is never instant; tests don't wait.
@@ -54,6 +59,7 @@ struct World: @unchecked Sendable {
     /// The files as the branch with the changes has them.
     var ahead: [String: String] = [:]
     var next = 90000
+    var tokenEnds = Date.now.addingTimeInterval(9 * 86400).formatted(.iso8601.year().month().day())
     let now: Date
 
     init(_ raw: Map, now: Date) {
@@ -105,7 +111,10 @@ struct World: @unchecked Sendable {
         case "registry": return image(path)
         case "avatar": return json(["avatar_url": NSNull()])
         case "metadata", "version": return json(["version": "19.7.0-ee", "enterprise": true])
-        case "personal_access_tokens": return json(["id": 1, "name": "demo", "scopes": ["api"], "active": true])
+        case "personal_access_tokens":
+            if path.last == "rotate" { tokenEnds = body["expires_at"] as? String ?? tokenEnds }
+            return json(["id": 1, "name": "Ponpoko", "scopes": ["api"], "active": true, "created_at": now.addingTimeInterval(-80 * 86400).formatted(.iso8601), "last_used_at": now.addingTimeInterval(-120).formatted(.iso8601),
+                         "expires_at": tokenEnds, "token": path.last == "rotate" ? "demo" : NSNull()] as Map)
         case "users":
             if path.count == 1 { return json(list("people").filter { (query["username"] == nil || $0["username"] as? String == query["username"]) && (query["search"] == nil || ($0["name"] as! String).lowercased().contains(query["search"]!.lowercased())) }) }
             if path.count == 3, query["before"] != nil { return busy(query) }
@@ -337,6 +346,7 @@ struct World: @unchecked Sendable {
         }
         let own = list("flows").filter { $0["project"] as? String == name && (query["ref"] == nil || $0["ref"] as? String == query["ref"]) && (query["status"] == nil || $0["status"] as? String == query["status"]) }
         if path.count == 3 { return page(own.map(pipeline), query) }
+        if path.last == "jobs" { return page((own.first { "\($0["id"]!)" == path[3] }?["stages"] as? [Map] ?? []).flatMap { $0["jobs"] as! [Map] }, query) }
         return own.first { "\($0["id"]!)" == path[3] }.map { json(pipeline($0)) } ?? .nothing
     }
 
@@ -361,6 +371,7 @@ struct World: @unchecked Sendable {
                 }
                 var j = jobs[k]
                 j["ref"] = flows[i]["ref"]
+                j["commit"] = list("commits").first { $0["id"] as? String == flows[i]["sha"] as? String }
                 j["pipeline"] = ["id": flows[i]["id"]!, "status": flows[i]["status"]!] as Map
                 j["runner"] = ["id": 1, "description": "mac-mini-2"] as Map
                 j["web_url"] = "https://gitlab.example/\(flows[i]["project"]!)/-/jobs/\(path[3])"

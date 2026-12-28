@@ -95,4 +95,66 @@ final class CodeTaps: Taps {
         sleep(1)
         shot("done")
     }
+
+    /// The server's word on a configuration that is being written, and the way to the line that is wrong.
+    func testConfiguration() {
+        start("-open", "\(web)/blob/main/.gitlab-ci.yml")
+        tap("More"); tap("Check the configuration")
+        see("The configuration is valid")
+        shot("valid")
+        tap("test")
+        tap("As a push to the branch", .switch)
+        tap("Close")
+        tap("Edit")
+        let editor = app.textViews.firstMatch
+        XCTAssert(editor.waitForExistence(timeout: 5))
+        editor.tap()
+        editor.typeText("\n\tlint")
+        tap("More"); tap("Check the configuration")
+        see("The configuration has mistakes")
+        shot("broken")
+    }
+
+    /// Why a job fails that used to pass.
+    func testSinceItPassed() {
+        start("-open", "\(web)/jobs/612")
+        tap("Since it last passed")
+        see("New in the log")
+        shot("since")
+        app.swipeUp()
+        sleep(1)
+        shot("since-lower")
+        app.swipeDown()
+        _ = code("Expectation failed")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Expectation failed'")).firstMatch.tap()
+        see("First error")
+        sleep(1)
+        shot("line")
+    }
+
+    /// A file through its versions, and one of them brought back.
+    func testTimeMachine() {
+        start("-open", "\(web)/blob/main/Sources/Sky/SkyRenderer.swift")
+        tap("More"); tap("Time machine")
+        see("one buffer for all the stars")
+        sleep(1)
+        shot("now")
+        tap("Older version")
+        see("take the stars from the catalog")
+        _ = code("for star in stars")
+        sleep(1)
+        shot("before")
+        app.sliders.firstMatch.adjust(toNormalizedSliderPosition: 0)
+        see("a window with a night sky")
+        sleep(1)
+        shot("first")
+        tap("Newer version")
+        see("draw the brightest stars")
+        sleep(1)
+        shot("second")
+        tap("More"); tap("Bring this version back")
+        see("1 change")
+        sleep(1)
+        shot("back")
+    }
 }

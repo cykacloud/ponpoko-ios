@@ -31,5 +31,22 @@
   "pipeline.commit": "Commit",
   "pipeline.by": "Started by",
   "pipeline.when": "Started",
-  "pipeline.stop": "Stop"
+  "pipeline.stop": "Stop",
+  "twin.title": "Since it last passed",
+  "twin.none": "It hasn't passed yet",
+  "twin.noneText": "Neither on {ref} nor on the main branch lately.",
+  "twin.news": "New in the log",
+  "twin.newsText": "What the log didn't say last time. A tap shows the line in its place.",
+  "twin.noNews": "The log says nothing new",
+  "twin.show": "Shows it in the log",
+  "twin.place": "Ran elsewhere",
+  "twin.runner": "Runner",
+  "twin.version": "Runner version",
+  "twin.image": "Image",
+  "twin.between": "Committed in between",
+  "twin.same": "The same commit: the code hasn't changed. Try running it again.",
+  "twin.changes": {
+    "one": "Changes in {count} file",
+    "other": "Changes in {count} files"
+  }
 }

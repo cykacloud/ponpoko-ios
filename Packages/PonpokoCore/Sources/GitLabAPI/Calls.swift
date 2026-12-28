@@ -19,6 +19,8 @@ public enum Calls {
     public static var version: Endpoint<Metadata> { Endpoint(.get, ["version"]) }
     public static var me: Endpoint<User> { Endpoint(.get, ["user"]) }
     public static var token: Endpoint<TokenInfo> { Endpoint(.get, ["personal_access_tokens", "self"]) }
+    /// The one the request is signed with stops working as the new one comes.
+    public static func renewToken(until day: String) -> Endpoint<TokenInfo> { Endpoint(.post, ["personal_access_tokens", "self", "rotate"], body: ["expires_at": .string(day)]) }
     public static func user(_ id: Int) -> Endpoint<User> { Endpoint(.get, ["users", String(id)]) }
     /// `after` is a day, and that day itself isn't among them.
     public static func events(of user: Int, after: String? = nil) -> Endpoint<[Event]> { Endpoint(.get, ["users", String(user), "events"], query: after.map { ["after": $0] } ?? [:]) }
@@ -89,7 +91,12 @@ public enum Calls {
         Endpoint(.get, ["projects", id.raw, "repository", "files", path, "blame"], query: ["ref": ref])
     }
     /// The server's own reading of `.gitlab-ci.yml`, with everything it includes.
-    public static func lint(_ id: ProjectID, _ text: String) -> Endpoint<Lint> { Endpoint(.post, ["projects", id.raw, "ci", "lint"], body: ["content": .string(text)]) }
+    /// `imitating` a push to a branch, the server applies the rules and says what would really run.
+    public static func lint(_ id: ProjectID, _ text: String, jobs: Bool = false, imitating branch: String? = nil) -> Endpoint<Lint> {
+        var body: [String: JSON] = ["content": .string(text), "include_jobs": .bool(jobs)]
+        if let branch { body["dry_run"] = true; body["ref"] = .string(branch) }
+        return Endpoint(.post, ["projects", id.raw, "ci", "lint"], body: body)
+    }
 
     public static func commits(_ id: ProjectID, ref: String?, path: String? = nil) -> Endpoint<[Commit]> {
         Endpoint(.get, ["projects", id.raw, "repository", "commits"], query: ["ref_name": ref, "path": path])

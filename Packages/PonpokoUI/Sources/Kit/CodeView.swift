@@ -7,9 +7,9 @@ import UIKit
 /// Code as coloured lines. The work is done off the main thread.
 public nonisolated enum Paint {
     /// A tab is four spaces wide: a text view would put it on stops of its own.
-    static func flat(_ s: String) -> String { s.contains("\t") ? s.replacing("\t", with: "    ") : s }
+    public static func flat(_ s: String) -> String { s.contains("\t") ? s.replacing("\t", with: "    ") : s }
 
-    static func lines(_ texts: [String], lang: String, theme: CodeTheme) -> [AttributedString] {
+    public static func lines(_ texts: [String], lang: String, theme: CodeTheme) -> [AttributedString] {
         let whole = texts.joined(separator: "\n")
         // past this a file is data, not something to read by colours
         let spans = whole.utf16.count < 400_000 ? Highlight.spans(whole, lang: lang).sorted { $0.range.location < $1.range.location } : []
@@ -41,7 +41,7 @@ public nonisolated enum Paint {
     }
 
     /// How many letters wide, with the wide ones counted twice.
-    static func width(_ s: String) -> Int { s.unicodeScalars.reduce(0) { $0 + ($1.value > 0x1100 ? 2 : 1) } }
+    public static func width(_ s: String) -> Int { s.unicodeScalars.reduce(0) { $0 + ($1.value > 0x1100 ? 2 : 1) } }
 
     public static func language(of path: String) -> String {
         let name = (path.split(separator: "/").last.map(String.init) ?? path).lowercased()
@@ -51,11 +51,11 @@ public nonisolated enum Paint {
 }
 
 /// The measure of code: one letter's width and one line's height at the chosen size.
-struct CodeMeasure {
-    let font: UIFont
-    let letter: CGFloat
-    let line: CGFloat
-    init() {
+public struct CodeMeasure {
+    public let font: UIFont
+    public let letter: CGFloat
+    public let line: CGFloat
+    public init() {
         font = Mono.code(Look.shared.codeSize, face: Look.shared.codeFace, ligatures: Look.shared.ligatures)
         letter = ("0" as NSString).size(withAttributes: [.font: font]).width
         line = (font.lineHeight * 1.28).rounded()

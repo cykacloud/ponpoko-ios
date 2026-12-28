@@ -124,7 +124,7 @@ struct Reader {
         // `<details>` holds Markdown, and CommonMark sees only HTML there: it is cut out first
         for piece in Self.folds(source) {
             switch piece {
-            case let .text(t): out += blocks(Document(parsing: t, options: [.disableSmartOpts]).children)
+            case let .text(t): out += blocks(Document(parsing: Dollars.hidden(t), options: [.disableSmartOpts]).children)
             case let .fold(summary, inside): out.append(.details(summary: summary, read(inside)))
             }
         }
@@ -164,7 +164,7 @@ struct Reader {
         // a `<div align="center">` is opened by one block and closed by another, with Markdown between them
         var page = Page()
         for c in children {
-            if let h = c as? HTMLBlock { page.feed(h.rawHTML) } else if let b = block(c) { page.add(b) }
+            if let h = c as? HTMLBlock { page.feed(Dollars.back(h.rawHTML)) } else if let b = block(c) { page.add(b) }
         }
         return page.finish()
     }
@@ -176,7 +176,7 @@ struct Reader {
             let words = inlines(p.children)
             return words.allSatisfy { $0.picture == nil && $0.text.allSatisfy(\.isWhitespace) } ? [] : [.paragraph(words)]
         case let c as CodeBlock:
-            let text = c.code.hasSuffix("\n") ? String(c.code.dropLast()) : c.code
+            let code = Dollars.back(c.code), text = code.hasSuffix("\n") ? String(code.dropLast()) : code
             let language = c.language?.split(whereSeparator: { $0 == " " || $0 == ":" || $0 == "{" }).first.map(String.init) ?? ""
             return [language == "math" ? .formula(text) : .code(language: language, text: text)]
         case let l as UnorderedList: return [.list(l.listItems.map { item($0, .dot) })]
@@ -256,19 +256,19 @@ struct Reader {
 
     private func walk(_ m: any Markup, _ marks: Prose.Inline.Marks, _ link: String?, _ soft: String, _ run: inout Run) {
         switch m {
-        case let t as Text: run.add(t.string, marks, link)
-        case let c as InlineCode: run.add(c.code, marks.union(.code), link)
+        case let t as Text: run.add(link == nil ? t.string : Dollars.back(t.string), marks, link)
+        case let c as InlineCode: run.add(Dollars.back(c.code), marks.union(.code), link)
         case is SoftBreak: run.add(soft, marks, link)
         case is LineBreak: run.add("\n", marks, link)
-        case let i as Image: run.add(i.plainText, marks, link, picture: Prose.Picture(i.source ?? ""))
-        case let h as InlineHTML: for t in HTML.read(h.rawHTML) { if case let .tag(tag) = t { run.take(tag) } }
+        case let i as Image: run.add(Dollars.back(i.plainText), marks, link, picture: Prose.Picture(Dollars.back(i.source ?? "")))
+        case let h as InlineHTML: for t in HTML.read(Dollars.back(h.rawHTML)) { if case let .tag(tag) = t { run.take(tag) } }
         default:
             var next = marks
             var to = link
             if m is Strong { next.insert(.bold) }
             if m is Emphasis { next.insert(.italic) }
             if m is Strikethrough { next.insert(.struck) }
-            if let l = m as? Link { to = l.destination }
+            if let l = m as? Link { to = l.destination.map(Dollars.back) }
             for c in m.children { walk(c, next, to, soft, &run) }
         }
     }
@@ -278,18 +278,18 @@ struct Reader {
         return Prose.Inline(String(text), marks, reference: Prose.Reference(kind: kind, project: project.map(String.init), name: name))
     }
 
-    /// Plain words: addresses, short references and `$formula$` in them become what they are.
+    /// Plain words: addresses, short references and hidden formulas in them become what they are.
     static func plain(_ s: String, _ marks: Prose.Inline.Marks, _ link: String?) -> [Prose.Inline] {
         var out: [Prose.Inline] = []
         var from = s.startIndex
-        let found = /(?<url>https?:\/\/[^\s<>"'`]+)|(?:(?<project>[A-Za-z0-9_][\w.\-]*(?:\/[\w.\-]+)+|[A-Za-z0-9_][\w.\-]*(?=[#!&]\d))?(?<sign>[#!&])(?<number>\d+)\b|@(?<person>[A-Za-z0-9_](?:[\w.\-\/]*[A-Za-z0-9_])?)|(?<mark>[~%])(?:"(?<quoted>[^"\n]+)"|(?<bare>[A-Za-z_](?:[\w\-.:?&]*[\w])?))|\$`(?<formula>[^`\n]+)`\$|\$(?<short>[^\s$](?:[^$\n]*[^\s$\\])?)\$(?!\d))/
+        let found = /(?<url>https?:\/\/[^\s<>"'`]+)|(?:(?<project>[A-Za-z0-9_][\w.\-]*(?:\/[\w.\-]+)+|[A-Za-z0-9_][\w.\-]*(?=[#!&]\d))?(?<sign>[#!&])(?<number>\d+)\b|@(?<person>[A-Za-z0-9_](?:[\w.\-\/]*[A-Za-z0-9_])?)|(?<mark>[~%])(?:"(?<quoted>[^"\n]+)"|(?<bare>[A-Za-z_](?:[\w\-.:?&]*[\w])?))|\u{E000}(?<formula>[^\u{E001}]+)\u{E001})/
             .asciiOnlyWordCharacters(false)
         for m in s.matches(of: found) {
             let o = m.output
             var piece: Prose.Inline?
             var end = m.range.upperBound
             // the sign must not follow a letter or a slash: an e-mail and a path are not references
-            if o.url == nil, m.range.lowerBound > s.startIndex {
+            if o.url == nil, o.formula == nil, m.range.lowerBound > s.startIndex {
                 let before = s[s.index(before: m.range.lowerBound)]
                 if before.isLetter || before.isNumber || "_/@#!&~%$".contains(before) { continue }
             }
@@ -298,15 +298,16 @@ struct Reader {
                 var address = u
                 while let c = address.last, ".,;:!?)]*_".contains(c), !(c == ")" && address.contains("(")) { address = address.dropLast() }
                 end = address.endIndex
-                piece = Prose.Inline(String(address), marks, link: String(address))
+                let whole = Dollars.back(String(address))
+                piece = Prose.Inline(whole, marks, link: whole)
             } else if let n = o.number {
                 piece = reference(m.0, marks, o.sign, String(n), o.project)
             } else if let p = o.person {
                 piece = reference(m.0, marks, "@", String(p), nil)
             } else if let name = o.quoted ?? o.bare {
                 piece = reference(m.0, marks, o.mark, String(name), nil)
-            } else if let f = o.formula ?? o.short {
-                piece = Prose.Inline(String(f), marks.union(.formula))
+            } else if let f = o.formula {
+                piece = Prose.Inline(Dollars.formula(f), marks.union(.formula))
             }
             guard let piece else { continue }
             if from < m.range.lowerBound { out.append(.init(String(s[from..<m.range.lowerBound]), marks, link: link)) }

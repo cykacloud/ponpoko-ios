@@ -12,5 +12,10 @@
   "wiki.saved": "Страница сохранена",
   "wiki.delete": "Удалить страницу",
   "wiki.deleteAsk": "Удалить эту страницу?",
-  "wiki.deleted": "Страница удалена"
+  "wiki.deleted": "Страница удалена",
+  "prose.formula": "Формула: {text}",
+  "prose.diagram": "Схема",
+  "prose.diagramCopy": "Скопировать текст схемы",
+  "prose.diagramClosed": "Этот GitLab не рисует схемы для приложений, поэтому здесь её текст.",
+  "prose.diagramBroken": "Mermaid не понимает этот текст."
 }

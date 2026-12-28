@@ -22,6 +22,7 @@ extension World {
         case ("tree", _): return (all["trees"] as! [String: [Map]])[query["path"] ?? ""].map { page($0, query) } ?? .nothing
         case ("files", _) where path.last == "blame": return blame(name)
         case ("files", _):
+            if let i = growth.firstIndex(where: { $0["id"] as? String == query["ref"] }), let text = grown(name, i) { return json(["encoding": "base64", "file_path": name, "file_name": name, "ref": query["ref"]!, "blob_id": "", "commit_id": "", "last_commit_id": query["ref"]!, "size": text.utf8.count, "content": Data(text.utf8).base64EncodedString()] as Map) }
             guard query["ref"] == Self.changed, let text = ahead[name] else { return files[name].map { json($0) } ?? .nothing }
             var file: Map = files[name] ?? ["encoding": "base64", "blob_id": name, "commit_id": name, "last_commit_id": name, "file_path": name, "file_name": name.split(separator: "/").last.map(String.init) ?? name]
             file["content"] = Data(text.utf8).base64EncodedString()
@@ -45,11 +46,37 @@ extension World {
             return json(["commits": same ? [Map]() : Array(list("commits").prefix(3)), "diffs": same ? [Map]() : list("diffs"), "compare_timeout": false, "compare_same_ref": same])
         case ("commits", "POST"): return commit(project, body)
         case ("commits", _):
-            if name.isEmpty { return page(list("commits"), query) }
+            if name.isEmpty { return page(query["path"] == Self.renderer ? growth : list("commits"), query) }
             if path.last == "diff" { return page(list("diffs"), query) }
-            return list("commits").first { ($0["id"] as! String).hasPrefix(name) }.map { json($0) } ?? .nothing
+            return (list("commits") + growth).first { ($0["id"] as! String).hasPrefix(name) }.map { json($0) } ?? .nothing
         default: return .nothing
         }
+    }
+
+    // MARK: a file that has a past
+
+    private static let renderer = "Sources/Sky/SkyRenderer.swift"
+    /// What was otherwise before each of its commits, the newest first.
+    private static let steps: [(String, String, Double, [(String, String)])] = [
+        ("one buffer for all the stars", "mika", 31, [
+            ("    private var buffer: MTLBuffer?\n", ""), ("        buffer = device.makeBuffer(bytes: stars, length: stars.count * MemoryLayout<Star>.stride)\n", ""), ("guard let buffer, let pass", "guard let pass"),
+            ("        encoder.setVertexBuffer(buffer, offset: 0, index: 0)\n        encoder.drawPrimitives(type: .point, vertexStart: 0, vertexCount: stars.count)\n",
+             "        for star in stars {\n            var star = star\n            encoder.setVertexBytes(&star, length: MemoryLayout<Star>.stride, index: 0)\n            encoder.drawPrimitives(type: .point, vertexStart: 0, vertexCount: 1)\n        }\n"),
+        ]),
+        ("take the stars from the catalog", "sora", 64, [("    private var stars: [Star] = []\n", "    private let stars = Star.brightest\n"), ("    func load(_ catalog: StarCatalog) {\n        stars = catalog.stars\n    }\n\n", "")]),
+        ("draw the brightest stars", "mika", 90, [("import simd\n", ""), ("/// Draws the stars that are above the horizon.\n", "/// Clears the sky.\n"), ("    private let stars = Star.brightest\n", ""),
+                                               ("        for star in stars {\n            var star = star\n            encoder.setVertexBytes(&star, length: MemoryLayout<Star>.stride, index: 0)\n            encoder.drawPrimitives(type: .point, vertexStart: 0, vertexCount: 1)\n        }\n", "")]),
+        ("a window with a night sky", "mika", 97, []),
+    ]
+    private var growth: [Map] {
+        Self.steps.enumerated().map { i, step in
+            let who = person(step.1), id = String(format: "%08x", 0x5e1f_0000 + i * 7_919) + "2a9b7e51d03c6f2a9b7e51d03c6f2a9b", time = now.addingTimeInterval(-step.2 * 86400).formatted(.iso8601)
+            return ["id": id, "short_id": String(id.prefix(8)), "title": step.0, "message": step.0, "author_name": who["name"]!, "author_email": "\(step.1)@hoshi.example", "authored_date": time, "created_at": time, "parent_ids": [String](), "web_url": "https://gitlab.example/hoshi/planetarium/-/commit/\(id)"]
+        }
+    }
+    private func grown(_ path: String, _ steps: Int) -> String? {
+        guard path == Self.renderer, let text = text(path) else { return nil }
+        return Self.steps.prefix(steps).reduce(text) { $1.3.reduce($0) { $0.replacing($1.0, with: $1.1) } }
     }
 
     /// The branch of the merge request everybody looks at first.
@@ -165,10 +192,31 @@ extension World {
         return out + Data(count: 1024)
     }
 
+    /// Only what the demo's own file needs: jobs with a stage, tags and lines of a script.
     func lint(_ body: Map) -> Answer {
-        let text = body["content"] as? String ?? ""
-        let good = text.contains("script:") || text.contains("include:")
-        return json(["valid": good, "errors": good ? [] : ["jobs config should contain at least one visible job"], "warnings": [String]()] as Map)
+        let text = body["content"] as? String ?? "", lines = text.components(separatedBy: "\n")
+        if let i = lines.firstIndex(where: { $0.contains("\t") }) { return json(["valid": false, "errors": ["(<unknown>): found character that cannot start any token while scanning for the next token at line \(i + 1) column 1"], "warnings": [String]()] as Map) }
+        var jobs: [Map] = [], list = ""
+        for line in lines where !line.trimmingCharacters(in: .whitespaces).isEmpty {
+            let word = line.trimmingCharacters(in: .whitespaces)
+            if !line.hasPrefix(" ") {
+                if word.hasSuffix(":"), !["variables:", "default:", "include:", "workflow:"].contains(word) { jobs.append(["name": String(word.dropLast()), "stage": "test", "script": [String](), "when": "on_success", "allow_failure": false]) }
+                list = ""
+            } else if !jobs.isEmpty {
+                let i = jobs.count - 1
+                if word.hasPrefix("- "), list == "script" { jobs[i]["script"] = (jobs[i]["script"] as! [String]) + [String(word.dropFirst(2))]; continue }
+                guard let colon = word.firstIndex(of: ":") else { continue }
+                let key = String(word[..<colon]), value = word[word.index(after: colon)...].trimmingCharacters(in: .whitespaces)
+                if line.hasPrefix("  "), !line.hasPrefix("   ") { list = key }
+                switch key {
+                case "stage", "when", "environment": jobs[i][key] = value
+                case "tags": jobs[i]["tag_list"] = value.trimmingCharacters(in: CharacterSet(charactersIn: "[]")).components(separatedBy: ", ")
+                default: break
+                }
+            }
+        }
+        let good = jobs.contains { !($0["script"] as! [String]).isEmpty } || text.contains("include:")
+        return json(["valid": good, "errors": good ? [] : ["jobs config should contain at least one visible job"], "warnings": [String](), "merged_yaml": "---\n" + text, "jobs": jobs] as Map)
     }
 
     mutating func createMergeRequest(_ p: Map, _ body: Map) -> Answer {

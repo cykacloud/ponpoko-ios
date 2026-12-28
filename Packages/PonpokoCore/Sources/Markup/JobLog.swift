@@ -175,11 +175,41 @@ public struct JobLog: Sendable {
     /// Where to look first when a job has failed.
     public var firstError: Int? { lines.first(where: Self.isTrouble)?.id ?? lines.last { $0.text.hasPrefix("ERROR:") }?.id }
 
+    /// What the runner does for itself around the job.
+    private var service: Set<Int> { Set(sections.filter { s in ["cleanup", "prepare", "get_sources", "restore_cache", "resolve_secrets"].contains { s.name.hasPrefix($0) } }.map(\.id)) }
+
+    /// A line without what is another every time: moments, lengths, numbers of commits.
+    private static func bare(_ line: Line) -> String {
+        line.text.replacing(/\b[0-9a-f]{7,64}\b|\d+([.,:]\d+)*/, with: "#").trimmingCharacters(in: .whitespaces)
+    }
+
+    /// The lines another log of the same job doesn't have.
+    public func news(since other: JobLog) -> [Line] {
+        let known = Set(other.lines.map(Self.bare)), service = service
+        return lines.filter { l in
+            guard l.opens == nil, !l.inside.contains(where: service.contains) else { return false }
+            let bare = Self.bare(l)
+            return bare.contains(where: \.isLetter) && !known.contains(bare)
+        }
+    }
+
+    /// Where a job ran, as its runner says at the top.
+    public struct Setting: Sendable, Hashable { public var version: String?; public var runner: String?; public var image: String? }
+    public var setting: Setting {
+        var out = Setting()
+        for line in lines.prefix(60) {
+            let text = line.text
+            if let m = text.firstMatch(of: /gitlab-runner ([\d.]+)/) { out.version = String(m.1) }
+            else if out.version != nil, out.runner == nil, let m = text.firstMatch(of: /^\s+on (\S+)/) { out.runner = String(m.1) }
+            else if let m = text.firstMatch(of: /Using (?:Docker|docker) image \S+ for (\S+) with digest \S+@sha256:([0-9a-f]{8})/) { out.image = "\(m.1) (\(m.2))" }
+        }
+        return out
+    }
+
     /// The part of the log that tells why it ended as it did, in about `most` characters: the first error with what stands
     /// around it, how it ended, and as many of the other errors as fit. For a reader with little room, as the phone's own model is.
     public func excerpt(_ most: Int = 6000) -> String {
-        // what the runner tidies up afterwards has nothing to say
-        let service = Set(sections.filter { $0.name.hasPrefix("cleanup") || $0.name.hasPrefix("prepare") || $0.name.hasPrefix("get_sources") || $0.name.hasPrefix("restore_cache") }.map(\.id))
+        let service = service
         let useful = lines.filter { l in !l.inside.contains(where: service.contains) && !(l.opens.map(service.contains) ?? false) && !l.text.trimmingCharacters(in: .whitespaces).isEmpty }
         let troubles = useful.indices.filter { Self.isTrouble(useful[$0]) }
         var taken: Set<Int> = [], room = most

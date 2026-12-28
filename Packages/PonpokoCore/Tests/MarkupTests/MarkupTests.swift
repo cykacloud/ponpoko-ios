@@ -85,6 +85,51 @@ struct Logs {
         #expect(log.lines[2].spans[1].style.ink == 208)
     }
 
+    @Test(arguments: [
+        ("x^2", "<msup><mi>x</mi><mn>2</mn></msup>"),
+        ("x^23", "<mrow><msup><mi>x</mi><mn>2</mn></msup><mn>3</mn></mrow>"),
+        ("a_{ij}'", "<msubsup><mi>a</mi><mrow><mi>i</mi><mi>j</mi></mrow><mo>′</mo></msubsup>"),
+        ("\\frac{1}{2}", "<mfrac><mn>1</mn><mn>2</mn></mfrac>"),
+        ("\\frac12", "<mfrac><mn>1</mn><mn>2</mn></mfrac>"),
+        ("\\sqrt[3]{x}", "<mroot><mi>x</mi><mn>3</mn></mroot>"),
+        ("a < b", "<mrow><mi>a</mi><mo>&lt;</mo><mi>b</mi></mrow>"),
+        ("\\mathbb{R}\\mathrm{kg}", "<mrow><mi>ℝ</mi><mi mathvariant=\"normal\">kg</mi></mrow>"),
+        ("\\sum_{i=1}^n i", "<mrow><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><mi>i</mi></mrow>"),
+        ("\\text{if } x", "<mrow><mtext>if\u{A0}</mtext><mi>x</mi></mrow>"),
+        ("\\left(\\frac{a}{b}\\right]", "<mrow><mo fence=\"true\" stretchy=\"true\">(</mo><mfrac><mi>a</mi><mi>b</mi></mfrac><mo fence=\"true\" stretchy=\"true\">]</mo></mrow>"),
+    ]) func formula(_ tex: String, _ xml: String) { #expect(Formula.mathML(tex, display: true) == "<math display=\"block\">\(xml)</math>") }
+
+    /// Whatever people write, it is drawn whole or not at all.
+    @Test func formulasAsPeopleWriteThem() {
+        for good in [#"m = -2.5 \log_{10} \frac{F}{F_0}"#, #"\begin{pmatrix} a & b \\ c & d \end{pmatrix}"#, #"f(x) = \begin{cases} 1 & \text{if } x > 0 \\ 0 & \text{otherwise} \end{cases}"#, #"\int_0^\infty e^{-x^2}\,dx = \frac{\sqrt{\pi}}{2}"#,
+                     #"\begin{aligned} a &= b + c \\ &= d \end{aligned}"#, #"\lim_{n\to\infty} \left(1 + \frac1n\right)^n = e"#, #"a \\ b"#, #"\hat{\theta} \not= \vec v"#, #"P\left(A \mid B\right)"#, "x % the unknown\n + 1", #"\{x \in \mathbb{N} \mid x > 2\}"#] {
+            #expect(Formula.mathML(good, display: true) != nil, "\(good)")
+        }
+        for bad in [#"\frac{1}"#, #"\left( x"#, "{x", "x}", #"\begin{matrix} a"#, #"\unknown x"#, "a & }", #"\href{javascript:x}{y}"#, #"\color{red;}{x}"#] { #expect(Formula.mathML(bad, display: true) == nil, "\(bad)") }
+    }
+
+    /// Markdown has its own idea of `_` and `\`: a formula is taken out of its hands.
+    @Test func formulasInText() {
+        func words(_ s: String) -> [Prose.Inline] { if case let .paragraph(i)? = Prose(s).blocks.first { i } else { [] } }
+        #expect(words(#"so $a_i + b_i = \{1\}$ and $`\frac12`$"#).map(\.text) == ["so ", #"a_i + b_i = \{1\}"#, " and ", #"\frac12"#])
+        #expect(words("it costs $5 or $6, `$a$` is code, and \\$b$ isn't").allSatisfy { !$0.marks.contains(.formula) })
+        #expect(words("[about $x$](https://a.b/$c$)").first == Prose.Inline("about $x$", link: "https://a.b/$c$"))
+        #expect(Prose("Here:\n$$\na_1\n+ b\n$$\nthere").blocks == [.paragraph([.init("Here:")]), .formula("a_1\n+ b"), .paragraph([.init("there")])])
+        #expect(Prose("- one\n  $$x$$").blocks == [.list([.init(marker: .dot, blocks: [.paragraph([.init("one")]), .formula("x")])])])
+        #expect(Prose("```sh\necho $a $b$\n```").blocks == [.code(language: "sh", text: "echo $a $b$")])
+        #expect(Prose("    echo $a$").blocks == [.code(language: "", text: "echo $a$")])
+    }
+
+    /// Two logs of a job are never the same to the letter: only what is said for the first time matters.
+    @Test func newsOfALog() {
+        var passed = JobLog(), failed = JobLog()
+        passed.feed("Running with gitlab-runner 19.6.1 (ab12cd34)\n  on mini-1 t0k\nUsing Docker image sha256:0011223344 for swift:6 with digest swift@sha256:aabbccddeeff ...\n$ make\n[1/3] Compiling 0.4s\n✔ reads (0.01 seconds)\nBuild 9b7e51d0 ready\nJob succeeded\n")
+        failed.feed("Running with gitlab-runner 19.7.0 (ab12cd35)\n  on mini-1 t0k\nUsing Docker image sha256:0011223345 for swift:6 with digest swift@sha256:bbbbccddeeff ...\n$ make\n[1/4] Compiling 0.9s\n✘ reads (0.02 seconds)\nerror: a != b\nBuild c03aa1f9 ready\n")
+        #expect(failed.news(since: passed).map(\.text) == ["✘ reads (0.02 seconds)", "error: a != b"])
+        #expect(passed.setting == JobLog.Setting(version: "19.6.1", runner: "mini-1", image: "swift:6 (aabbccdd)"))
+        #expect(failed.setting.image == "swift:6 (bbbbccdd)")
+    }
+
     @Test func fedInPiecesIsTheSame() {
         let text = "2026-12-26T10:00:00.123456Z 00O hello \u{1B}[31mred\u{1B}[0m\r\n2026-12-26T10:00:01.000000Z 00O+ and more\n10%\r50%\r100%\nsection_start:1:a\r\u{1B}[0Ktitle\nend"
         var whole = JobLog()

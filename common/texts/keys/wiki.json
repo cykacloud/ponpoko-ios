@@ -40,5 +40,20 @@
   },
   "wiki.deleted": {
     "about": "Said after it was deleted"
+  },
+  "prose.formula": {
+    "about": "VoiceOver: a formula, {text} is its TeX"
+  },
+  "prose.diagram": {
+    "about": "VoiceOver: a drawn Mermaid diagram"
+  },
+  "prose.diagramCopy": {
+    "about": "Menu of a diagram"
+  },
+  "prose.diagramClosed": {
+    "about": "Under the text of a diagram that couldn't be drawn"
+  },
+  "prose.diagramBroken": {
+    "about": "Under the text of a diagram with a mistake in it"
   }
 }

@@ -195,12 +195,13 @@ public struct ProfileScreen<SignIn: View>: View {
                 NavigationLink(value: Preferences.Place.activity) { TileLabel(T.homeActivity, .activity, .pink) }
                 if showsSettings { NavigationLink(value: Preferences.Place.settings) { TileLabel(T.settingsTitle, .settings, .gray) } }
             }
-            if !account.demo {
-                Section {
-                    ValueRow(T.settingsServer, account.instance.name)
-                    ValueRow(T.settingsVersion, "GitLab \(account.server.version)")
-                    ValueRow(T.settingsAccess, account.server.canWrite ? T.settingsFull : T.settingsReadOnly)
-                    if let expires = account.server.expires { LabeledContent(T.settingsExpires) { Text(Day.words(expires)).foregroundStyle(soon(expires) ? Theme.warn : .secondary) } }
+            Section {
+                ValueRow(T.settingsServer, account.instance.name)
+                ValueRow(T.settingsVersion, "GitLab \(account.server.version)")
+                NavigationLink { AccessScreen() } label: {
+                    LabeledContent(T.settingsAccess) {
+                        if let expires = account.server.expires, soon(expires) { Text(T.tokenUntil(day: Day.words(expires))).foregroundStyle(Theme.warn) } else { Text(account.server.canWrite ? T.settingsFull : T.settingsReadOnly) }
+                    }
                 }
             }
             Section { Button(T.settingsLeave, role: .destructive) { leaving = session.account }.frame(maxWidth: .infinity) }

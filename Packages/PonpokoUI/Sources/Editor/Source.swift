@@ -231,11 +231,17 @@ private nonisolated final class Colours: Runestone.Theme, @unchecked Sendable {
 }
 
 /// The text itself, from edge to edge.
-public struct SourceView: UIViewRepresentable {
+public struct SourceView: View {
     var source: Source
     public init(_ source: Source) { self.source = source }
-    public func makeUIView(context: Context) -> UIView { source.view }
-    public func updateUIView(_ view: UIView, context: Context) {}
+    // another source is another view: this one has its own
+    public var body: some View { Holder(source: source).id(ObjectIdentifier(source)) }
+
+    private struct Holder: UIViewRepresentable {
+        var source: Source
+        func makeUIView(context: Context) -> UIView { source.view }
+        func updateUIView(_ view: UIView, context: Context) {}
+    }
 }
 
 public extension View {
