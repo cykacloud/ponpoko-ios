@@ -11,6 +11,9 @@ jobs:
     timeout-minutes: 60
     permissions:
       contents: write
+      # to sign for what was built here
+      id-token: write
+      attestations: write
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -32,6 +35,9 @@ jobs:
           gh release download --pattern source.json --output last.json --repo "$GITHUB_REPOSITORY" || echo "the first release"
           python3 tools/source.py "out/Ponpoko-$version.ipa" last.json > out/source.json
           (cd out && shasum -a 256 *.ipa > SHA256SUMS)
+      # a signed word of GitHub's that this ipa was built by this workflow from this commit: gh attestation verify
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with: { subject-path: 'out/*.ipa' }
       # as a draft first: whoever waits for a release finds it with all its files
       - run: |
           gh release create "$GITHUB_REF_NAME" out/* --title "Ponpoko $version" --notes-file notes.md --verify-tag --draft --repo "$GITHUB_REPOSITORY"

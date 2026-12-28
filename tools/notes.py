@@ -13,4 +13,6 @@ print(f"""{part("en")}
 
 </details>
 
-The `.ipa` is unsigned: sign it with AltStore, SideStore, Sideloadly or your own certificate. It needs iOS 26 or later.""")
+The `.ipa` is unsigned: sign it with AltStore, SideStore, Sideloadly or your own certificate. It needs iOS 26 or later.
+
+It was built here from the code of this tag. To check the file you have: `gh attestation verify Ponpoko-{r["version"]}.ipa --repo cykacloud/ponpoko-ios`""")

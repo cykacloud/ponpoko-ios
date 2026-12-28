@@ -23,15 +23,15 @@ SwiftUI, no trackers, no server in between.
 | | |
 |---|---|
 | **Merge requests** | read the changes with colours, in one column or two, comment on a line or edit it right there, collect a review and send it whole, approve, merge, resolve conflicts |
-| **Code** | browse, search, blame, compare; a real editor that knows over twenty languages; a file's past on a slider; changes to many files go out as one commit |
+| **Code** | browse, search, blame, compare; a real editor that knows over twenty languages and folds what you don't need; a file's past on a slider; changes to many files go out as one commit |
 | **Pipelines** | live jobs and logs that jump to the first error, a failed job next to the last one that passed, retry, run by hand or with variables; `.gitlab-ci.yml` checked by your GitLab before you commit it |
 | **Inbox** | to-dos with swipes, comments and reactions; one inbox for all your accounts if you like |
-| **Issues** | designs with comments on their places, incidents with their timeline, links, subtasks, time, dates and weight, one filter everywhere; a branch or a merge request started from an issue |
-| **Planning** | boards with dragging, milestones with a burndown, epics where the group's plan has them |
+| **Issues** | statuses, designs with comments on their places, incidents with their timeline, links, subtasks, time, dates and weight, one filter everywhere; `/` in a comment offers the quick actions your GitLab knows; a branch or a merge request started from an issue |
+| **Planning** | boards with dragging, milestones and iterations with a burndown, epics, as far as the group's plan has them |
 | **Shipping** | releases with notes and files, environments with a way back to an earlier version, packages and container images |
 | **Settings** | of projects and groups: members, variables, schedules, runners, protected branches, webhooks, tokens, feature flags, Pages, Terraform states |
 | **Security** | vulnerabilities by severity with a fix beside them, what a pipeline's scanners found, dependencies |
-| **Analytics** | time to merge, pipelines, DORA, languages and people, by week, month or year |
+| **Analytics** | time to merge, pipelines, DORA, value streams, languages and people, by week, month or year |
 | **Your own instance** | people, projects, settings, appearance, announcements, background jobs, the audit log; Ponpoko registered for everybody with one tap |
 | **Help** | GitLab Duo where your GitLab has it; Apple's model on the device explains a failed job, sums up a long talk, suggests a commit message |
 | **Projects and groups** | a tree that opens in place to any depth, with search and pins; every part of a path is a way there |
@@ -69,6 +69,15 @@ The app isn't in the App Store. Each [release](https://github.com/cykacloud/ponp
 | **Xcode** | build it yourself, see below |
 
 It needs iOS 26 or later.
+
+**The `.ipa` is built from this code, and you can check it.** From 1.0.1 on, GitHub signs a statement of
+which commit and which workflow each file came from. The [GitHub CLI](https://cli.github.com) compares it with the file you have:
+
+```bash
+gh attestation verify Ponpoko-1.0.1.ipa --repo cykacloud/ponpoko-ios
+```
+
+Do it before you sign the app: signing changes the file.
 
 Widgets and the share sheet are extensions: they are signed along with the app and need its
 App Group, `group.cloud.cyka.ponpoko`. Most signing tools do that by themselves. With a free
