@@ -4,20 +4,22 @@ final class LineMovementController {
     var lineManager: LineManager
     var stringView: StringView
     let lineControllerStorage: LineControllerStorage
+    private let foldService: FoldService
 
-    init(lineManager: LineManager, stringView: StringView, lineControllerStorage: LineControllerStorage) {
+    init(lineManager: LineManager, stringView: StringView, lineControllerStorage: LineControllerStorage, foldService: FoldService) {
         self.lineManager = lineManager
         self.stringView = stringView
         self.lineControllerStorage = lineControllerStorage
+        self.foldService = foldService
     }
 
     func location(from location: Int, in direction: UITextLayoutDirection, offset: Int) -> Int? {
         let newLocation: Int?
         switch direction {
         case .left:
-            newLocation = locationForMoving(fromLocation: location, by: offset * -1)
+            newLocation = visibleLocation(for: locationForMoving(fromLocation: location, by: offset * -1), isMovingForward: false)
         case .right:
-            newLocation = locationForMoving(fromLocation: location, by: offset)
+            newLocation = visibleLocation(for: locationForMoving(fromLocation: location, by: offset), isMovingForward: true)
         case .up:
             newLocation = locationForMoving(lineOffset: offset * -1, fromLineContainingCharacterAt: location)
         case .down:
@@ -34,6 +36,19 @@ final class LineMovementController {
 }
 
 private extension LineMovementController {
+    /// Steps over the lines that are folded.
+    private func visibleLocation(for location: Int, isMovingForward: Bool) -> Int {
+        guard !foldService.isEmpty, let line = lineManager.line(containingCharacterAt: location), line.data.isHidden else {
+            return location
+        }
+        if isMovingForward, let nextLine = foldService.visibleLine(after: line) {
+            return nextLine.location
+        } else {
+            let previousLine = foldService.visibleLine(atOrBefore: line)
+            return previousLine.location + previousLine.data.length
+        }
+    }
+
     private func locationForMoving(fromLocation location: Int, by offset: Int) -> Int {
         let naiveNewLocation = location + offset
         guard naiveNewLocation >= 0 && naiveNewLocation <= stringView.string.length else {
@@ -98,12 +113,10 @@ private extension LineMovementController {
         guard remainingLineOffset > 0 else {
             return locationForMoving(lineOffset: 0, fromLocation: location, inLineFragmentAt: lineFragmentIndex - takeLineCount, of: line)
         }
-        let lineIndex = line.index
-        guard lineIndex > 0 else {
+        guard let previousLine = foldService.visibleLine(before: line) else {
             // We've reached the beginning of the document so we move to the first character.
             return 0
         }
-        let previousLine = lineManager.line(atRow: lineIndex - 1)
         let numberOfLineFragments = numberOfLineFragments(in: previousLine)
         let newLineFragmentIndex = numberOfLineFragments - 1
         return locationForMovingUpwards(lineOffset: remainingLineOffset - 1,
@@ -122,12 +135,10 @@ private extension LineMovementController {
         guard remainingLineOffset > 0 else {
             return locationForMoving(lineOffset: 0, fromLocation: location, inLineFragmentAt: lineFragmentIndex + takeLineCount, of: line)
         }
-        let lineIndex = line.index
-        guard lineIndex < lineManager.lineCount - 1 else {
+        guard let nextLine = foldService.visibleLine(after: line) else {
             // We've reached the end of the document so we move to the last character.
-            return line.location + line.data.totalLength
+            return line.location + line.data.length
         }
-        let nextLine = lineManager.line(atRow: lineIndex + 1)
         return locationForMovingDownwards(lineOffset: remainingLineOffset - 1, fromLocation: location, inLineFragmentAt: 0, of: nextLine)
     }
 

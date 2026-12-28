@@ -237,12 +237,30 @@ final class LineManager {
 
     @discardableResult
     func setHeight(of line: DocumentLineNode, to newHeight: CGFloat) -> Bool {
-        if abs(newHeight - line.data.lineHeight) < CGFloat.ulpOfOne {
+        if line.data.isHidden {
+            line.data.heightWhenShown = newHeight
+            return false
+        } else if abs(newHeight - line.data.lineHeight) < CGFloat.ulpOfOne {
             return false
         } else {
             line.data.lineHeight = newHeight
             documentLineTree.updateAfterChangingChildren(of: line)
             return true
+        }
+    }
+
+    func hide(_ line: DocumentLineNode) {
+        if !line.data.isHidden {
+            line.data.heightWhenShown = line.data.lineHeight
+            setHeight(of: line, to: 0)
+        }
+        line.data.foldCount += 1
+    }
+
+    func show(_ line: DocumentLineNode) {
+        line.data.foldCount = max(line.data.foldCount - 1, 0)
+        if !line.data.isHidden {
+            setHeight(of: line, to: line.data.heightWhenShown)
         }
     }
 

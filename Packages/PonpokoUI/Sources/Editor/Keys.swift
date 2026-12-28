@@ -49,6 +49,12 @@ public struct EditorCommands: View {
     var source: Source
     public init(_ source: Source) { self.source = source }
     public var body: some View {
+        if source.folds {
+            ControlGroup {
+                Button { source.foldHere() } label: { Label(T.editorFold, .fold) }.keyboardShortcut(.leftArrow, modifiers: [.command, .option])
+                Button { source.unfoldHere() } label: { Label(T.editorUnfold, .unfold) }.keyboardShortcut(.rightArrow, modifiers: [.command, .option])
+            }
+        }
         Button { source.comment() } label: { Label(T.editorComment, .hash) }.keyboardShortcut("/")
         Button { source.up() } label: { Label(T.editorUp, .arrowUp) }.keyboardShortcut(.upArrow, modifiers: [.command, .option])
         Button { source.down() } label: { Label(T.editorDown, .arrowDown) }.keyboardShortcut(.downArrow, modifiers: [.command, .option])

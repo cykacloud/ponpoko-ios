@@ -12,6 +12,13 @@ final class DocumentLineNodeData {
         totalLength - delimiterLength
     }
     var lineHeight: CGFloat
+    /// In how many folds the line is hidden. The height of a hidden line is zero.
+    var foldCount = 0
+    /// The height a hidden line has when it is shown.
+    var heightWhenShown: CGFloat = 0
+    var isHidden: Bool {
+        foldCount > 0
+    }
     var totalLineHeight: CGFloat = 0
     var nodeTotalByteCount = ByteCount(0)
     var startByte: ByteCount {

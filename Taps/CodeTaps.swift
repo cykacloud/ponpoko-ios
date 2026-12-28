@@ -176,4 +176,43 @@ final class CodeTaps: Taps {
         sleep(1)
         shot("back")
     }
+
+    /// Lines put away under the one above them: by the arrow beside a number, by the dots, from the menu, and back by
+    /// writing where they are.
+    func testFold() {
+        start("-open", "\(web)/blob/main/Sources/Sky/SkyRenderer.swift")
+        let arrow = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'fold '")).firstMatch
+        XCTAssert(arrow.waitForExistence(timeout: 8))
+        sleep(1)
+        shot("open")
+        arrow.tap()
+        let folded = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'unfold '")).firstMatch
+        XCTAssert(folded.waitForExistence(timeout: 3))
+        shot("folded")
+        folded.tap()
+        XCTAssert(folded.waitForNonExistence(timeout: 3))
+        tap("More")
+        shot("menu")
+        tap("Fold everything")
+        sleep(1)
+        shot("all")
+        XCTAssert(folded.exists)
+        tap("Edit")
+        XCTAssert(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        sleep(1)
+        shot("editing")
+        // what is written elsewhere opens nothing
+        app.typeText("// ")
+        sleep(1)
+        shot("typed")
+        XCTAssert(folded.exists)
+        folded.tap()
+        sleep(1)
+        shot("opened")
+        tap("More")
+        tap("Unfold everything")
+        sleep(1)
+        XCTAssertFalse(folded.exists)
+        shot("whole")
+    }
 }

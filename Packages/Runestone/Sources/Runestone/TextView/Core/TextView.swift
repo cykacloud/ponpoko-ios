@@ -687,7 +687,9 @@ open class TextView: UIScrollView {
         textInputView.scrollViewWidth = frame.width
         textInputView.frame = CGRect(x: 0, y: 0, width: max(contentSize.width, frame.width), height: max(contentSize.height, frame.height))
         textInputView.viewport = CGRect(origin: contentOffset, size: frame.size)
+        bringSubviewToFront(textInputView.foldMarksController.textView)
         bringSubviewToFront(textInputView.gutterContainerView)
+        bringSubviewToFront(textInputView.foldMarksController.gutterView)
         if #available(iOS 26, *), let scrollPocketView {
             bringSubviewToFront(scrollPocketView)
         }
@@ -894,6 +896,7 @@ open class TextView: UIScrollView {
         resignFirstResponder()
         becomeFirstResponder()
         let line = textInputView.lineManager.line(atRow: lineIndex)
+        textInputView.reveal(NSRange(location: line.location, length: 0))
         textInputView.layoutLines(toLocation: line.location)
         scrollLocationToVisible(line.location)
         layoutIfNeeded()
@@ -1127,8 +1130,60 @@ extension TextView {
     /// - Parameters:
     ///   - range: The range of text to scroll into view.
     public func scrollRangeToVisible(_ range: NSRange) {
+        textInputView.reveal(range)
         textInputView.layoutLines(toLocation: range.upperBound)
         justScrollRangeToVisible(range)
+    }
+}
+
+// MARK: - Folding
+public extension TextView {
+    /// The lines that can be folded, by their indexes: the line that stays and the last one that goes under it.
+    ///
+    /// Set them again when the text changes. What is folded stays so until somebody opens or edits it.
+    func setFoldRegions(_ rows: [ClosedRange<Int>]) {
+        textInputView.setFoldRegions(rows)
+    }
+
+    /// What VoiceOver says of the marks beside the lines, by the number of the line.
+    func setFoldLabels(fold: @escaping (Int) -> String, unfold: @escaping (Int) -> String) {
+        textInputView.foldMarksController.foldLabel = fold
+        textInputView.foldMarksController.unfoldLabel = unfold
+    }
+
+    /// Folds the line the caret is in, or the nearest one it is a part of.
+    @discardableResult
+    func foldSelectedLine() -> Bool {
+        let didFold = textInputView.foldLine(at: selectedRange.location)
+        if didFold {
+            scrollLocationToVisible(selectedRange.location)
+        }
+        return didFold
+    }
+
+    /// Opens the line the caret is in.
+    @discardableResult
+    func unfoldSelectedLine() -> Bool {
+        textInputView.unfoldLine(at: selectedRange.location)
+    }
+
+    func foldAll() {
+        keepingTopLine { textInputView.foldAll() }
+    }
+
+    func unfoldAll() {
+        keepingTopLine { textInputView.unfoldAll() }
+    }
+
+    /// What is read at the top of the screen stays there.
+    private func keepingTopLine(_ change: () -> Void) {
+        let topInset = adjustedContentInset.top
+        let line = textInputView.topVisibleLine(below: contentOffset.y + topInset)
+        let distance = line.yPosition - contentOffset.y
+        change()
+        layoutIfNeeded()
+        let contentOffsetY = textInputView.visibleLine(for: line).yPosition - distance
+        contentOffset.y = min(max(contentOffsetY, minimumContentOffset.y), max(maximumContentOffset.y, minimumContentOffset.y))
     }
 }
 
@@ -1405,6 +1460,14 @@ extension TextView: TextInputViewDelegate {
         editorDelegate?.textViewDidEndFloatingCursor(self)
     }
 
+    func textInputViewDidChangeFolds(_ view: TextInputView) {
+        // The text may have become shorter than what was scrolled to.
+        let contentOffsetY = min(contentOffset.y, max(maximumContentOffset.y, minimumContentOffset.y))
+        if contentOffset.y != contentOffsetY {
+            contentOffset.y = contentOffsetY
+        }
+    }
+
     func textInputViewDidUpdateMarkedRange(_ view: TextInputView) {
         // There seems to be a bug in UITextInput (or UITextInteraction?) where updating the markedTextRange of a UITextInput
         // will cause the caret to disappear. Removing the editable text interaction and adding it back will work around this issue.
@@ -1468,6 +1531,11 @@ extension TextView: UIGestureRecognizerDelegate {
         } else {
             return super.gestureRecognizerShouldBegin(gestureRecognizer)
         }
+    }
+
+    public func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        // A tap on a mark folds the text and doesn't begin editing.
+        gestureRecognizer !== tapGestureRecognizer || !(touch.view is FoldMark)
     }
 
     public func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,

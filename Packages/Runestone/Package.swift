@@ -1,7 +1,7 @@
 // swift-tools-version:5.5
 import PackageDescription
 
-// Runestone 0.5.2 by Simon B. Støvring (MIT, see LICENSE), as it is.
+// Runestone 0.5.2 by Simon B. Støvring (MIT, see LICENSE), with folding added: README.md says what is changed.
 let package = Package(
     name: "Runestone",
     defaultLocalization: "en",

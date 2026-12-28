@@ -140,6 +140,8 @@ final class LayoutManager {
     private let caretRectService: CaretRectService
     private let selectionRectService: SelectionRectService
     private let highlightService: HighlightService
+    private let foldService: FoldService
+    let foldMarksController: FoldMarksController
 
     // MARK: - Rendering
     private let invisibleCharacterConfiguration: InvisibleCharacterConfiguration
@@ -156,6 +158,7 @@ final class LayoutManager {
          caretRectService: CaretRectService,
          selectionRectService: SelectionRectService,
          highlightService: HighlightService,
+         foldService: FoldService,
          invisibleCharacterConfiguration: InvisibleCharacterConfiguration) {
         self.lineManager = lineManager
         self.languageMode = languageMode
@@ -167,6 +170,8 @@ final class LayoutManager {
         self.caretRectService = caretRectService
         self.selectionRectService = selectionRectService
         self.highlightService = highlightService
+        self.foldService = foldService
+        self.foldMarksController = FoldMarksController(foldService: foldService)
         self.linesContainerView.isUserInteractionEnabled = false
         self.lineNumbersContainerView.isUserInteractionEnabled = false
         self.gutterContainerView.isUserInteractionEnabled = false
@@ -254,7 +259,8 @@ extension LayoutManager {
         let adjustedXPosition = point.x - leadingLineSpacing
         let adjustedYPosition = point.y - textContainerInset.top
         let adjustedPoint = CGPoint(x: adjustedXPosition, y: adjustedYPosition)
-        if let line = lineManager.line(containingYOffset: adjustedPoint.y), let lineController = lineControllerStorage[line.id] {
+        if let line = lineManager.line(containingYOffset: adjustedPoint.y).map(foldService.visibleLine(atOrBefore:)),
+           let lineController = lineControllerStorage[line.id] {
             return closestIndex(to: adjustedPoint, in: lineController)
         } else if adjustedPoint.y <= 0 {
             let firstLine = lineManager.firstLine
@@ -264,11 +270,11 @@ extension LayoutManager {
                 return 0
             }
         } else {
-            let lastLine = lineManager.lastLine
+            let lastLine = foldService.lastVisibleLine
             if adjustedPoint.y >= lastLine.yPosition, let lineController = lineControllerStorage[lastLine.id] {
                 return closestIndex(to: adjustedPoint, in: lineController)
             } else {
-                return stringView.string.length
+                return lastLine.location + lastLine.data.length
             }
         }
     }
@@ -320,6 +326,8 @@ extension LayoutManager {
         gutterContainerView.frame = CGRect(x: viewport.minX, y: 0, width: totalGutterWidth, height: contentSize.height)
         gutterBackgroundView.frame = CGRect(x: 0, y: viewport.minY, width: totalGutterWidth, height: viewport.height)
         lineNumbersContainerView.frame = CGRect(x: 0, y: 0, width: totalGutterWidth, height: contentSize.height)
+        foldMarksController.gutterView.frame = gutterContainerView.frame
+        foldMarksController.textView.frame = CGRect(origin: .zero, size: contentSize)
     }
 
     private func layoutLineSelection() {
@@ -392,7 +400,7 @@ extension LayoutManager {
         let oldVisibleLineIDs = visibleLineIDs
         let oldVisibleLineFragmentIDs = Set(lineFragmentViewReuseQueue.visibleViews.keys)
         // Layout lines until we have filled the viewport.
-        var nextLine = lineManager.line(containingYOffset: insetViewport.minY)
+        var nextLine = lineManager.line(containingYOffset: insetViewport.minY).map(foldService.visibleLine(atOrBefore:))
         var appearedLineIDs: Set<DocumentLineNodeID> = []
         var appearedLineFragmentIDs: Set<LineFragmentID> = []
         var maxY = insetViewport.minY
@@ -433,12 +441,10 @@ extension LayoutManager {
             if isSizingLineAboveTopEdge && lineController.isFinishedTypesetting {
                 contentOffsetAdjustmentY += lineController.lineHeight - oldLineHeight
             }
-            if !stoppedGeneratingLineFragments && line.index < lineManager.lineCount - 1 {
-                nextLine = lineManager.line(atRow: line.index + 1)
-            } else {
-                nextLine = nil
-            }
+            layoutFoldMarks(for: line, lineController: lineController)
+            nextLine = stoppedGeneratingLineFragments ? nil : foldService.visibleLine(after: line)
         }
+        foldMarksController.removeMarks(exceptForLinesWithID: appearedLineIDs)
         let contentSize = contentSizeService.contentSize
         linesContainerView.frame = CGRect(x: 0, y: 0, width: contentSize.width, height: contentSize.height)
         // Update the visible lines and line fragments. Clean up everything that is not in the viewport anymore.
@@ -456,6 +462,27 @@ extension LayoutManager {
             let contentOffsetAdjustment = CGPoint(x: 0, y: contentOffsetAdjustmentY)
             delegate?.layoutManager(self, didProposeContentOffsetAdjustment: contentOffsetAdjustment)
         }
+    }
+
+    private func layoutFoldMarks(for line: DocumentLineNode, lineController: LineController) {
+        let isFolded = foldService.isFolded(under: line)
+        guard isFolded || foldService.canFold(under: line) else {
+            foldMarksController.removeMarks(forLineWithID: line.id)
+            return
+        }
+        let gutterWidth = safeAreaInsets.left + gutterWidthService.gutterWidth
+        let lineYPosition = textContainerInset.top + line.yPosition
+        let endRect = lineController.caretRect(atIndex: line.data.length)
+        let fragmentHeight = theme.font.totalLineHeight * lineHeightMultiplier
+        foldMarksController.layoutMarks(
+            for: line,
+            isFolded: isFolded,
+            theme: theme,
+            gutterRect: CGRect(x: 0, y: lineYPosition, width: gutterWidth, height: fragmentHeight),
+            markWidth: showLineNumbers ? gutterWidthService.gutterTrailingPadding : 0,
+            endOfText: CGPoint(x: leadingLineSpacing + endRect.maxX, y: lineYPosition + endRect.midY),
+            maximumX: isLineWrappingEnabled ? scrollViewWidth - safeAreaInsets.right : .greatestFiniteMagnitude
+        )
     }
 
     private func layoutLineNumberView(for line: DocumentLineNode) {
@@ -519,6 +546,8 @@ extension LayoutManager {
         lineNumbersContainerView.removeFromSuperview()
         let allLineNumberKeys = lineFragmentViewReuseQueue.visibleViews.keys
         lineFragmentViewReuseQueue.enqueueViews(withKeys: Set(allLineNumberKeys))
+        foldMarksController.textView.removeFromSuperview()
+        foldMarksController.gutterView.removeFromSuperview()
         // Add views to view hierarchy
         textInputView?.addSubview(lineSelectionBackgroundView)
         textInputView?.addSubview(linesContainerView)
@@ -526,6 +555,8 @@ extension LayoutManager {
         gutterContainerView.addSubview(gutterBackgroundView)
         gutterContainerView.addSubview(gutterSelectionBackgroundView)
         gutterContainerView.addSubview(lineNumbersContainerView)
+        gutterParentView?.insertSubview(foldMarksController.textView, belowSubview: gutterContainerView)
+        gutterParentView?.addSubview(foldMarksController.gutterView)
     }
 
     private func updateShownViews() {

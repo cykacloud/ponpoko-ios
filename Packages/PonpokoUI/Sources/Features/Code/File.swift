@@ -117,6 +117,12 @@ public struct FileScreen: View {
                         if editing { Button { source.find(replacing: true) } label: { Label(T.editorReplace, .replace) }.keyboardShortcut("f", modifiers: [.command, .option]) }
                         Button { number = ""; asksLine = true } label: { Label(T.editorLine, .goto) }.keyboardShortcut("l")
                     }
+                    if source.folds, source.grammar.colours || editing {
+                        ControlGroup {
+                            Button { source.foldAll() } label: { Label(T.editorFoldAll, .fold) }.keyboardShortcut(.leftArrow, modifiers: [.command, .option, .shift])
+                            Button { source.unfoldAll() } label: { Label(T.editorUnfoldAll, .unfold) }.keyboardShortcut(.rightArrow, modifiers: [.command, .option, .shift])
+                        }
+                    }
                 }
                 if FileKind.isProse(name), !editing { Button { raw.toggle() } label: { Label(raw ? T.filePage : T.fileSource, raw ? .eye : .code) } }
                 if name.hasSuffix(".gitlab-ci.yml"), text != nil { Button { source?.say(); checks = true } label: { Label(T.configTitle, .circleCheck) } }

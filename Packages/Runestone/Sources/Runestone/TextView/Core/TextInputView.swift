@@ -16,6 +16,7 @@ protocol TextInputViewDelegate: AnyObject {
     func textInputViewDidBeginFloatingCursor(_ view: TextInputView)
     func textInputViewDidEndFloatingCursor(_ view: TextInputView)
     func textInputViewDidUpdateMarkedRange(_ view: TextInputView)
+    func textInputViewDidChangeFolds(_ view: TextInputView)
     func textInputView(_ view: TextInputView, canReplaceTextIn highlightedRange: HighlightedRange) -> Bool
     func textInputView(_ view: TextInputView, replaceTextIn highlightedRange: HighlightedRange)
 }
@@ -61,6 +62,7 @@ final class TextInputView: UIView, UITextInput {
                 if shouldNotifyInputDelegate {
                     inputDelegate?.selectionWillChange(self)
                 }
+                reveal(newRange)
                 _selectedRange = newRange
                 if shouldNotifyInputDelegate {
                     inputDelegate?.selectionDidChange(self)
@@ -440,6 +442,7 @@ final class TextInputView: UIView, UITextInput {
                 stringView.string = newValue
                 languageMode.parse(newValue)
                 lineManager.rebuild()
+                foldService.forget()
                 if let oldSelectedRange = selectedRange {
                     inputDelegate?.selectionWillChange(self)
                     selectedRange = safeSelectionRange(from: oldSelectedRange)
@@ -488,6 +491,7 @@ final class TextInputView: UIView, UITextInput {
         }
         set {
             if newValue != _selectedRange {
+                reveal(newValue)
                 _selectedRange = newValue
                 delegate?.textInputViewDidChangeSelection(self)
             }
@@ -547,6 +551,7 @@ final class TextInputView: UIView, UITextInput {
                 caretRectService.lineManager = lineManager
                 selectionRectService.lineManager = lineManager
                 highlightService.lineManager = lineManager
+                foldService.lineManager = lineManager
                 customTokenizer.lineManager = lineManager
             }
         }
@@ -580,6 +585,7 @@ final class TextInputView: UIView, UITextInput {
     private let caretRectService: CaretRectService
     private let selectionRectService: SelectionRectService
     private let highlightService: HighlightService
+    private let foldService: FoldService
     private let invisibleCharacterConfiguration = InvisibleCharacterConfiguration()
     private var markedRange: NSRange? {
         get {
@@ -614,6 +620,7 @@ final class TextInputView: UIView, UITextInput {
         self.theme = theme
         lineManager = LineManager(stringView: stringView)
         highlightService = HighlightService(lineManager: lineManager)
+        foldService = FoldService(lineManager: lineManager)
         lineControllerFactory = LineControllerFactory(stringView: stringView,
                                                       highlightService: highlightService,
                                                       invisibleCharacterConfiguration: invisibleCharacterConfiguration)
@@ -640,6 +647,7 @@ final class TextInputView: UIView, UITextInput {
                                       caretRectService: caretRectService,
                                       selectionRectService: selectionRectService,
                                       highlightService: highlightService,
+                                      foldService: foldService,
                                       invisibleCharacterConfiguration: invisibleCharacterConfiguration)
         indentController = IndentController(stringView: stringView,
                                             lineManager: lineManager,
@@ -648,7 +656,8 @@ final class TextInputView: UIView, UITextInput {
                                             indentFont: theme.font)
         lineMovementController = LineMovementController(lineManager: lineManager,
                                                         stringView: stringView,
-                                                        lineControllerStorage: lineControllerStorage)
+                                                        lineControllerStorage: lineControllerStorage,
+                                                        foldService: foldService)
         super.init(frame: .zero)
         applyThemeToChildren()
         indentController.delegate = self
@@ -657,6 +666,9 @@ final class TextInputView: UIView, UITextInput {
         gutterWidthService.gutterTrailingPadding = gutterTrailingPadding
         layoutManager.delegate = self
         layoutManager.textInputView = self
+        layoutManager.foldMarksController.didTap = { [weak self] line in
+            self?.toggleFold(under: line)
+        }
         editMenuController.delegate = self
         editMenuController.setupEditMenu(in: self)
         setupContentSizeObserver()
@@ -1263,6 +1275,10 @@ extension TextInputView {
                              selectedRangeAfterUndo: NSRange? = nil,
                              undoActionName: String = L10n.Undo.ActionName.typing) {
         let nsNewString = newString as NSString
+        if foldService.prepareForReplacingText(in: range, with: nsNewString) {
+            contentSizeService.invalidateContentSize()
+            delegate?.textInputViewDidInvalidateContentSize(self)
+        }
         let currentText = text(in: range) ?? ""
         let newRange = NSRange(location: range.location, length: nsNewString.length)
         addUndoOperation(replacing: newRange, withText: currentText, selectedRangeAfterUndo: selectedRangeAfterUndo, actionName: undoActionName)
@@ -1284,6 +1300,7 @@ extension TextInputView {
     private func applyLineChangesToLayoutManager(_ lineChangeSet: LineChangeSet) {
         let didAddOrRemoveLines = !lineChangeSet.insertedLines.isEmpty || !lineChangeSet.removedLines.isEmpty
         if didAddOrRemoveLines {
+            foldService.forget(removedLines: lineChangeSet.removedLines)
             contentSizeService.invalidateContentSize()
             for removedLine in lineChangeSet.removedLines {
                 lineControllerStorage.removeLineController(withID: removedLine.id)
@@ -1361,6 +1378,109 @@ extension TextInputView {
         // When passing nil to the input delete, the text selection is update but the text input ignores it.
         // Even the Swift Playgrounds app does not get this right for all languages in all cases, so there seems to be some workarounds needed to due bugs in internal classes in UIKit that communicate with instances of UITextInput.
         inputDelegate?.selectionDidChange(nil)
+    }
+}
+
+// MARK: - Folding
+extension TextInputView {
+    var foldMarksController: FoldMarksController {
+        layoutManager.foldMarksController
+    }
+
+    func visibleLine(for line: DocumentLineNode) -> DocumentLineNode {
+        foldService.visibleLine(atOrBefore: line)
+    }
+
+    func topVisibleLine(below yPosition: CGFloat) -> DocumentLineNode {
+        let localYPosition = max(yPosition - textContainerInset.top, 0)
+        return lineManager.line(containingYOffset: localYPosition).map(visibleLine(for:)) ?? foldService.lastVisibleLine
+    }
+
+    func setFoldRegions(_ rows: [ClosedRange<Int>]) {
+        foldService.setRegions(rows)
+        layoutManager.setNeedsLayout()
+        setNeedsLayout()
+    }
+
+    func toggleFold(under line: DocumentLineNode) {
+        if foldService.isFolded(under: line) {
+            changeFolds { foldService.unfold(under: line) }
+        } else {
+            changeFolds { foldService.fold(under: line) }
+        }
+    }
+
+    func foldLine(at location: Int) -> Bool {
+        guard let line = lineManager.line(containingCharacterAt: location), let lineToFold = foldService.lineToFold(from: line) else {
+            return false
+        }
+        return changeFolds { foldService.fold(under: lineToFold) }
+    }
+
+    func unfoldLine(at location: Int) -> Bool {
+        guard let line = lineManager.line(containingCharacterAt: location), foldService.isFolded(under: line) else {
+            return false
+        }
+        return changeFolds { foldService.unfold(under: line) }
+    }
+
+    func foldAll() {
+        changeFolds {
+            foldService.foldAll()
+            return true
+        }
+    }
+
+    func unfoldAll() {
+        changeFolds {
+            foldService.unfoldAll()
+            return true
+        }
+    }
+
+    /// Shows the lines that hold the ends of the range.
+    func reveal(_ range: NSRange?) {
+        guard let range = range, !foldService.isEmpty else {
+            return
+        }
+        for location in Set([range.lowerBound, range.upperBound]) {
+            if let line = lineManager.line(containingCharacterAt: location), line.data.isHidden {
+                changeFolds(movingSelection: false) { foldService.reveal(line) }
+            }
+        }
+    }
+
+    @discardableResult
+    private func changeFolds(movingSelection: Bool = true, _ change: () -> Bool) -> Bool {
+        guard change() else {
+            return false
+        }
+        contentSizeService.invalidateContentSize()
+        if movingSelection, let selectedRange = selectedRange {
+            // The caret can't stand in a line nobody sees.
+            inputDelegate?.selectionWillChange(self)
+            self.selectedRange = visibleRange(for: selectedRange)
+            inputDelegate?.selectionDidChange(self)
+        }
+        layoutManager.setNeedsLayout()
+        layoutManager.setNeedsLayoutLineSelection()
+        setNeedsLayout()
+        layoutIfNeeded()
+        delegate?.textInputViewDidInvalidateContentSize(self)
+        delegate?.textInputViewDidChangeFolds(self)
+        return true
+    }
+
+    private func visibleRange(for range: NSRange) -> NSRange {
+        func visibleLocation(_ location: Int) -> Int {
+            guard let line = lineManager.line(containingCharacterAt: location), line.data.isHidden else {
+                return location
+            }
+            let visibleLine = foldService.visibleLine(atOrBefore: line)
+            return visibleLine.location + visibleLine.data.length
+        }
+        let lowerBound = visibleLocation(range.lowerBound)
+        return NSRange(location: lowerBound, length: max(visibleLocation(range.upperBound) - lowerBound, 0))
     }
 }
 

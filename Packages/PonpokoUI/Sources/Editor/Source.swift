@@ -1,4 +1,5 @@
 import Design
+import Markup
 import Observation
 @preconcurrency import Runestone
 import SwiftUI
@@ -16,6 +17,8 @@ public final class Source {
     public private(set) var canRedo = false
     public private(set) var isTyping = false
     public private(set) var ready = false
+    /// Whether there is anything to fold.
+    public private(set) var folds = false
     public var isEditable = false { didSet { guard isEditable != oldValue else { return }; view.isEditable = isEditable; view.lineSelectionDisplayType = isEditable ? .line : .disabled; if !isEditable { view.resignFirstResponder() } } }
     /// Told a moment after the person stops typing.
     @ObservationIgnored public var changed: ((String) -> Void)?
@@ -44,6 +47,7 @@ public final class Source {
         view.spellCheckingType = grammar.id == "markdown" ? .default : .no
         view.characterPairs = [Pair("(", ")"), Pair("[", "]"), Pair("{", "}"), Pair("\"", "\""), Pair("`", "`")]
         if grammar.id != "markdown", grammar.id != "plain" { view.characterPairs.append(Pair("'", "'")) }
+        view.setFoldLabels(fold: { "\(T.editorFold), \($0)" }, unfold: { "\(T.editorUnfold), \($0)" })
         isEditable = editable
         view.isEditable = editable
         view.lineSelectionDisplayType = editable ? .line : .disabled
@@ -57,6 +61,7 @@ public final class Source {
         let look = Colours(Look.shared)
         let box = await Self.parse(text, grammar, look)
         view.setState(box.state)
+        fold(box.folds)
         switch Look.shared.indent {
         case .two: view.indentStrategy = .space(length: 2)
         case .four: view.indentStrategy = .space(length: 4)
@@ -81,12 +86,23 @@ public final class Source {
         }
     }
 
-    private nonisolated struct Box: @unchecked Sendable { let state: TextViewState }
+    private nonisolated struct Box: @unchecked Sendable { let state: TextViewState, folds: [ClosedRange<Int>] }
     /// A long file is read off the main thread.
     @concurrent private static func parse(_ text: String, _ grammar: Grammar, _ look: Colours) async -> Box {
         // past this the grammar would hold the whole phone up
-        if text.utf16.count < 1_500_000, let language = grammar.language { return Box(state: TextViewState(text: text, theme: look, language: language, languageProvider: Inner())) }
-        return Box(state: TextViewState(text: text, theme: look))
+        if text.utf16.count < 1_500_000, let language = grammar.language { return Box(state: TextViewState(text: text, theme: look, language: language, languageProvider: Inner()), folds: await folds(of: text, grammar)) }
+        return Box(state: TextViewState(text: text, theme: look), folds: await folds(of: text, grammar))
+    }
+
+    @concurrent private static func folds(of text: String, _ grammar: Grammar) async -> [ClosedRange<Int>] {
+        text.utf16.count < 1_500_000 ? Folds.find(in: text, grammar.id == "markdown" ? .markdown : grammar.id == "yaml" ? .yaml : .code) : []
+    }
+    private func fold(_ found: [ClosedRange<Int>]) {
+        view.setFoldRegions(found)
+        folds = !found.isEmpty
+        // the arrows stand between the numbers and the text
+        let room: CGFloat = found.isEmpty ? 12 : 20
+        if view.gutterTrailingPadding != room { view.gutterTrailingPadding = room }
     }
 
     private func show(_ line: Int) {
@@ -122,6 +138,10 @@ public final class Source {
     public func down() { view.moveSelectedLinesDown(); told() }
     public func undo() { view.undoManager?.undo(); told() }
     public func redo() { view.undoManager?.redo(); told() }
+    public func foldHere() { view.foldSelectedLine() }
+    public func unfoldHere() { view.unfoldSelectedLine() }
+    public func foldAll() { view.foldAll() }
+    public func unfoldAll() { view.unfoldAll() }
     public func find(replacing: Bool = false) { view.findInteraction?.presentFindNavigator(showingReplace: replacing) }
     public func go(to line: Int) { _ = view.goToLine(max(0, line - 1)); show(line) }
     public var lines: Int { view.text.unicodeScalars.count { $0 == "\n" } + 1 }
@@ -156,10 +176,17 @@ public final class Source {
         canRedo = view.undoManager?.canRedo ?? false
         if !view.highlightedRanges.isEmpty { view.highlightedRanges = [] }
         saying?.cancel()
-        saying = Task { guard (try? await Task.sleep(for: .milliseconds(350))) != nil else { return }; say() }
+        saying = Task {
+            guard (try? await Task.sleep(for: .milliseconds(350))) != nil else { return }
+            say()
+            let text = view.text
+            let found = await Self.folds(of: text, grammar)
+            // written on in the meantime: another look comes after it
+            if !Task.isCancelled, view.text.utf16.count == text.utf16.count { fold(found) }
+        }
     }
     /// Says what is written at once: the screen is closing.
-    public func say() { saying?.cancel(); saying = nil; if isEditable, ready { changed?(view.text) } }
+    public func say() { if isEditable, ready { changed?(view.text) } }
 
     fileprivate func moved() {
         guard let at = view.textLocation(at: view.selectedRange.location) else { return }

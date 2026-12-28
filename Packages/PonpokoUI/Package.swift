@@ -41,7 +41,7 @@ let package = Package(
         .target(name: "Glance", dependencies: ["Signs", core], swiftSettings: ui),
         .target(name: "Design", dependencies: ["Signs", core, markup], resources: [.process("Resources")], swiftSettings: ui),
         .target(name: "Kit", dependencies: ["Design", core, markup], swiftSettings: ui),
-        .target(name: "Editor", dependencies: ["Design", core, .product(name: "Runestone", package: "Runestone")] + grammars.map { .product(name: "TreeSitter\($0)Runestone", package: "TreeSitterLanguages") }, swiftSettings: ui),
+        .target(name: "Editor", dependencies: ["Design", core, markup, .product(name: "Runestone", package: "Runestone")] + grammars.map { .product(name: "TreeSitter\($0)Runestone", package: "TreeSitterLanguages") }, swiftSettings: ui),
     ] + features.map {
         .target(name: $0, dependencies: ["Design", "Kit", core, markup] + (coders.contains($0) ? ["Editor"] : []) + ($0 == "Settings" ? ["Glance"] : []), path: "Sources/Features/\($0)", swiftSettings: ui)
     }

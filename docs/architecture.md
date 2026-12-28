@@ -12,12 +12,13 @@ Packages/PonpokoUI       screens (iOS only)
   Design                 colours, type, icons, small parts
   Kit                    session, loading, navigation, rows, Markdown and diffs drawn
   Editor                 the code editor, over Runestone and tree-sitter
+Packages/Runestone       the text view of the editor, with folding added: see its README
   Features/*             Home, Inbox, Reviews, Issues, Planning, Projects, Code, Wiki, Snippets, Pipelines, Delivery, Scans, Insights, Manage, Assistant, Search, Settings, Welcome
 Packages/PonpokoCore     no screens; builds and tests on a Mac in seconds
   GitLabAPI              requests, models, live updates, versions of GitLab
   Vault                  accounts, the Keychain, kept screens, change sets, copies of projects, the outbox
   Rounds                 what happens outside the app: news, glimpses for widgets, the way back into a screen
-  Markup                 Markdown, diffs, code colours, logs, three-way merge
+  Markup                 Markdown, diffs, code colours, what folds, logs, three-way merge
   Texts                  generated from common/texts
   Demo                   a made-up GitLab that answers in place of a server
 ```
@@ -52,6 +53,21 @@ Edits don't go to the server one by one. They gather in a `ChangeSet`, one for e
 device. A commit sends them all together with `last_commit_id` for each file, so the server refuses if somebody has
 been there. Then the app takes the new version, merges the two against the one you started from, and asks about places
 where both have changed the same lines. Nothing is thrown away until the commit has gone through.
+
+## The editor
+
+[Runestone](https://github.com/simonbs/Runestone) draws the text and tree-sitter colours it. Runestone can't hide lines, so
+a copy of 0.5.2 lives in `Packages/Runestone` with folding added; it takes the place of the one the grammars ask for,
+because both have the same name. What folds is decided by `Folds` in `Markup`: from the indent, which works for any language,
+and from the headings of a Markdown page. A fold that is written into opens by itself, so an edit never reaches lines
+nobody sees.
+
+## Comments that do something
+
+A comment can hold quick actions, `/assign` or `/label`. While one is written, `Unfinished` says what is at the cursor and
+`Hinter` finds how to finish it; which commands there are comes from the server, since it depends on the version, the plan and
+the person. When a comment is nothing but commands, GitLab makes no note and answers with a summary instead: `Spoken` tells
+the two apart.
 
 ## Without a connection
 
@@ -96,6 +112,11 @@ list is written by hand: Swift's regular expressions took forty seconds for a lo
 
 `Demo` implements the same API over made-up data and takes changes. The app's demo, the pictures and the tap tests all
 use it, so no test needs a network, an account or somebody's real project.
+
+## Releases
+
+A tag builds the `.ipa` on GitHub's own machine (`.github/workflows/release.yml`), and `actions/attest` signs which commit and
+workflow it came from. The key lives for minutes and belongs to nobody, so there is nothing to steal and nothing to keep.
 
 ## Tests
 
