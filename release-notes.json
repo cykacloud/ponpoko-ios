@@ -1,5 +1,27 @@
 [
   {
+    "version": "1.0.1",
+    "date": "2026-12-29",
+    "notes": {
+      "en": [
+        "The editor folds code: the arrow beside a line number puts away what belongs to that line, and the menu folds the whole file at once. Markdown folds by its headings.",
+        "Type / in a comment, and the commands your GitLab knows appear: /assign, /label, /close and the rest, each with a word on what it does. After them come people, labels and milestones, and @ suggests people anywhere in a text.",
+        "Statuses of issues and iterations: a list, a page with a burndown, a filter for issues. They show where the plan of your GitLab has them.",
+        "Value streams in analytics: how long work stays in each step and what has stayed there the longest.",
+        "GitHub now signs which commit every .ipa was built from, so anybody can check the file. The README says how.",
+        "A comment made only of commands, like /close, ended in an error although GitLab had carried it out. Now the app says what was done."
+      ],
+      "ru": [
+        "Редактор сворачивает код: стрелка у номера строки убирает всё, что к ней относится, а меню сворачивает сразу весь файл. Markdown сворачивается по заголовкам.",
+        "Наберите / в комментарии, и появятся команды, которые знает ваш GitLab: /assign, /label, /close и остальные, с пояснением к каждой. Следом подсказываются люди, метки и вехи, а @ подсказывает людей в любом месте текста.",
+        "Статусы задач и итерации: список, страница с графиком оставшихся задач, фильтр. Видны там, где они есть в тарифе вашего GitLab.",
+        "Поток ценности в аналитике: сколько работа стоит на каждом этапе и что задержалось там дольше всего.",
+        "GitHub подписывает, из какого коммита собран каждый .ipa, и любой может проверить файл. Как это сделать, написано в README.",
+        "Комментарий из одних команд, например /close, заканчивался ошибкой, хотя GitLab его выполнял. Теперь приложение пишет, что сделано."
+      ]
+    }
+  },
+  {
     "version": "1.0.0",
     "date": "2026-12-29",
     "notes": {
