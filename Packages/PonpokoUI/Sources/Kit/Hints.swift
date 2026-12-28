@@ -23,6 +23,7 @@ struct Hint: Identifiable {
     private(set) var picked: Int?
     private(set) var actions: [QuickAction] = []
     @ObservationIgnored private var statuses: [WorkStatus] = []
+    @ObservationIgnored private var kind: Unfinished.Kind?
 
     /// The commands of what is talked about; without a talk a text has none.
     func learn(_ talk: Talk?, _ session: Session) async {
@@ -35,6 +36,9 @@ struct Hint: Identifiable {
         guard let begun, let space = place.project.map({ Space.project(ProjectID(path: $0)) }) ?? place.group.map(Space.group) else { return show([]) }
         let word = begun.word.lowercased()
         func has(_ all: String...) -> Bool { word.isEmpty || all.contains { $0.localizedStandardContains(word) } }
+        // until the server answers, what is already here and still fits
+        show(kind == begun.kind ? hints.filter { has($0.title, $0.more) } : [])
+        kind = begun.kind
         switch begun.kind {
         case .command: show(commands(word))
         case .status: show(statuses.filter { has($0.name) && $0.name.lowercased() != word.trimmingCharacters(in: .init(charactersIn: "\"")) }.map { .init(id: $0.id, title: $0.name, sign: .dot(Color(css: $0.color ?? "") ?? Theme.text3), text: "\"\($0.name)\"") })

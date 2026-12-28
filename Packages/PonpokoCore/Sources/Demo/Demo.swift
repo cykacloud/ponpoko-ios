@@ -222,7 +222,7 @@ struct World: @unchecked Sendable {
         case "repository" where path.last == "contributors": return page(zip(["sora", "mika", "taro", "juno", "ines"], [412, 288, 141, 96, 17]).map { ["name": person($0)["name"]!, "email": "\($0)@hoshi.example", "commits": $1] }, query)
         case "repository": return repository(method, name, path, query, body)
         case "languages": return json(name == "hoshi/ephemeris" ? ["Rust": 91.2, "PLpgSQL": 5.1, "Dockerfile": 3.7] : ["Swift": 84.6, "Metal": 9.8, "Python": 3.4, "Shell": 2.2])
-        case "members": return page(list("people").filter { query["search"] == nil || ($0["name"] as! String).lowercased().contains(query["search"]!.lowercased()) }, query)
+        case "members": return page(list("people").filter { p in (query["query"] ?? query["search"]).map { w in ["name", "username"].contains { (p[$0] as! String).localizedStandardContains(w) } } ?? true }, query)
         case "ci": return lint(body)
         case "uploads": return json(["markdown": "![photo](/uploads/00000000000000000000000000000000/photo.jpg)", "url": "/uploads/00000000000000000000000000000000/photo.jpg"])
         default: return .nothing

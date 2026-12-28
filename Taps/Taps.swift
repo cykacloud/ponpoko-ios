@@ -45,10 +45,30 @@ class Taps: XCTestCase {
         let it = find(words, kind)
         if !it.waitForExistence(timeout: 3) { for _ in 0..<5 where !it.exists { app.swipeUp(velocity: .slow) } }
         see(words, kind, within: 1, file: file, line: line)
-        for _ in 0..<6 where !it.isHittable { app.swipeUp(velocity: .slow) }
+        bring(it)
         if !it.isHittable { shot("covered"); XCTFail("“\(words)” can't be reached with a finger", file: file, line: line) }
         // a switch turns only under its own knob, and its row is wider
         if kind == .switch { it.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap() } else { it.tap() }
+    }
+
+    /// Moves the page a little at a time until this can be pressed: a swipe would go past it, and a bar may lie over it.
+    func bring(_ it: XCUIElement) {
+        for _ in 0..<12 where it.exists && !it.isHittable {
+            let up = it.frame.midY > app.frame.midY, from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: up ? 0.6 : 0.4))
+            from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: up ? 0.4 : 0.6)), withVelocity: .default, thenHoldForDuration: 0.1)
+        }
+    }
+
+    /// Waits for a row, comes down to it when it is lower, and out from under the bars that float over both ends of a page.
+    @discardableResult func reach(_ it: XCUIElement, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        if !it.waitForExistence(timeout: 6) { for _ in 0..<10 where !it.exists { app.swipeUp(velocity: .slow) } }
+        for _ in 0..<12 where it.exists {
+            let low = it.frame.maxY > app.frame.maxY - 130, high = it.frame.minY < 150
+            if it.isHittable, !low, !high { break }
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: high ? 0.4 : 0.6)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: high ? 0.6 : 0.4)), withVelocity: .default, thenHoldForDuration: 0.1)
+        }
+        if !it.exists || !it.isHittable { shot("missing"); XCTFail("“\(it.exists ? it.label : it.description)” can't be reached", file: file, line: line) }
+        return it
     }
 
     func gone(_ words: String, file: StaticString = #filePath, line: UInt = #line) {

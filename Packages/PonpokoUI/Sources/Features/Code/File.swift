@@ -110,6 +110,11 @@ public struct FileScreen: View {
     private var more: some View {
         Menu {
             if let whole = whole.value {
+                // the first one: with the keyboard up a long menu shows only its beginning
+                if name.hasSuffix(".gitlab-ci.yml"), text != nil {
+                    Button { source?.say(); checks = true } label: { Label(T.configTitle, .circleCheck) }
+                    Divider()
+                }
                 if let source, !showsPage {
                     if editing { EditorCommands(source); Divider() }
                     if source.grammar.colours || editing {
@@ -125,7 +130,6 @@ public struct FileScreen: View {
                     }
                 }
                 if FileKind.isProse(name), !editing { Button { raw.toggle() } label: { Label(raw ? T.filePage : T.fileSource, raw ? .eye : .code) } }
-                if name.hasSuffix(".gitlab-ci.yml"), text != nil { Button { source?.say(); checks = true } label: { Label(T.configTitle, .circleCheck) } }
                 if text != nil, !showsPage { Toggle(isOn: Bindable(work).preferences.codeWraps) { Label(T.fileWrap, .wrap) } }
                 Divider()
                 if !editing {

@@ -5,17 +5,7 @@ final class PaidTaps: Taps {
     private var web: String { "https://gitlab.example/hoshi/planetarium/-" }
     private func row(_ words: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch }
 
-    /// Waits for a row, coming down to it when it is lower.
-    @discardableResult private func reach(_ words: String, line: UInt = #line) -> XCUIElement {
-        let it = row(words)
-        if !it.waitForExistence(timeout: 6) { for _ in 0..<10 where !it.exists { app.swipeUp(velocity: .slow) } }
-        // from under the bar at the bottom, a little at a time
-        for _ in 0..<8 where it.exists && (!it.isHittable || it.frame.maxY > app.frame.maxY - 130) {
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)), withVelocity: .slow, thenHoldForDuration: 0.1)
-        }
-        if !it.exists || !it.isHittable { shot("missing"); XCTFail("“\(words)” can't be reached", line: line) }
-        return it
-    }
+    @discardableResult private func reach(_ words: String, line: UInt = #line) -> XCUIElement { reach(row(words), line: line) }
 
     func testStatusAndIteration() {
         start("-open", "\(web)/issues/31")
@@ -35,7 +25,7 @@ final class PaidTaps: Taps {
         // the end closes it
         reach("In review").tap()
         tap("Done")
-        see("Closed")
+        see("Reopen")
         shot("done")
     }
 
@@ -77,6 +67,7 @@ final class PaidTaps: Taps {
         shot("stage")
         app.buttons["Close"].firstMatch.tap()
         sleep(1)
+        for _ in 0..<6 where !row("Value stream, Delivery").exists { app.swipeDown(velocity: .slow) }
         reach("Value stream, Delivery").tap()
         tap("Reviews only")
         sleep(1)
@@ -111,7 +102,10 @@ final class PaidTaps: Taps {
         reach("/close").tap()
         tap("Send")
         see("Reopen")
-        XCTAssert(app.staticTexts["priority::high"].waitForExistence(timeout: 6) || app.otherElements["priority::high"].exists)
+        shot("sent")
+        let label = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'high' AND label CONTAINS 'priority'")).firstMatch
+        for _ in 0..<6 where !label.exists { app.swipeDown(velocity: .slow) }
+        XCTAssert(label.waitForExistence(timeout: 3))
         sleep(1)
         shot("obeyed")
     }

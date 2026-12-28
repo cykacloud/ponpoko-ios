@@ -14,7 +14,7 @@ final class PlanTaps: Taps {
     func testAroundAnIssue() {
         start("-open", "\(web)/issues/31")
         shot("top")
-        tap("Milestone")
+        reach(find("Milestone", .button)).tap()
         shot("milestones")
         tap("3.3 Satellites")
         see("Milestone, 3.3 Satellites")
@@ -35,7 +35,7 @@ final class PlanTaps: Taps {
         sleep(1)
         shot("link")
         app.buttons["Close"].firstMatch.tap()
-        tap("Start work")
+        reach(find("Start work", .button)).tap()
         sleep(1)
         shot("start")
         tap("Create")

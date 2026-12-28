@@ -89,6 +89,7 @@ private struct StageRow: View {
 /// What a step is, and what has stayed in it the longest.
 struct StageSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var type
     @Environment(Router.self) private var router
     @Environment(Session.self) private var session
     var space: Space
@@ -116,9 +117,19 @@ struct StageSheet: View {
     }
 
     private func row(_ p: ValueStream.Passed) -> some View {
-        NamedRow(p.title, p.reference) {
-            if p.merges { StateMark(p.state) } else { IssueMark(open: p.state == "opened", size: 24) }
-        } trail: { Text(Ago.roughly(p.seconds)).foregroundStyle(.secondary).monospacedDigit() }
+        let long = Text(Ago.roughly(p.seconds)).foregroundStyle(.secondary).monospacedDigit()
+        return HStack(alignment: .firstTextBaseline, spacing: 12) {
+            if p.merges { let s = ReviewState(p.state); IconView(s.icon, size: 20).foregroundStyle(s.color).accessibilityHidden(false).accessibilityLabel(s.word) } else { IssueMark(open: p.state == "opened", size: 20) }
+            VStack(alignment: .leading, spacing: 4) {
+                Text(p.title).lineLimit(type.isAccessibilitySize ? 4 : 2)
+                Text(p.reference).font(.footnote).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head)
+                if type.isAccessibilitySize { long }
+            }
+            Spacer(minLength: 0)
+            if !type.isAccessibilitySize { long }
+        }
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
     }
 
     private func open(_ p: ValueStream.Passed) {
