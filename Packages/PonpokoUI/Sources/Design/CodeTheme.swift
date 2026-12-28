@@ -106,6 +106,14 @@ public nonisolated struct CodeTheme: Sendable, Hashable, Identifiable {
 public extension View {
     /// A page that lies on the code's paper from edge to edge: its letters and bars are lit as the paper is.
     func onPaper(_ theme: CodeTheme) -> some View { modifier(OnPaper(theme: theme)) }
+    /// A piece of a page that has paper of its own under it.
+    func lit(by theme: CodeTheme) -> some View { modifier(LitBy(theme: theme)) }
+}
+
+private struct LitBy: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
+    var theme: CodeTheme
+    func body(content: Content) -> some View { content.environment(\.colorScheme, theme.scheme ?? scheme) }
 }
 
 private struct OnPaper: ViewModifier {

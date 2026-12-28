@@ -229,7 +229,7 @@ private struct SuggestionView: View {
             }
         }
         .padding(.bottom, 6)
-        .background(theme.paper, in: .rect(cornerRadius: 14))
+        .background(theme.paper, in: .rect(cornerRadius: 14)).lit(by: theme)
         .clipShape(.rect(cornerRadius: 14))
         .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.border) }
     }

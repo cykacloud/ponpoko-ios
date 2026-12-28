@@ -165,7 +165,7 @@ public struct DiffFileView<Under: View, Trailing: View>: View {
             if !folded {
                 if painted.diff.hunks.isEmpty {
                     Text(painted.file.tooLarge == true ? T.diffTooLarge : painted.file.renamedFile ? T.diffOnlyRenamed : T.diffNoText)
-                        .font(.subheadline).foregroundStyle(Theme.text2).frame(maxWidth: .infinity).padding(20).background(theme.paper)
+                        .font(.subheadline).foregroundStyle(Theme.text2).frame(maxWidth: .infinity).padding(20).background(theme.paper).lit(by: theme)
                 }
                 ForEach(pieces) { piece in
                     switch piece {

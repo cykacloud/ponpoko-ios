@@ -87,6 +87,7 @@ public struct CodeBlock: View {
         }
         .background(theme.paper, in: .rect(cornerRadius: 12, style: .continuous))
         .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.border, lineWidth: 0.5) }
+        .lit(by: theme)
     }
 }
 

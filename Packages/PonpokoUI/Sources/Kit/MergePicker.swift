@@ -32,7 +32,7 @@ public struct MergePicker: View {
                 if let n = part.clash, choices.indices.contains(n) { card(n, part, theme, m) } else { shared(part, theme, m) }
             }
         }
-        .background(theme.paper)
+        .background(theme.paper).lit(by: theme)
         .task(id: Key(merge: merge, theme: theme.key)) { paint(theme) }
     }
     private struct Key: Hashable { var merge: Merge; var theme: String }
