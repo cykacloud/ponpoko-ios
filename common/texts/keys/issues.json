@@ -262,5 +262,50 @@
   },
   "epic.deleted": {
     "about": "Said after it was deleted"
+  },
+  "design.title": {
+    "about": "Name of a group: pictures of an issue (GitLab: Designs)"
+  },
+  "design.add": {
+    "about": "A button"
+  },
+  "design.of": {
+    "about": "Under the name of a design: which of how many"
+  },
+  "design.before": {
+    "about": "A button"
+  },
+  "design.next": {
+    "about": "A button"
+  },
+  "design.comment": {
+    "about": "A button: write about a place of the picture"
+  },
+  "design.place": {
+    "about": "What to do after that button"
+  },
+  "design.talk": {
+    "about": "Title of the list of comments"
+  },
+  "design.remark": {
+    "about": "VoiceOver: a mark on the picture"
+  },
+  "design.remarks": {
+    "about": "How many comments a design has"
+  },
+  "design.done": {
+    "about": "A switch"
+  },
+  "design.quiet": {
+    "about": "An empty list"
+  },
+  "design.quietAbout": {
+    "about": "Under it"
+  },
+  "design.deleteAsk": {
+    "about": "A question"
+  },
+  "design.deleted": {
+    "about": "Said after it"
   }
 }

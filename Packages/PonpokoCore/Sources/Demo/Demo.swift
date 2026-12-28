@@ -99,7 +99,11 @@ struct World: @unchecked Sendable {
     mutating func answer(_ request: URLRequest) -> Answer {
         guard let url = request.url, let parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return .nothing }
         let body = request.httpBody.flatMap { try? JSONSerialization.jsonObject(with: $0) as? Map } ?? [:]
-        if parts.path.hasSuffix("/api/graphql") { return graph(body) }
+        if parts.path.hasSuffix("/api/graphql") {
+            if let type = request.value(forHTTPHeaderField: "Content-Type"), type.hasPrefix("multipart/"), let form = request.httpBody { return addDesign(form, type) }
+            return graph(body)
+        }
+        if let picture = design(at: parts.path) { return picture }
         guard let range = parts.percentEncodedPath.range(of: "/api/v4/") else { return .nothing }
         let path = parts.percentEncodedPath[range.upperBound...].split(separator: "/").map { String($0).removingPercentEncoding ?? String($0) }
         let query = Dictionary((parts.queryItems ?? []).map { ($0.name, $0.value ?? "") }) { _, b in b }
@@ -452,7 +456,7 @@ struct World: @unchecked Sendable {
         case "GroupReviews":
             let state = variables["state"] as? String
             return json(["data": ["group": ["mergeRequests": ["nodes": mrs.filter { state == nil || $0["state"] as? String == state }.map(row), "pageInfo": Self.last]]]])
-        default: return plans(String(name), variables) ?? setups(String(name), query, variables) ?? numbers(String(name), query, variables) ?? json(["errors": [["message": "The demo doesn't know \(name)"]]])
+        default: return plans(String(name), variables) ?? designs(String(name), variables) ?? setups(String(name), query, variables) ?? numbers(String(name), query, variables) ?? json(["errors": [["message": "The demo doesn't know \(name)"]]])
         }
     }
 }

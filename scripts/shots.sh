@@ -52,6 +52,7 @@ screens=(
   "mr-finish|-open $web/merge_requests/214 -sheet finish"
   "mr-comment|-open $web/merge_requests/214 -sheet comment"
   "issue|-open $web/issues/31"
+  "issue-designs|-open $web/issues/95"
   "project-issues|-open $web/issues"
   "boards|-open $web/boards"
   "milestones|-open $web/milestones"

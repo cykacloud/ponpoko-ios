@@ -267,6 +267,30 @@ extension Sandbox {
 }
 
 extension Sandbox {
+    @Test func aDesignOfAnIssue() async throws {
+        let issue = try await gitlab.get(Calls.createIssue(project, title: "A sky for the night", description: "", [:])), iid = issue.iid
+        let path = try await gitlab.get(Calls.project(project)).pathWithNamespace
+        #expect(try await gitlab.designs(path, issue: iid) == DesignShelf(designs: [], mayAdd: true, mayRemove: true))
+        let dot = Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")!
+        try await gitlab.add(design: dot, name: "sky.png", type: "image/png", project: path, issue: iid)
+        let design = try #require(try await gitlab.designs(path, issue: iid)?.designs.first)
+        #expect(design.filename == "sky.png" && design.notesCount == 0)
+        // the token opens the picture itself, wherever the server keeps it
+        #expect(try await gitlab.bytes(#require(URL(string: design.image))) == dot)
+        try await gitlab.remark("Is it **dark** enough?", on: design, at: .init(x: 0.25, y: 0.5), of: CGSize(width: 400, height: 800))
+        var remark = try #require(try await gitlab.remarks(on: design, project: path, issue: iid).first)
+        #expect(remark.spot == .init(x: 0.25, y: 0.5) && !remark.resolved && remark.words.first?.mine == true)
+        try await gitlab.answer("It is", to: remark, on: design)
+        try await gitlab.resolve(remark, true)
+        remark = try #require(try await gitlab.remarks(on: design, project: path, issue: iid).first)
+        #expect(remark.resolved && remark.words.map(\.body) == ["Is it **dark** enough?", "It is"])
+        for word in remark.words.reversed() { try await gitlab.delete(word) }
+        #expect(try await gitlab.remarks(on: design, project: path, issue: iid).isEmpty)
+        try await gitlab.delete(design, project: path, issue: iid)
+        #expect(try await gitlab.designs(path, issue: iid)?.designs.isEmpty == true)
+        try await gitlab.run(Calls.delete(project, issue: iid))
+    }
+
     /// Nobody runs jobs for the sandbox, so its pipeline waits, and can be cancelled and started again.
     @Test func aPipelineIsStoppedAndStartedWhileSomebodyWatches() async throws {
         let branch = "run-\(Int(Date.now.timeIntervalSince1970))"

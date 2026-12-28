@@ -103,4 +103,15 @@ final class PadTaps: Taps {
         XCTAssert(it.waitForExistence(timeout: 6), "no row “\(words)”")
         return it
     }
+
+    /// What is said about a design stands beside it.
+    func testDesign() {
+        start("-open", "https://gitlab.example/hoshi/planetarium/-/issues/95")
+        tap("card.svg")
+        XCTAssert(app.buttons["Comment 2"].waitForExistence(timeout: 10))
+        see("Resolve")
+        app.buttons["Comment 2"].tap()
+        sleep(1)
+        shot("design")
+    }
 }

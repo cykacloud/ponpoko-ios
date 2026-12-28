@@ -137,26 +137,48 @@ struct WholePicture: View {
     @Environment(\.dismiss) private var dismiss
     var image: UIImage
     var about: String
-    @State private var scale = 1.0
-    @GestureState private var pinch = 1.0
 
     var body: some View {
         NavigationStack {
-            GeometryReader { g in
-                ScrollView([.horizontal, .vertical]) {
-                    Image(uiImage: image).resizable().scaledToFit()
-                        .frame(width: g.size.width * scale * pinch)
-                        .frame(minWidth: g.size.width, minHeight: g.size.height)
+            ZoomView(image)
+                .background(Theme.bg)
+                .toolbar {
+                    ToolbarItem(placement: .topBarLeading) { CloseButton() }
+                    ToolbarItem { ShareLink(item: Image(uiImage: image), preview: SharePreview(about.isEmpty ? T.commonPicture : about, image: Image(uiImage: image))) { Image(icon: .share) } }
                 }
-                .defaultScrollAnchor(.center)
-                .gesture(MagnifyGesture().updating($pinch) { v, s, _ in s = v.magnification }.onEnded { scale = min(6, max(1, scale * $0.magnification)) })
-                .onTapGesture(count: 2) { withAnimation(.snappy) { scale = scale > 1 ? 1 : 2.5 } }
+        }
+    }
+}
+
+/// A picture under two fingers. What lies on it grows with its place, not in itself.
+public struct ZoomView<Over: View>: View {
+    var image: UIImage
+    /// Seen from edge to edge both ways, and not only across.
+    var whole: Bool
+    /// Where on the picture a finger has come down, as parts of its sides. Nil: a tap means nothing.
+    var touched: ((CGPoint) -> Void)?
+    var over: (CGSize) -> Over
+    @State private var scale = 1.0
+    @GestureState private var pinch = 1.0
+
+    public init(_ image: UIImage, whole: Bool = false, touched: ((CGPoint) -> Void)? = nil, @ViewBuilder over: @escaping (CGSize) -> Over = { _ in EmptyView() }) { self.image = image; self.whole = whole; self.touched = touched; self.over = over }
+
+    public var body: some View {
+        GeometryReader { g in
+            let own = image.size, across = g.size.width / max(own.width, 1)
+            let k = (whole ? min(across, g.size.height / max(own.height, 1)) : across) * scale * pinch
+            let size = CGSize(width: own.width * k, height: own.height * k)
+            ScrollView([.horizontal, .vertical]) {
+                Image(uiImage: image).resizable().frame(width: size.width, height: size.height)
+                    .contentShape(.rect)
+                    .onTapGesture(count: 2) { withAnimation(.snappy) { scale = scale > 1 ? 1 : 2.5 } }
+                    .gesture(SpatialTapGesture().onEnded { touched?(CGPoint(x: $0.location.x / size.width, y: $0.location.y / size.height)) }, isEnabled: touched != nil)
+                    .overlay(alignment: .topLeading) { over(size) }
+                    .frame(minWidth: g.size.width, minHeight: g.size.height)
             }
-            .background(Theme.bg)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) { CloseButton() }
-                ToolbarItem { ShareLink(item: Image(uiImage: image), preview: SharePreview(about.isEmpty ? T.commonPicture : about, image: Image(uiImage: image))) { Image(icon: .share) } }
-            }
+            .scrollIndicators(.hidden)
+            .defaultScrollAnchor(.center)
+            .gesture(MagnifyGesture().updating($pinch) { v, s, _ in s = v.magnification }.onEnded { scale = min(6, max(1, scale * $0.magnification)) })
         }
     }
 }

@@ -86,5 +86,25 @@
   "epic.created": "Эпик создан",
   "epic.delete": "Удалить эпик",
   "epic.deleteAsk": "Удалить этот эпик?",
-  "epic.deleted": "Эпик удалён"
+  "epic.deleted": "Эпик удалён",
+  "design.title": "Дизайны",
+  "design.add": "Добавить дизайн",
+  "design.of": "{n} из {all}",
+  "design.before": "Предыдущий",
+  "design.next": "Следующий",
+  "design.comment": "Комментарий",
+  "design.place": "Нажмите на место, о котором речь",
+  "design.talk": "Комментарии",
+  "design.remark": "Комментарий {n}",
+  "design.remarks": {
+    "one": "{count} комментарий",
+    "few": "{count} комментария",
+    "many": "{count} комментариев",
+    "other": "{count} комментария"
+  },
+  "design.done": "Показывать решённые",
+  "design.quiet": "Комментариев нет",
+  "design.quietAbout": "Нажмите «Комментарий», потом место на картинке.",
+  "design.deleteAsk": "Удалить этот дизайн?",
+  "design.deleted": "Дизайн удалён"
 }

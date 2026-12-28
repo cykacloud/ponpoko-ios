@@ -160,4 +160,30 @@ final class PlanTaps: Taps {
         tap("Send")
         see("Soon", .any)
     }
+
+    /// A design of an issue: what is said about its places, a word of one's own, an answer and an end to it.
+    func testDesign() {
+        start("-open", "https://gitlab.example/hoshi/planetarium/-/issues/95")
+        see("Designs")
+        shot("issue")
+        tap("card.svg")
+        see("1 of 2")
+        XCTAssert(app.buttons["Comment 1"].waitForExistence(timeout: 10))
+        shot("design")
+        app.buttons["Comment 2"].tap()
+        see("Resolve")
+        shot("said")
+        app.buttons["Close"].firstMatch.tap()
+        tap("Comment")
+        see("Tap the place it is about")
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
+        app.typeText("Is this Orion?")
+        shot("writes")
+        tap("Send")
+        XCTAssert(app.buttons["Comment 4"].waitForExistence(timeout: 10))
+        shot("placed")
+        app.buttons["The next one"].tap()
+        see("2 of 2")
+        shot("next")
+    }
 }

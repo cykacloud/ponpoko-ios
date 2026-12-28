@@ -669,6 +669,36 @@ extension T {
     public static var deploymentsHint: String { say("deployments.hint") }
     /// Deployments
     public static var deploymentsTitle: String { say("deployments.title") }
+    /// Add a design
+    public static var designAdd: String { say("design.add") }
+    /// The one before
+    public static var designBefore: String { say("design.before") }
+    /// Comment
+    public static var designComment: String { say("design.comment") }
+    /// Delete this design?
+    public static var designDeleteAsk: String { say("design.deleteAsk") }
+    /// Design deleted
+    public static var designDeleted: String { say("design.deleted") }
+    /// Show resolved
+    public static var designDone: String { say("design.done") }
+    /// The next one
+    public static var designNext: String { say("design.next") }
+    /// {n} of {all}
+    public static func designOf(all: String, n: String) -> String { say("design.of", ["all": all, "n": n]) }
+    /// Tap the place it is about
+    public static var designPlace: String { say("design.place") }
+    /// No comments
+    public static var designQuiet: String { say("design.quiet") }
+    /// Tap Comment, then the place it is about.
+    public static var designQuietAbout: String { say("design.quietAbout") }
+    /// Comment {n}
+    public static func designRemark(n: String) -> String { say("design.remark", ["n": n]) }
+    /// {count} comments
+    public static func designRemarks(count: Int) -> String { say("design.remarks", count: count, [:]) }
+    /// Comments
+    public static var designTalk: String { say("design.talk") }
+    /// Designs
+    public static var designTitle: String { say("design.title") }
     /// Line {line}: {text}
     public static func diffLine(line: String, text: String) -> String { say("diff.line", ["line": line, "text": text]) }
     /// Added, line {line}: {text}

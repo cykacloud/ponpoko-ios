@@ -86,5 +86,23 @@
   "epic.created": "Epic created",
   "epic.delete": "Delete epic",
   "epic.deleteAsk": "Delete this epic?",
-  "epic.deleted": "Epic deleted"
+  "epic.deleted": "Epic deleted",
+  "design.title": "Designs",
+  "design.add": "Add a design",
+  "design.of": "{n} of {all}",
+  "design.before": "The one before",
+  "design.next": "The next one",
+  "design.comment": "Comment",
+  "design.place": "Tap the place it is about",
+  "design.talk": "Comments",
+  "design.remark": "Comment {n}",
+  "design.remarks": {
+    "one": "{count} comment",
+    "other": "{count} comments"
+  },
+  "design.done": "Show resolved",
+  "design.quiet": "No comments",
+  "design.quietAbout": "Tap Comment, then the place it is about.",
+  "design.deleteAsk": "Delete this design?",
+  "design.deleted": "Design deleted"
 }

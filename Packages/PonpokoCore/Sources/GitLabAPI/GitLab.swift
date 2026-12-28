@@ -80,19 +80,28 @@ public final class GitLab: Sendable {
 
     /// Puts a file into a project's uploads. What comes back goes into a text as it is: a picture or a link.
     @concurrent public func upload(_ file: Data, name: String, type: String, to project: ProjectID) async throws -> Upload {
+        try await form([:], file: file, field: "file", name: name, type: type) { try self.request(Endpoint<Upload>(.post, ["projects", project.raw, "uploads"])) }
+    }
+
+    /// Sends a file as a page's form does. The other fields go before it, in the order of their names backwards: GraphQL wants
+    /// its `operations` before its `map`.
+    func form<A: Decodable & Sendable>(_ fields: [String: String], file: Data, field: String, name: String, type: String, to make: @Sendable () throws -> URLRequest) async throws -> A {
         let mark = "ponpoko-" + UUID().uuidString
         let safe = name.replacing(/[\r\n"\\]/, with: "_")
-        var body = Data("--\(mark)\r\nContent-Disposition: form-data; name=\"file\"; filename=\"\(safe)\"\r\nContent-Type: \(type)\r\n\r\n".utf8)
+        var body = Data()
+        for (key, value) in fields.sorted(by: { $0.key > $1.key }) { body.append(Data("--\(mark)\r\nContent-Disposition: form-data; name=\"\(key)\"\r\n\r\n\(value)\r\n".utf8)) }
+        body.append(Data("--\(mark)\r\nContent-Disposition: form-data; name=\"\(field)\"; filename=\"\(safe)\"\r\nContent-Type: \(type)\r\n\r\n".utf8))
         body.append(file)
         body.append(Data("\r\n--\(mark)--\r\n".utf8))
         let (data, _) = try await send { [body] in
-            var r = try self.request(Endpoint<Upload>(.post, ["projects", project.raw, "uploads"]))
+            var r = try make()
+            r.httpMethod = "POST"
             r.httpBody = body
             r.timeoutInterval = 180
             r.setValue("multipart/form-data; boundary=\(mark)", forHTTPHeaderField: "Content-Type")
             return r
         }
-        return try Self.read(Upload.self, from: data)
+        return try Self.read(A.self, from: data)
     }
 
     @concurrent public func graphQL<A: Decodable & Sendable>(_ query: String, _ variables: [String: JSON] = [:], as type: A.Type = A.self) async throws -> A {
@@ -186,10 +195,10 @@ public final class GitLab: Sendable {
     }()
 }
 
-private struct GraphAnswer<D: Decodable>: Decodable {
+struct GraphAnswer<D: Decodable & Sendable>: Decodable, Sendable {
     var data: D?
     var errors: [Problem]?
-    struct Problem: Decodable { var message: String }
+    struct Problem: Decodable, Sendable { var message: String }
 }
 
 /// The place a credential is stored in, as the client needs it. The app, its widgets and its other parts are separate

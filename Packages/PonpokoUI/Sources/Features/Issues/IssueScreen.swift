@@ -18,13 +18,14 @@ public struct IssueScreen: View {
     @State private var issue = Loaded<Issue>()
     @State private var around = Loaded<Around>()
     @State private var story = Loaded<[Happening]>()
+    @State private var easel: Easel
     @State private var talk: Talk?
     @State private var sheet: Sheet?
     @State private var deleting = false
     @State private var errand: Errand?
     private enum Sheet: String, Identifiable { case comment, title, text, assignees, labels, milestone, due, weight, time, link, move, branch; var id: String { rawValue } }
 
-    public init(_ project: ProjectID, _ iid: Int) { self.project = project; self.iid = iid }
+    public init(_ project: ProjectID, _ iid: Int) { self.project = project; self.iid = iid; _easel = State(initialValue: Easel(project, iid)) }
 
     private var path: String { issue.value.map { $0.references?.full == nil ? project.raw : $0.path } ?? project.raw }
     private var place: Whereabouts { Whereabouts(project: path) }
@@ -44,6 +45,7 @@ public struct IssueScreen: View {
                     }
                     if let talk { SubjectCheers(talk).listRowSeparator(.hidden) }
                 }
+                DesignsPart(easel: easel)
                 fields(issue, open: open)
                 if let all = story.value { StoryPart(story: all, issue: issue.id, project: path, reload: loadStory) }
                 if let family = around.value?.family, family.taskType != nil || !family.children.isEmpty { PartsSection(family: family, project: path, reload: load) }
@@ -64,6 +66,7 @@ public struct IssueScreen: View {
         .toolbar { ToolbarItem { menu } }
         .sheet(item: $sheet, content: sheets)
         .sheet(item: $errand) { ErrandSheet($0) }
+        .designs(easel, session, work)
         .confirmationDialog(T.issueDeleteAsk, isPresented: $deleting, titleVisibility: .visible) { Button(T.commonDelete, role: .destructive) { Task { await delete() } } } message: { Text(T.commonNoReturn) }
         .keeping(issue.value.map { [.issueNotes($0.id)] } ?? [], every: 60, id: session.changes, load)
     }
@@ -160,6 +163,7 @@ public struct IssueScreen: View {
                 Divider()
                 Button { sheet = .title } label: { Label(T.mrEditTitle, .pencil) }
                 Button { sheet = .text } label: { Label(T.mrEditDescription, .fileText) }
+                if easel.mayAdd { Menu { AddDesignButtons(easel: easel) } label: { Label(T.designAdd, .photo) } }
                 Divider()
                 Button { Task { await follow(issue.subscribed != true) } } label: { Label(issue.subscribed == true ? T.issueUnfollow : T.issueFollow, .bell) }
                 Button { Task { await work.act(T.issueTodoDone) { _ = try await session.gitlab.run(Calls.todo(project, issue: iid)) }; await session.count() } } label: { Label(T.issueTodo, .checkbox) }
@@ -199,12 +203,13 @@ public struct IssueScreen: View {
         let (project, iid) = (project, iid)
         async let words: Void = talk.load()
         async let rest: Void = loadAround()
+        async let designs: Void = easel.load(session)
         await issue.load("issue \(project.raw)#\(iid)", session) { gitlab in
             guard let one = try await gitlab.get(Calls.issue(project, iid)).first else { throw Failure.notFound }
             return one
         }
         await loadStory()
-        _ = await (words, rest)
+        _ = await (words, rest, designs)
     }
 
     /// A server without a timeline answers with an error, and then there is nothing to show.
