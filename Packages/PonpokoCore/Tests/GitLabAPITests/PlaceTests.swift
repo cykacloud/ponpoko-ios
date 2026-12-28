@@ -157,7 +157,7 @@ import Testing
             print("tree", tree.count, "commits", commits.count, "mrs", mrs.count)
             if let m = mrs.first {
                 _ = try await gitlab.get(Calls.mergeRequest(id, m.iid))
-                _ = try await gitlab.all(Calls.diffs(id, m.iid))
+                _ = try await gitlab.changes(id, m.iid)
                 _ = try await gitlab.all(Calls.discussions(.mergeRequest(id, m.iid)))
                 _ = try await gitlab.get(Calls.approvals(id, m.iid))
                 _ = try await gitlab.all(Calls.drafts(id, m.iid))

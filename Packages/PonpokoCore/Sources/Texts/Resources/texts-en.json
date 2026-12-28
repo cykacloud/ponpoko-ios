@@ -378,6 +378,7 @@
 "design.deleteAsk": "Delete this design?",
 "design.deleted": "Design deleted",
 "design.done": "Show resolved",
+"design.elsewhere": "This GitLab gives pictures of designs only to a browser. Since 19.3 they are shown here.",
 "design.next": "The next one",
 "design.of": "{n} of {all}",
 "design.place": "Tap the place it is about",

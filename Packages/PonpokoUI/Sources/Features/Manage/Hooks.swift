@@ -94,6 +94,8 @@ public struct HookScreen: View {
     @State private var reading: Hook.Delivery?
 
     public init(_ space: Space, _ id: Int) { self.space = space; self.id = id }
+    /// The instance keeps no record of its own, and an older GitLab gives none.
+    private var keeps: Bool { space != .instance && session.server.has(.hookEvents) }
 
     public var body: some View {
         Grouped(glow: hook.items.first.map(\.state.2)) {
@@ -114,8 +116,7 @@ public struct HookScreen: View {
                     if let mask = h.pushEventsBranchFilter, !mask.isEmpty { ValueRow(T.hookBranches, mask) }
                     if h.enableSslVerification == false { Mark(T.hookInsecure, .alertTriangle, Theme.warn) }
                 }
-                // the instance keeps no record of its own
-                if space != .instance { Part(T.hookDeliveries) {
+                if keeps { Part(T.hookDeliveries) {
                     ForEach(deliveries.items) { d in
                         Button { reading = d } label: {
                             NamedRow(d.trigger.flatMap(Hook.Event.init(delivery:))?.words ?? d.trigger ?? "", [d.responseStatus.map { Int($0) == nil ? T.hookNoAnswer : "HTTP \($0)" }, d.executionDuration.map { T.hookSeconds(seconds: $0.formatted(.number.precision(.fractionLength(0...2)).locale(T.locale))) }].compactMap(\.self).joined(separator: " · ")) {
@@ -151,7 +152,7 @@ public struct HookScreen: View {
     private func load() async {
         let (space, id) = (space, id)
         await hook.load(nil, session) { gitlab, _ in try await Slice([gitlab.get(Calls.hook(in: space, id))]) }
-        if space != .instance { await deliveries.load(nil, session) { try await Slice($0.page(Calls.deliveries(in: space, hook: id), Int($1 ?? "1") ?? 1, size: 20)) } }
+        if keeps { await deliveries.load(nil, session) { try await Slice($0.page(Calls.deliveries(in: space, hook: id), Int($1 ?? "1") ?? 1, size: 20)) } }
     }
     private func test(_ event: Hook.Event) async { if await work.act(T.hookTested, { try await session.gitlab.run(Calls.test(in: space, hook: id, event)) }) { session.changes += 1 } }
     private func resend(_ d: Hook.Delivery) async -> Bool {

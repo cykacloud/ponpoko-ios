@@ -282,11 +282,17 @@ public extension GitLab {
         struct Stage: Decodable, Sendable { var name: String?; var status: String?; var jobs: Graph.Nodes<Step>? }
         struct Step: Decodable, Sendable { var id: String?; var name: String?; var status: String?; var allowFailure, playable, retryable, cancelable: Bool; var duration: Double?; var startedAt: Date? }
         struct Child: Decodable, Sendable { var id: String; var status: String; var project: Graph.Path? }
-        let a = try await graphQL("""
-        query Flow($path: ID!, $id: CiPipelineID!) { project(fullPath: $path) { pipeline(id: $id) { \(Graph.run) cancelable retryable commit { title } \
+        func ask(_ kind: String, _ name: String, _ value: String) async throws -> Answer { try await graphQL("""
+        query Flow($path: ID!, $id: \(kind)!) { project(fullPath: $path) { pipeline(\(name): $id) { \(Graph.run) cancelable retryable commit { title } \
         stages { nodes { name status jobs(first: 100) { nodes { id name status allowFailure playable retryable cancelable duration startedAt } } } } \
         downstream { nodes { id status project { fullPath name } } } } } }
-        """, ["path": .string(project), "id": .string("gid://gitlab/Ci::Pipeline/\(id)")], as: Answer.self)
+        """, ["path": .string(project), "id": .string(value)], as: Answer.self) }
+        let a: Answer
+        do { a = try await ask("CiPipelineID", "id", "gid://gitlab/Ci::Pipeline/\(id)") } catch Failure.invalid {
+            // before 17.2 a pipeline is known there only by its number in the project
+            guard let iid = try await get(Calls.pipeline(ProjectID(path: project), id)).iid else { throw Failure.notFound }
+            a = try await ask("ID", "iid", String(iid))
+        }
         guard let p = a.project?.pipeline else { throw Failure.notFound }
         let run = Graph.Run(id: p.id, iid: p.iid, status: p.status, ref: p.ref, sha: p.sha, name: p.name, source: p.source, createdAt: p.createdAt, startedAt: p.startedAt, finishedAt: p.finishedAt, duration: p.duration, user: p.user)
         return Flow(pipeline: run.pipeline, stages: (p.stages?.nodes ?? []).map { s in

@@ -529,6 +529,18 @@ public extension Calls {
     static func namespaces(_ words: String? = nil) -> Endpoint<[Namespace]> { Endpoint(.get, ["namespaces"], query: ["search": words, "owned_only": nil]) }
 }
 
+public extension GitLab {
+    /// The free edition before 19.6 changes only who may force and passes over the rest in silence: then the guard is made anew.
+    @concurrent func change(_ id: ProjectID, _ guarded: ProtectedBranch, push: Int?, merge: Int?, force: Bool?) async throws -> ProtectedBranch {
+        let now = try await get(Calls.update(id, branch: guarded, push: push, merge: merge, force: force))
+        func has(_ list: [ProtectedBranch.Step]?, _ level: Int?) -> Bool { level == nil || (list?.contains { !$0.isNamed && $0.accessLevel == level } ?? false) }
+        if has(now.pushAccessLevels, push), has(now.mergeAccessLevels, merge) { return now }
+        func level(_ list: [ProtectedBranch.Step]?) -> Int { list?.first { !$0.isNamed }?.accessLevel ?? 0 }
+        try await run(Calls.unprotect(id, branch: guarded.name))
+        return try await get(Calls.protect(id, branch: guarded.name, push: push ?? level(now.pushAccessLevels), merge: merge ?? level(now.mergeAccessLevels), force: force ?? now.allowForcePush ?? false))
+    }
+}
+
 // MARK: GraphQL
 
 public extension GitLab {

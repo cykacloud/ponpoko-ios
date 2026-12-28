@@ -19,10 +19,10 @@ public actor Live {
 
         var query: String {
             switch self {
-            case .pipeline: "subscription($id: CiPipelineID!){ ciPipelineStatusUpdated(pipelineId: $id){ id } }"
-            case .job: "subscription($id: CiBuildID!){ ciJobStatusUpdated(jobId: $id){ id } }"
-            case .mergeRequest: "subscription($id: IssuableID!){ mergeRequestMergeStatusUpdated(issuableId: $id){ id } }"
-            case .issueNotes: "subscription($id: NoteableID){ workItemNoteCreated(noteableId: $id){ id } }"
+            case .pipeline: "subscription($id: CiPipelineID!){ ciPipelineStatusUpdated(pipelineId: $id){ __typename } }"
+            case .job: "subscription($id: CiBuildID!){ ciJobStatusUpdated(jobId: $id){ __typename } }"
+            case .mergeRequest: "subscription($id: IssuableID!){ mergeRequestMergeStatusUpdated(issuableId: $id){ __typename } }"
+            case .issueNotes: "subscription($id: NoteableID){ workItemNoteCreated(noteableId: $id){ __typename } }"
             }
         }
         var id: String {

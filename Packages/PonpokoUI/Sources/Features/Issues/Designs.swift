@@ -81,7 +81,7 @@ struct DesignsPart: View {
             Part(T.designTitle) {
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: 12) {
-                        ForEach(easel.designs) { design in Button { easel.shown = .init(id: design.id) } label: { Thumb(design: design) }.buttonStyle(.plain) }
+                        ForEach(easel.designs) { design in Button { if drawn { easel.shown = .init(id: design.id) } else { UIApplication.shared.open(page(design)) } } label: { Thumb(design: design) }.buttonStyle(.plain) }
                         if easel.mayAdd, session.canWrite {
                             Menu { AddDesignButtons(easel: easel) } label: {
                                 SwiftUI.Group { if easel.sending { ProgressView() } else { Image(icon: .plus).font(.title2).foregroundStyle(Theme.accent) } }
@@ -93,9 +93,13 @@ struct DesignsPart: View {
                     .padding(16)
                 }
                 .listRowInsets(.init())
+                if !drawn { Text(T.designElsewhere).font(.footnote).foregroundStyle(.secondary) }
             }
         }
     }
+
+    private var drawn: Bool { session.server.has(.designs) }
+    private func page(_ design: Design) -> URL { session.instance.page(ProjectID(path: easel.path)).appending(path: "-/issues/\(easel.iid)/designs/\(design.filename)") }
 }
 
 private struct Thumb: View {
@@ -107,7 +111,7 @@ private struct Thumb: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             SwiftUI.Group {
-                if let image { Image(uiImage: image).resizable().scaledToFill().frame(width: min(256, max(76, 160 * image.size.width / max(image.size.height, 1))), height: 160) } else { Rectangle().fill(Theme.text.opacity(0.05)).frame(width: 120, height: 160) }
+                if let image { Image(uiImage: image).resizable().scaledToFill().frame(width: min(256, max(76, 160 * image.size.width / max(image.size.height, 1))), height: 160) } else { Rectangle().fill(Theme.text.opacity(0.05)).frame(width: 120, height: 160).overlay { if !session.server.has(.designs) { Image(icon: .photo).font(.title2).foregroundStyle(.secondary) } } }
             }
             .clipShape(.rect(cornerRadius: 12, style: .continuous))
             .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.text.opacity(0.1), lineWidth: 0.5) }
@@ -118,7 +122,7 @@ private struct Thumb: View {
         }
         .contentShape(.rect)
         .accessibilityElement(children: .ignore).accessibilityLabel(design.filename).accessibilityValue(design.notesCount > 0 ? T.designRemarks(count: design.notesCount) : "").accessibilityAddTraits(.isButton)
-        .task(id: design.image) { if let url = session.instance.resolve(design.image) { image = await Pictures.shared.picture(url, side: 256, dark: scheme == .dark, gitlab: session.gitlab) } }
+        .task(id: design.image) { if session.server.has(.designs), let url = session.instance.resolve(design.image) { image = await Pictures.shared.picture(url, side: 256, dark: scheme == .dark, gitlab: session.gitlab) } }
     }
 }
 

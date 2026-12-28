@@ -70,7 +70,7 @@ private struct BranchGuard: View {
         let ok = await work.act(nil) {
             if let b = guarded {
                 // only what was changed goes: the steps of named people stay as they are
-                _ = try await session.gitlab.get(Calls.update(project, branch: b, push: push == b.pushAccessLevels?.level ?? 0 ? nil : push, merge: merge == b.mergeAccessLevels?.level ?? 0 ? nil : merge, force: force == b.allowForcePush ? nil : force))
+                _ = try await session.gitlab.change(project, b, push: push == b.pushAccessLevels?.level ?? 0 ? nil : push, merge: merge == b.mergeAccessLevels?.level ?? 0 ? nil : merge, force: force == b.allowForcePush ? nil : force)
             } else { _ = try await session.gitlab.get(Calls.protect(project, branch: name, push: push, merge: merge, force: force)) }
         }
         if ok { session.changes += 1 }

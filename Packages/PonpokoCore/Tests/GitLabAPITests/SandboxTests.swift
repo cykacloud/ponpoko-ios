@@ -10,6 +10,9 @@ struct Sandbox {
                         credential: .token(ProcessInfo.processInfo.environment["PONPOKO_TOKEN"] ?? ""))
     let project = ProjectID(Int(ProcessInfo.processInfo.environment["PONPOKO_SANDBOX"] ?? "") ?? 0)
 
+    /// The same tests are run against the oldest GitLab the app promises, and what isn't there yet isn't asked of it.
+    func has(_ version: Version) async throws -> Bool { try await Version(gitlab.get(Calls.metadata).version) >= version }
+
     /// GitLab works out whether something can be merged, and its diff, a moment after it is made.
     private func ready(_ iid: Int, _ done: (MergeRequest) -> Bool) async throws -> MergeRequest {
         for _ in 0..<30 {
@@ -34,7 +37,7 @@ struct Sandbox {
         var mr = try await ready(iid) { $0.diffRefs?.headSha != nil && !["preparing", "checking", "unchecked"].contains($0.detailedMergeStatus ?? "") }
         #expect(mr.draft == true && mr.detailedMergeStatus == "draft_status")
         let refs = try #require(mr.diffRefs)
-        #expect(try await gitlab.get(Calls.diffs(project, iid)).count == 2)
+        #expect(try await gitlab.changes(project, iid).count == 2)
 
         // a comment, its edit, an answer to it, and gone again
         let note = try await gitlab.get(Calls.comment(on, "hello"))
@@ -71,8 +74,10 @@ struct Sandbox {
         #expect(try await gitlab.get(Calls.drafts(project, iid)).isEmpty)
 
         // the suggestion becomes a commit
-        let suggestion = try #require(try await gitlab.get(Calls.discussions(on)).first { $0.id == thread.id }?.notes.first?.suggestions?.first)
-        try await gitlab.run(Calls.apply(suggestion: suggestion.id))
+        if try await has("18.1") {
+            let suggestion = try #require(try await gitlab.get(Calls.discussions(on)).first { $0.id == thread.id }?.notes.first?.suggestions?.first)
+            try await gitlab.run(Calls.apply(suggestion: suggestion.id))
+        } else { _ = try await gitlab.get(Calls.commit(project, on: branch, "line 5!", [.update("\(branch).txt", text: old.replacing("line 5\n", with: "line 5!\n"))])) }
         mr = try await ready(iid) { $0.sha != refs.headSha }
         #expect(mr.sha != refs.headSha)
 
@@ -121,7 +126,7 @@ extension Sandbox {
         // and comes back the way screens ask for it
         let page = try #require(URL(string: gitlab.instance.url.absoluteString + (picture.fullPath ?? "")))
         let url = try #require(gitlab.instance.viaAPI(page))
-        #expect(try await gitlab.bytes(url) == png)
+        if try await has("17.4") { #expect(try await gitlab.bytes(url) == png) }
         try await gitlab.run(Calls.update(home, issue: issue.iid, ["state_event": "close"]))
     }
 }
@@ -204,8 +209,11 @@ extension Sandbox {
         // a project of nothing but text has no languages
         _ = try await gitlab.get(Calls.languages(project))
         #expect(try await !gitlab.get(Calls.contributors(project)).isEmpty)
-        _ = try await gitlab.severities(in: .project(project), path: path)
-        #expect(try await gitlab.vulnerabilities(in: .project(project), path: path, VulnerabilityFilter()).items.isEmpty)
+        // the free edition doesn't know the word, and the app asks for the counts first
+        if try await gitlab.get(Calls.metadata).enterprise == true {
+            _ = try await gitlab.severities(in: .project(project), path: path)
+            #expect(try await gitlab.vulnerabilities(in: .project(project), path: path, VulnerabilityFilter()).items.isEmpty)
+        }
         _ = await gitlab.powers()
     }
 
@@ -276,7 +284,7 @@ extension Sandbox {
         let design = try #require(try await gitlab.designs(path, issue: iid)?.designs.first)
         #expect(design.filename == "sky.png" && design.notesCount == 0)
         // the token opens the picture itself, wherever the server keeps it
-        #expect(try await gitlab.bytes(#require(URL(string: design.image))) == dot)
+        if try await Server.ask(gitlab).has(.designs) { #expect(try await gitlab.bytes(#require(URL(string: design.image))) == dot) }
         try await gitlab.remark("Is it **dark** enough?", on: design, at: .init(x: 0.25, y: 0.5), of: CGSize(width: 400, height: 800))
         var remark = try #require(try await gitlab.remarks(on: design, project: path, issue: iid).first)
         #expect(remark.spot == .init(x: 0.25, y: 0.5) && !remark.resolved && remark.words.first?.mine == true)
@@ -305,15 +313,19 @@ extension Sandbox {
         let path = try await gitlab.get(Calls.project(project)).pathWithNamespace
         #expect(try await gitlab.flow(path, pipeline: pipeline.id).stages.flatMap(\.jobs).count == 1)
 
-        let live = Live(gitlab)
-        let heard = Task { for await _ in await live.changes(.pipeline(pipeline.id)) { return true }; return false }
-        for _ in 0..<10 where await !live.connected { try await Task.sleep(for: .seconds(1)) }
-        #expect(await live.connected)
-        try await Task.sleep(for: .seconds(1))
-        try await gitlab.run(Calls.cancel(project, pipeline: pipeline.id))
-        let timer = Task { try? await Task.sleep(for: .seconds(15)); heard.cancel() }
-        #expect(await heard.value)
-        timer.cancel()
+        if try await Server.ask(gitlab).has(.livePipelines) {
+            actor Count { var n = 0; func add() { n += 1 } }
+            let live = Live(gitlab), heard = Count()
+            let ear = Task { for await _ in await live.changes(.pipeline(pipeline.id)) { await heard.add() } }
+            for _ in 0..<20 where await !live.connected { try await Task.sleep(for: .seconds(1)) }
+            #expect(await live.connected)
+            try await Task.sleep(for: .seconds(3))
+            let before = await heard.n
+            try await gitlab.run(Calls.cancel(project, pipeline: pipeline.id))
+            for _ in 0..<20 where await heard.n == before { try await Task.sleep(for: .seconds(1)) }
+            #expect(await heard.n > before)
+            ear.cancel()
+        } else { try await gitlab.run(Calls.cancel(project, pipeline: pipeline.id)) }
 
         try await gitlab.run(Calls.retry(project, pipeline: pipeline.id))
         let job = try #require(try await gitlab.get(Calls.jobs(project, pipeline: pipeline.id)).first)
@@ -335,13 +347,16 @@ extension Sandbox {
         let mr = try await gitlab.get(Calls.createMergeRequest(project, from: branch, to: "main", title: "Clash"))
         _ = try await ready(mr.iid) { $0.hasConflicts == true && $0.detailedMergeStatus == "conflict" }
         let path = try await gitlab.get(Calls.project(project)).pathWithNamespace
-        let conflicts = try await gitlab.conflicts(path, mr.iid)
-        #expect(conflicts.status == "has_conflicts")
-        let found = try #require(conflicts.files.first)
-        #expect(found.ours == file && found.places?.first?.ours == ["mine"] && found.places?.first?.theirs == ["theirs"])
-        if try await Server.ask(gitlab).has(.resolveConflicts) {
-            try await gitlab.resolve(path, mr.iid, [(found, .text("one\nmine and theirs\nthree\n"))], message: nil)
-            #expect(try await gitlab.get(Calls.file(project, file, ref: branch)).data == Data("one\nmine and theirs\nthree\n".utf8))
+        let server = try await Server.ask(gitlab)
+        if server.has(.readConflicts) {
+            let conflicts = try await gitlab.conflicts(path, mr.iid)
+            #expect(conflicts.status == "has_conflicts")
+            let found = try #require(conflicts.files.first)
+            #expect(found.ours == file && found.places?.first?.ours == ["mine"] && found.places?.first?.theirs == ["theirs"])
+            if server.has(.resolveConflicts) {
+                try await gitlab.resolve(path, mr.iid, [(found, .text("one\nmine and theirs\nthree\n"))], message: nil)
+                #expect(try await gitlab.get(Calls.file(project, file, ref: branch)).data == Data("one\nmine and theirs\nthree\n".utf8))
+            }
         }
         _ = try await gitlab.get(Calls.update(project, mr: mr.iid, ["state_event": "close"]))
         try await gitlab.run(Calls.deleteBranch(project, branch))

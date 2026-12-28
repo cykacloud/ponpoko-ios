@@ -23,12 +23,14 @@ public struct Server: Codable, Sendable, Hashable {
     }
 
     public enum Feature: String, Sendable, CaseIterable {
-        case draftReviews, live, livePipelines, glql, readConflicts, resolveConflicts, snoozeTodos, workItems, planner, hiddenVariables, duoTalks
+        case draftReviews, live, livePipelines, glql, readConflicts, resolveConflicts, snoozeTodos, workItems, planner, hiddenVariables, duoTalks, hookEvents, bannerColours, designs
     }
 
     static let since: [Feature: Version] = [
         .draftReviews: "15.10", .live: "17.0", .livePipelines: "17.10", .glql: "18.7", .readConflicts: "19.4", .resolveConflicts: "19.6",
         .snoozeTodos: "17.9", .workItems: "17.0", .planner: "17.7", .hiddenVariables: "17.6", .duoTalks: "17.10",
+        // before it the pictures of designs are only for a browser that is signed in
+        .hookEvents: "17.4", .bannerColours: "17.6", .designs: "19.3",
     ]
 
     public func has(_ feature: Feature) -> Bool { version >= (Self.since[feature] ?? "0.0") }

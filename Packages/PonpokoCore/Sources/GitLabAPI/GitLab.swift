@@ -33,15 +33,20 @@ public final class GitLab: Sendable {
     static func next(_ response: HTTPURLResponse) -> Int? { response.value(forHTTPHeaderField: "x-next-page").flatMap(Int.init) }
 
     /// Every page, up to `most` items.
-    @concurrent public func all<A: Decodable & Sendable>(_ endpoint: Endpoint<[A]>, most: Int = 1000) async throws -> [A] {
+    @concurrent public func all<A: Decodable & Sendable>(_ endpoint: Endpoint<[A]>, by size: Int = 100, most: Int = 1000) async throws -> [A] {
         var items: [A] = []
         var number: Int? = 1
         while let n = number, items.count < most {
-            let page = try await page(endpoint, n, size: 100)
+            let page = try await page(endpoint, n, size: size)
             items += page.items
             number = page.next
         }
         return items
+    }
+
+    /// What a merge request changes. A server of the seventeens breaks when it is asked for more than thirty files at once.
+    @concurrent public func changes(_ project: ProjectID, _ iid: Int) async throws -> [DiffFile] {
+        do { return try await all(Calls.diffs(project, iid)) } catch Failure.server { return try await all(Calls.diffs(project, iid), by: 30) }
     }
 
     @discardableResult
@@ -161,7 +166,9 @@ public final class GitLab: Sendable {
             try await Task.sleep(for: .seconds(max(0.5, until.timeIntervalSinceNow)))
             (data, response) = try await Self.wrapped { [signed] in try await self.transport.send(signed) }
         }
-        guard (200..<300).contains(response.statusCode) else { throw Failure.reading(response.statusCode, data, response) }
+        // what is asked for is so already: a to-do that is there, a page that is followed
+        let already = response.statusCode == 304 && plain.httpMethod != "GET"
+        guard already || (200..<300).contains(response.statusCode) else { throw Failure.reading(response.statusCode, data, response) }
         return (data, response)
     }
 

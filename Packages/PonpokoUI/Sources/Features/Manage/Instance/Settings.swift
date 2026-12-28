@@ -163,7 +163,7 @@ private struct AnnouncementEditor: View {
             Section { TextField(T.announcementText, text: $text, axis: .vertical).lineLimit(2...8) } footer: { Text(T.lookMarkdown) }
             Section {
                 Picker(T.typeTitle, selection: $kind) { Text(T.announcementBanner).tag("banner"); Text(T.announcementNotice).tag("notification") }
-                if kind == "banner" {
+                if kind == "banner", session.server.has(.bannerColours) {
                     VStack(alignment: .leading, spacing: 12) {
                         Text(T.announcementColour)
                         Flow(spacing: 12) {

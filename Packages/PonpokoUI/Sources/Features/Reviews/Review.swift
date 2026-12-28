@@ -82,7 +82,7 @@ final class Review {
 
     func loadFiles() async {
         let (project, iid) = (project, iid)
-        await files.load("diffs \(project.raw)!\(iid) \(mr?.sha ?? "")", session) { try await $0.all(Calls.diffs(project, iid)) }
+        await files.load("diffs \(project.raw)!\(iid) \(mr?.sha ?? "")", session) { try await $0.changes(project, iid) }
     }
 
     func paint(_ theme: CodeTheme) async {

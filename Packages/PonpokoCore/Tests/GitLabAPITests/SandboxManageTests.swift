@@ -72,7 +72,7 @@ extension Sandbox {
     @Test func guardsHooksKeysAndTokens() async throws {
         let mask = "try-\(now)-*"
         var b = try await gitlab.get(Calls.protect(project, branch: mask, push: 40, merge: 30, force: false))
-        b = try await gitlab.get(Calls.update(project, branch: b, push: 0, merge: 40, force: true))
+        b = try await gitlab.change(project, b, push: 0, merge: 40, force: true)
         #expect(b.pushAccessLevels?.map(\.accessLevel) == [0] && b.mergeAccessLevels?.map(\.accessLevel) == [40] && b.allowForcePush == true)
         try await gitlab.run(Calls.unprotect(project, branch: mask))
         #expect(try await gitlab.get(Calls.protect(project, tag: mask, create: 40)).createAccessLevels?.first?.accessLevel == 40)
@@ -82,7 +82,7 @@ extension Sandbox {
         #expect(h.events == [.push, .issues])
         h = try await gitlab.get(Calls.update(in: space, hook: h.id, ["push_events": false, "url": "https://example.org/try"]))
         #expect(h.events == [.issues])
-        _ = try await gitlab.page(Calls.deliveries(in: space, hook: h.id), size: 20)
+        if try await has("17.4") { _ = try await gitlab.page(Calls.deliveries(in: space, hook: h.id), size: 20) }
         try await gitlab.run(Calls.delete(in: space, hook: h.id))
 
         let deploy = try await gitlab.get(Calls.createDeployToken(in: space, name: "try", scopes: ["read_repository"], until: inAMonth()))
@@ -96,6 +96,8 @@ extension Sandbox {
 
     /// With a token made for it: one that is renewed stops working, and the tests' own is still needed.
     @Test func aTokenRenewsItself() async throws {
+        // before that only a person's own token may, not a project's
+        guard try await has("18.0") else { return }
         let made = try await gitlab.get(Calls.createAccessToken(in: space, name: "try to renew", 40, scopes: ["api"], until: inAMonth()))
         let old = GitLab(gitlab.instance, credential: .token(made.token ?? ""))
         let day = Date.now.addingTimeInterval(60 * 86400).formatted(.iso8601.year().month().day())

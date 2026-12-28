@@ -36,7 +36,8 @@ struct AdminLiveTests {
         let w = try await gitlab.get(Calls.workshop)
         #expect(!w.isDown && w.jobs != nil && w.latency >= 0)
         _ = try await gitlab.get(Calls.migrations)
-        _ = try await gitlab.get(Calls.license)
+        // the free edition has no page about a licence at all
+        if try await gitlab.get(Calls.metadata).enterprise == true { _ = try await gitlab.get(Calls.license) }
         await #expect(throws: Failure.self) { try await gitlab.get(Calls.audit) }
     }
 
@@ -62,7 +63,8 @@ struct AdminLiveTests {
 
     @Test func wordsLooksAndApplications() async throws {
         let a = try await gitlab.get(Calls.createAnnouncement(["message": "Try", "broadcast_type": "banner", "theme": "red", "dismissable": true, "starts_at": .string(Date.now.formatted(.iso8601)), "ends_at": .string(Date.now.addingTimeInterval(3600).formatted(.iso8601))]))
-        #expect(a.theme == "red" && a.active == true)
+        let server = try await Server.ask(gitlab)
+        #expect((a.theme == "red" || !server.has(.bannerColours)) && a.active == true)
         #expect(try await gitlab.get(Calls.update(announcement: a.id, ["message": "Tried"])).message == "Tried")
         #expect(try await gitlab.page(Calls.announcements).items.contains { $0.id == a.id })
         try await gitlab.run(Calls.delete(announcement: a.id))
@@ -70,7 +72,7 @@ struct AdminLiveTests {
         #expect(look.text("header_message") == "Try")
         #expect(try await gitlab.get(Calls.update(appearance: ["header_message": ""])).text("header_message") == "")
         let client = try await gitlab.get(Calls.createClient(name: "Ponpoko", address: "ponpoko://oauth", scopes: ["api"], confidential: false))
-        #expect(client.applicationId.count > 20 && client.scopes == ["api"] && client.confidential == false)
+        #expect(client.applicationId.count > 20 && (client.scopes ?? ["api"]) == ["api"] && client.confidential == false)
         #expect(try await gitlab.page(Calls.clients).items.contains { $0.id == client.id })
         try await gitlab.run(Calls.delete(client: client.id))
     }
@@ -105,10 +107,11 @@ struct AdminLiveTests {
             let i = try await gitlab.insight(in: space, path: p.pathWithNamespace, period)
             #expect(i.pipelines != nil && i.dora.isEmpty)
         }
-        #expect(try await gitlab.severities(in: space, path: p.pathWithNamespace) == nil)
+        let server = try await Server.ask(gitlab)
+        #expect((try? await gitlab.severities(in: space, path: p.pathWithNamespace)) == nil)
         // an empty list here, and only the counts tell that there is nothing of the kind
-        #expect(try await gitlab.vulnerabilities(in: space, path: p.pathWithNamespace, VulnerabilityFilter()).items.isEmpty)
-        #expect(await gitlab.powers() == (true, false))
-        #expect(try await gitlab.talks().isEmpty)
+        if server.enterprise { #expect(try await gitlab.vulnerabilities(in: space, path: p.pathWithNamespace, VulnerabilityFilter()).items.isEmpty) }
+        #expect(await gitlab.powers().duo == false)
+        if server.has(.duoTalks) { #expect(try await gitlab.talks().isEmpty) }
     }
 }

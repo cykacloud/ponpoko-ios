@@ -132,9 +132,12 @@ public extension GitLab {
         }
         let whole = period != .year
         func ask(_ name: String, _ field: String, _ from: Date, _ to: Date) -> String { "\(name): \(field)(from: \"\(from.formatted(.iso8601))\", to: \"\(to.formatted(.iso8601))\") { value }" }
-        var fields = parts(start, now).enumerated().map { ask("now\($0)", "deploymentCount", $1.0, $1.1) } + parts(before, start).enumerated().map { ask("before\($0)", "deploymentCount", $1.0, $1.1) }
-        if whole { fields += [ask("lead", "leadTime", start, now), ask("leadBefore", "leadTime", before, start), ask("cycle", "cycleTime", start, now), ask("cycleBefore", "cycleTime", before, start)] }
-        let a = try await graphQL("query FlowMetrics($path: ID!) { \(space.field)(fullPath: $path) { flowMetrics { \(fields.joined(separator: " ")) } } }", ["path": .string(path)], as: Answer.self)
+        let deployed = parts(start, now).enumerated().map { ask("now\($0)", "deploymentCount", $1.0, $1.1) } + parts(before, start).enumerated().map { ask("before\($0)", "deploymentCount", $1.0, $1.1) }
+        let times = [ask("lead", "leadTime", start, now), ask("leadBefore", "leadTime", before, start), ask("cycle", "cycleTime", start, now), ask("cycleBefore", "cycleTime", before, start)]
+        func find(_ fields: [String]) async throws -> Answer { try await graphQL("query FlowMetrics($path: ID!) { \(space.field)(fullPath: $path) { flowMetrics { \(fields.joined(separator: " ")) } } }", ["path": .string(path)], as: Answer.self) }
+        let a: Answer
+        // the free edition doesn't know the times even by name
+        do { a = try await find(deployed + (whole ? times : [])) } catch Failure.invalid where whole { a = try await find(deployed) }
         guard let found = (a.project ?? a.group)?.flowMetrics?.compactMapValues({ $0?.value }) else { return (nil, nil, nil) }
         func sum(_ name: String) -> Double? { let all = found.filter { $0.key.hasPrefix(name) }; return all.isEmpty ? nil : all.values.reduce(0, +) }
         return (sum("now").map { .init($0, sum("before")) }, found["lead"].map { .init($0, found["leadBefore"]) }, found["cycle"].map { .init($0, found["cycleBefore"]) })

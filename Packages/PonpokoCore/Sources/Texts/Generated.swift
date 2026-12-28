@@ -681,6 +681,8 @@ extension T {
     public static var designDeleted: String { say("design.deleted") }
     /// Show resolved
     public static var designDone: String { say("design.done") }
+    /// This GitLab gives pictures of designs only to a browser. Since 19.3 they are shown here.
+    public static var designElsewhere: String { say("design.elsewhere") }
     /// The next one
     public static var designNext: String { say("design.next") }
     /// {n} of {all}
