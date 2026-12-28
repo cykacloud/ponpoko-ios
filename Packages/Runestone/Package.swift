@@ -14,5 +14,6 @@ let package = Package(
             dependencies: [.product(name: "TreeSitter", package: "tree-sitter")],
             resources: [.copy("PrivacyInfo.xcprivacy"), .process("TextView/Appearance/Theme.xcassets")]
         ),
+        .testTarget(name: "RunestoneTests", dependencies: ["Runestone"]),
     ]
 )

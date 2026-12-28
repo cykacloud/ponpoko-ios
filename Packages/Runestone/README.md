@@ -1,7 +1,7 @@
 # Runestone, with folding
 
 A copy of [Runestone](https://github.com/simonbs/Runestone) 0.5.2 (`592434a`) by Simon B. Støvring, under its own MIT
-[licence](LICENSE). The documentation, the example and the tests of the original aren't here.
+[licence](LICENSE). The documentation, the example and the tests of the original aren't here; `Tests` are those of folding.
 
 It is a copy because lines can't be hidden from the outside. What is different:
 

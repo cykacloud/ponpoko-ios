@@ -20,3 +20,8 @@ jobs:
       - run: scripts/test.sh
       - run: brew install xcodegen
       - run: scripts/build.sh
+      - name: Folding in the editor's text view
+        working-directory: Packages/Runestone
+        run: |
+          phone=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][-1].udid')
+          xcodebuild test -scheme Runestone -destination "id=$phone" -quiet
