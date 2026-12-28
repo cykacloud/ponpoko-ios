@@ -36,5 +36,18 @@
   "milestone.deleted": "Milestone deleted",
   "burn.title": "Issues left",
   "burn.left": "{count} left",
-  "burn.hint": "By the days issues were opened and closed. The dashed line is an even pace."
+  "burn.hint": "By the days issues were opened and closed. The dashed line is an even pace.",
+  "iterations.title": "Iterations",
+  "iterations.search": "Title or cadence",
+  "iterations.empty": "No iterations here",
+  "iteration.now": "Now and next",
+  "iteration.none": "No iteration",
+  "iteration.any": "With an iteration",
+  "iteration.currentFilter": "The current one",
+  "iteration.current": "Going on",
+  "iteration.upcoming": "Upcoming",
+  "iteration.starts": {
+    "one": "starts in {count} day",
+    "other": "starts in {count} days"
+  }
 }

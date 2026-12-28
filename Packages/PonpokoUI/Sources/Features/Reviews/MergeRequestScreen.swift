@@ -221,7 +221,7 @@ private struct SheetView: View {
     @ViewBuilder private func sheetView(_ sheet: MergeRequestSheet) -> some View {
         let id = "\(review.project.raw)!\(review.iid)"
         switch sheet {
-        case .comment: Composer(T.talkComment, key: "comment \(id)", place: review.place) { await review.talk.say($0) }
+        case .comment: Composer(T.talkComment, key: "comment \(id)", place: review.place, talk: review.talk) { await review.talk.say($0) }
         case .merge: MergeSheet(review: review)
         case .finish: FinishSheet(review: review)
         case .title: LineEditor(title: T.mrEditTitle, text: review.mr?.title ?? "") { await review.set(["title": .string($0)]) }
@@ -230,9 +230,9 @@ private struct SheetView: View {
             let position = review.position(file, old: old, new: new)
             let name = "\(file.newPath.split(separator: "/").last ?? "")\((new ?? old).map { ":\($0)" } ?? "")"
             if fixes, let new, let was = review.line(file, new) { LineFix(review: review, file: file, number: new, was: was) } else if session.server.has(.draftReviews) {
-                Composer(name, key: "line \(id) \(sheet.id)", place: review.place, other: (T.mrAddToReview, { await review.draft($0, at: position) }), aside: fix(file, new)) { await review.talk.start($0, at: position) }
+                Composer(name, key: "line \(id) \(sheet.id)", place: review.place, talk: review.talk, other: (T.mrAddToReview, { await review.draft($0, at: position) }), aside: fix(file, new)) { await review.talk.start($0, at: position) }
             } else {
-                Composer(name, key: "line \(id) \(sheet.id)", place: review.place, aside: fix(file, new)) { await review.talk.start($0, at: position) }
+                Composer(name, key: "line \(id) \(sheet.id)", place: review.place, talk: review.talk, aside: fix(file, new)) { await review.talk.start($0, at: position) }
             }
         }
     }

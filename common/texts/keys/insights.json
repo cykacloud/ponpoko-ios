@@ -91,5 +91,65 @@
   },
   "dora.perDay": {
     "about": "Deployments a day"
+  },
+  "stream.title": {
+    "about": "how work goes from a thought to its users, step by step"
+  },
+  "stream.text": {
+    "about": "under the steps"
+  },
+  "stream.halfYear": {
+    "about": "under the steps, when a year is asked for"
+  },
+  "stream.went": {
+    "about": "how much work went through a step"
+  },
+  "stream.nothing": {
+    "about": "nothing went through a step"
+  },
+  "stream.longest": {
+    "about": "list of what stayed in a step the longest"
+  },
+  "stream.noList": {
+    "about": "a free server doesn't tell what went through"
+  },
+  "stream.fromTo": {
+    "about": "what begins a step and what ends it, in words of the server"
+  },
+  "stage.issue": {
+    "about": "step: an issue waits to be planned"
+  },
+  "stage.issueText": {
+    "about": "what it is"
+  },
+  "stage.plan": {
+    "about": "step: a planned issue waits for its first commit"
+  },
+  "stage.planText": {
+    "about": "what it is"
+  },
+  "stage.code": {
+    "about": "step: code is written"
+  },
+  "stage.codeText": {
+    "about": "what it is"
+  },
+  "stage.test": {
+    "about": "step: pipelines"
+  },
+  "stage.testText": {
+    "about": "what it is"
+  },
+  "stage.review": {
+    "about": "step: a merge request is reviewed"
+  },
+  "stage.reviewText": {
+    "about": "what it is"
+  },
+  "stage.staging": {
+    "about": "step: merged code waits to be deployed"
+  },
+  "stage.stagingText": {
+    "about": "what it is"
   }
 }

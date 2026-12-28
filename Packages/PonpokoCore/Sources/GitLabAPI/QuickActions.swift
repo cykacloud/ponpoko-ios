@@ -109,13 +109,12 @@ public struct Unfinished: Sendable, Hashable {
             self = made(m.1 == "@" ? .person : m.1 == "~" ? .label : .milestone, quoted ? m.2.dropFirst() : m.2, sign: quoted ? 2 : 1, command)
             return
         }
-        // right after a command its value is offered without a sign
+        // right after a command its value is offered without a sign; one more has to be asked for with a sign
         guard let action, let takes = action.takes, let command else { return nil }
         let rest = before.dropFirst(command.count + 2)
         if takes == .iteration { self = made(.iteration, rest, sign: 0, command); return }
-        guard rest.isEmpty || rest.hasSuffix(" ") || rest.wholeMatch(of: /[\p{L}\d._-]+/) != nil else { return nil }
-        let word = rest.split(separator: " ", omittingEmptySubsequences: false).last ?? ""
-        self = made(takes == .person ? .person : takes == .label ? .label : .milestone, word, sign: 0, command)
+        guard rest.isEmpty || rest.wholeMatch(of: /[\p{L}\d._-]+/) != nil else { return nil }
+        self = made(takes == .person ? .person : takes == .label ? .label : .milestone, rest, sign: 0, command)
     }
 
     private init(kind: Kind, word: String, range: NSRange, command: String?) { self.kind = kind; self.word = word; self.range = range; self.command = command }

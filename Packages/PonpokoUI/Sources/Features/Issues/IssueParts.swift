@@ -313,3 +313,20 @@ struct StartSheet: View {
         }
     }
 }
+
+/// Where an issue is on its way, chosen from what its group has made up.
+struct StatusRow: View {
+    @Environment(Session.self) private var session
+    var standing: Standing
+    var set: (WorkStatus) async -> Void
+    var body: some View {
+        if session.canWrite {
+            Picker(selection: Binding { standing.status?.id ?? "" } set: { id in if let new = standing.statuses.first(where: { $0.id == id }) { Task { await set(new) } } }) {
+                if standing.status == nil { Text(T.commonNone).tag("") }
+                ForEach(standing.statuses) { Text($0.name).tag($0.id) }
+            } label: { label }
+        } else { HStack { label; Text(standing.status?.name ?? T.commonNone).foregroundStyle(.secondary) } }
+    }
+    /// The tile has the colour of the status itself.
+    private var label: some View { TileLabel(T.issueStatus, .status, standing.status?.color.flatMap { Color(css: $0) } ?? .gray) }
+}

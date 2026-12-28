@@ -44,6 +44,7 @@ public final class Session: Identifiable {
     @ObservationIgnored private let groundsShelf: Shelf<Grounds>?
     @ObservationIgnored private let cache: Cache?
     @ObservationIgnored private var paths: [Int: String] = [:]
+    @ObservationIgnored private var turns: [String: Bool] = [:]
 
     public nonisolated var id: UUID { account.id }
     public var me: User { account.user }
@@ -101,6 +102,14 @@ public final class Session: Identifiable {
 
     /// The path of whatever a question is about; a group is known by its path already.
     public func way(to space: Space) async throws -> String { if let project = space.project { try await path(of: project) } else { space.raw } }
+
+    /// Whether work here is planned in iterations: a paid tier has them, and not every team uses them. Asked once.
+    public func iterates(in space: Space) async -> Bool? {
+        guard server.enterprise, space != .instance else { return false }
+        if let known = turns[space.key] { return known }
+        do { turns[space.key] = try await !gitlab.iterations(in: space, path: way(to: space), state: "all").items.isEmpty } catch Failure.offline { return nil } catch is CancellationError { return nil } catch { turns[space.key] = false }
+        return turns[space.key]
+    }
 
     /// Asks how many to-dos wait: the header of a page of one says it.
     public func count() async {

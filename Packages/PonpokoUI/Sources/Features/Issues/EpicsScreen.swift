@@ -161,7 +161,7 @@ public struct EpicScreen: View {
     @ViewBuilder private func sheets(_ sheet: Sheet) -> some View {
         let epic = whole.value?.epic
         switch sheet {
-        case .comment: Composer(T.talkComment, key: "comment \(group)&\(iid)", place: place) { await talk?.say($0) ?? false }
+        case .comment: Composer(T.talkComment, key: "comment \(group)&\(iid)", place: place, talk: talk) { await talk?.say($0) ?? false }
         case .title: LineEditor(title: T.mrEditTitle, text: epic?.title ?? "") { await set(["title": .string($0)]) }
         case .text: Composer(T.mrEditDescription, start: epic?.description ?? "", place: place) { await set(["description": .string($0)]) }
         case .labels: LabelsPicker(in: .group(group), chosen: (epic?.labels ?? []).map(\.name)) { await set(["labels": .string($0.joined(separator: ","))]) }

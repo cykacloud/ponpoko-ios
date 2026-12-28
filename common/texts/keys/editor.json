@@ -34,5 +34,17 @@
   },
   "editor.go": {
     "about": "Button of \"Go to line\""
+  },
+  "editor.fold": {
+    "about": "hide the lines of a block of code"
+  },
+  "editor.unfold": {
+    "about": "show the hidden lines again"
+  },
+  "editor.foldAll": {
+    "about": "hide every block of a file"
+  },
+  "editor.unfoldAll": {
+    "about": "show everything again"
   }
 }

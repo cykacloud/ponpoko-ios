@@ -371,7 +371,7 @@ extension DemoTests {
         #expect(at("Hello\n/as")?.range == NSRange(location: 6, length: 3))
         #expect(at("ask @so")?.kind == .person && at("ask @so")?.range == NSRange(location: 4, length: 3))
         #expect(at("/assign ")?.kind == .person && at("/assign ")?.range.length == 0 && at("/assign mi")?.word == "mi")
-        #expect(at("/assign @sora ")?.kind == .person && at("/reviewer @") == at("/reviewer @"))
+        #expect(at("/assign @sora ") == nil && at("/assign @sora @")?.kind == .person)
         #expect(at("/label ~\"good fi")?.word == "good fi" && at("/label ~\"good fi")?.range == NSRange(location: 7, length: 9))
         #expect(at("/labels ~")?.kind == .label && at("/milestone 3")?.kind == .milestone)
         #expect(at("/status in pro")?.kind == .status && at("/status in pro")?.word == "in pro" && at("/iteration ")?.kind == .iteration)

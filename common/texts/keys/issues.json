@@ -307,5 +307,11 @@
   },
   "design.deleted": {
     "about": "Said after it"
+  },
+  "issue.status": {
+    "about": "how far on its way an issue is"
+  },
+  "issue.iteration": {
+    "about": "the stretch of time an issue is planned for"
   }
 }

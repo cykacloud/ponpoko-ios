@@ -29,7 +29,8 @@ struct FilterSheet: View {
     var done: (IssueFilter) -> Void
     @State private var filter: IssueFilter
     @State private var picking: Field?
-    private enum Field: String, Identifiable { case labels, assignee, author, milestone; var id: String { rawValue } }
+    @State private var iterates = false
+    private enum Field: String, Identifiable { case labels, assignee, author, milestone, iteration; var id: String { rawValue } }
 
     init(_ filter: IssueFilter, in space: Space?, ordered: Bool, done: @escaping (IssueFilter) -> Void) { _filter = State(initialValue: filter); self.space = space; self.ordered = ordered; self.done = done }
 
@@ -48,6 +49,7 @@ struct FilterSheet: View {
                         row(T.filterAssignee, .userFilled, .green, .assignee, assignee)
                         row(T.filterAuthor, .pencil, .blue, .author, filter.author?.name ?? T.commonAny)
                         row(T.mrMilestone, .flag, .red, .milestone, filter.milestone.map { $0 == "None" ? T.milestoneNone : $0 == "Any" ? T.filterWithMilestone : $0 } ?? T.commonAny)
+                        if iterates || filter.iteration != nil { row(T.issueIteration, .iteration, .blue, .iteration, iteration) }
                     }
                 }
                 Section {
@@ -64,12 +66,17 @@ struct FilterSheet: View {
                 ToolbarItem(placement: .confirmationAction) { ConfirmButton(T.commonDone) { done(filter); dismiss() } }
             }
             .sheet(item: $picking) { field in if let space { picker(field, space) } }
+            .task { if let space, await session.iterates(in: space) == true { withAnimation { iterates = true } } }
         }
         .presentationDetents([.medium, .large])
     }
 
     private var assignee: String {
         switch filter.assignee { case .nobody: T.commonNobody; case .anybody: T.filterAnybody; case let .user(u): u.name; case nil: T.commonAny }
+    }
+
+    private var iteration: String {
+        switch filter.iteration { case .none?: T.iterationNone; case .any: T.iterationAny; case .current: T.iterationCurrentFilter; case let .one(i): i.name; case nil: T.commonAny }
     }
 
     private func row(_ title: String, _ icon: Icon, _ color: Color, _ field: Field, _ value: String) -> some View {
@@ -93,6 +100,13 @@ struct FilterSheet: View {
                 .init(T.milestoneNone, .x, chosen: filter.milestone == "None") { filter.milestone = "None"; return true },
                 .init(T.filterWithMilestone, .flag, chosen: filter.milestone == "Any") { filter.milestone = "Any"; return true },
             ]) { filter.milestone = $0?.title; return true }
+        case .iteration:
+            IterationPicker(in: space, chosen: { if case let .one(i) = filter.iteration { i.id } else { nil } }(), extras: [
+                .init(T.commonAny, .circleDashed, chosen: filter.iteration == nil) { filter.iteration = nil; return true },
+                .init(T.iterationCurrentFilter, .clock, chosen: filter.iteration == .current) { filter.iteration = .current; return true },
+                .init(T.iterationNone, .x, chosen: filter.iteration == IssueFilter.When.none) { filter.iteration = IssueFilter.When.none; return true },
+                .init(T.iterationAny, .iteration, chosen: filter.iteration == .any) { filter.iteration = .any; return true },
+            ]) { filter.iteration = $0.map { .one($0) }; return true }
         }
     }
 

@@ -104,5 +104,7 @@
   "design.quiet": "No comments",
   "design.quietAbout": "Tap Comment, then the place it is about.",
   "design.deleteAsk": "Delete this design?",
-  "design.deleted": "Design deleted"
+  "design.deleted": "Design deleted",
+  "issue.status": "Status",
+  "issue.iteration": "Iteration"
 }

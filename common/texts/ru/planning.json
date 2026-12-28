@@ -36,5 +36,20 @@
   "milestone.deleted": "Веха удалена",
   "burn.title": "Осталось задач",
   "burn.left": "осталось {count}",
-  "burn.hint": "По дням, когда задачи открыли и закрыли. Пунктир — ровный темп."
+  "burn.hint": "По дням, когда задачи открыли и закрыли. Пунктир — ровный темп.",
+  "iterations.title": "Итерации",
+  "iterations.search": "Название или серия",
+  "iterations.empty": "Итераций нет",
+  "iteration.now": "Сейчас и дальше",
+  "iteration.none": "Без итерации",
+  "iteration.any": "С итерацией",
+  "iteration.currentFilter": "Текущая",
+  "iteration.current": "Идёт сейчас",
+  "iteration.upcoming": "Впереди",
+  "iteration.starts": {
+    "one": "через {count} день",
+    "few": "через {count} дня",
+    "many": "через {count} дней",
+    "other": "через {count} дня"
+  }
 }

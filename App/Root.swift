@@ -222,6 +222,8 @@ enum Destination {
         case let .board(space, id): BoardScreen(space, id)
         case let .milestones(space): MilestonesScreen(space)
         case let .milestone(space, iid): MilestoneScreen(space, iid)
+        case let .iterations(space): IterationsScreen(space)
+        case let .iteration(space, id): IterationScreen(space, id)
         case let .wiki(space, slug): WikiScreen(space, slug)
         case let .snippets(p): SnippetsScreen(p)
         case let .snippet(p, id): SnippetScreen(p, id)

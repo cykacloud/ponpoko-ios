@@ -10,5 +10,9 @@
   "editor.find": "Find",
   "editor.replace": "Find and replace",
   "editor.line": "Go to line",
-  "editor.go": "Go"
+  "editor.go": "Go",
+  "editor.fold": "Fold",
+  "editor.unfold": "Unfold",
+  "editor.foldAll": "Fold everything",
+  "editor.unfoldAll": "Unfold everything"
 }

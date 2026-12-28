@@ -288,6 +288,41 @@ public struct MilestonePicker: View {
     }
 }
 
+public extension Iteration {
+    /// One made by a cadence is called by its days.
+    var name: String { title.flatMap { $0.isEmpty ? nil : $0 } ?? Day.span(startDate, dueDate) ?? "" }
+    /// How it stands to today: `Going on · 5 days left`.
+    var when: String {
+        switch state {
+        case "current": [T.iterationCurrent, dueDate.flatMap(Day.left).map { $0 == 0 ? T.dayToday : T.dayLeft(count: max(0, $0)) }].compactMap(\.self).joined(separator: " · ")
+        case "upcoming": startDate.flatMap(Day.left).flatMap { $0 > 0 ? T.iterationStarts(count: $0) : nil } ?? T.iterationUpcoming
+        default: T.stateClosed
+        }
+    }
+}
+
+public struct IterationPicker: View {
+    @Environment(Session.self) private var session
+    var space: Space
+    var chosen: Int?
+    var extras: [Choosing<Iteration, AnyView>.Extra]
+    var choose: (Iteration?) async -> Bool
+    public init(in space: Space, chosen: Int?, extras: [Choosing<Iteration, AnyView>.Extra]? = nil, choose: @escaping (Iteration?) async -> Bool) {
+        self.space = space
+        self.chosen = chosen
+        self.choose = choose
+        self.extras = extras ?? [.init(T.iterationNone, .x, chosen: chosen == nil) { await choose(nil) }]
+    }
+    public var body: some View {
+        // those that are over are found by their words
+        Choosing(T.issueIteration, extras: extras, isChosen: { $0.id == chosen }) { [session, space] gitlab, word, _ in
+            try await Page(items: gitlab.iterations(in: space, path: session.way(to: space), state: word == nil ? "opened" : "all", search: word ?? "").items)
+        } choose: { await choose($0) } row: { i in
+            AnyView(NamedRow(i.name, [i.cadence?.title, i.when].compactMap(\.self).joined(separator: " · ")) { IconView(.iteration, size: 24).foregroundStyle(i.state == "current" ? AnyShapeStyle(Theme.ok) : AnyShapeStyle(.secondary)) })
+        }
+    }
+}
+
 /// An issue by its words, or by its number.
 public struct IssuePicker: View {
     var title: String

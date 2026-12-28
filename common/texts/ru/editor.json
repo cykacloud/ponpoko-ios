@@ -10,5 +10,9 @@
   "editor.find": "Найти",
   "editor.replace": "Найти и заменить",
   "editor.line": "К строке",
-  "editor.go": "Перейти"
+  "editor.go": "Перейти",
+  "editor.fold": "Свернуть",
+  "editor.unfold": "Развернуть",
+  "editor.foldAll": "Свернуть всё",
+  "editor.unfoldAll": "Развернуть всё"
 }

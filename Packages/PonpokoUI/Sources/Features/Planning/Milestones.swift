@@ -107,7 +107,7 @@ public struct MilestoneScreen: View {
                 }
                 .pageHead()
                 if let text = m.description, !text.allSatisfy(\.isWhitespace) { Section { ProseView(text, in: Whereabouts(project: space.project?.raw, group: space.isGroup ? space.raw : nil)).padding(.vertical, 4) } }
-                if !whole.issues.isEmpty { Section { progress(m, whole.issues, done) } }
+                if !whole.issues.isEmpty { Section { Advance(issues: whole.issues, start: m.startDate, due: m.dueDate) } }
                 contents(whole, done)
             }
             .refreshable { await load() }
@@ -129,19 +129,6 @@ public struct MilestoneScreen: View {
         }
         .confirmationDialog(T.milestoneDeleteAsk, isPresented: $deleting, titleVisibility: .visible) { Button(T.commonDelete, role: .destructive) { Task { await delete() } } } message: { Text(T.milestoneDeleteText) }
         .keeping(every: 120, id: session.changes, load)
-    }
-
-    @ViewBuilder private func progress(_ m: Milestone, _ issues: [Issue], _ done: Int) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                Text((Double(done) / Double(issues.count)).formatted(.percent.precision(.fractionLength(0)).locale(T.locale))).font(.largeTitle.weight(.semibold)).contentTransition(.numericText())
-                Spacer()
-                Text(T.progressDone(all: String(issues.count), done: String(done))).font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
-            }
-            ProgressLine(done, of: issues.count)
-        }
-        .padding(.vertical, 8)
-        if let burn = Burndown(m, issues) { BurndownView(burn: burn).padding(.vertical, 8) }
     }
 
     private func contents(_ whole: Whole, _ done: Int) -> some View {
@@ -222,7 +209,27 @@ public struct MilestoneScreen: View {
     }
 }
 
-/// How many issues were still open at the end of each day of a milestone.
+/// How much of a stretch of work is done, and how it went by day.
+struct Advance: View {
+    var issues: [Issue]
+    var start: String?
+    var due: String?
+    var body: some View {
+        let done = issues.count { $0.state == "closed" }
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                Text((Double(done) / Double(issues.count)).formatted(.percent.precision(.fractionLength(0)).locale(T.locale))).font(.largeTitle.weight(.semibold)).contentTransition(.numericText())
+                Spacer()
+                Text(T.progressDone(all: String(issues.count), done: String(done))).font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+            }
+            ProgressLine(done, of: issues.count)
+        }
+        .padding(.vertical, 8)
+        if let burn = Burndown(from: start, to: due, issues) { BurndownView(burn: burn).padding(.vertical, 8) }
+    }
+}
+
+/// How many issues were still open at the end of each day of a milestone or an iteration.
 struct Burndown {
     struct Point: Identifiable { var day: Date; var left: Int; var id: Date { day } }
     var points: [Point]
@@ -231,19 +238,19 @@ struct Burndown {
     var all: Int
 
     /// Nothing to draw without a day to be done by, or in the first two days.
-    init?(_ milestone: Milestone, _ issues: [Issue], now: Date = .now) {
+    init?(from start: String?, to due: String?, _ issues: [Issue], now: Date = .now) {
         let calendar = Calendar.current
-        guard let end = milestone.dueDate.flatMap(Day.local), let first = milestone.startDate.flatMap(Day.local) ?? issues.map(\.createdAt).min().map(calendar.startOfDay(for:)), first < end else { return nil }
+        guard let end = due.flatMap(Day.local), let first = start.flatMap(Day.local) ?? issues.map(\.createdAt).min().map(calendar.startOfDay(for:)), first < end else { return nil }
         let today = min(calendar.startOfDay(for: now), max(end, calendar.startOfDay(for: issues.compactMap(\.closedAt).max() ?? end)))
         guard let days = calendar.dateComponents([.day], from: first, to: today).day, (2...400).contains(days) else { return nil }
-        (start, self.end) = (first, max(end, today))
+        (self.start, self.end) = (first, max(end, today))
         points = (0...days).compactMap { n in
             guard let day = calendar.date(byAdding: .day, value: n, to: first), let night = calendar.date(byAdding: .day, value: 1, to: day) else { return nil }
             return Point(day: day, left: issues.count { $0.createdAt < night && ($0.state == "opened" || ($0.closedAt ?? .distantPast) >= night) })
         }
         all = issues.count
         guard all > 0 else { return nil }
-        due = end
+        self.due = end
     }
     var due: Date
 }

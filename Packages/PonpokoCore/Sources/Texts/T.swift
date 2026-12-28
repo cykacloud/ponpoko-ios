@@ -15,6 +15,12 @@ public enum T {
         state.withLock { $0 = new }
     }
 
+    /// What a quick action does, by its name there: `assign`. Nil for one the app has no words for.
+    public static func command(_ name: String) -> String? {
+        let key = "command." + name, found = say(key)
+        return found == key ? nil : found
+    }
+
     static func say(_ key: String, count: Int? = nil, _ given: [String: String] = [:]) -> String {
         state.withLock { $0.say(key, count: count, given) }
     }

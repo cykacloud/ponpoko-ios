@@ -8,7 +8,7 @@ import Texts
 /// An issue: what it says, who does it and when, what it is made of, what it has to do with, and the talk under it.
 public struct IssueScreen: View {
     /// What stands around the issue itself; any of it may be missing on a server.
-    nonisolated struct Around: Codable, Sendable { var family: Family?; var links: [LinkedIssue]; var reviews: [MergeRequest] }
+    nonisolated struct Around: Codable, Sendable { var family: Family?; var links: [LinkedIssue]; var reviews: [MergeRequest]; var standing: Standing? }
     @Environment(\.dismiss) private var dismiss
     @Environment(Router.self) private var router
     @Environment(Session.self) private var session
@@ -23,7 +23,7 @@ public struct IssueScreen: View {
     @State private var sheet: Sheet?
     @State private var deleting = false
     @State private var errand: Errand?
-    private enum Sheet: String, Identifiable { case comment, title, text, assignees, labels, milestone, due, weight, time, link, move, branch; var id: String { rawValue } }
+    private enum Sheet: String, Identifiable { case comment, title, text, assignees, labels, milestone, iteration, due, weight, time, link, move, branch; var id: String { rawValue } }
 
     public init(_ project: ProjectID, _ iid: Int) { self.project = project; self.iid = iid; _easel = State(initialValue: Easel(project, iid)) }
 
@@ -101,9 +101,12 @@ public struct IssueScreen: View {
     private func fields(_ issue: Issue, open: Bool) -> some View {
         Section {
             if issue.issueType == "incident" { SeverityRow(now: issue.severity.flatMap(Severity.init(rawValue:)) ?? .unknown) { await set($0) } }
+            let standing = around.value?.standing
+            if let standing, !standing.statuses.isEmpty { StatusRow(standing: standing) { await set($0, of: standing) } }
             row(T.mrAssignees, .userFilled, .green, .assignees) { if let people = issue.assignees, !people.isEmpty { if people.count == 1 { Text(people[0].name).lineLimit(1) }; Faces(people, size: 26) } else { Text(T.commonNobody) } }
             row(T.mrLabels, .tag, .orange, .labels) { Text(issue.labels.map { $0.isEmpty ? T.commonNone : String($0.count) } ?? "") }
             row(T.mrMilestone, .flag, .red, .milestone) { Text(issue.milestone?.title ?? T.commonNone).lineLimit(1) }
+            if let standing, standing.iterates { row(T.issueIteration, .iteration, .blue, .iteration) { Text(standing.iteration?.name ?? T.commonNone).lineLimit(1) } }
             row(T.issueDue, .calendar, .pink, .due) { Text(issue.dueDate.map(Day.words) ?? T.commonNone).foregroundStyle(issue.dueDate.map(Day.isPast) == true && open ? AnyShapeStyle(Theme.bad) : AnyShapeStyle(.secondary)) }
             if issue.weight.isThere { row(T.issueWeight, .box, .brown, .weight) { Text(issue.weight.value.map(String.init) ?? T.commonNone) } }
             row(T.timeTitle, .stopwatch, .indigo, .time) { Text(time(issue.timeStats)).lineLimit(1) }
@@ -179,13 +182,18 @@ public struct IssueScreen: View {
     @ViewBuilder private func sheets(_ sheet: Sheet) -> some View {
         let value = issue.value
         switch sheet {
-        case .comment: Composer(T.talkComment, key: "comment \(project.raw)#\(iid)", place: place) { await talk?.say($0) ?? false }
+        case .comment: Composer(T.talkComment, key: "comment \(project.raw)#\(iid)", place: place, talk: talk) { await talk?.say($0) ?? false }
         case .title: LineEditor(title: T.mrEditTitle, text: value?.title ?? "") { await set(["title": .string($0)]) }
         case .text: Composer(T.mrEditDescription, start: value?.description ?? "", place: place) { await set(["description": .string($0)]) }
         case .assignees: PeoplePicker(T.mrAssignees, project: project, chosen: value?.assignees ?? []) { await set(["assignee_ids": .list($0.map { .int($0.id) })]) }
         case .labels: LabelsPicker(project: project, chosen: (value?.labels ?? []).map(\.name)) { await set(["labels": .string($0.joined(separator: ","))]) }
         // no milestone is number zero to the server
         case .milestone: MilestonePicker(in: .project(project), chosen: value?.milestone?.title) { await set(["milestone_id": .int($0?.id ?? 0)]) }
+        case .iteration: IterationPicker(in: .project(project), chosen: around.value?.standing?.iteration?.id) { new in
+            guard let standing = around.value?.standing, await work.act(nil, { try await session.gitlab.set(standing, iteration: new) }) else { return false }
+            session.changes += 1
+            return true
+        }
         case .due: DayPicker(T.issueDue, chosen: value?.dueDate) { await set(["due_date": .string($0 ?? "")]) }
         case .weight: WeightPicker(chosen: value?.weight.value) { await set(["weight": $0.map { .int($0) } ?? .null]) }
         case .time: TimeSheet(stats: value?.timeStats, project: project, iid: iid) { await load() }
@@ -221,17 +229,24 @@ public struct IssueScreen: View {
     private func loadAround() async {
         let (project, iid) = (project, iid)
         guard let path = try? await session.path(of: project) else { return }
+        let paid = session.server.enterprise
         await around.load("around \(project.raw)#\(iid)", session) { gitlab in
             async let family = try? gitlab.family(path, iid)
             async let links = try? gitlab.get(Calls.links(project, issue: iid))
             async let reviews = try? gitlab.get(Calls.mergeRequests(project, issue: iid))
-            return await Around(family: family, links: links ?? [], reviews: reviews ?? [])
+            async let standing = paid ? try? gitlab.standing(path, iid) : nil
+            return await Around(family: family, links: links ?? [], reviews: reviews ?? [], standing: standing)
         }
     }
 
     private func set(_ severity: Severity) async {
         guard let path = try? await session.path(of: project) else { return }
         if await work.act(nil, { try await session.gitlab.set(severity, project: path, issue: iid) }) { session.changes += 1 } else { await load() }
+    }
+
+    /// A status that means the end closes the issue, and the other way round.
+    private func set(_ status: WorkStatus, of standing: Standing) async {
+        if await work.act(nil, { try await session.gitlab.set(standing, status: status) }) { session.changes += 1 } else { await load() }
     }
 
     @discardableResult private func set(_ fields: [String: JSON]) async -> Bool {

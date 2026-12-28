@@ -409,6 +409,152 @@ extension T {
     public static var columnRemoveText: String { say("column.removeText") }
     /// Move right
     public static var columnRight: String { say("column.right") }
+    /// Add a part
+    public static var commandAddChild: String { say("command.add_child") }
+    /// Approve
+    public static var commandApprove: String { say("command.approve") }
+    /// Assign to somebody
+    public static var commandAssign: String { say("command.assign") }
+    /// Ask for a review
+    public static var commandAssignReviewer: String { say("command.assign_reviewer") }
+    /// Another blocks it
+    public static var commandBlockedBy: String { say("command.blocked_by") }
+    /// It blocks another
+    public static var commandBlocks: String { say("command.blocks") }
+    /// Move to another column of a board
+    public static var commandBoardMove: String { say("command.board_move") }
+    /// Clear how it is going
+    public static var commandClearHealthStatus: String { say("command.clear_health_status") }
+    /// Take the weight off
+    public static var commandClearWeight: String { say("command.clear_weight") }
+    /// Copy to another project
+    public static var commandClone: String { say("command.clone") }
+    /// Close
+    public static var commandClose: String { say("command.close") }
+    /// Make it confidential
+    public static var commandConfidential: String { say("command.confidential") }
+    /// Copy labels and milestone from another
+    public static var commandCopyMetadata: String { say("command.copy_metadata") }
+    /// Start a merge request
+    public static var commandCreateMergeRequest: String { say("command.create_merge_request") }
+    /// Mark my to-do as done
+    public static var commandDone: String { say("command.done") }
+    /// Done
+    public static var commandDoneNote: String { say("command.done_note") }
+    /// Mark as a draft
+    public static var commandDraft: String { say("command.draft") }
+    /// Set a due date
+    public static var commandDue: String { say("command.due") }
+    /// Close as a duplicate
+    public static var commandDuplicate: String { say("command.duplicate") }
+    /// Put into an epic
+    public static var commandEpic: String { say("command.epic") }
+    /// Estimate the time
+    public static var commandEstimate: String { say("command.estimate") }
+    /// Say how it is going
+    public static var commandHealthStatus: String { say("command.health_status") }
+    /// Suggestions
+    public static var commandHints: String { say("command.hints") }
+    /// Only for members of the project
+    public static var commandInternalNote: String { say("command.internal_note") }
+    /// Plan for an iteration
+    public static var commandIteration: String { say("command.iteration") }
+    /// Add labels
+    public static var commandLabel: String { say("command.label") }
+    /// Lock the discussion
+    public static var commandLock: String { say("command.lock") }
+    /// Merge
+    public static var commandMerge: String { say("command.merge") }
+    /// Set a milestone
+    public static var commandMilestone: String { say("command.milestone") }
+    /// Move to another project
+    public static var commandMove: String { say("command.move") }
+    /// Make it an epic
+    public static var commandPromote: String { say("command.promote") }
+    /// Turn into another kind
+    public static var commandPromoteTo: String { say("command.promote_to") }
+    /// Make it an incident
+    public static var commandPromoteToIncident: String { say("command.promote_to_incident") }
+    /// Add or take back a reaction
+    public static var commandReact: String { say("command.react") }
+    /// Mark as ready
+    public static var commandReady: String { say("command.ready") }
+    /// Assign to somebody else instead
+    public static var commandReassign: String { say("command.reassign") }
+    /// Ask somebody else for a review instead
+    public static var commandReassignReviewer: String { say("command.reassign_reviewer") }
+    /// Rebase
+    public static var commandRebase: String { say("command.rebase") }
+    /// Replace all labels
+    public static var commandRelabel: String { say("command.relabel") }
+    /// Link another issue
+    public static var commandRelate: String { say("command.relate") }
+    /// Take a part out
+    public static var commandRemoveChild: String { say("command.remove_child") }
+    /// Take the due date off
+    public static var commandRemoveDueDate: String { say("command.remove_due_date") }
+    /// Take out of the epic
+    public static var commandRemoveEpic: String { say("command.remove_epic") }
+    /// Take the estimate off
+    public static var commandRemoveEstimate: String { say("command.remove_estimate") }
+    /// Take out of the iteration
+    public static var commandRemoveIteration: String { say("command.remove_iteration") }
+    /// Take the milestone off
+    public static var commandRemoveMilestone: String { say("command.remove_milestone") }
+    /// Take out of what it is a part of
+    public static var commandRemoveParent: String { say("command.remove_parent") }
+    /// Clear the time spent
+    public static var commandRemoveTimeSpent: String { say("command.remove_time_spent") }
+    /// Take the Zoom meeting off
+    public static var commandRemoveZoom: String { say("command.remove_zoom") }
+    /// Open again
+    public static var commandReopen: String { say("command.reopen") }
+    /// Ask for a review
+    public static var commandRequestReview: String { say("command.request_review") }
+    /// Run a pipeline
+    public static var commandRunPipeline: String { say("command.run_pipeline") }
+    /// Set what it is a part of
+    public static var commandSetParent: String { say("command.set_parent") }
+    /// Set the severity
+    public static var commandSeverity: String { say("command.severity") }
+    /// Add ¯\_(ツ)_/¯
+    public static var commandShrug: String { say("command.shrug") }
+    /// Add time spent
+    public static var commandSpend: String { say("command.spend") }
+    /// Change the status
+    public static var commandStatus: String { say("command.status") }
+    /// Submit my review
+    public static var commandSubmitReview: String { say("command.submit_review") }
+    /// Turn notifications on
+    public static var commandSubscribe: String { say("command.subscribe") }
+    /// Add (╯°□°)╯︵ ┻━┻
+    public static var commandTableflip: String { say("command.tableflip") }
+    /// Change the target branch
+    public static var commandTargetBranch: String { say("command.target_branch") }
+    /// Change the title
+    public static var commandTitle: String { say("command.title") }
+    /// Add a to-do for me
+    public static var commandTodo: String { say("command.todo") }
+    /// Change the kind
+    public static var commandType: String { say("command.type") }
+    /// Take the approval back
+    public static var commandUnapprove: String { say("command.unapprove") }
+    /// Take somebody off
+    public static var commandUnassign: String { say("command.unassign") }
+    /// Take a reviewer off
+    public static var commandUnassignReviewer: String { say("command.unassign_reviewer") }
+    /// Take labels off
+    public static var commandUnlabel: String { say("command.unlabel") }
+    /// Remove a link
+    public static var commandUnlink: String { say("command.unlink") }
+    /// Unlock the discussion
+    public static var commandUnlock: String { say("command.unlock") }
+    /// Turn notifications off
+    public static var commandUnsubscribe: String { say("command.unsubscribe") }
+    /// Set the weight
+    public static var commandWeight: String { say("command.weight") }
+    /// Add a Zoom meeting
+    public static var commandZoom: String { say("command.zoom") }
     /// Branch
     public static var commitBranch: String { say("commit.branch") }
     /// You can't push to {branch}, so the commit goes to a new branch.
@@ -791,6 +937,10 @@ extension T {
     public static var editorDown: String { say("editor.down") }
     /// Find
     public static var editorFind: String { say("editor.find") }
+    /// Fold
+    public static var editorFold: String { say("editor.fold") }
+    /// Fold everything
+    public static var editorFoldAll: String { say("editor.foldAll") }
     /// Go
     public static var editorGo: String { say("editor.go") }
     /// Hide keyboard
@@ -807,6 +957,10 @@ extension T {
     public static var editorReplace: String { say("editor.replace") }
     /// Undo
     public static var editorUndo: String { say("editor.undo") }
+    /// Unfold
+    public static var editorUnfold: String { say("editor.unfold") }
+    /// Unfold everything
+    public static var editorUnfoldAll: String { say("editor.unfoldAll") }
     /// Move line up
     public static var editorUp: String { say("editor.up") }
     /// Active
@@ -1501,6 +1655,8 @@ extension T {
     public static var issueFollow: String { say("issue.follow") }
     /// Subscribed
     public static var issueFollowed: String { say("issue.followed") }
+    /// Iteration
+    public static var issueIteration: String { say("issue.iteration") }
     /// Make confidential
     public static var issueMakeConfidential: String { say("issue.makeConfidential") }
     /// Make visible
@@ -1517,6 +1673,8 @@ extension T {
     public static var issueReopen: String { say("issue.reopen") }
     /// Start work
     public static var issueStart: String { say("issue.start") }
+    /// Status
+    public static var issueStatus: String { say("issue.status") }
     /// Use a template
     public static var issueTemplate: String { say("issue.template") }
     /// Title
@@ -1547,6 +1705,26 @@ extension T {
     public static var issuesSearch: String { say("issues.search") }
     /// Issues
     public static var issuesTitle: String { say("issues.title") }
+    /// With an iteration
+    public static var iterationAny: String { say("iteration.any") }
+    /// Going on
+    public static var iterationCurrent: String { say("iteration.current") }
+    /// The current one
+    public static var iterationCurrentFilter: String { say("iteration.currentFilter") }
+    /// No iteration
+    public static var iterationNone: String { say("iteration.none") }
+    /// Now and next
+    public static var iterationNow: String { say("iteration.now") }
+    /// starts in {count} days
+    public static func iterationStarts(count: Int) -> String { say("iteration.starts", count: count, [:]) }
+    /// Upcoming
+    public static var iterationUpcoming: String { say("iteration.upcoming") }
+    /// No iterations here
+    public static var iterationsEmpty: String { say("iterations.empty") }
+    /// Title or cadence
+    public static var iterationsSearch: String { say("iterations.search") }
+    /// Iterations
+    public static var iterationsTitle: String { say("iterations.title") }
     /// Copy log
     public static var jobCopyLog: String { say("job.copyLog") }
     /// {percent}% covered
@@ -3137,6 +3315,30 @@ extension T {
     public static var squashOff: String { say("squash.off") }
     /// On by default
     public static var squashOn: String { say("squash.on") }
+    /// Code
+    public static var stageCode: String { say("stage.code") }
+    /// From the first commit to a merge request.
+    public static var stageCodeText: String { say("stage.codeText") }
+    /// Issue
+    public static var stageIssue: String { say("stage.issue") }
+    /// From creating an issue to giving it a milestone or putting it on a board.
+    public static var stageIssueText: String { say("stage.issueText") }
+    /// Plan
+    public static var stagePlan: String { say("stage.plan") }
+    /// From a milestone or a board to the first commit that mentions the issue.
+    public static var stagePlanText: String { say("stage.planText") }
+    /// Review
+    public static var stageReview: String { say("stage.review") }
+    /// From opening a merge request to merging it.
+    public static var stageReviewText: String { say("stage.reviewText") }
+    /// Staging
+    public static var stageStaging: String { say("stage.staging") }
+    /// From merging to the first deployment to production.
+    public static var stageStagingText: String { say("stage.stagingText") }
+    /// Test
+    public static var stageTest: String { say("stage.test") }
+    /// From the start of a merge request's last pipeline to its end.
+    public static var stageTestText: String { say("stage.testText") }
     /// A branch is made for the issue. The merge request closes it when merged.
     public static var startHint: String { say("start.hint") }
     /// Draft merge request
@@ -3207,6 +3409,22 @@ extension T {
     public static var storageResetAsk: String { say("storage.resetAsk") }
     /// Screens you have opened are kept on this device, so they open at once and without a connection.
     public static var storageText: String { say("storage.text") }
+    /// From “{from}” to “{to}”
+    public static func streamFromTo(from: String, to: String) -> String { say("stream.fromTo", ["from": from, "to": to]) }
+    /// Half of the work goes through a step within this time. GitLab counts the last 180 days here.
+    public static var streamHalfYear: String { say("stream.halfYear") }
+    /// The longest
+    public static var streamLongest: String { say("stream.longest") }
+    /// Your plan of GitLab shows only the numbers of a step, without a list of what went through it.
+    public static var streamNoList: String { say("stream.noList") }
+    /// nothing yet
+    public static var streamNothing: String { say("stream.nothing") }
+    /// Half of the work goes through a step within this time.
+    public static var streamText: String { say("stream.text") }
+    /// Value stream
+    public static var streamTitle: String { say("stream.title") }
+    /// went through: {number}
+    public static func streamWent(number: String) -> String { say("stream.went", ["number": number]) }
     /// To the left
     public static var swipesLeft: String { say("swipes.left") }
     /// Nothing

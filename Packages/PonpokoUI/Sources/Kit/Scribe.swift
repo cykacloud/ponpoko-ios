@@ -12,8 +12,11 @@ public struct Scribe<Foot: View>: View {
     var preview: Bool
     var place: Whereabouts
     var focuses: Bool
+    /// The talk it is written for: it knows who is in it, and commands are of what is talked about.
+    var talk: Talk?
     var foot: Foot
     @State private var pen = Pen()
+    @State private var hinter = Hinter()
     @State private var looked = false
     @State private var photos: [PhotosPickerItem] = []
     @State private var picksPhotos = false
@@ -23,11 +26,12 @@ public struct Scribe<Foot: View>: View {
     @Environment(Workspace.self) private var work
 
     /// `foot` stands over the buttons.
-    public init(_ text: Binding<String>, preview: Bool, place: Whereabouts, focuses: Bool = true, @ViewBuilder foot: () -> Foot = { EmptyView() }) {
+    public init(_ text: Binding<String>, preview: Bool, place: Whereabouts, focuses: Bool = true, talk: Talk? = nil, @ViewBuilder foot: () -> Foot = { EmptyView() }) {
         _text = text
         self.preview = preview
         self.place = place
         self.focuses = focuses
+        self.talk = talk
         self.foot = foot()
     }
 
@@ -44,15 +48,42 @@ public struct Scribe<Foot: View>: View {
         .background(Theme.bg)
         .safeAreaBar(edge: .bottom) {
             VStack(spacing: 12) {
-                foot
+                let hints = !preview && !hinter.hints.isEmpty
+                if hints { HintList(hinter: hinter, take: take) } else { foot }
                 if !preview, pen.writes || focuses { tools }
             }
             .padding(.bottom, 8)
         }
+        .task {
+            pen.view.steers = steer
+            await hinter.learn(talk, session)
+            pen.actions = hinter.actions
+        }
+        .task(id: pen.begun) { await hinter.look(for: pen.begun, in: place, talk, session) }
         .onChange(of: preview) { looked = true }
         .photosPicker(isPresented: $picksPhotos, selection: $photos, maxSelectionCount: 10, matching: .any(of: [.images, .videos]))
         .onChange(of: photos) { let chosen = photos; if !chosen.isEmpty { photos = []; Task { await attach(chosen) } } }
         .fileImporter(isPresented: $picksFiles, allowedContentTypes: [.item], allowsMultipleSelection: true) { if case let .success(urls) = $0 { Task { await attach(urls) } } }
+    }
+
+    private func take(_ hint: Hint) {
+        guard let begun = pen.begun else { return }
+        Haptics.tap()
+        pen.finish(begun, hint.text)
+    }
+
+    private func steer(_ key: UIKeyboardHIDUsage) -> Bool {
+        guard !hinter.hints.isEmpty else { return false }
+        switch key {
+        case .keyboardDownArrow: hinter.step(1)
+        case .keyboardUpArrow: hinter.step(-1)
+        case .keyboardTab: take(hinter.hints[hinter.picked ?? 0])
+        case .keyboardReturnOrEnter:
+            guard let n = hinter.picked else { return false }
+            take(hinter.hints[n])
+        default: return false
+        }
+        return true
     }
 
     private var tools: some View {

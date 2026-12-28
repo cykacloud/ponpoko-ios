@@ -58,6 +58,8 @@ screens=(
   "boards|-open $web/boards"
   "milestones|-open $web/milestones"
   "milestone|-open $web/milestones/4"
+  "iterations|-open https://gitlab.example/groups/hoshi/-/cadences"
+  "iteration|-open $web/iterations/703"
   "wiki|-open $web/wikis"
   "wiki-page|-open $web/wikis/guide/observing"
   "wiki-query|-open $web/wikis/triage"

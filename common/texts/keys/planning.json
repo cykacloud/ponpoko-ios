@@ -112,5 +112,35 @@
   },
   "burn.hint": {
     "about": "Under the chart"
+  },
+  "iterations.title": {
+    "about": "page with a team's stretches of time"
+  },
+  "iterations.search": {
+    "about": "field that looks for one"
+  },
+  "iterations.empty": {
+    "about": "nothing on that page"
+  },
+  "iteration.now": {
+    "about": "tab: the one that goes on and those after it"
+  },
+  "iteration.none": {
+    "about": "an issue is planned for none"
+  },
+  "iteration.any": {
+    "about": "filter: planned for any"
+  },
+  "iteration.currentFilter": {
+    "about": "filter: the one that goes on"
+  },
+  "iteration.current": {
+    "about": "it goes on today"
+  },
+  "iteration.upcoming": {
+    "about": "it has not begun"
+  },
+  "iteration.starts": {
+    "about": "it begins in some days"
   }
 }

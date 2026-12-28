@@ -22,8 +22,14 @@ public final class Talk {
 
     public var open: Int { discussions.count { $0.resolvable && !$0.resolved } }
     /// The path GraphQL finds the thing under: a project's, or a group's for an epic.
-    private func home() async throws -> String {
+    func home() async throws -> String {
         switch subject { case let .mergeRequest(p, _), let .issue(p, _): try await session.path(of: p); case let .epic(g, _, _): g }
+    }
+
+    /// Who has said something here, the last ones first.
+    var people: [User] {
+        var seen: Set<String> = [session.me.username]
+        return discussions.flatMap(\.notes).filter { !$0.system }.sorted { $0.createdAt > $1.createdAt }.map(\.author).filter { seen.insert($0.username).inserted }
     }
 
     private var key: String { switch subject { case let .mergeRequest(p, n): "talk \(p.raw)!\(n)"; case let .issue(p, n): "talk \(p.raw)#\(n)"; case let .epic(g, _, n): "talk \(g)&\(n)" } }
@@ -64,14 +70,24 @@ public final class Talk {
             if thread == nil { written += 1 }
             return true
         }
+        var words: String?
         let sent = await change { [subject, gitlab = session.gitlab] in
-            if let thread { _ = try await gitlab.get(Calls.reply(subject, thread.id, text)) } else { _ = try await gitlab.get(Calls.comment(subject, text)) }
+            words = if let thread { try await gitlab.get(Calls.reply(subject, thread.id, text)).words } else { try await gitlab.get(Calls.comment(subject, text)).words }
         }
-        if sent, thread == nil { written += 1 }
+        if sent, thread == nil, words == nil { written += 1 }
+        if sent { obeyed(text, words) }
         return sent
     }
     public func start(_ text: String, at position: Position?) async -> Bool {
-        await change { [subject, gitlab = session.gitlab] in _ = try await gitlab.get(Calls.discuss(subject, text, at: position)) }
+        var words: String?
+        let sent = await change { [subject, gitlab = session.gitlab] in words = try await gitlab.get(Calls.discuss(subject, text, at: position)).words }
+        if sent { obeyed(text, words) }
+        return sent
+    }
+    /// Commands change what is talked about, so its page and the lists load again. What the server says of them may be a refusal, in its own language.
+    private func obeyed(_ text: String, _ words: String?) {
+        if let words { work.notice = Notice(words.isEmpty ? T.commandDoneNote : words, .bolt) }
+        if words != nil || text.contains(/(?m)^\/[a-z_]+/) { session.changes += 1 }
     }
     public func edit(_ note: Note, _ text: String) async -> Bool {
         await change { [subject, gitlab = session.gitlab] in _ = try await gitlab.get(Calls.edit(subject, note: note.id, text)) }
@@ -130,8 +146,8 @@ public struct ThreadView: View {
                 if session.canWrite { actions }
             }
         }
-        .sheet(isPresented: $replying) { Composer(T.talkReply, key: "reply \(thread.id)", place: place) { await talk.say($0, in: thread) } }
-        .sheet(item: $editing) { note in Composer(T.talkEdit, start: note.body, place: place) { await talk.edit(note, $0) } }
+        .sheet(isPresented: $replying) { Composer(T.talkReply, key: "reply \(thread.id)", place: place, talk: talk) { await talk.say($0, in: thread) } }
+        .sheet(item: $editing) { note in Composer(T.talkEdit, start: note.body, place: place, talk: talk) { await talk.edit(note, $0) } }
         .confirmationDialog(T.talkDeleteAsk, isPresented: Binding { deleting != nil } set: { if !$0 { deleting = nil } }, titleVisibility: .visible, presenting: deleting) { note in
             Button(T.commonDelete, role: .destructive) { Task { await talk.delete(note) } }
         }
@@ -271,6 +287,7 @@ public struct Composer: View {
     @Environment(\.dismiss) private var dismiss
     var title: String
     var place: Whereabouts
+    var talk: Talk?
     var send: (String) async -> Bool
     /// Another way to send, as "add to the review".
     var other: (String, (String) async -> Bool)?
@@ -282,9 +299,10 @@ public struct Composer: View {
     private let key: String?
     private static var drafts: [String: String] = [:]
 
-    public init(_ title: String, start: String = "", key: String? = nil, place: Whereabouts, other: (String, (String) async -> Bool)? = nil, aside: (String, () -> Void)? = nil, send: @escaping (String) async -> Bool) {
+    public init(_ title: String, start: String = "", key: String? = nil, place: Whereabouts, talk: Talk? = nil, other: (String, (String) async -> Bool)? = nil, aside: (String, () -> Void)? = nil, send: @escaping (String) async -> Bool) {
         self.title = title
         self.place = place
+        self.talk = talk
         self.aside = aside
         self.send = send
         self.other = other
@@ -296,7 +314,7 @@ public struct Composer: View {
 
     public var body: some View {
         NavigationStack {
-            Scribe($text, preview: preview, place: place) {
+            Scribe($text, preview: preview, place: place, talk: talk) {
                 if let other { Button { go(other.1) } label: { Label(other.0, .checklist).frame(maxWidth: .infinity) }.softButton(.large).disabled(empty || busy).padding(.horizontal, 16) }
             }
             .navigationTitle(title)

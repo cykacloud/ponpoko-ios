@@ -6,13 +6,14 @@ import Texts
 
 /// How a project or a group has been doing for a while, next to as long a while before.
 public struct AnalyticsScreen: View {
-    private struct Key: Hashable { var period: Insight.Period; var changes: Int }
+    private struct Key: Hashable { var period: Insight.Period; var changes: Int; var chosen: String? }
     /// What doesn't change with the while.
     nonisolated struct Lasting: Codable, Sendable { var languages: [String: Double]; var people: [Contributor] }
     @Environment(Session.self) private var session
     var space: Space
     @State private var insight = Loaded<Insight>()
     @State private var lasting = Loaded<Lasting>()
+    @State private var flow = Streaming()
     @State private var period = Insight.Period.month
     /// The while the numbers on the screen are of: another one fades them until its own come.
     @State private var shown: Insight.Period?
@@ -26,6 +27,7 @@ public struct AnalyticsScreen: View {
                 Section { Tiles(insight: i) }.listRowInsets(.init()).listRowBackground(Color.clear)
                 if let p = i.pipelines, p.all > 0 { Section { PipelinesChart(pipelines: p, period: shown ?? period) } }
                 if !i.dora.isEmpty { Part("DORA", footer: T.doraText) { ForEach(i.dora) { DoraChart(dora: $0, period: shown ?? period) } } }
+                StreamPart(period: period, flow: flow)
                 if !i.steps.isEmpty { Part(T.insightSlow) { ForEach(i.steps) { StepRow(step: $0, most: i.steps.compactMap(\.usual).max() ?? 1) } } }
                 if let all = lasting.value {
                     if !all.languages.isEmpty { Part(T.insightLanguages) { ForEach(Self.top(all.languages), id: \.0) { name, part in Measured(title: name, value: (part / 100).formatted(.percent.precision(.fractionLength(0...1)).locale(T.locale)), part: part / 100) } } }
@@ -33,11 +35,13 @@ public struct AnalyticsScreen: View {
                 }
             }
             .opacity(shown == period ? 1 : 0.5).animation(.default, value: shown)
-            .refreshable { await load() }
+            .refreshable { async let flow: Void = flow.load(space, period, session); await load(); await flow }
         }
         .topBar { Segments($period, [(.week, T.insightWeek), (.month, T.insightMonth), (.year, T.insightYear)]) }
         .screen(T.analyticsTitle)
+        .sheet(item: $flow.stage) { s in if let stream = flow.whole.value?.stream { StageSheet(space: space, stream: stream, stage: s, period: period) } }
         .task(id: Key(period: period, changes: session.changes)) { await load() }
+        .task(id: Key(period: period, changes: session.changes, chosen: flow.chosen)) { await flow.load(space, period, session) }
         .task {
             guard let project = space.project else { return }
             await lasting.load("lasting \(project.raw)", session) { gitlab in
@@ -59,6 +63,22 @@ public struct AnalyticsScreen: View {
         let sorted = all.sorted { $0.value > $1.value }
         let rest = sorted.dropFirst(6).reduce(0) { $0 + $1.value }
         return sorted.prefix(6).map { ($0.key, $0.value) } + (rest > 0 ? [(T.insightRest, rest)] : [])
+    }
+}
+
+/// By how much a number has changed, green when that is for the better.
+struct Growth: View {
+    enum Way { case up, down }
+    var growth: Double
+    var better: Way?
+    var body: some View {
+        let up = growth > 0, still = abs(growth) < 0.01, part = abs(growth).formatted(.percent.precision(.fractionLength(0)).locale(T.locale))
+        HStack(spacing: 4) {
+            if !still { Image(icon: up ? .arrowUp : .arrowDown).imageScale(.small).fontWeight(.semibold) }
+            Text(still ? T.insightSame : part)
+        }
+        .font(.footnote.weight(.medium)).foregroundStyle(still || better == nil ? AnyShapeStyle(.secondary) : (better == .up) == up ? AnyShapeStyle(Theme.ok) : AnyShapeStyle(Theme.bad))
+        .accessibilityElement(children: .ignore).accessibilityLabel(still ? T.insightSame : up ? T.insightMore(part: part) : T.insightLess(part: part))
     }
 }
 
@@ -88,23 +108,14 @@ private struct Tiles: View {
     private var deploys: Bool { insight.deployed.map { $0.now > 0 || $0.before ?? 0 > 0 } ?? false }
     private var odd: Bool { width == .compact && !type.isAccessibilitySize && [insight.waiting != nil, deploys, insight.lead != nil, insight.cycle != nil].count { $0 } % 2 == 0 }
 
-    private enum Way { case up, down }
     private func count(_ n: Double) -> String { Int(n).formatted(.number.locale(T.locale)) }
     private func days(_ n: Double) -> String { Ago.roughly(n * 86400) }
 
-    private func tile(_ title: String, _ icon: Icon, _ color: Color, _ change: Insight.Change, better: Way?, _ words: (Double) -> String) -> some View {
+    private func tile(_ title: String, _ icon: Icon, _ color: Color, _ change: Insight.Change, better: Growth.Way?, _ words: (Double) -> String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 8) { Image(icon: icon).foregroundStyle(color).accessibilityHidden(true); Text(title).foregroundStyle(.secondary).lineLimit(1) }.font(.subheadline.weight(.medium))
             Text(words(change.now)).font(.title2.weight(.semibold)).monospacedDigit().lineLimit(1).contentTransition(.numericText())
-            if let g = change.growth {
-                let up = g > 0, still = abs(g) < 0.01
-                HStack(spacing: 4) {
-                    if !still { Image(icon: up ? .arrowUp : .arrowDown).imageScale(.small).fontWeight(.semibold) }
-                    Text(still ? T.insightSame : abs(g).formatted(.percent.precision(.fractionLength(0)).locale(T.locale)))
-                }
-                .font(.footnote.weight(.medium)).foregroundStyle(still || better == nil ? AnyShapeStyle(.secondary) : (better == .up) == up ? AnyShapeStyle(Theme.ok) : AnyShapeStyle(Theme.bad))
-                .accessibilityElement(children: .ignore).accessibilityLabel(still ? T.insightSame : up ? T.insightMore(part: abs(g).formatted(.percent.precision(.fractionLength(0)).locale(T.locale))) : T.insightLess(part: abs(g).formatted(.percent.precision(.fractionLength(0)).locale(T.locale))))
-            } else { Text(verbatim: " ").font(.footnote).accessibilityHidden(true) }
+            if let g = change.growth { Growth(growth: g, better: better) } else { Text(verbatim: " ").font(.footnote).accessibilityHidden(true) }
         }
         .padding(16).frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.surface, in: .rect(cornerRadius: 24, style: .continuous))
@@ -113,11 +124,12 @@ private struct Tiles: View {
 }
 
 /// A name, a number, and under them how much of the most it is.
-private struct Measured: View {
+struct Measured: View {
     var title: String
     var value: String
     var part: Double
     var bad: String?
+    var note: String?
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -127,6 +139,7 @@ private struct Measured: View {
                 Text(value).foregroundStyle(.secondary).monospacedDigit()
             }
             GeometryReader { g in Capsule().fill(Theme.surface2).overlay(alignment: .leading) { Capsule().fill(Theme.accent).frame(width: max(4, g.size.width * min(max(part, 0), 1))) } }.frame(height: 4).accessibilityHidden(true)
+            if let note { Text(note).font(.footnote).foregroundStyle(.secondary).monospacedDigit() }
         }
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)

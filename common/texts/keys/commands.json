@@ -1,0 +1,221 @@
+{
+  "command.done_note": {
+    "about": "what a comment made of commands did, when the server says nothing"
+  },
+  "command.hints": {
+    "about": "list over the keyboard that finishes what is being written"
+  },
+  "command.assign": {
+    "about": "quick action: one line in a list"
+  },
+  "command.unassign": {
+    "about": "quick action"
+  },
+  "command.reassign": {
+    "about": "quick action"
+  },
+  "command.assign_reviewer": {
+    "about": "quick action"
+  },
+  "command.request_review": {
+    "about": "quick action"
+  },
+  "command.unassign_reviewer": {
+    "about": "quick action"
+  },
+  "command.reassign_reviewer": {
+    "about": "quick action"
+  },
+  "command.label": {
+    "about": "quick action"
+  },
+  "command.unlabel": {
+    "about": "quick action"
+  },
+  "command.relabel": {
+    "about": "quick action"
+  },
+  "command.milestone": {
+    "about": "quick action"
+  },
+  "command.remove_milestone": {
+    "about": "quick action"
+  },
+  "command.iteration": {
+    "about": "quick action"
+  },
+  "command.remove_iteration": {
+    "about": "quick action"
+  },
+  "command.status": {
+    "about": "quick action"
+  },
+  "command.due": {
+    "about": "quick action"
+  },
+  "command.remove_due_date": {
+    "about": "quick action"
+  },
+  "command.close": {
+    "about": "quick action"
+  },
+  "command.reopen": {
+    "about": "quick action"
+  },
+  "command.title": {
+    "about": "quick action"
+  },
+  "command.todo": {
+    "about": "quick action"
+  },
+  "command.done": {
+    "about": "quick action"
+  },
+  "command.subscribe": {
+    "about": "quick action"
+  },
+  "command.unsubscribe": {
+    "about": "quick action"
+  },
+  "command.react": {
+    "about": "quick action"
+  },
+  "command.estimate": {
+    "about": "quick action"
+  },
+  "command.remove_estimate": {
+    "about": "quick action"
+  },
+  "command.spend": {
+    "about": "quick action"
+  },
+  "command.remove_time_spent": {
+    "about": "quick action"
+  },
+  "command.weight": {
+    "about": "quick action"
+  },
+  "command.clear_weight": {
+    "about": "quick action"
+  },
+  "command.health_status": {
+    "about": "quick action"
+  },
+  "command.clear_health_status": {
+    "about": "quick action"
+  },
+  "command.lock": {
+    "about": "quick action"
+  },
+  "command.unlock": {
+    "about": "quick action"
+  },
+  "command.confidential": {
+    "about": "quick action"
+  },
+  "command.internal_note": {
+    "about": "quick action"
+  },
+  "command.copy_metadata": {
+    "about": "quick action"
+  },
+  "command.relate": {
+    "about": "quick action"
+  },
+  "command.unlink": {
+    "about": "quick action"
+  },
+  "command.blocks": {
+    "about": "quick action"
+  },
+  "command.blocked_by": {
+    "about": "quick action"
+  },
+  "command.duplicate": {
+    "about": "quick action"
+  },
+  "command.move": {
+    "about": "quick action"
+  },
+  "command.clone": {
+    "about": "quick action"
+  },
+  "command.board_move": {
+    "about": "quick action"
+  },
+  "command.create_merge_request": {
+    "about": "quick action"
+  },
+  "command.promote_to_incident": {
+    "about": "quick action"
+  },
+  "command.promote": {
+    "about": "quick action"
+  },
+  "command.promote_to": {
+    "about": "quick action"
+  },
+  "command.type": {
+    "about": "quick action"
+  },
+  "command.severity": {
+    "about": "quick action"
+  },
+  "command.zoom": {
+    "about": "quick action"
+  },
+  "command.remove_zoom": {
+    "about": "quick action"
+  },
+  "command.epic": {
+    "about": "quick action"
+  },
+  "command.remove_epic": {
+    "about": "quick action"
+  },
+  "command.set_parent": {
+    "about": "quick action"
+  },
+  "command.remove_parent": {
+    "about": "quick action"
+  },
+  "command.add_child": {
+    "about": "quick action"
+  },
+  "command.remove_child": {
+    "about": "quick action"
+  },
+  "command.approve": {
+    "about": "quick action"
+  },
+  "command.unapprove": {
+    "about": "quick action"
+  },
+  "command.merge": {
+    "about": "quick action"
+  },
+  "command.draft": {
+    "about": "quick action"
+  },
+  "command.ready": {
+    "about": "quick action"
+  },
+  "command.rebase": {
+    "about": "quick action"
+  },
+  "command.target_branch": {
+    "about": "quick action"
+  },
+  "command.submit_review": {
+    "about": "quick action"
+  },
+  "command.run_pipeline": {
+    "about": "quick action"
+  },
+  "command.shrug": {
+    "about": "quick action"
+  },
+  "command.tableflip": {
+    "about": "quick action"
+  }
+}

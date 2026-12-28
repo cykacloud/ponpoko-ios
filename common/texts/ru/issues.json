@@ -106,5 +106,7 @@
   "design.quiet": "Комментариев нет",
   "design.quietAbout": "Нажмите «Комментарий», потом место на картинке.",
   "design.deleteAsk": "Удалить этот дизайн?",
-  "design.deleted": "Дизайн удалён"
+  "design.deleted": "Дизайн удалён",
+  "issue.status": "Статус",
+  "issue.iteration": "Итерация"
 }

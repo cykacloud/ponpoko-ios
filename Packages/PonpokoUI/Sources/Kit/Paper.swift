@@ -1,3 +1,4 @@
+import GitLabAPI
 import Markup
 import Observation
 import SwiftUI
@@ -8,6 +9,10 @@ import UIKit
 /// It's UIKit's own view: SwiftUI's loses letters typed quickly while the page around it is redrawn.
 @Observable final class Pen: NSObject, UITextViewDelegate {
     private(set) var writes = false
+    /// What is being written at the cursor and could be finished by a hint.
+    private(set) var begun: Unfinished?
+    /// What may stand after a command: the server says it a little later than the page opens.
+    @ObservationIgnored var actions: [QuickAction] = [] { didSet { look() } }
     @ObservationIgnored fileprivate var tell: (String) -> Void = { _ in }
     /// The text the page around knows.
     @ObservationIgnored fileprivate var told = ""
@@ -42,7 +47,19 @@ import UIKit
     func textViewDidChange(_ textView: UITextView) {
         told = textView.text
         tell(told)
+        look()
     }
+    func textViewDidChangeSelection(_ textView: UITextView) { look() }
+
+    private func look() {
+        let range = view.selectedRange
+        // letters of a language that is written through a list of its own aren't there yet
+        let new = range.length == 0 && view.markedTextRange == nil ? Unfinished(in: view.text, at: range.location, actions: actions) : nil
+        if new != begun { begun = new }
+    }
+
+    /// Puts a hint in place of what was begun.
+    func finish(_ begun: Unfinished, _ text: String) { put(text, over: begun.range) }
 
     func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
         guard text == "\n", range.length == 0 else { return true }
@@ -87,6 +104,12 @@ import UIKit
 final class PaperView: UITextView {
     /// The keyboard comes up as soon as the view is on the screen.
     var focuses = false
+    /// What the arrows, tab and return of a hardware keyboard do while there are hints; false leaves the key to the text.
+    var steers: ((UIKeyboardHIDUsage) -> Bool)?
+    override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        if let key = presses.first?.key, key.modifierFlags.isDisjoint(with: [.command, .alternate, .control, .shift]), markedTextRange == nil, steers?(key.keyCode) == true { return }
+        super.pressesBegan(presses, with: event)
+    }
     override func didMoveToWindow() {
         super.didMoveToWindow()
         if focuses, window != nil { becomeFirstResponder() }
