@@ -46,6 +46,7 @@ screens=(
   "query-edit|-sheet query"
   "new-issue|-door ponpoko://new-issue"
   "mr|-open $web/merge_requests/214"
+  "mr-beside|-section reviews -open $web/merge_requests/214"
   "mr-changes|-open $web/merge_requests/214/diffs"
   "mr-commits|-open $web/merge_requests/214/commits"
   "mr-merge|-open $web/merge_requests/214 -sheet merge"
