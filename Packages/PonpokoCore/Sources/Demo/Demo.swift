@@ -289,6 +289,11 @@ struct World: @unchecked Sendable {
         var threads = talks[full] ?? []
         defer { talks[full] = threads; all["talk"] = talks }
         if method == "GET" { return json(threads) }
+        var body = body
+        if method == "POST", let done = obey(body["body"] as? String ?? "", on: full) {
+            if done.rest.isEmpty { return json(["commands_changes": Map(), "summary": [done.said]]) }
+            body["body"] = done.rest
+        }
         let time = Date.now.formatted(.iso8601)
         func note(_ resolvable: Bool) -> Map {
             var n: Map = ["id": next, "body": body["body"] ?? "", "author": person(me), "created_at": time, "updated_at": time, "system": false, "resolvable": resolvable, "resolved": false]
@@ -462,7 +467,7 @@ struct World: @unchecked Sendable {
         case "GroupReviews":
             let state = variables["state"] as? String
             return json(["data": ["group": ["mergeRequests": ["nodes": mrs.filter { state == nil || $0["state"] as? String == state }.map(row), "pageInfo": Self.last]]]])
-        default: return plans(String(name), variables) ?? designs(String(name), variables) ?? setups(String(name), query, variables) ?? numbers(String(name), query, variables) ?? json(["errors": [["message": "The demo doesn't know \(name)"]]])
+        default: return plans(String(name), variables) ?? designs(String(name), variables) ?? setups(String(name), query, variables) ?? numbers(String(name), query, variables) ?? paid(String(name), query, variables) ?? json(["errors": [["message": "The demo doesn't know \(name)"]]])
         }
     }
 }

@@ -20,6 +20,10 @@ extension World {
             if let any = query["assignee_id"], who.isEmpty != (any == "None") { return false }
             if let name = query["author_username"], (m["author"] as? Map)?["username"] as? String != name { return false }
             if let title = query["milestone"], title == "None" ? stone != nil : title == "Any" ? stone == nil : stone != title { return false }
+            if let turn = query["iteration_id"] {
+                let own = m["iteration"] as? Map
+                if turn == "None" ? own != nil : turn == "Any" ? own == nil : turn == "Current" ? own?["state"] as? String != "current" : "\(own?["id"] ?? 0)" != turn { return false }
+            }
             if query["confidential"] == "true", m["confidential"] as? Bool != true { return false }
             return Set(labels).isSubset(of: words(m, "labels"))
         }
@@ -79,7 +83,7 @@ extension World {
         if let names = body["labels"] as? String { i["labels"] = names.split(separator: ",").map { label(String($0)) } }
         if body["assignee_ids"] != nil { i["assignees"] = people(body["assignee_ids"]) }
         if let stone = body["milestone_id"] { i["milestone"] = list("milestones").first { $0["id"] as? Int == stone as? Int } ?? NSNull() }
-        if let event = body["state_event"] as? String { i["state"] = event == "close" ? "closed" : "opened" }
+        if let event = body["state_event"] as? String { i["state"] = event == "close" ? "closed" : "opened"; i["_status"] = nil }
         i["updated_at"] = time
     }
 
@@ -295,6 +299,7 @@ extension World {
             query["author_username"] = filter["authorUsername"] as? String
             query["milestone"] = filter["milestoneTitle"] as? String
             query["search"] = filter["search"] as? String
+            query["iteration_id"] = (filter["iterationWildcardId"] as? String)?.capitalized ?? (filter["iterationId"] as? [String])?.first?.split(separator: "/").last.map(String.init)
             let kept = Set(sifted(list("issues"), query).map(full)), issues = list("issues").filter { own($0) && kept.contains(full($0)) }
             if name == "Board" {
                 return json(["data": [field: ["board": ["name": b["name"]!, "lists": ["nodes": lists.map { l -> Map in

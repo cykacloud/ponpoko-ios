@@ -198,13 +198,29 @@ import Testing
         _ = try await gitlab.family("gitlab-org/gitlab-runner", issue.iid)
     }
 
+    /// What only a paid GitLab has.
+    @Test func statusesIterationsAndValueStreams() async throws {
+        let space = Space.project("gitlab-org/gitlab"), path = "gitlab-org/gitlab"
+        let turn = try #require(await gitlab.iterations(in: space, path: path, state: "opened").items.first { $0.state == "current" })
+        #expect(try await gitlab.iteration(in: space, path: path, turn.id) == turn)
+        #expect(try await gitlab.iterations(in: .group("gitlab-org"), path: "gitlab-org", state: "closed", search: "Pipeline").items.isEmpty == false)
+        var filter = IssueFilter()
+        filter.iteration = .current
+        let issue = try #require(await gitlab.page(Calls.issues(in: space, filter), 1, size: 1).items.first)
+        let standing = try await gitlab.standing(path, issue.iid)
+        #expect(standing.status != nil && standing.statuses.count > 3 && standing.iterates && standing.iteration?.state == "current")
+        let stream = try #require(await gitlab.valueStreams(in: space, path: path).first), stage = try #require(stream.stages.first)
+        #expect(stage.tells && !stage.from.contains("<"))
+        #expect(try await !gitlab.passed(stage, of: stream, in: space, path: path, .week).items.isEmpty)
+    }
+
     /// What has an address comes back from it as the same place.
     @Test func addresses() {
         let lab = Instance(url: URL(string: "https://git.example.org")!)
         let p = ProjectID(path: "a/b"), project = Space.project(p), group = Space.group("a/c")
         let places: [Place] = [
             .project(p), .owner("mika"), .group("a/c"), .mergeRequest(p, 4), .mergeRequestPart(p, 4, .changes), .mergeRequests(p), .issue(p, 5), .issues(p), .groupIssues("a/c"), .groupMergeRequests("a/c"),
-            .board(project, nil), .board(group, 7), .milestones(project), .milestone(group, 2), .wiki(project, nil), .wiki(group, "guide/one two"), .snippets(nil), .snippets(p), .snippet(nil, 3), .snippet(p, 3), .epics("a/c"), .epic("a/c", 9),
+            .board(project, nil), .board(group, 7), .milestones(project), .milestone(group, 2), .iterations(project), .iterations(group), .iteration(project, 88), .iteration(group, 88), .wiki(project, nil), .wiki(group, "guide/one two"), .snippets(nil), .snippets(p), .snippet(nil, 3), .snippet(p, 3), .epics("a/c"), .epic("a/c", 9),
             .pipeline(p, 1), .pipelines(p), .job(p, 2), .commit(p, "abc"), .commits(p, ref: nil), .commits(p, ref: "feature/one"), .branches(p), .tags(p), .compare(p, from: nil, to: nil), .compare(p, from: "main", to: "x/y"),
             .blame(p, ref: "main", path: "a b/c#.swift"), .tree(p, ref: "main", path: ""), .tree(p, ref: "main", path: "Sources"), .file(p, ref: "main", path: "Sources/Имя.swift", line: 12), .releases(p), .release(p, "v1.0"), .environments(p), .environment(p, 1),
             .packages(project), .package(p, 1), .images(project), .images(group), .image(p, 1), .members(project), .members(group), .hook(project, 1), .hook(.instance, 1), .runner(project, 1), .runner(.instance, 1),

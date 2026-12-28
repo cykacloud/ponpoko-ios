@@ -174,11 +174,11 @@ public enum Calls {
     }
 
     public static func discussions(_ on: Subject) -> Endpoint<[Discussion]> { Endpoint(.get, on.path + ["discussions"]) }
-    public static func comment(_ on: Subject, _ body: String) -> Endpoint<Note> { Endpoint(.post, on.path + ["notes"], body: ["body": .string(body)]) }
-    public static func discuss(_ on: Subject, _ body: String, at position: Position?) -> Endpoint<Discussion> {
+    public static func comment(_ on: Subject, _ body: String) -> Endpoint<Spoken<Note>> { Endpoint(.post, on.path + ["notes"], body: ["body": .string(body)]) }
+    public static func discuss(_ on: Subject, _ body: String, at position: Position?) -> Endpoint<Spoken<Discussion>> {
         Endpoint(.post, on.path + ["discussions"], body: position.map { ["body": .string(body), "position": $0.json] } ?? ["body": .string(body)])
     }
-    public static func reply(_ on: Subject, _ discussion: String, _ body: String) -> Endpoint<Note> {
+    public static func reply(_ on: Subject, _ discussion: String, _ body: String) -> Endpoint<Spoken<Note>> {
         Endpoint(.post, on.path + ["discussions", discussion, "notes"], body: ["body": .string(body)])
     }
     public static func edit(_ on: Subject, note: Int, _ body: String) -> Endpoint<Note> { Endpoint(.put, on.path + ["notes", String(note)], body: ["body": .string(body)]) }

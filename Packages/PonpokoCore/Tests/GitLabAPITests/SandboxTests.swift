@@ -40,7 +40,7 @@ struct Sandbox {
         #expect(try await gitlab.changes(project, iid).count == 2)
 
         // a comment, its edit, an answer to it, and gone again
-        let note = try await gitlab.get(Calls.comment(on, "hello"))
+        let note = try #require(await gitlab.get(Calls.comment(on, "hello")).thing)
         #expect(try await gitlab.get(Calls.edit(on, note: note.id, "hello again")).body == "hello again")
         let path = try await gitlab.get(Calls.project(project)).pathWithNamespace, me = try await gitlab.get(Calls.me).username
         try await gitlab.cheer(gitlab.cheers(path, on).subject, "rocket")
@@ -53,12 +53,12 @@ struct Sandbox {
 
         // a thread on a changed line, with a suggestion in it
         let place = Position(refs: refs, oldPath: "\(branch).txt", newPath: "\(branch).txt", oldLine: nil, newLine: 5)
-        let thread = try await gitlab.get(Calls.discuss(on, "```suggestion:-0+0\nline 5!\n```", at: place))
+        let thread = try #require(await gitlab.get(Calls.discuss(on, "```suggestion:-0+0\nline 5!\n```", at: place)).thing)
         #expect(thread.notes.first?.position?.newLine == 5)
         _ = try await gitlab.get(Calls.reply(on, thread.id, "sure"))
         // on a line that didn't change both numbers are needed
         let still = Position(refs: refs, oldPath: "\(branch).txt", newPath: "\(branch).txt", oldLine: 7, newLine: 7)
-        let other = try await gitlab.get(Calls.discuss(on, "and here?", at: still))
+        let other = try #require(await gitlab.get(Calls.discuss(on, "and here?", at: still)).thing)
         try await gitlab.run(Calls.resolve(on, other.id, true))
         try await gitlab.run(Calls.resolve(on, other.id, false))
         try await gitlab.run(Calls.resolve(on, other.id, true))
@@ -121,7 +121,7 @@ extension Sandbox {
         let log = try await gitlab.upload(Data("one\ntwo\n".utf8), name: "журнал.log", type: "text/plain", to: home)
         #expect(picture.markdown.hasPrefix("![") && log.markdown.hasPrefix("[") && !log.markdown.hasPrefix("!["))
         let issue = try await gitlab.get(Calls.createIssue(home, title: "A picture from the phone", description: picture.markdown, [:]))
-        let note = try await gitlab.get(Calls.comment(.issue(home, issue.iid), log.markdown))
+        let note = try #require(await gitlab.get(Calls.comment(.issue(home, issue.iid), log.markdown)).thing)
         #expect(note.body == log.markdown)
         // and comes back the way screens ask for it
         let page = try #require(URL(string: gitlab.instance.url.absoluteString + (picture.fullPath ?? "")))
@@ -379,5 +379,32 @@ extension Sandbox {
         #expect(try Data(contentsOf: tar).count > 1024)
         try await gitlab.run(Calls.deleteTag(project, "v-\(name)"))
         try await gitlab.run(Calls.deleteBranch(project, name))
+    }
+}
+
+/// Comments that do something, and what a free GitLab says of the things only a paid one has.
+extension Sandbox {
+    @Test func aCommentOfCommands() async throws {
+        let path = try await gitlab.get(Calls.project(project)).pathWithNamespace, me = try await gitlab.get(Calls.me).username
+        let issue = try await gitlab.get(Calls.createIssue(project, title: "Said and done", description: "", [:])), on = Calls.Subject.issue(project, issue.iid)
+        let actions = await gitlab.quickActions(on, path: path)
+        #expect(actions.first { $0.name == "assign" }?.takes == .person && actions.contains { $0.name == "close" } && !actions.contains { $0.name == "reopen" })
+        // nothing but commands: the server answers with what they did, and there is no comment
+        #expect(try await gitlab.get(Calls.comment(on, "/assign @\(me)\n/estimate 1h")).words?.isEmpty == false)
+        #expect(try await gitlab.get(Calls.discuss(on, "/spend 10m", at: nil)).words?.isEmpty == false)
+        #expect(try await gitlab.get(Calls.comment(on, "done\n/close")).thing?.body == "done")
+        let now = try #require(await gitlab.get(Calls.issue(project, issue.iid)).first)
+        #expect(now.assignees?.map(\.username) == [me] && now.timeStats?.timeEstimate == 3600 && now.timeStats?.totalTimeSpent == 600 && now.state == "closed")
+        #expect(await gitlab.quickActions(on, path: path).contains { $0.name == "reopen" })
+        let standing = try await gitlab.standing(path, issue.iid)
+        #expect(standing.isEmpty || !standing.statuses.isEmpty || standing.iterates)
+        try await gitlab.run(Calls.delete(project, issue: issue.iid))
+    }
+
+    @Test func theOnlyValueStream() async throws {
+        let path = try await gitlab.get(Calls.project(project)).pathWithNamespace, space = Space.project(project)
+        let stream = try #require(await gitlab.valueStreams(in: space, path: path).first)
+        #expect(stream.stages.compactMap(\.known).count == stream.stages.count && stream.stages.count > 4)
+        #expect(try await gitlab.pace(of: stream, in: space, path: path, .year).count == stream.stages.count)
     }
 }

@@ -21,6 +21,9 @@ public enum Place: Sendable, Hashable, Codable {
     case milestones(Space)
     /// By its number inside the project or the group, as in addresses.
     case milestone(Space, Int)
+    case iterations(Space)
+    /// By its number over the whole server: that is what stands in its address.
+    case iteration(Space, Int)
     /// A page of a wiki; without one, all of them.
     case wiki(Space, String?)
     /// Without a project: the person's own.
@@ -181,9 +184,12 @@ public enum Place: Sendable, Hashable, Codable {
     /// Pages that a project and a group both have.
     private static func shared(_ space: Space, _ rest: [String], _ fragment: String?) -> Place? {
         let number = rest.count > 1 ? Int(rest[1]) : nil
-        switch rest.first {
+        let what = rest.first
+        switch what {
         case "boards": return rest.count == 1 ? .board(space, nil) : number.map { .board(space, $0) }
         case "milestones": return rest.count == 1 ? .milestones(space) : number.map { .milestone(space, $0) }
+        // a cadence is only a name over its iterations; `inherited` is one of a group, seen from its project
+        case "iterations", "cadences": return rest.count == 1 || rest.count == 2 && what == "cadences" ? .iterations(space) : rest.last { Int($0) != nil }.flatMap { Int($0) }.map { .iteration(space, $0) } ?? .iterations(space)
         case "wikis":
             guard rest.count > 1, rest[1] != "pages" else { return .wiki(space, nil) }
             return ["uploads", "-"].contains(rest[1]) || rest.last == "history" ? nil : .wiki(space, rest.dropFirst().joined(separator: "/"))

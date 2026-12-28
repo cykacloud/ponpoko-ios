@@ -311,3 +311,85 @@ extension DemoTests {
         #expect(try await gitlab.talks().count == 1)
     }
 }
+
+/// What a paid GitLab adds, and comments that do something.
+extension DemoTests {
+    private var home: Space { .project(sky) }
+
+    @Test func plansAnIssue() async throws {
+        let path = "hoshi/planetarium"
+        var one = try await gitlab.standing(path, 31)
+        #expect(one.status?.name == "In progress" && one.status?.kind == .going && one.statuses.map(\.kind) == [.planned, .going, .going, .done, .cancelled])
+        #expect(one.iterates && one.iteration?.state == "current" && one.iteration?.title == nil && one.iteration?.cadence?.title == "Sky team")
+        try await gitlab.set(one, status: one.statuses[3])
+        #expect(try await gitlab.get(Calls.issue(sky, 31)).first?.state == "closed")
+        let turns = try await gitlab.iterations(in: home, path: path, state: "opened").items
+        #expect(turns.map(\.state) == ["current", "upcoming", "upcoming"])
+        try await gitlab.set(one, iteration: turns[1])
+        one = try await gitlab.standing(path, 31)
+        #expect(one.status?.name == "Done" && one.iteration == turns[1])
+        try await gitlab.set(one, iteration: nil)
+        #expect(try await gitlab.standing(path, 31).iteration == nil)
+        #expect(try await gitlab.iterations(in: .group("hoshi"), path: "hoshi", state: "closed").items.count == 2)
+        #expect(try await gitlab.iteration(in: home, path: path, 704) == turns[1])
+        var filter = IssueFilter()
+        filter.iteration = .one(turns[1])
+        #expect(try await gitlab.page(Calls.issues(in: home, filter)).items.map(\.iid).sorted() == [92, 96, 98, 105])
+        filter.iteration = .current
+        #expect(try await gitlab.page(Calls.issues(in: home, filter)).items.count == 4 && filter.count == 1)
+    }
+
+    @Test func measuresAValueStream() async throws {
+        let streams = try await gitlab.valueStreams(in: home, path: "hoshi/planetarium")
+        #expect(streams.map(\.stages.count) == [6, 2] && streams[0].stages[0].known == "issue" && streams[0].stages[0].from == "Issue created")
+        let pace = try await gitlab.pace(of: streams[1], in: home, path: "hoshi/planetarium", .month)
+        #expect(pace.map(\.id) == streams[1].stages.map(\.id) && pace[1].usual?.now == 58_300 && pace[1].usual?.before == 91_000)
+        let went = try await gitlab.passed(streams[1].stages[1], of: streams[1], in: home, path: "hoshi/planetarium", .year).items
+        #expect(went.count == 6 && went[0].merges && went[0].seconds > went[1].seconds)
+    }
+
+    @Test func obeysAComment() async throws {
+        let on = Calls.Subject.issue(sky, 95), before = try await gitlab.all(Calls.discussions(on)).count
+        #expect(try await gitlab.get(Calls.comment(on, "/assign @mika\n/label ~\"priority::high\" ~next\n/close")).words?.isEmpty == false)
+        let one = try #require(await gitlab.get(Calls.issue(sky, 95)).first)
+        #expect(one.assignees?.map(\.username) == ["sora", "mika"] && one.labels?.count == 3 && one.state == "closed")
+        #expect(try await gitlab.all(Calls.discussions(on)).count == before)
+        let note = try await gitlab.get(Calls.comment(on, "Back again\n/reopen")).thing
+        #expect(note?.body == "Back again")
+        #expect(await gitlab.quickActions(on, path: "hoshi/planetarium").contains { $0.name == "close" })
+        #expect(await gitlab.quickActions(.epic("hoshi", id: 1, iid: 1), path: "hoshi").contains { $0.name == "label" && $0.takes == .label })
+    }
+}
+
+/// What is offered while something is being written.
+@Suite struct UnfinishedTests {
+    let actions = QuickAction.usual(.issue("a/b", 1)) + [QuickAction("status", "\"status\""), QuickAction("iteration", "*iteration:<iteration ID>")]
+    private func at(_ text: String) -> Unfinished? { Unfinished(in: text, at: (text as NSString).length, actions: actions) }
+
+    @Test func seesWhatIsBegun() {
+        #expect(at("/")?.kind == .command && at("/as")?.word == "as")
+        #expect(at("Hello\n/as")?.range == NSRange(location: 6, length: 3))
+        #expect(at("ask @so")?.kind == .person && at("ask @so")?.range == NSRange(location: 4, length: 3))
+        #expect(at("/assign ")?.kind == .person && at("/assign ")?.range.length == 0 && at("/assign mi")?.word == "mi")
+        #expect(at("/assign @sora ")?.kind == .person && at("/reviewer @") == at("/reviewer @"))
+        #expect(at("/label ~\"good fi")?.word == "good fi" && at("/label ~\"good fi")?.range == NSRange(location: 7, length: 9))
+        #expect(at("/labels ~")?.kind == .label && at("/milestone 3")?.kind == .milestone)
+        #expect(at("/status in pro")?.kind == .status && at("/status in pro")?.word == "in pro" && at("/iteration ")?.kind == .iteration)
+        #expect(at("see ~bug")?.kind == .label && at("in %3")?.kind == .milestone && at("Привет, @ми")?.range == NSRange(location: 8, length: 3))
+    }
+
+    @Test func staysSilent() {
+        for text in ["", "plain words", "a/b", "me@example", "about ~", "100%", "/title New", "/close ", "```\n/as", "```\n@so", "`@so", "see `~x"] { #expect(at(text) == nil, "\(text)") }
+        #expect(at("```\nx\n```\n@so")?.kind == .person)
+        // in the middle of a word
+        #expect(Unfinished(in: "@sora", at: 3, actions: actions) == nil)
+    }
+
+    @Test func writesNames() {
+        #expect(Unfinished.quoted("~", "bug") == "~bug" && Unfinished.quoted("~", "good first issue") == "~\"good first issue\"" && Unfinished.quoted("%", "42") == "%\"42\"")
+    }
+
+    @Test func plainWordsOfAnEvent() {
+        #expect(GitLab.words("<p><span class=\"x\">a &amp; b</span> label <a href=\"\">was</a> added</p>") == "a & b label was added")
+    }
+}
