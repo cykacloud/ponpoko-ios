@@ -24,5 +24,9 @@
   "todo.unmergeable": "Не вливается",
   "todo.train": "Снято с очереди на слияние",
   "todo.marked": "Добавлено вами",
-  "todo.access": "Просит доступ"
+  "todo.access": "Просит доступ",
+  "inbox.everybody": "Все аккаунты",
+  "inbox.allDoneEverybody": "На всех аккаунтах, что здесь показаны.",
+  "inbox.other": "Переключит аккаунт",
+  "inbox.of": "Аккаунт {name}"
 }

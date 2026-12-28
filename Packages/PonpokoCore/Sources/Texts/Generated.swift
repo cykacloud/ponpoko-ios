@@ -1301,6 +1301,8 @@ extension T {
     public static var inboxAllDoneAsk: String { say("inbox.allDoneAsk") }
     /// The inbox is empty
     public static var inboxAllDoneDone: String { say("inbox.allDoneDone") }
+    /// On every account shown here.
+    public static var inboxAllDoneEverybody: String { say("inbox.allDoneEverybody") }
     /// Assigned
     public static var inboxAssigned: String { say("inbox.assigned") }
     /// Failures
@@ -1313,10 +1315,16 @@ extension T {
     public static var inboxEmptyDone: String { say("inbox.emptyDone") }
     /// Mentions, reviews and assignments will show up here.
     public static var inboxEmptyText: String { say("inbox.emptyText") }
+    /// All accounts
+    public static var inboxEverybody: String { say("inbox.everybody") }
     /// Mark as done
     public static var inboxMarkDone: String { say("inbox.markDone") }
     /// Mentions
     public static var inboxMentions: String { say("inbox.mentions") }
+    /// Account {name}
+    public static func inboxOf(name: String) -> String { say("inbox.of", ["name": name]) }
+    /// Switches the account
+    public static var inboxOther: String { say("inbox.other") }
     /// Reviews
     public static var inboxReviews: String { say("inbox.reviews") }
     /// Done

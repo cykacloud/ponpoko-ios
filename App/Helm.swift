@@ -57,7 +57,7 @@ final class Helm {
     var page: URL? { router.here?.address(on: session.instance) }
     var canGoBack: Bool { !router.path.isEmpty || router.chosen != nil }
 
-    func refresh() { session.changes += 1; Task { await session.count(); await work.refresh() } }
+    func refresh() { session.changes += 1; Task { await work.count(); await work.refresh() } }
 
     /// False when the door is of another account: its screens come in place of these.
     func enter(_ door: Door) -> Bool {

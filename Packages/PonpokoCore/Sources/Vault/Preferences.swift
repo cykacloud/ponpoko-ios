@@ -65,6 +65,8 @@ public struct Preferences: Codable, Sendable, Hashable {
     // what the app does by itself
     /// `28 Dec, 14:03` instead of `3 hr. ago`.
     public var exactDates = false
+    /// The inbox shows what waits on every account, and not only on the open one.
+    public var allInboxes = false
     public var pictures = Pictures.always
     /// Pages the app has no screen for open over it, not in the browser.
     public var staysInside = false
@@ -86,7 +88,7 @@ public struct Preferences: Codable, Sendable, Hashable {
 
     enum CodingKeys: String, CodingKey {
         case look, accent, glow, density, haptics, codeTheme, codeFace, codeSize, codeWraps, ligatures, tabs, cards, start, leading, trailing, locked, icon, known, notifies, thinks, news, badge, following, searchable, shows, folds
-        case splits, distinct, ownThemes, indent, invisibles, numbers, exactDates, pictures, staysInside, squash, removesBranch
+        case splits, distinct, ownThemes, indent, invisibles, numbers, exactDates, allInboxes, pictures, staysInside, squash, removesBranch
     }
 
     public init(from decoder: any Decoder) throws {
@@ -97,7 +99,7 @@ public struct Preferences: Codable, Sendable, Hashable {
         read(.start, &start); read(.leading, &leading); read(.trailing, &trailing); read(.locked, &locked)
         read(.notifies, &notifies); read(.badge, &badge); read(.following, &following); read(.searchable, &searchable); read(.thinks, &thinks); read(.shows, &shows); read(.folds, &folds)
         read(.splits, &splits); read(.distinct, &distinct); read(.ownThemes, &ownThemes); read(.indent, &indent); read(.invisibles, &invisibles); read(.numbers, &numbers)
-        read(.exactDates, &exactDates); read(.pictures, &pictures); read(.staysInside, &staysInside); read(.squash, &squash); read(.removesBranch, &removesBranch)
+        read(.exactDates, &exactDates); read(.allInboxes, &allInboxes); read(.pictures, &pictures); read(.staysInside, &staysInside); read(.squash, &squash); read(.removesBranch, &removesBranch)
         if let raw = try? c.decode([String].self, forKey: .news) { news = Self.unique(raw.compactMap(Todo.Kind.init(rawValue:))) }
         icon = try? c.decodeIfPresent(String.self, forKey: .icon)
         // a list keeps the entries this version knows

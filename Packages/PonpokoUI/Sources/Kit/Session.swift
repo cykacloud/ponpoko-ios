@@ -120,9 +120,12 @@ public final class Workspace {
     public var notice: Notice?
     /// Where a link, a widget, a notification or Siri wants to go. The open screen takes it from here.
     public var door: Door?
+    /// The section the next account is to be opened on.
+    public var lands: Preferences.Place?
     /// Somebody asked to add an account from a place that has no sheet for it.
     public var addsAccount = false
 
+    @ObservationIgnored private var sides: [UUID: Session] = [:]
     @ObservationIgnored public let cache: Cache?
     @ObservationIgnored private let folder: URL
     @ObservationIgnored private let bookShelf: Shelf<AccountBook>
@@ -177,7 +180,7 @@ public final class Workspace {
     // MARK: accounts
 
     public func gitlab(for account: Account) -> GitLab? {
-        if account.demo { return GitLab(account.instance, credential: nil, transport: Demo.shared) }
+        if account.demo { return GitLab(account.instance, credential: nil, transport: account.instance == Demo.instance ? Demo.shared : Demo.neighbour) }
         guard let credential = keychain.credential(for: account.id) else { return nil }
         return GitLab(account.instance, credential: credential, kept: Kept(keychain, account.id, folder: common?.folder))
     }
@@ -185,11 +188,34 @@ public final class Workspace {
     public func open(_ account: Account?) {
         session?.desk.save()
         guard let account else { session = nil; return }
-        let gitlab = gitlab(for: account)
-        session = Session(account, gitlab: gitlab ?? GitLab(account.instance, credential: nil), cache: cache, folder: folder, common: common)
-        // the Keychain was wiped, or the app came from a backup: the account stays, and its token is asked for again
-        session?.signedOut = gitlab == nil
+        sides[account.id] = nil
+        session = made(account)
         if book.current != account.id { book.current = account.id; save() }
+    }
+
+    private func made(_ account: Account) -> Session {
+        let gitlab = gitlab(for: account)
+        let session = Session(account, gitlab: gitlab ?? GitLab(account.instance, credential: nil), cache: cache, folder: folder, common: common)
+        // the Keychain was wiped, or the app came from a backup: the account stays, and its token is asked for again
+        session.signedOut = gitlab == nil
+        return session
+    }
+
+    /// The open account and all the others, each ready to be asked: for what shows them together.
+    public var everybody: [Session] {
+        guard let session else { return [] }
+        return [session] + book.accounts.filter { $0.id != session.id }.map { a in
+            if let known = sides[a.id], known.account == a { return known }
+            let new = made(a)
+            sides[a.id] = new
+            return new
+        }
+    }
+
+    /// How many to-dos wait where the inbox looks.
+    public var waiting: Int { preferences.allInboxes ? everybody.reduce(0) { $0 + $1.waiting } : session?.waiting ?? 0 }
+    public func count() async {
+        await withTaskGroup { group in for one in (preferences.allInboxes ? everybody : [session].compactMap(\.self)) { group.addTask { await one.count() } } }
     }
 
     /// Checks the credential on its server, then keeps it.
@@ -207,6 +233,21 @@ public final class Workspace {
         open(account)
     }
 
+    #if DEBUG
+    /// A second made-up account, for what shows several of them.
+    public func enterNeighbour() {
+        let open = session?.account
+        _ = book.add(Account(instance: Demo.neighbouring, user: Demo.me, server: Demo.server, demo: true))
+        save()
+        self.open(open)
+    }
+    public func leaveNeighbour() {
+        guard let other = book.accounts.first(where: { $0.instance == Demo.neighbouring }) else { return }
+        preferences.allInboxes = false
+        leave(other)
+    }
+    #endif
+
     public func enterDemo() {
         let account = book.add(Account(instance: Demo.instance, user: Demo.me, server: Demo.server, demo: true))
         save()
@@ -219,6 +260,7 @@ public final class Workspace {
         }
         keychain.remove(account.id)
         if let cache { Task { await cache.forget(account.id) } }
+        sides[account.id] = nil
         Session.desk(account.id, in: folder).remove()
         Session.post(account.id, in: folder).remove()
         Session.grounds(account.id, in: folder).remove()

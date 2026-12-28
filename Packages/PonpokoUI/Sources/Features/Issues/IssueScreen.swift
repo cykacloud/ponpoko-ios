@@ -166,7 +166,7 @@ public struct IssueScreen: View {
                 if easel.mayAdd { Menu { AddDesignButtons(easel: easel) } label: { Label(T.designAdd, .photo) } }
                 Divider()
                 Button { Task { await follow(issue.subscribed != true) } } label: { Label(issue.subscribed == true ? T.issueUnfollow : T.issueFollow, .bell) }
-                Button { Task { await work.act(T.issueTodoDone) { _ = try await session.gitlab.run(Calls.todo(project, issue: iid)) }; await session.count() } } label: { Label(T.issueTodo, .checkbox) }
+                Button { Task { await work.act(T.issueTodoDone) { _ = try await session.gitlab.run(Calls.todo(project, issue: iid)) }; await work.count() } } label: { Label(T.issueTodo, .checkbox) }
                 Button { Task { await set(["confidential": .bool(issue.confidential != true)]) } } label: { Label(issue.confidential == true ? T.issueMakePublic : T.issueMakeConfidential, issue.confidential == true ? .eye : .eyeOff) }
                 Divider()
                 Button { sheet = .move } label: { Label(T.issueMove, .move) }

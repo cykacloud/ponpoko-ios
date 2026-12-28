@@ -53,6 +53,7 @@ struct Root: View {
             #if DEBUG
             invitation = Launch.value("-add").flatMap(URL.init).flatMap(Invitation.init)
             if Launch.arguments.contains("-demo"), work.session?.account.demo != true { work.enterDemo() }
+            if Launch.arguments.contains("-neighbour") { work.preferences.allInboxes = true; work.enterNeighbour() } else if Launch.arguments.contains("-demo") { work.leaveNeighbour() }
             // a run against a real server: SIMCTL_CHILD_PONPOKO_URL and SIMCTL_CHILD_PONPOKO_TOKEN, never as arguments
             let environment = ProcessInfo.processInfo.environment
             if let address = environment["PONPOKO_URL"], let token = environment["PONPOKO_TOKEN"], let instance = try? Instance(typed: address) {
@@ -86,7 +87,7 @@ struct Main: View {
         TabView(selection: $helm.tab) {
             ForEach(helm.places, id: \.self) { place in
                 SwiftUI.Tab(value: Helm.Tab.place(place)) { Way(helm.router(.place(place)), list: place.isList ? place : nil) { Destination.section(place) } } label: { Label { Text(place.title) } icon: { Image(icon: place.icon) } }
-                    .badge(place == .inbox ? session.waiting : 0)
+                    .badge(place == .inbox ? work.waiting : 0)
             }
             SwiftUI.Tab(value: Helm.Tab.search, role: .search) { Way(helm.router(.search)) { SearchScreen() } } label: { Label { Text(T.searchTitle) } icon: { Image(icon: .search) } }
         }
@@ -133,8 +134,11 @@ struct Main: View {
 
     private func start() {
         if windows { helm.newWindow = { openWindow(id: Door.window) }; helm.openWindow = { openWindow(id: Door.window, value: $0.url) } }
+        if let place = work.lands { work.lands = nil; if helm.places.contains(place) { helm.tab = .place(place) } }
         enter()
         #if DEBUG
+        guard !Launch.used else { return }
+        Launch.used = true
         if Launch.arguments.contains("-changed") { changeSomething() }
         if Launch.value("-sheet") == "changes" { helm.showsChanges = true }
         if let name = Launch.value("-section") {

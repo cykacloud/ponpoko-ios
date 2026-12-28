@@ -76,5 +76,17 @@
   },
   "todo.access": {
     "about": "Under a person's name: what they did"
+  },
+  "inbox.everybody": {
+    "about": "A choice in the menu: to-dos of every account"
+  },
+  "inbox.allDoneEverybody": {
+    "about": "Under the question about marking all as done, when several accounts are shown"
+  },
+  "inbox.other": {
+    "about": "VoiceOver: what a tap does with a to-do of another account"
+  },
+  "inbox.of": {
+    "about": "VoiceOver: whose to-do it is"
   }
 }

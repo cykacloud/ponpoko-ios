@@ -24,5 +24,9 @@
   "todo.unmergeable": "Can't be merged",
   "todo.train": "Removed from the merge train",
   "todo.marked": "You added it yourself",
-  "todo.access": "Asks for access"
+  "todo.access": "Asks for access",
+  "inbox.everybody": "All accounts",
+  "inbox.allDoneEverybody": "On every account shown here.",
+  "inbox.other": "Switches the account",
+  "inbox.of": "Account {name}"
 }

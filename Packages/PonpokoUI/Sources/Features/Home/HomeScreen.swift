@@ -58,7 +58,7 @@ public struct HomeScreen: View {
         let cards = Set(work.preferences.cards), me = session.me.id
         async let a: Void = reviews.load("reviews", session) { try await $0.reviews() }
         async let b: Void = pulses.load("pulses", session) { try await $0.pulses(30) }
-        async let c: Void = session.count()
+        async let c: Void = work.count()
         async let d: Void = cards.contains(.projects) ? projects.load("home projects", session) { try await $0.page(Calls.projects(.mine), 1, size: 12).items } : ()
         async let e: Void = cards.contains(.issues) || cards.contains(.attention) ? issues.load("home issues", session) { try await $0.page(Calls.issues(.assigned, IssueFilter()), 1, size: 20).items } : ()
         async let f: Void = cards.contains(.activity) ? events.load("home week", session) { try await $0.page(Calls.events(of: me), 1, size: 3).items } : ()
@@ -89,7 +89,7 @@ public struct HomeScreen: View {
         return Grid(horizontalSpacing: 12, verticalSpacing: 12) {
             GridRow {
                 Tile(T.reviewsToReview, .eye, reviews.value?.toReview.count, .indigo) { sections?(.reviews) }
-                Tile(T.inboxTitle, .inboxFull, session.waiting, .blue) { sections?(.inbox) }
+                Tile(T.inboxTitle, .inboxFull, work.waiting, .blue) { sections?(.inbox) }
             }
             GridRow {
                 Tile(T.homeFailed, .x, failed, (failed ?? 0) > 0 ? .red : .gray) { sections?(.pipelines) }

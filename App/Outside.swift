@@ -49,7 +49,7 @@ final class Delegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterD
             UIApplicationShortcutItem(type: door.url.absoluteString, localizedTitle: title, localizedSubtitle: subtitle, icon: UIApplicationShortcutIcon(systemImageName: icon.symbol))
         }
         UIApplication.shared.shortcutItems = [
-            item(.section(.inbox, account: nil), T.inboxTitle, .inboxFull, session.waiting > 0 ? String(session.waiting) : nil), item(.section(.reviews, account: nil), T.reviewsTitle, .gitMerge),
+            item(.section(.inbox, account: nil), T.inboxTitle, .inboxFull, work.waiting > 0 ? String(work.waiting) : nil), item(.section(.reviews, account: nil), T.reviewsTitle, .gitMerge),
             item(.search, T.searchTitle, .search),
         ] + (session.canWrite ? [item(.newIssue, T.widgetsNew, .edit)] : [])
     }

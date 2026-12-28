@@ -7,6 +7,9 @@ import Synchronization
 public final class Demo: Transport {
     public static let shared = Demo()
     public static let instance = Instance(url: URL(string: "https://gitlab.example")!)
+    /// The same world on another server, where only a few to-dos wait: for what shows several accounts at once.
+    public static let neighbour = Demo(at: "git.example.org")
+    public static let neighbouring = Instance(url: URL(string: "https://git.example.org")!)
     public static let server = Server(version: "19.7.0-ee", enterprise: true, scopes: ["api"], admin: true, duo: true)
     public static var me: User { shared.world.withLock { w in try! GitLab.read(User.self, from: JSONSerialization.data(withJSONObject: w.person(w.me))) } }
 
@@ -19,9 +22,12 @@ public final class Demo: Transport {
     /// A server is never instant; tests don't wait.
     private let delay: Duration
 
-    public init(delay: Duration = .milliseconds(180), now: Date = .now) {
-        let data = try! Data(contentsOf: Bundle.module.url(forResource: "world", withExtension: "json")!)
-        world = Mutex(World(try! JSONSerialization.jsonObject(with: data) as! [String: Any], now: now))
+    public init(at host: String? = nil, delay: Duration = .milliseconds(180), now: Date = .now) {
+        var data = try! Data(contentsOf: Bundle.module.url(forResource: "world", withExtension: "json")!)
+        if let host { data = Data(String(decoding: data, as: UTF8.self).replacing("gitlab.example", with: host).utf8) }
+        var all = try! JSONSerialization.jsonObject(with: data) as! [String: Any]
+        if host != nil { all["todos"] = (all["todos"] as! [[String: Any]]).filter { [4, 6].contains($0["id"] as? Int) } }
+        world = Mutex(World(all, now: now))
         self.delay = delay
     }
 

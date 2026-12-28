@@ -59,6 +59,8 @@ extension Invitation: @retroactive Identifiable { public var id: String { instan
 /// Arguments for scripts/shots.sh: a screen to stand on, without a finger.
 enum Launch {
     static let arguments = ProcessInfo.processInfo.arguments
+    /// They are for the first screen only, and not for every account that is opened later.
+    static var used = false
     static func value(_ name: String) -> String? { arguments.firstIndex(of: name).flatMap { arguments.indices.contains($0 + 1) ? arguments[$0 + 1] : nil } }
 
     static func prepare() {

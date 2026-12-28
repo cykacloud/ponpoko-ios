@@ -83,4 +83,22 @@ final class ListTaps: Taps {
         button.tap()
         sleep(1)
     }
+
+    /// To-dos of two accounts in one list; one of the other account opens with its account, over the same list.
+    func testAllInboxes() {
+        start("-neighbour", "-section", "inbox")
+        let other = app.buttons.matching(NSPredicate(format: "label CONTAINS 'git.example.org'"))
+        XCTAssert(other.firstMatch.waitForExistence(timeout: 10))
+        shot("both")
+        app.buttons["More"].firstMatch.tap()
+        see("All accounts")
+        shot("menu")
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.95)).tap()
+        other.firstMatch.tap()
+        see("Changes", within: 10)
+        shot("page")
+        back()
+        XCTAssert(app.buttons.matching(NSPredicate(format: "label CONTAINS 'gitlab.example'")).firstMatch.waitForExistence(timeout: 10))
+        shot("back")
+    }
 }
