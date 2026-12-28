@@ -1,5 +1,6 @@
 import Assistant
 import Code
+import CoreSpotlight
 import Delivery
 import Design
 import GitLabAPI
@@ -27,11 +28,14 @@ import Wiki
 /// Who is here: nobody yet, or somebody whose GitLab is open.
 struct Root: View {
     @Environment(Workspace.self) private var work
+    /// Where this window has been asked to go.
+    @State var door: Door?
+    @State private var invitation: Invitation?
 
     var body: some View {
         ZStack {
             if let session = work.session {
-                Main()
+                Main(session, work, door: $door)
                     .environment(session)
                     // another account is another set of screens
                     .id(session.id)
@@ -39,8 +43,15 @@ struct Root: View {
         }
         .background { Notices() }
         .background { Lock() }
+        .onOpenURL(perform: open)
+        .onContinueUserActivity(CSSearchableItemActionType) { if let id = $0.userInfo?[CSSearchableItemActivityIdentifier] as? String, let url = URL(string: id) { open(url) } }
+        .onContinueUserActivity(Door.activity) { if let url = $0.webpageURL { door = .page(url, account: nil) } }
+        .sheet(item: $invitation) { i in
+            NavigationStack { SignInScreen(i) { invitation = nil }.toolbar { ToolbarItem(placement: .cancellationAction) { CloseButton() } } }.environment(work)
+        }
         .task {
             #if DEBUG
+            invitation = Launch.value("-add").flatMap(URL.init).flatMap(Invitation.init)
             if Launch.arguments.contains("-demo"), work.session?.account.demo != true { work.enterDemo() }
             // a run against a real server: SIMCTL_CHILD_PONPOKO_URL and SIMCTL_CHILD_PONPOKO_TOKEN, never as arguments
             let environment = ProcessInfo.processInfo.environment
@@ -50,58 +61,57 @@ struct Root: View {
             #endif
         }
     }
+
+    /// `ponpoko://add?url=…` brings an instance; the rest are doors into the app.
+    private func open(_ url: URL) { if let i = Invitation(url) { invitation = i } else if let to = Door(url) { door = to } }
 }
 
 struct Main: View {
-    enum Tab: Hashable { case place(Preferences.Place), search }
-    /// A section in a sheet of its own.
-    struct Over: Identifiable { let id = UUID(); let place: Preferences.Place; let router = Router() }
-
     @Environment(Workspace.self) private var work
     @Environment(Session.self) private var session
     @Environment(\.horizontalSizeClass) private var width
     @Environment(\.scenePhase) private var phase
-    @State private var tab = Tab.place(.home)
-    @State private var routers: [Tab: Router] = [:]
-    @State private var over: Over?
-    @State private var showsChanges = false
-    @State private var writesIssue = false
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.supportsMultipleWindows) private var windows
+    @Binding private var door: Door?
+    @State private var helm: Helm
     #if DEBUG
     @State private var asksQuestion = false
     #endif
 
-    // a phone has room for the chosen four; the sidebar of an iPad shows everything
-    private var places: [Preferences.Place] {
-        // a tab chosen on one server may be of no use on another
-        let offers = session.offers, chosen = work.preferences.tabs.filter(offers.contains)
-        return width == .regular || chosen.isEmpty ? chosen + offers.filter { !chosen.contains($0) } : chosen
-    }
+    init(_ session: Session, _ work: Workspace, door: Binding<Door?>) { _door = door; _helm = State(initialValue: Helm(session, work)) }
 
     var body: some View {
-        TabView(selection: $tab) {
-            ForEach(places, id: \.self) { place in
-                SwiftUI.Tab(value: Tab.place(place)) { way(.place(place)) { Destination.section(place) } } label: { Label { Text(place.title) } icon: { Image(icon: place.icon) } }
+        @Bindable var helm = helm
+        TabView(selection: $helm.tab) {
+            ForEach(helm.places, id: \.self) { place in
+                SwiftUI.Tab(value: Helm.Tab.place(place)) { Way(helm.router(.place(place)), list: place.isList ? place : nil) { Destination.section(place) } } label: { Label { Text(place.title) } icon: { Image(icon: place.icon) } }
                     .badge(place == .inbox ? session.waiting : 0)
             }
-            SwiftUI.Tab(value: Tab.search, role: .search) { way(.search) { SearchScreen() } } label: { Label { Text(T.searchTitle) } icon: { Image(icon: .search) } }
+            SwiftUI.Tab(value: Helm.Tab.search, role: .search) { Way(helm.router(.search)) { SearchScreen() } } label: { Label { Text(T.searchTitle) } icon: { Image(icon: .search) } }
         }
         .tabViewStyle(.sidebarAdaptable)
         .tabBarMinimizeBehavior(work.preferences.folds ? .onScrollDown : .never)
-        .modifier(ChangesBar(count: session.desk.count) { showsChanges = true })
-        .sheet(isPresented: $showsChanges) { ChangesSheet { router(tab).open($0) } }
-        .sheet(isPresented: $writesIssue) { NewIssue(project: nil) { router(tab).open(.issue(ProjectID(path: $0.path), $0.iid)) } }
+        .modifier(ChangesBar(count: session.desk.count) { helm.showsChanges = true })
+        .overlay { if helm.seeks { Palette(helm.commands, here: helm.router.here) { helm.router.open($0) } close: { withAnimation(.snappy(duration: 0.2)) { helm.seeks = false } } } }
+        .sheet(isPresented: $helm.showsChanges) { ChangesSheet { helm.router.open($0) } }
+        .sheet(isPresented: $helm.writesIssue) { NewIssue(project: nil) { helm.router.open(.issue(ProjectID(path: $0.path), $0.iid)) } }
         #if DEBUG
         .sheet(isPresented: $asksQuestion) { QuestionEditor(session.questions.first) }
         #endif
         .environment(\.destinations, Destination.all)
-        .environment(\.sections, Sections(show))
+        .environment(\.sections, Sections(helm.show))
+        .environment(\.commands, Told { helm.commands })
+        .focusedSceneValue(\.helm, helm)
         .sheet(isPresented: Bindable(work).addsAccount) { AddAccount() }
-        .sheet(item: $over) { over in
+        .sheet(item: $helm.over) { over in
             // the large title stands where a sheet has its cross, and the system would fold the cross into a menu
-            Way(over.router) { Destination.section(over.place).toolbar { ToolbarItem(placement: .topBarTrailing) { CloseButton() } } }
+            Way(over.router) { Destination.section(over.place, page: over.page).toolbar { ToolbarItem(placement: .topBarTrailing) { CloseButton() } } }
                 .environment(\.destinations, Destination.all)
         }
+        .onChange(of: width, initial: true) { helm.isWide = width == .regular }
         .onAppear(perform: start)
+        .onChange(of: door) { enter() }
         .onChange(of: work.door) { enter() }
         .task { await work.refresh() }
         // what was written without a connection goes out with the first one
@@ -110,56 +120,31 @@ struct Main: View {
             let sent = await session.post.send()
             if sent > 0 { session.changes += 1; work.notice = Notice(T.postSent(count: sent), .send, .good) }
         }
-        .onChange(of: phase) { if phase != .active { session.desk.save() } }
+        .onChange(of: phase, initial: true) { if phase == .active { Front.shared.helm = helm } else { session.desk.save() } }
     }
 
-    private func router(_ tab: Tab) -> Router { routers[tab] ?? Router() }
-    private func way(_ tab: Tab, @ViewBuilder _ root: () -> some View) -> some View { Way(router(tab)) { root() } }
-
-    private func show(_ place: Preferences.Place) {
-        // the person and the settings come over whatever is open, as an account does in the App Store
-        if places.contains(place) { tab = .place(place) } else if place == .settings || place == .profile { over = Over(place: place) } else { router(tab).open(place) }
-    }
-
-    /// Goes where a link, a widget, a notification or Siri has asked to.
+    /// Goes where this window was asked to, or where a widget, a notification or Siri has asked the app.
     private func enter() {
-        guard let door = work.door else { return }
-        func mine(_ account: UUID?) -> Bool {
-            guard let other = work.book.accounts.first(where: { $0.id == account }), other.id != session.id else { return true }
-            // its own screens come in place of these, and find the door still open
-            work.open(other)
-            return false
-        }
-        switch door {
-        case let .page(url, account):
-            let owner = account ?? ([session.account] + work.book.accounts).first { Place(url: url, on: $0.instance) != nil }?.id
-            guard mine(owner) else { return }
-            // what the app has no screen for opens where it does have one
-            if let place = Place(url: url, on: session.instance) { router(tab).open(place) } else if url.scheme?.hasPrefix("http") == true { UIApplication.shared.open(url) }
-        case let .section(place, account): guard mine(account) else { return }; show(place)
-        case .search: tab = .search
-        case .newIssue: writesIssue = true
-        case let .question(id, account): guard mine(account) else { return }; if let question = session.questions.first(where: { $0.id == id }) { router(tab).open(question) }
-        }
-        over = nil
-        work.door = nil
+        guard let to = door ?? work.door else { return }
+        // another account's screens come in place of these, and find the door still open
+        guard helm.enter(to) else { return }
+        if door != nil { door = nil } else { work.door = nil }
     }
 
     private func start() {
-        for t in Preferences.Place.allCases.map(Tab.place) + [.search] where routers[t] == nil { routers[t] = Router() }
-        let first = work.preferences.start
-        tab = .place(places.contains(first) ? first : places[0])
+        if windows { helm.newWindow = { openWindow(id: Door.window) }; helm.openWindow = { openWindow(id: Door.window, value: $0.url) } }
         enter()
         #if DEBUG
         if Launch.arguments.contains("-changed") { changeSomething() }
-        if Launch.value("-sheet") == "changes" { showsChanges = true }
+        if Launch.value("-sheet") == "changes" { helm.showsChanges = true }
         if let name = Launch.value("-section") {
-            if name == "search" { tab = .search } else if let p = Preferences.Place(rawValue: name) { show(p) }
+            if name == "search" { helm.tab = .search } else if let p = Preferences.Place(rawValue: name) { helm.show(p) }
         }
         if Launch.value("-sheet") == "query" { asksQuestion = true }
+        if Launch.value("-sheet") == "palette" { helm.seeks = true }
         if Launch.arguments.contains("-news") { Task { try? await Task.sleep(for: .seconds(4)); await work.courier.pretend(work) } }
         if let door = Launch.value("-door").flatMap(URL.init).flatMap(Door.init) { work.door = door }
-        if let address = Launch.value("-open"), let url = URL(string: address), let place = Place(url: url, on: session.instance) { router(tab).open(place) }
+        if let address = Launch.value("-open"), let url = URL(string: address), let place = Place(url: url, on: session.instance) { helm.router.open(place) }
         #endif
     }
 }
@@ -268,7 +253,8 @@ enum Destination {
         }
     }
 
-    @ViewBuilder static func section(_ place: Preferences.Place) -> some View {
+    /// `page` is one of the settings'.
+    @ViewBuilder static func section(_ place: Preferences.Place, page: SettingsPage? = nil) -> some View {
         switch place {
         case .home: HomeScreen()
         case .inbox: InboxScreen()
@@ -281,7 +267,7 @@ enum Destination {
         case .duo: DuoScreen(nil)
         case .admin: AdminScreen()
         case .profile: ProfileScreen { AddAccount(instance: $0) }
-        case .settings: SettingsScreen { AddAccount(instance: $0) }
+        case .settings: SettingsScreen(page) { AddAccount(instance: $0) }
         }
     }
 }

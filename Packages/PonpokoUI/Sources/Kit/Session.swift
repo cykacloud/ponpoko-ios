@@ -15,6 +15,8 @@ public nonisolated struct Grounds: Codable, Sendable, Equatable {
     public var open: Set<String>?
     public var pinned: [String] = []
     public var list: String?
+    /// Pages opened last.
+    public var visits: [Visit]?
     public init() {}
 }
 

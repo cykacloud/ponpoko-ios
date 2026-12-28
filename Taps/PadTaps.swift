@@ -1,0 +1,88 @@
+import XCTest
+
+/// What only a wide screen has: `scripts/taps.sh -d "Ponpoko iPad" PadTaps`.
+final class PadTaps: Taps {
+    override func setUp() async throws {
+        try await super.setUp()
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "for an iPad")
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    /// A list keeps its place while its pages change beside it, and what is open stays open as the iPad turns.
+    func testBeside() {
+        start("-section", "inbox")
+        see("Choose something in the list")
+        row("Draw the sky in tiles").tap()
+        see("An approval is needed")
+        shot("chosen")
+        tap("Commits")
+        gone("An approval is needed")
+        XCTAssert(row("Draw the sky in tiles").isHittable)
+        shot("deeper")
+        row("The compass drifts").tap()
+        see("Watch it wander")
+        shot("another")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        see("Watch it wander")
+        sleep(1)
+        shot("turned")
+        app.terminate()
+        start("-section", "projects")
+        tap("Mine")
+        row("Planetarium").tap()
+        gone("Choose something in the list")
+        shot("project")
+    }
+
+    /// Everything without a finger: sections by number, the palette, the page that is open, the way back.
+    func testKeys() {
+        start()
+        see("To review")
+        press("2") { self.find("Choose something in the list").exists }
+        palette()
+        shot("palette")
+        app.typeKey(.downArrow, modifierFlags: [])
+        app.typeKey(.downArrow, modifierFlags: [])
+        sleep(1)
+        shot("arrows")
+        press("k") { !self.field.exists }
+        palette("planet", go: false)
+        see("hoshi/planetarium")
+        sleep(1)
+        shot("found")
+        press("k") { !self.field.exists }
+        palette("hoshi/planetarium!214")
+        see("An approval is needed")
+        shot("opened")
+        // of the project that is open, by its number alone
+        palette("#92")
+        see("Watch it wander")
+        press("[") { self.find("An approval is needed").exists }
+        palette("dark appearance")
+        sleep(1)
+        shot("dark")
+        palette("automatic appearance")
+        press(",") { self.find("Swipes").exists }
+        shot("settings")
+    }
+
+    private var field: XCUIElement { app.textFields["Pages, projects, commands"] }
+    private func palette(_ text: String? = nil, go: Bool = true) {
+        press("k") { self.field.exists }
+        guard let text else { return }
+        field.typeText(text)
+        if go { sleep(1); field.typeText("\n"); XCTAssert(field.waitForNonExistence(timeout: 6)) }
+    }
+    /// The first key after a screen keyboard only tells a simulator that there is a real one.
+    private func press(_ key: String, _ with: XCUIElement.KeyModifierFlags = .command, until done: () -> Bool) {
+        for _ in 0..<3 where !done() { app.typeKey(key, modifierFlags: with); for _ in 0..<8 where !done() { usleep(250_000) } }
+        if !done() { shot("missing"); XCTFail("“\(key)” did nothing") }
+    }
+
+    /// A row of the list on the left.
+    private func row(_ words: String) -> XCUIElement {
+        let it = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
+        XCTAssert(it.waitForExistence(timeout: 6), "no row “\(words)”")
+        return it
+    }
+}

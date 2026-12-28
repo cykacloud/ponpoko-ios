@@ -96,6 +96,7 @@ private struct PageScreen: View {
             }
         }
         .page(named: page.value?.title ?? WikiText.title(slug))
+        .visited(.wiki(space, slug), page.value?.title)
         .toolbar {
             if session.canWrite, let page = page.value, page.format == "markdown" { ToolbarItem { Button { writing = Draft(slug: page.slug, title: page.slug, text: page.content ?? "", format: page.format) } label: { Image(icon: .pencil) }.accessibilityLabel(T.commonEdit) } }
             ToolbarItem {

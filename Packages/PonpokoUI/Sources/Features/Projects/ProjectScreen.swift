@@ -76,6 +76,7 @@ public struct ProjectScreen: View {
             .refreshable { await load() }
         }
         .page(named: whole.value?.project.name ?? id.raw.split(separator: "/").last.map(String.init) ?? id.raw)
+        .visited(.project((whole.value?.project.pathWithNamespace).map(ProjectID.init(path:)) ?? id), whole.value?.project.name)
         .toolbar { if let p = whole.value?.project { ToolbarItem { menu(p) } } }
         .sheet(isPresented: $forking) { if let p = whole.value?.project { ForkEditor(project: p) { router.open(.project(ProjectID(path: $0.pathWithNamespace))) } } }
         .task(id: session.changes) { await load() }

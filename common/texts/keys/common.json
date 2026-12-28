@@ -181,5 +181,8 @@
   },
   "rank.admins": {
     "about": "Who may do something"
+  },
+  "common.choose": {
+    "about": "On an iPad: the empty half of the screen beside a list"
   }
 }

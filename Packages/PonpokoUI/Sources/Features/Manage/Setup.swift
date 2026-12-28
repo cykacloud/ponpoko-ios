@@ -368,18 +368,18 @@ struct GeneralScreen: View {
         guard let id = space.project, await work.act(T.setupMoved, { moved = try await session.gitlab.get(Calls.transfer(id, to: String(to.id))) }), let moved else { return }
         session.changes += 1
         // its address is another one now, and the screens under this one are of the old
-        router.path = NavigationPath()
+        router.home()
         router.open(.project(ProjectID(path: moved.pathWithNamespace)))
     }
     private func restore() async {
         guard await work.act(T.setupRestored, { try await session.gitlab.run(Calls.restore(space)) }) else { return }
         // what waits to be deleted lives at another address, and with this it goes back to its own
-        router.path = NavigationPath()
+        router.home()
         session.changes += 1
     }
     private func delete() async {
         guard await work.act(T.setupDeleted, { try await session.gitlab.run(Calls.delete(space)) }) else { return }
-        router.path = NavigationPath()
+        router.home()
         session.changes += 1
     }
 }

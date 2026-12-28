@@ -69,5 +69,6 @@
   "rank.developers": "Разработчики и выше",
   "rank.maintainers": "Мейнтейнеры и выше",
   "rank.owners": "Владельцы",
-  "rank.admins": "Администраторы"
+  "rank.admins": "Администраторы",
+  "common.choose": "Выберите что-нибудь в списке"
 }

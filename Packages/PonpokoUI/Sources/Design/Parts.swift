@@ -157,7 +157,7 @@ public extension View {
 public struct CloseButton: View {
     @Environment(\.dismiss) private var dismiss
     public init() {}
-    public var body: some View { Button(role: .close) { dismiss() } }
+    public var body: some View { Button(role: .close) { dismiss() }.keyboardShortcut(.cancelAction) }
 }
 
 /// A sheet's tick, with a spinner while it works.
@@ -167,7 +167,7 @@ public struct ConfirmButton: View {
     var action: () -> Void
     public init(_ title: String, busy: Bool = false, action: @escaping () -> Void) { self.title = title; self.busy = busy; self.action = action }
     public var body: some View {
-        Button(role: .confirm, action: action) { if busy { ProgressView() } else { Image(icon: .check) } }.tint(Theme.accent).disabled(busy).accessibilityLabel(title)
+        Button(role: .confirm, action: action) { if busy { ProgressView() } else { Image(icon: .check) } }.keyboardShortcut(.return, modifiers: .command).tint(Theme.accent).disabled(busy).accessibilityLabel(title)
     }
 }
 

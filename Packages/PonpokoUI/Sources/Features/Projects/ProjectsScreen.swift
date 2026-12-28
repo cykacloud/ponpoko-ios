@@ -152,6 +152,7 @@ public struct GroupScreen: View {
             .refreshable { await load() }
         }
         .page(named: whole.value?.group.name ?? path.split(separator: "/").last.map(String.init) ?? path)
+        .visited(.group(path), whole.value?.group.name)
         .onChange(of: inside.value, initial: true) { top = inside.value?.planted() }
         .toolbar {
             if session.canWrite, whole.value?.level ?? 0 >= 30 { ToolbarItem { Newcomers(making: $making) } }
@@ -215,6 +216,7 @@ public struct UserScreen: View {
             .refreshable { await load() }
         }
         .page(named: user.value?.name ?? username)
+        .visited(.user(username), user.value?.name)
         .toolbar { if let url = user.value?.webUrl.flatMap(URL.init(string:)) { ToolbarItem { Menu { WebActions(url) } label: { Image(icon: .dots) }.accessibilityLabel(T.commonMore) } } }
         .task { await load() }
     }

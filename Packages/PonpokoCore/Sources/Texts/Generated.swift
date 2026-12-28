@@ -387,6 +387,8 @@ extension T {
     public static var commonBrowser: String { say("common.browser") }
     /// Cancel
     public static var commonCancel: String { say("common.cancel") }
+    /// Choose something in the list
+    public static var commonChoose: String { say("common.choose") }
     /// Code
     public static var commonCode: String { say("common.code") }
     /// Copied
@@ -1581,6 +1583,44 @@ extension T {
     public static var membersSearch: String { say("members.search") }
     /// Members
     public static var membersTitle: String { say("members.title") }
+    /// Back
+    public static var menuBack: String { say("menu.back") }
+    /// Commands
+    public static var menuCommands: String { say("menu.commands") }
+    /// Commit Changes
+    public static var menuCommit: String { say("menu.commit") }
+    /// Dark Appearance
+    public static var menuDark: String { say("menu.dark") }
+    /// Go
+    public static var menuGo: String { say("menu.go") }
+    /// Ponpoko on GitHub
+    public static var menuHelp: String { say("menu.help") }
+    /// Light Appearance
+    public static var menuLight: String { say("menu.light") }
+    /// Nothing found
+    public static var menuNothing: String { say("menu.nothing") }
+    /// Page
+    public static var menuPage: String { say("menu.page") }
+    /// Open in New Window
+    public static var menuPageWindow: String { say("menu.page.window") }
+    /// Quick Open…
+    public static var menuPalette: String { say("menu.palette") }
+    /// Pages, projects, commands
+    public static var menuPrompt: String { say("menu.prompt") }
+    /// Recently Opened
+    public static var menuRecent: String { say("menu.recent") }
+    /// Refresh
+    public static var menuRefresh: String { say("menu.refresh") }
+    /// Search GitLab
+    public static var menuSearch: String { say("menu.search") }
+    /// Settings: {page}
+    public static func menuSettingsPage(page: String) -> String { say("menu.settings.page", ["page": page]) }
+    /// Switch to {name}
+    public static func menuSwitch(name: String) -> String { say("menu.switch", ["name": name]) }
+    /// Automatic Appearance
+    public static var menuSystem: String { say("menu.system") }
+    /// New Window
+    public static var menuWindow: String { say("menu.window") }
     /// Before merging
     public static var mergingBefore: String { say("merging.before") }
     /// Delete the source branch

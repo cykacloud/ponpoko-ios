@@ -197,4 +197,23 @@ import Testing
         let issue = try await #require(gitlab.page(Calls.issues(in: runner, IssueFilter()), 1, size: 1).items.first)
         _ = try await gitlab.family("gitlab-org/gitlab-runner", issue.iid)
     }
+
+    /// What has an address comes back from it as the same place.
+    @Test func addresses() {
+        let lab = Instance(url: URL(string: "https://git.example.org")!)
+        let p = ProjectID(path: "a/b"), project = Space.project(p), group = Space.group("a/c")
+        let places: [Place] = [
+            .project(p), .owner("mika"), .group("a/c"), .mergeRequest(p, 4), .mergeRequestPart(p, 4, .changes), .mergeRequests(p), .issue(p, 5), .issues(p), .groupIssues("a/c"), .groupMergeRequests("a/c"),
+            .board(project, nil), .board(group, 7), .milestones(project), .milestone(group, 2), .wiki(project, nil), .wiki(group, "guide/one two"), .snippets(nil), .snippets(p), .snippet(nil, 3), .snippet(p, 3), .epics("a/c"), .epic("a/c", 9),
+            .pipeline(p, 1), .pipelines(p), .job(p, 2), .commit(p, "abc"), .commits(p, ref: nil), .commits(p, ref: "feature/one"), .branches(p), .tags(p), .compare(p, from: nil, to: nil), .compare(p, from: "main", to: "x/y"),
+            .blame(p, ref: "main", path: "a b/c#.swift"), .tree(p, ref: "main", path: ""), .tree(p, ref: "main", path: "Sources"), .file(p, ref: "main", path: "Sources/Имя.swift", line: 12), .releases(p), .release(p, "v1.0"), .environments(p), .environment(p, 1),
+            .packages(project), .package(p, 1), .images(project), .images(group), .image(p, 1), .members(project), .members(group), .hook(project, 1), .hook(.instance, 1), .runner(project, 1), .runner(.instance, 1),
+            .manage(project, .general), .manage(group, .general), .manage(project, .hooks), .manage(project, .flags), .manage(.instance, .runners),
+            .vulnerabilities(project), .vulnerabilities(group), .vulnerability(p, 1), .dependencies(project), .analytics(project), .analytics(group), .admin(nil), .admin(.users), .admin(.settings), .admin(.audit), .account("mika"),
+        ]
+        for instance in [lab, try! Instance(typed: "https://example.org/git")] {
+            for place in places { #expect(place.address(on: instance).flatMap { Place(url: $0, on: instance) } == place, "\(place)") }
+        }
+        #expect(Place.issue(ProjectID(12), 5).address(on: lab) == nil)
+    }
 }

@@ -1,23 +1,62 @@
 import Design
 import GitLabAPI
 import Observation
+import Rounds
 import SwiftUI
 import Texts
 import Vault
+
+/// Somewhere a way can lead.
+public enum Stop: Hashable { case place(Place), section(Preferences.Place), question(Question) }
 
 /// The way through one tab. Features know places, never each other's screens.
 @Observable
 public final class Router {
     public var path = NavigationPath()
-    public init() {}
-
-    public func open(_ place: Place) { path.append(place) }
+    /// On a wide screen: what stands beside the list. The path goes on from it.
+    public fileprivate(set) var chosen: Stop?
+    /// The page a person looks at; nil on the section itself.
+    public internal(set) var here: Place?
+    /// A list that has its pages beside it: all it opens goes there.
+    @ObservationIgnored public let beside: Router?
+    fileprivate var isWide = false
+    /// Where the path began, as long as it is known.
+    @ObservationIgnored fileprivate var first: Stop?
+    public init(beside: Router? = nil) { self.beside = beside }
 
     /// Places that grow out of the card they were opened from, instead of sliding in.
     @ObservationIgnored fileprivate var zoomed: Set<Place> = []
-    public func zoom(to place: Place) { zoomed.insert(place); path.append(place) }
-    public func open(_ section: Preferences.Place) { path.append(section) }
-    public func open(_ question: Question) { path.append(question) }
+    public func zoom(to place: Place) { if beside == nil, !isWide { zoomed.insert(place) }; open(place) }
+    public func open(_ place: Place) { go(.place(place)) }
+    public func open(_ section: Preferences.Place) { go(.section(section)) }
+    public func open(_ question: Question) { go(.question(question)) }
+
+    private func go(_ stop: Stop) {
+        if let beside { beside.path = NavigationPath(); beside.chosen = stop } else if isWide, chosen == nil { chosen = stop } else { if path.isEmpty { first = stop }; push(stop) }
+    }
+    fileprivate func push(_ stop: Stop) { switch stop { case let .place(p): path.append(p); case let .section(s): path.append(s); case let .question(q): path.append(q) } }
+
+    /// One screen back, or away from what was chosen.
+    public func back() { if !path.isEmpty { path.removeLast() } else { chosen = nil } }
+    /// Back to where the way begins: what stood on it is gone.
+    public func home() { path = NavigationPath(); chosen = nil }
+
+    /// Links to the same GitLab lead to the app's own screens.
+    fileprivate func links(_ session: Session) -> OpenURLAction {
+        OpenURLAction { url in
+            guard let place = Place(url: url, on: session.instance) else { return .systemAction }
+            self.open(place)
+            return .handled
+        }
+    }
+
+    /// The window has become wide or narrow: what is open stays open.
+    fileprivate func turn(wide: Bool) {
+        guard wide != isWide else { return }
+        isWide = wide
+        if wide, chosen == nil, path.count == 1, let stop = first { path = NavigationPath(); chosen = stop }
+        if !wide, let stop = chosen { chosen = nil; if path.isEmpty { first = stop; push(stop) } }
+    }
 }
 
 /// Moves between the app's sections, wherever they stand: a tab, the sidebar, or a screen over the current one.
@@ -44,45 +83,115 @@ public extension EnvironmentValues {
     @Entry var zoom: SwiftUI.Namespace.ID?
 }
 
-/// A tab's own way, with links inside texts leading to the app's screens.
+/// A tab's own way, with links inside texts leading to the app's screens. A list may have its pages beside it, where the
+/// window is wide enough for both.
 public struct Way<Root: View>: View {
+    @Environment(\.horizontalSizeClass) private var width
+    @Bindable var router: Router
+    var list: Preferences.Place?
+    /// Whether the window has room for both.
+    @State private var fits = true
+    var root: Root
+
+    public init(_ router: Router, list: Preferences.Place? = nil, @ViewBuilder root: () -> Root) { self.router = router; self.list = list; self.root = root() }
+
+    public var body: some View {
+        // two plain columns: the system's split view puts the list on a card of its own, under an empty strip as tall as the tab bar
+        ZStack {
+            if let list, width == .regular, fits {
+                HStack(spacing: 0) {
+                    Column(router) { root }.frame(width: 360)
+                    Divider().ignoresSafeArea()
+                    Steps(router) { Beside(router: router, list: list) }
+                }
+                .onAppear { router.turn(wide: true) }
+            } else { Steps(router) { root }.onAppear { router.turn(wide: false) } }
+        }
+        .onGeometryChange(for: Bool.self) { $0.size.width >= 700 } action: { fits = $0 }
+    }
+}
+
+/// A list with its pages beside it: nothing ever stands over it.
+private struct Column<Root: View>: View {
+    @Environment(Session.self) private var session
+    @State private var own: Router
+    var root: Root
+    init(_ router: Router, @ViewBuilder root: () -> Root) { _own = State(initialValue: Router(beside: router)); self.root = root() }
+
+    var body: some View {
+        // a plain link of the system's finds its way to the neighbour too
+        NavigationStack(path: Binding<[Place]> { [] } set: { if let place = $0.last { own.open(place) } }) { root.navigationDestination(for: Place.self) { _ in Color.clear } }
+            .environment(own)
+            .environment(\.openURL, own.links(session))
+    }
+}
+
+/// The screens one after another.
+private struct Steps<Root: View>: View {
     @Environment(Session.self) private var session
     @Environment(\.destinations) private var destinations
     @Bindable var router: Router
     @SwiftUI.Namespace private var zoom
     var root: Root
+    init(_ router: Router, @ViewBuilder root: () -> Root) { self.router = router; self.root = root() }
 
-    public init(_ router: Router, @ViewBuilder root: () -> Root) { self.router = router; self.root = root() }
-
-    public var body: some View {
+    var body: some View {
         NavigationStack(path: $router.path) {
-            root
+            root.onAppear { if router.chosen == nil { router.here = nil } }
                 .navigationDestination(for: Place.self) { place in
-                    if router.zoomed.contains(place) { destinations?.place(place).navigationTransition(.zoom(sourceID: place, in: zoom)) } else { destinations?.place(place) }
+                    let page = destinations?.place(place).modifier(Standing(router: router, place: place))
+                    if router.zoomed.contains(place) { page.navigationTransition(.zoom(sourceID: place, in: zoom)) } else { page }
                 }
                 .navigationDestination(for: Preferences.Place.self) { destinations?.section($0).environment(\.pushed, true) }
                 .navigationDestination(for: Question.self) { destinations?.question($0) }
         }
+        .onChange(of: router.path.isEmpty) { if router.path.isEmpty { router.first = nil } }
         .environment(router)
         .environment(\.zoom, zoom)
-        .environment(\.openURL, OpenURLAction { url in
-            guard let place = Place(url: url, on: session.instance) else { return .systemAction }
-            router.open(place)
-            return .handled
-        })
+        .environment(\.openURL, router.links(session))
+    }
+}
+
+/// What was chosen in the list, or a word about choosing.
+private struct Beside: View {
+    @Environment(\.destinations) private var destinations
+    var router: Router
+    var list: Preferences.Place
+    var body: some View {
+        ZStack {
+            switch router.chosen {
+            case let .place(p): destinations?.place(p).modifier(Standing(router: router, place: p))
+            case let .section(s): destinations?.section(s).environment(\.pushed, true)
+            case let .question(q): destinations?.question(q)
+            case nil: Blank(list.icon, T.commonChoose).frame(maxWidth: .infinity, maxHeight: .infinity).background { Backdrop() }
+            }
+        }
+        .id(router.chosen)
     }
 }
 
 /// A row that leads somewhere, with what everybody wants from a link on a long press.
 public struct PlaceLink<Label: View>: View {
+    @Environment(Router.self) private var router
     var place: Place
     var web: URL?
     var label: Label
     public init(_ place: Place, web: URL? = nil, @ViewBuilder label: () -> Label) { self.place = place; self.web = web; self.label = label() }
 
     public var body: some View {
-        NavigationLink(value: place) { label }
-            .contextMenu { if let web { WebActions(web) } }
+        if let beside = router.beside {
+            let on = beside.chosen == .place(place)
+            Button { router.open(place) } label: { label.frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect) }
+                .buttonStyle(.plain)
+                .listRowBackground(on ? AnyView(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.accent.opacity(0.15)).padding(.horizontal, 8)) : nil)
+                .accessibilityAddTraits(on ? .isSelected : [])
+                .contextMenu { if let web { WebActions(web) } }
+                .modifier(Portable(url: web))
+        } else {
+            NavigationLink(value: place) { label }
+                .contextMenu { if let web { WebActions(web) } }
+                .modifier(Portable(url: web))
+        }
     }
 }
 
@@ -96,8 +205,24 @@ public struct ZoomLink<Label: View>: View {
     public init(_ place: Place, web: URL? = nil, @ViewBuilder label: () -> Label) { self.place = place; self.web = web; self.label = label() }
 
     public var body: some View {
-        let button = Button { router.zoom(to: place) } label: { label }.buttonStyle(Pressed()).contextMenu { if let web { WebActions(web) } }
+        let button = Button { router.zoom(to: place) } label: { label }.buttonStyle(Pressed()).hoverEffect(.lift).contextMenu { if let web { WebActions(web) } }.modifier(Portable(url: web))
         if let zoom { button.matchedTransitionSource(id: place, in: zoom) } else { button }
+    }
+}
+
+/// On an iPad a link is dragged: into a letter or a note as an address, to the edge of the screen as a window of its own.
+private struct Portable: ViewModifier {
+    @Environment(\.supportsMultipleWindows) private var windows
+    var url: URL?
+    func body(content: Content) -> some View {
+        if windows, let url, url.scheme?.hasPrefix("http") == true {
+            content.onDrag {
+                let item = NSItemProvider(object: url as NSURL), page = NSUserActivity(activityType: Door.activity)
+                page.webpageURL = url
+                item.registerObject(page, visibility: .ownProcess)
+                return item
+            }
+        } else { content }
     }
 }
 
@@ -112,8 +237,12 @@ public struct WebActions: View {
     @Environment(\.openURL) private var openURL
     var url: URL
     public init(_ url: URL) { self.url = url }
+    @Environment(\.supportsMultipleWindows) private var windows
+    @Environment(\.openWindow) private var openWindow
+    @Environment(Session.self) private var session: Session?
 
     public var body: some View {
+        if windows, let session, Place(url: url, on: session.instance) != nil { Button { openWindow(id: Door.window, value: Door.page(url, account: session.id).url) } label: { Label(T.menuPageWindow, .window) } }
         Button { UIPasteboard.general.url = url; Haptics.tap() } label: { Label(T.commonCopyLink, .link) }
         ShareLink(item: url) { Label(T.commonShare, .share) }
         // past the app's own handling of links, or it would open the same screen again

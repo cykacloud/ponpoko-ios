@@ -7,6 +7,8 @@ public extension Preferences.Place {
     var title: String {
         switch self { case .home: T.homeTitle; case .inbox: T.inboxTitle; case .reviews: T.reviewsTab; case .issues: T.issuesTitle; case .projects: T.projectsTitle; case .pipelines: T.pipelinesTab; case .activity: T.homeActivity; case .snippets: T.snippetsTitle; case .duo: "GitLab Duo"; case .admin: T.adminTitle; case .profile: T.profileTitle; case .settings: T.settingsTitle }
     }
+    /// A list whose rows are pages: on a wide screen they stand beside it.
+    var isList: Bool { switch self { case .inbox, .reviews, .issues, .projects, .pipelines, .snippets: true; default: false } }
     var icon: Icon {
         switch self { case .home: .home; case .inbox: .inbox; case .reviews: .gitPullRequest; case .issues: .circleDot; case .projects: .folders; case .pipelines: .rocket; case .activity: .activity; case .snippets: .snippet; case .duo: .duo; case .admin: .gears; case .profile: .userFilled; case .settings: .settings }
     }

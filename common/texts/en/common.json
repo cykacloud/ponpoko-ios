@@ -65,5 +65,6 @@
   "rank.developers": "Developers and up",
   "rank.maintainers": "Maintainers and up",
   "rank.owners": "Owners",
-  "rank.admins": "Administrators"
+  "rank.admins": "Administrators",
+  "common.choose": "Choose something in the list"
 }

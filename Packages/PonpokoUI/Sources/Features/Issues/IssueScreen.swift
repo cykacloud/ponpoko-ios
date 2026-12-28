@@ -58,6 +58,7 @@ public struct IssueScreen: View {
             }
         }
         .screen("#\(iid)")
+        .visited(.issue(ProjectID(path: path), iid), issue.value?.title)
         .navigationSubtitle(path.split(separator: "/").last.map(String.init) ?? "")
         .ownBar()
         .toolbar { ToolbarItem { menu } }

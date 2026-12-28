@@ -106,6 +106,7 @@ public struct SnippetScreen: View {
             .refreshable { await load() }
         }
         .screen("$\(id)")
+        .visited(.snippet(project, id), whole.value?.snippet.title)
         .toolbar {
             if let s = whole.value?.snippet {
                 if session.canWrite, project != nil || s.author?.id == session.me.id { ToolbarItem { Button { editing = true } label: { Image(icon: .pencil) }.accessibilityLabel(T.commonEdit) } }

@@ -47,6 +47,11 @@ public enum Door: Hashable, Sendable {
     case newIssue
     case question(UUID, account: UUID?)
 
+    /// The name of the app's windows; one of them may be opened at a door.
+    public static let window = "main"
+    /// A page of GitLab going from one device or window to another.
+    public static let activity = "cloud.cyka.ponpoko.page"
+
     public var url: URL {
         var c = URLComponents()
         c.scheme = "ponpoko"

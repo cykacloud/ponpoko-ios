@@ -487,6 +487,7 @@ public struct EventRow: View {
 
 private struct Titled: ViewModifier {
     @Environment(\.pushed) private var pushed
+    @Environment(Router.self) private var router: Router?
     var title: String
     var large: Bool
     func body(content: Content) -> some View { content.navigationTitle(title).toolbarTitleDisplayMode(large && !pushed ? .inlineLarge : .inline) }

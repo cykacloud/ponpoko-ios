@@ -57,6 +57,7 @@ public struct PipelineScreen: View {
         }
         .ownBar()
         .screen("#\(id)")
+        .visited(.pipeline(path.map(ProjectID.init(path:)) ?? project, id), path == nil ? nil : flow.value.map { T.mrPipeline + " #\(id)" + ($0.pipeline.ref.map { " · " + Ref.short($0) } ?? "") })
         .navigationSubtitle(path?.split(separator: "/").last.map(String.init) ?? "")
         .toolbar { if let url = web { ToolbarItem { Menu { WebActions(url) } label: { Image(icon: .dots) }.accessibilityLabel(T.commonMore) } } }
         .keeping(session.server.has(.livePipelines) ? [.pipeline(id)] : [], every: flow.value?.going != false ? 8 : nil, load)

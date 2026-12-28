@@ -58,6 +58,7 @@ targets:
         # YES in a build that goes through Apple, which brings the updates itself
         PonpokoStore: $(PONPOKO_STORE)
         UILaunchScreen: { UIColorName: LaunchBackground }
+        NSUserActivityTypes: [cloud.cyka.ponpoko.page]
         UIApplicationSceneManifest: { UIApplicationSupportsMultipleScenes: true }
         UIApplicationSupportsIndirectInputEvents: true
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]

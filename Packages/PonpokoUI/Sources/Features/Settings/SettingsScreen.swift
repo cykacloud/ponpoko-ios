@@ -11,27 +11,23 @@ import Vault
 
 /// A page of the settings. They are opened by value: a link that holds its own view breaks the way when a page under it
 /// opens a person or a project.
-enum SettingsPage: Hashable {
+public enum SettingsPage: Hashable {
     case account, appearance, home, questions, tabs, swipes, code, thoughts, notices, outside, storage, news, about, licences, licence(String)
 
+    /// Those that have a row and a name; the rest are inside of them.
+    public static let named: [SettingsPage] = [.account, .appearance, .home, .questions, .tabs, .swipes, .code, .thoughts, .notices, .outside, .storage, .news, .about]
+    public var id: String { "\(self)" }
     // `-page code` at launch is for scripts/shots.sh
-    static var asked: SettingsPage? {
-        switch UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)["page"] as? String {
-        case "account": .account
-        case "appearance": .appearance
-        case "home": .home
-        case "tabs": .tabs
-        case "swipes": .swipes
-        case "code": .code
-        case "thoughts": .thoughts
-        case "questions": .questions
-        case "notices": .notices
-        case "outside": .outside
-        case "storage": .storage
-        case "news": .news
-        case "about": .about
-        default: nil
-        }
+    static var asked: SettingsPage? { (UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)["page"] as? String).flatMap { name in named.first { $0.id == name } } }
+
+    public var title: String {
+        switch self { case .account: T.profileTitle; case .appearance: T.settingsAppearance; case .home: T.settingsHome; case .questions: T.questionsTitle; case .tabs: T.settingsTabs; case .swipes: T.settingsSwipes; case .code: T.settingsCode; case .thoughts: T.pocketTitle; case .notices: T.noticesTitle; case .outside: T.outsideTitle; case .storage: T.settingsStorage; case .news: T.settingsWhatsNew; case .about: T.settingsAboutApp; case .licences: T.aboutLicences; case let .licence(id): id }
+    }
+    public var icon: Icon {
+        switch self { case .account: .userFilled; case .appearance: .appearance; case .home: .home; case .questions: .question; case .tabs: .tabs; case .swipes: .swipe; case .code: .code; case .thoughts, .news: .sparkles; case .notices: .bell; case .outside: .widget; case .storage: .deviceFloppy; case .about: .infoCircle; case .licences, .licence: .file }
+    }
+    public var color: Color {
+        switch self { case .account, .tabs: .indigo; case .appearance, .outside: .blue; case .home: .orange; case .questions: .cyan; case .swipes: .pink; case .code: .teal; case .thoughts, .news: .purple; case .notices: .red; default: .gray }
     }
 }
 
@@ -43,11 +39,12 @@ public struct SettingsScreen<SignIn: View>: View {
     @Environment(\.dynamicTypeSize) private var type
     @Environment(\.pushed) private var pushed
     @Environment(Router.self) private var router
-    @State private var asked = SettingsPage.asked
+    @State private var asked: SettingsPage?
     /// Adding an account is another feature's screen.
     var signIn: (Instance?) -> SignIn
 
-    public init(@ViewBuilder signIn: @escaping (Instance?) -> SignIn) { self.signIn = signIn }
+    /// `page` is the one to stand on at once.
+    public init(_ page: SettingsPage? = nil, @ViewBuilder signIn: @escaping (Instance?) -> SignIn) { self.signIn = signIn; _asked = State(initialValue: page ?? .asked) }
 
     public var body: some View {
         Grouped {
@@ -69,31 +66,31 @@ public struct SettingsScreen<SignIn: View>: View {
                 }
             }
             Section {
-                page(.appearance, T.settingsAppearance, .appearance, .blue)
-                page(.home, T.settingsHome, .home, .orange)
-                if session.server.has(.glql) { page(.questions, T.questionsTitle, .question, .cyan, value: session.questions.isEmpty ? nil : String(session.questions.count)) }
-                page(.tabs, T.settingsTabs, .tabs, .indigo)
-                page(.swipes, T.settingsSwipes, .swipe, .pink)
+                page(.appearance)
+                page(.home)
+                if session.server.has(.glql) { page(.questions, value: session.questions.isEmpty ? nil : String(session.questions.count)) }
+                page(.tabs)
+                page(.swipes)
             }
             Section {
-                page(.code, T.settingsCode, .code, .teal, value: CodeTheme.named(work.preferences.codeTheme).name)
+                page(.code, value: CodeTheme.named(work.preferences.codeTheme).name)
                 language
-                if Pocket.state != .never { page(.thoughts, T.pocketTitle, .sparkles, .purple, value: work.thinks ? T.settingsOn : nil) }
+                if Pocket.state != .never { page(.thoughts, value: work.thinks ? T.settingsOn : nil) }
             }
             Section {
-                page(.notices, T.noticesTitle, .bell, .red, value: work.preferences.notifies ? T.settingsOn : nil)
-                page(.outside, T.outsideTitle, .widget, .blue)
+                page(.notices, value: work.preferences.notifies ? T.settingsOn : nil)
+                page(.outside)
             }
             Section {
                 LockToggle()
                 if work.preferences.locked { Toggle(isOn: Binding { work.preferences.shows } set: { work.preferences.shows = $0 }) { TileLabel(T.outsideShows, .eye, .gray) } }
             } footer: { if work.preferences.locked { Text(T.outsideShowsAbout) } }
             Section {
-                page(.storage, T.settingsStorage, .deviceFloppy, .gray)
+                page(.storage)
             }
             Section {
-                page(.news, T.settingsWhatsNew, .sparkles, .purple)
-                page(.about, T.settingsAboutApp, .infoCircle, .gray, value: AppInfo.version)
+                page(.news)
+                page(.about, value: AppInfo.version)
             }
         }
         .screen(T.settingsTitle, large: true)
@@ -133,25 +130,25 @@ public struct SettingsScreen<SignIn: View>: View {
     @ViewBuilder private func view(_ page: SettingsPage) -> some View {
         switch page {
         case .account: ProfileScreen(showsSettings: false, signIn: signIn)
-        case .appearance: AppearanceSettings().screen(T.settingsAppearance)
-        case .home: ArrangeCards().screen(T.settingsHome)
-        case .tabs: TabSettings().screen(T.settingsTabs)
-        case .thoughts: PocketSettings().screen(T.pocketTitle)
-        case .swipes: SwipeSettings().screen(T.settingsSwipes)
+        case .appearance: AppearanceSettings().screen(page.title)
+        case .home: ArrangeCards().screen(page.title)
+        case .tabs: TabSettings().screen(page.title)
+        case .thoughts: PocketSettings().screen(page.title)
+        case .swipes: SwipeSettings().screen(page.title)
         case .questions: QuestionsScreen()
-        case .code: CodeSettings().screen(T.settingsCode)
-        case .notices: NoticeSettings().screen(T.noticesTitle)
-        case .outside: OutsideSettings().screen(T.outsideTitle)
-        case .storage: StorageSettings().screen(T.settingsStorage)
+        case .code: CodeSettings().screen(page.title)
+        case .notices: NoticeSettings().screen(page.title)
+        case .outside: OutsideSettings().screen(page.title)
+        case .storage: StorageSettings().screen(page.title)
         case .news: WhatsNewScreen()
-        case .about: AboutScreen().screen(T.settingsAboutApp)
-        case .licences: LicencesScreen().screen(T.aboutLicences)
-        case let .licence(id): LicenceScreen(id: id).screen(id)
+        case .about: AboutScreen().screen(page.title)
+        case .licences: LicencesScreen().screen(page.title)
+        case let .licence(id): LicenceScreen(id: id).screen(page.title)
         }
     }
 
-    private func page(_ page: SettingsPage, _ title: String, _ icon: Icon, _ color: Color, value: String? = nil) -> some View {
-        NavigationLink(value: page) { TileLabel(title, icon, color, value: value) }
+    private func page(_ page: SettingsPage, value: String? = nil) -> some View {
+        NavigationLink(value: page) { TileLabel(page.title, page.icon, page.color, value: value) }
     }
 }
 

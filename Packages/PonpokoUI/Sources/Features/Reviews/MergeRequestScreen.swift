@@ -65,6 +65,7 @@ private struct MergeRequestPage: View {
         }
         .onGeometryChange(for: Bool.self) { $0.size.width > 1000 } action: { wide = $0 }
         .screen("!\(review.iid)")
+        .visited(.mergeRequest(ProjectID(path: review.path), review.iid), mr.title)
         .navigationSubtitle(review.path.split(separator: "/").last.map(String.init) ?? "")
         .toolbar { ToolbarItem { menu(mr) } }
         .sheet(item: $errand) { ErrandSheet($0) }

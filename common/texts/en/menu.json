@@ -1,0 +1,21 @@
+{
+  "menu.go": "Go",
+  "menu.page": "Page",
+  "menu.palette": "Quick Open…",
+  "menu.search": "Search GitLab",
+  "menu.back": "Back",
+  "menu.recent": "Recently Opened",
+  "menu.refresh": "Refresh",
+  "menu.window": "New Window",
+  "menu.page.window": "Open in New Window",
+  "menu.commands": "Commands",
+  "menu.prompt": "Pages, projects, commands",
+  "menu.light": "Light Appearance",
+  "menu.dark": "Dark Appearance",
+  "menu.system": "Automatic Appearance",
+  "menu.switch": "Switch to {name}",
+  "menu.settings.page": "Settings: {page}",
+  "menu.help": "Ponpoko on GitHub",
+  "menu.commit": "Commit Changes",
+  "menu.nothing": "Nothing found"
+}

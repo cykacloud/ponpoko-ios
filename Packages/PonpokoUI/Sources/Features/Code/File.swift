@@ -41,6 +41,7 @@ public struct FileScreen: View {
     public var body: some View {
         Showing(whole, retry: load) { whole in content(whole) }
             .screen(name)
+            .visited(whole.value.map { .file(ProjectID(path: $0.project), ref: $0.ref, path: $0.file.filePath, line: nil) } ?? place, whole.value == nil ? nil : name)
             .navigationSubtitle(change == nil ? whole.value?.ref ?? "" : T.fileEdited)
             .navigationBarBackButtonHidden(editing && source?.isTyping == true)
             .toolbar { bar }
@@ -159,7 +160,7 @@ public struct FileScreen: View {
         let new = change.was == nil
         session.desk.change(whole.project, whole.ref) { $0.drop(change) }
         source = nil
-        if new { if !router.path.isEmpty { router.path.removeLast() } } else { build() }
+        if new { router.back() } else { build() }
     }
 
     private func build() {

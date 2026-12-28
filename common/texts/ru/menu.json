@@ -1,0 +1,21 @@
+{
+  "menu.go": "Переход",
+  "menu.page": "Страница",
+  "menu.palette": "Быстрый переход…",
+  "menu.search": "Искать в GitLab",
+  "menu.back": "Назад",
+  "menu.recent": "Недавно открытое",
+  "menu.refresh": "Обновить",
+  "menu.window": "Новое окно",
+  "menu.page.window": "Открыть в новом окне",
+  "menu.commands": "Команды",
+  "menu.prompt": "Страницы, проекты, команды",
+  "menu.light": "Светлое оформление",
+  "menu.dark": "Тёмное оформление",
+  "menu.system": "Оформление как в системе",
+  "menu.switch": "Перейти в аккаунт {name}",
+  "menu.settings.page": "Настройки: {page}",
+  "menu.help": "Ponpoko на GitHub",
+  "menu.commit": "Закоммитить изменения",
+  "menu.nothing": "Ничего не нашлось"
+}

@@ -9,6 +9,7 @@ import Texts
 public struct SearchScreen: View {
     @Environment(Session.self) private var session
     @Environment(Router.self) private var router
+    @Environment(\.commands) private var commands
     @State private var text = ""
     @State private var asked = ""
     @State private var scope = Scope.top
@@ -24,9 +25,6 @@ public struct SearchScreen: View {
 
     enum Scope: Hashable { case top, projects, reviews, issues, code, people }
 
-    /// The first few of everything, for somebody who hasn't said what they look for.
-    private struct Top { var projects: [Project], reviews: [Brief], issues: [Issue], people: [User] }
-
     public init() {}
 
     private var recent: [String] { recentText.split(separator: "\n").map(String.init) }
@@ -37,6 +35,8 @@ public struct SearchScreen: View {
             if let place = direct {
                 Button { router.open(place) } label: { TileLabel(T.searchOpen(what: text), .arrowRight, .blue) }
             }
+            let told = (commands?() ?? []).found(by: text).prefix(3)
+            if !told.isEmpty { Section { ForEach(told) { c in Button(action: c.run) { TileLabel(c.title, c.icon, c.color) } } } header: { Text(T.menuCommands) } }
             if asked.isEmpty { suggestions } else {
                 switch scope {
                 case .top: best
@@ -67,19 +67,7 @@ public struct SearchScreen: View {
         .task { await mine.load("search projects", session) { try await $0.page(Calls.projects(.mine), 1, size: 6).items } }
     }
 
-    private var direct: Place? {
-        let word = text.trimmingCharacters(in: .whitespaces)
-        if let url = URL(string: word), url.scheme?.hasPrefix("http") == true { return Place(url: url, on: session.instance) }
-        guard let m = word.wholeMatch(of: /([\w.\-]+(?:\/[\w.\-]+)*)?([!#&$])(\d+)/), let n = Int(m.3) else { return nil }
-        let home = m.1.map(String.init), project = home.flatMap { $0.contains("/") ? ProjectID(path: $0) : nil }
-        switch m.2 {
-        case "!": return project.map { .mergeRequest($0, n) }
-        case "#": return project.map { .issue($0, n) }
-        // an epic is a group's, and a group may be one word; a snippet may be nobody's
-        case "&": return home.map { .epic($0, n) }
-        default: return home == nil || project != nil ? .snippet(project, n) : nil
-        }
-    }
+    private var direct: Place? { Place(typed: text, on: session.instance) }
 
     /// Before anything is typed: what was looked for, and where the person works.
     @ViewBuilder private var suggestions: some View {
@@ -89,7 +77,8 @@ public struct SearchScreen: View {
                     .onDelete { i in var list = recent; list.remove(atOffsets: i); recentText = list.joined(separator: "\n") }
             } header: { HStack { Text(T.searchRecent); Spacer(); Button(T.searchForget) { withAnimation { recentText = "" } }.font(.subheadline) } }
         }
-        if let projects = mine.value, !projects.isEmpty { Section { ForEach(projects) { ProjectRow($0) } } header: { Text(T.projectsTitle) } } else if recent.isEmpty { Blank(.search, T.searchHint, T.searchHintText) }
+        if !session.visits.isEmpty { Section { ForEach(session.visits.prefix(5)) { v in PlaceLink(v.place, web: v.place.address(on: session.instance)) { VisitLabel(visit: v) } } } header: { Text(T.menuRecent) } }
+        if let projects = mine.value, !projects.isEmpty { Section { ForEach(projects) { ProjectRow($0) } } header: { Text(T.projectsTitle) } } else if recent.isEmpty, session.visits.isEmpty { Blank(.search, T.searchHint, T.searchHintText) }
     }
 
     @ViewBuilder private var best: some View {
@@ -98,7 +87,7 @@ public struct SearchScreen: View {
             few(T.reviewsTitle, .reviews, top.reviews) { BriefRow($0) }
             few(T.issuesTitle, .issues, top.issues) { IssueRow($0) }
             few(T.searchPeople, .people, top.people) { PersonRow(user: $0) }
-            if top.projects.isEmpty, top.reviews.isEmpty, top.issues.isEmpty, top.people.isEmpty { Blank(.moodEmpty, T.searchNothing) }
+            if top.isEmpty { Blank(.moodEmpty, T.searchNothing) }
         } else if let topFailure { Trouble(topFailure, retry: load) } else { ProgressView().frame(maxWidth: .infinity).padding(.vertical, 40).listRowSeparator(.hidden) }
     }
     @ViewBuilder private func few<Item: Identifiable, Row: View>(_ title: String, _ to: Scope, _ items: [Item], @ViewBuilder row: @escaping (Item) -> Row) -> some View {
@@ -137,16 +126,7 @@ public struct SearchScreen: View {
     private func findTop(_ word: String) async {
         let gitlab = session.gitlab
         topFailure = nil
-        async let projects = gitlab.page(Calls.projects(.all, search: word), 1, size: 4).items
-        async let reviews: [MergeRequest] = gitlab.page(Calls.search(word, scope: "merge_requests"), 1, size: 4).items
-        async let issues: [Issue] = gitlab.page(Calls.search(word, scope: "issues"), 1, size: 4).items
-        async let people: [User] = gitlab.page(Calls.search(word, scope: "users"), 1, size: 4).items
-        // one of them may be switched off on this server; that is no reason to show nothing
-        let first: Failure?
-        do { _ = try await projects; first = nil } catch { first = error as? Failure }
-        let found = Top(projects: (try? await projects) ?? [], reviews: ((try? await reviews) ?? []).map(Brief.init), issues: (try? await issues) ?? [], people: (try? await people) ?? [])
-        guard !Task.isCancelled else { return }
-        if let first, found.reviews.isEmpty, found.issues.isEmpty, found.people.isEmpty { top = nil; topFailure = first } else { top = found }
+        do { top = try await Top.find(word, gitlab) } catch is CancellationError {} catch { top = nil; topFailure = error as? Failure }
     }
     private func find<Item: Codable & Sendable & Identifiable>(_ pages: Pages<Item>, _ ask: @escaping (GitLab, Int) async throws -> Slice<Item>) async where Item.ID: Sendable {
         pages.clear()
@@ -159,6 +139,20 @@ private struct PersonRow: View {
     var body: some View {
         PlaceLink(.user(user.username), web: user.webUrl.flatMap(URL.init(string:))) {
             NamedRow(user.name, "@" + user.username) { Avatar(user, size: 44) }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct VisitLabel: View {
+    var visit: Visit
+    var body: some View {
+        HStack(spacing: 16) {
+            IconTile(visit.place.icon, visit.place.color)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(visit.title).foregroundStyle(.primary).lineLimit(1)
+                if let about = visit.place.reference { Text(about).font(.subheadline).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle) }
+            }
         }
         .accessibilityElement(children: .combine)
     }

@@ -1,0 +1,59 @@
+{
+  "menu.go": {
+    "about": "Name of a menu of the iPad's menu bar: moving between sections"
+  },
+  "menu.page": {
+    "about": "Name of a menu of the iPad's menu bar: things to do with the open page"
+  },
+  "menu.palette": {
+    "about": "A panel where commands and pages are found by typing"
+  },
+  "menu.search": {
+    "about": "Menu: go to the search tab"
+  },
+  "menu.back": {
+    "about": "Menu: one screen back"
+  },
+  "menu.recent": {
+    "about": "A submenu and a section: pages opened lately"
+  },
+  "menu.refresh": {
+    "about": "Menu: ask the server again"
+  },
+  "menu.window": {
+    "about": "Menu: another window of the app"
+  },
+  "menu.page.window": {
+    "about": "Menu and a long press: this page in another window"
+  },
+  "menu.commands": {
+    "about": "Section of search and of the palette"
+  },
+  "menu.prompt": {
+    "about": "Prompt of the palette's field"
+  },
+  "menu.light": {
+    "about": "Command"
+  },
+  "menu.dark": {
+    "about": "Command"
+  },
+  "menu.system": {
+    "about": "Command"
+  },
+  "menu.switch": {
+    "about": "Command: open another account"
+  },
+  "menu.settings.page": {
+    "about": "Command: a page of the settings"
+  },
+  "menu.help": {
+    "about": "Menu Help: the app's page with source and issues"
+  },
+  "menu.commit": {
+    "about": "Command: commit what was changed on the device"
+  },
+  "menu.nothing": {
+    "about": "The palette found nothing"
+  }
+}

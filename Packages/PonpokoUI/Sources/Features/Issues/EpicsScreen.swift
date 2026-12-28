@@ -102,6 +102,7 @@ public struct EpicScreen: View {
             }
         }
         .screen("&\(iid)")
+        .visited(.epic(group, iid), whole.value?.epic.title)
         .navigationSubtitle(group.split(separator: "/").last.map(String.init) ?? "")
         .ownBar()
         .toolbar { ToolbarItem { menu } }
