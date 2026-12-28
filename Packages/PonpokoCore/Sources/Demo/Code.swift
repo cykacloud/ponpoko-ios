@@ -19,6 +19,7 @@ extension World {
         func found(_ items: [Map]) -> [Map] { items.filter { word == nil || ($0["name"] as! String).lowercased().contains(word!) } }
         let name = path.count > 4 ? path[4] : ""
         switch (path.count > 3 ? path[3] : "", method) {
+        case ("tree", _) where query["recursive"] == "true": return page((all["trees"] as! [String: [Map]]).filter { [path = query["path"] ?? ""] in path.isEmpty || $0.key == path || $0.key.hasPrefix(path + "/") }.sorted { $0.key < $1.key }.flatMap(\.value), query)
         case ("tree", _): return (all["trees"] as! [String: [Map]])[query["path"] ?? ""].map { page($0, query) } ?? .nothing
         case ("files", _) where path.last == "blame": return blame(name)
         case ("files", _):

@@ -60,6 +60,25 @@ final class CodeTaps: Taps {
         shot("made")
     }
 
+    /// Every row opens wherever it is pressed: something unseen under the search field once lay over the first one.
+    func testFolders() {
+        start("-open", "\(web)/tree/main")
+        for height in [0.15, 0.5, 0.85] {
+            find("Sources", .button).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: height)).tap()
+            see("Sky", .button)
+            back()
+            see("README.md", .button)
+        }
+        app.searchFields.firstMatch.tap()
+        app.typeText("renderer")
+        gone("README.md")
+        tap("Repository")
+        see("SkyRenderer.swift", .button)
+        shot("found")
+        tap("This folder")
+        gone("SkyRenderer.swift")
+    }
+
     func testBranches() {
         start("-open", "\(web)/branches")
         see("main", .any)

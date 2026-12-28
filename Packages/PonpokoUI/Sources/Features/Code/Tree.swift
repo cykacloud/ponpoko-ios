@@ -59,7 +59,8 @@ public struct TreeScreen: View {
             .refreshable { await load() }
         }
         .finds($search, T.treeSearch)
-        .searchScopes($scope, activation: .onSearchPresentation) { Text(T.treeHere).tag(Scope.folder); Text(T.treeEverywhere).tag(Scope.everywhere) }
+        // the system's own scopes lie unseen under the field and take the touches of the first row
+        .topBar { if !search.isEmpty { Segments($scope, [(.folder, T.treeHere), (.everywhere, T.treeEverywhere)]) } }
         .screen(path.split(separator: "/").last.map(String.init) ?? T.projectFiles)
         .navigationSubtitle(whole.value?.ref ?? ref ?? "")
         .toolbarTitleMenu { above }
