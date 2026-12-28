@@ -58,10 +58,12 @@ public extension UIColor {
 }
 
 public extension Color {
+    // Lists are drawn away from the main thread as they slide, and ask there for a colour: these two may not belong to it.
+
     /// For small letters: on light ground the darker shade the system keeps for people who need contrast.
-    var ink: Color { let base = UIColor(self); return Color(uiColor: UIColor { base.resolvedColor(with: $0.userInterfaceStyle == .dark ? $0 : $0.modifyingTraits { $0.accessibilityContrast = .high }) }) }
+    nonisolated var ink: Color { let base = UIColor(self); return Color(uiColor: UIColor { base.resolvedColor(with: $0.userInterfaceStyle == .dark ? $0 : $0.modifyingTraits { $0.accessibilityContrast = .high }) }) }
     /// Under white letters: the same shade, by day and by night.
-    var deep: Color { let base = UIColor(self); return Color(uiColor: UIColor { base.resolvedColor(with: $0.modifyingTraits { $0.accessibilityContrast = .high; $0.userInterfaceStyle = .light }) }) }
+    nonisolated var deep: Color { let base = UIColor(self); return Color(uiColor: UIColor { base.resolvedColor(with: $0.modifyingTraits { $0.accessibilityContrast = .high; $0.userInterfaceStyle = .light }) }) }
 
     nonisolated init(hex: UInt32) { self.init(uiColor: UIColor(hex: hex)) }
 

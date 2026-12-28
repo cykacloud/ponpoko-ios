@@ -221,6 +221,8 @@ private struct Portable: ViewModifier {
             content.onDrag {
                 let item = NSItemProvider(object: url as NSURL), page = NSUserActivity(activityType: Door.activity)
                 page.webpageURL = url
+                // a field that takes only words gets the address as words
+                item.registerObject(url.absoluteString as NSString, visibility: .all)
                 item.registerObject(page, visibility: .ownProcess)
                 return item
             }

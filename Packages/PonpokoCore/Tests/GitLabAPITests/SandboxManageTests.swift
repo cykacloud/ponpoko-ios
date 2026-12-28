@@ -94,6 +94,29 @@ extension Sandbox {
         try await gitlab.run(Calls.delete(in: space, accessToken: turned.id))
     }
 
+    /// With a token made for it: one that is renewed stops working, and the tests' own is still needed.
+    @Test func aTokenRenewsItself() async throws {
+        let made = try await gitlab.get(Calls.createAccessToken(in: space, name: "try to renew", 40, scopes: ["api"], until: inAMonth()))
+        let old = GitLab(gitlab.instance, credential: .token(made.token ?? ""))
+        let day = Date.now.addingTimeInterval(60 * 86400).formatted(.iso8601.year().month().day())
+        let new = try await old.get(Calls.renewToken(until: day))
+        #expect(new.token != nil && new.token != made.token && new.expiresAt == day)
+        let same = try await GitLab(gitlab.instance, credential: .token(new.token ?? "")).get(Calls.token)
+        #expect(same.expiresAt == day && same.scopes == ["api"])
+        await #expect(throws: Failure.self) { _ = try await old.get(Calls.token) }
+        try await gitlab.run(Calls.delete(in: space, accessToken: same.id ?? 0))
+    }
+
+    @Test func aConfigurationIsChecked() async throws {
+        let text = "stages: [build, test]\ncompile:\n  stage: build\n  script: make\nunit:\n  stage: test\n  script: make test\n  rules:\n    - if: $CI_COMMIT_BRANCH == \"main\"\n"
+        let plain = try await gitlab.get(Calls.lint(project, text, jobs: true))
+        #expect(plain.valid && plain.jobs?.map(\.name) == ["compile", "unit"] && plain.mergedYaml?.contains("make test") == true)
+        let imitated = try await gitlab.get(Calls.lint(project, text, jobs: true, imitating: "main"))
+        #expect(imitated.valid && imitated.jobs?.map(\.name) == ["compile", "unit"])
+        let wrong = try await gitlab.get(Calls.lint(project, "compile:\n  stage: nowhere\n  script: make\n", jobs: true))
+        #expect(!wrong.valid && !wrong.errors.isEmpty)
+    }
+
     @Test func flagsStatesPeopleAndSettings() async throws {
         let path = try await gitlab.get(Calls.project(project)).pathWithNamespace, name = "try_\(now)"
         var f = try await gitlab.get(Calls.createFlag(project, name: name, about: "about", active: true, [.init(.everybody)]))

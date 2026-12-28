@@ -100,5 +100,9 @@ final class ListTaps: Taps {
         back()
         XCTAssert(app.buttons.matching(NSPredicate(format: "label CONTAINS 'gitlab.example'")).firstMatch.waitForExistence(timeout: 10))
         shot("back")
+        // the second account leaves before another walk begins
+        app.terminate()
+        start()
+        see("Home")
     }
 }

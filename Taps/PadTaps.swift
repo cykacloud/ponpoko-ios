@@ -84,6 +84,24 @@ final class PadTaps: Taps {
         shot("settings")
     }
 
+    /// A row is its address for whatever it is dropped on, and a page can have a window of its own.
+    func testWindowsAndDragging() {
+        start("-section", "issues")
+        let field = app.searchFields.firstMatch
+        row("The compass drifts").press(forDuration: 0.8, thenDragTo: field, withVelocity: .slow, thenHoldForDuration: 0.6)
+        sleep(2)
+        shot("dragged")
+        XCTAssert((field.value as? String)?.contains("/issues/92") == true, "\(field.value ?? "")")
+        app.terminate()
+
+        start("-open", "https://gitlab.example/hoshi/planetarium/-/merge_requests/214")
+        see("An approval is needed")
+        palette("new window")
+        sleep(4)
+        if let folder = ProcessInfo.processInfo.environment["SHOTS"] { try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(filePath: folder).appending(path: "testWindows-screen.png")) }
+        XCTAssertGreaterThan(app.windows.matching(NSPredicate(format: "identifier BEGINSWITH 'SceneWindow' OR elementType == 4")).count, 1)
+    }
+
     private var field: XCUIElement { app.textFields["Pages, projects, commands"] }
     private func palette(_ text: String? = nil, go: Bool = true) {
         press("k") { self.field.exists }

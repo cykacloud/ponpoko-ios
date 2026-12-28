@@ -321,14 +321,13 @@ public final class Courier {
                 try? await Task.sleep(for: .seconds(2))
             }
         }
-        var ended = false
-        func end(_ success: Bool) {
-            guard !ended else { return }
-            ended = true
+        let end: @MainActor @Sendable (Bool) -> Void = { success in
+            guard !clock.isCancelled else { return }
             clock.cancel()
             task.setTaskCompleted(success: success)
         }
-        task.expirationHandler = { [weak self] in
+        // on whichever thread the system likes
+        task.expirationHandler = { @Sendable [weak self] in
             Task { @MainActor in
                 end(false)
                 // it stays followed: the next look in the background tells how it ended
