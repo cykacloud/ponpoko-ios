@@ -78,7 +78,7 @@ public struct NewMergeRequest: View {
         .foregroundStyle(.primary)
     }
     private func row(_ title: String, _ icon: Icon, _ color: Color, _ field: Field, @ViewBuilder _ value: () -> some View) -> some View {
-        Button { picking = field } label: { HStack { TileLabel(title, icon, color); value().foregroundStyle(.secondary) }.contentShape(.rect) }.foregroundStyle(.primary)
+        Button { picking = field } label: { TileRow(title, icon, color) { HStack(spacing: 8) { value() } }.contentShape(.rect) }.foregroundStyle(.primary)
     }
 
     @ViewBuilder private func picker(_ field: Field) -> some View {

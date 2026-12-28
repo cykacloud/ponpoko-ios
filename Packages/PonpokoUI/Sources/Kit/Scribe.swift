@@ -49,7 +49,8 @@ public struct Scribe<Foot: View>: View {
         .safeAreaBar(edge: .bottom) {
             VStack(spacing: 12) {
                 let hints = !preview && !hinter.hints.isEmpty
-                if hints { HintList(hinter: hinter, take: take) } else { foot }
+                // limited from outside, so that the height of a row is measured with the same letters
+                if hints { HintList(hinter: hinter, take: take).dynamicTypeSize(...DynamicTypeSize.accessibility1) } else { foot }
                 if !preview, pen.writes || focuses { tools }
             }
             .padding(.bottom, 8)

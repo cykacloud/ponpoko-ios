@@ -110,6 +110,15 @@ final class PaperView: UITextView {
         if let key = presses.first?.key, key.modifierFlags.isDisjoint(with: [.command, .alternate, .control, .shift]), markedTextRange == nil, steers?(key.keyCode) == true { return }
         super.pressesBegan(presses, with: event)
     }
+    private var height: CGFloat = 0
+    /// Hints and the keyboard leave the text less room; the line that is being written stays in it.
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard bounds.height != height else { return }
+        let shrank = bounds.height < height
+        height = bounds.height
+        if shrank, isFirstResponder, let end = selectedTextRange?.end { scrollRectToVisible(caretRect(for: end).insetBy(dx: 0, dy: -8), animated: false) }
+    }
     override func didMoveToWindow() {
         super.didMoveToWindow()
         if focuses, window != nil { becomeFirstResponder() }

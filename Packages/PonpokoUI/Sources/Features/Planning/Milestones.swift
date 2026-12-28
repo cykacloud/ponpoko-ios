@@ -256,6 +256,7 @@ struct Burndown {
 }
 
 private struct BurndownView: View {
+    @Environment(\.dynamicTypeSize) private var type
     var burn: Burndown
     @State private var picked: Date?
 
@@ -264,9 +265,10 @@ private struct BurndownView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             let shown = point ?? burn.points.last
-            HStack(alignment: .firstTextBaseline) {
+            let head = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+            head {
                 Text(T.burnTitle).font(.headline)
-                Spacer()
+                if !type.isAccessibilitySize { Spacer() }
                 // the day under the finger, and the last one while there is none
                 if let shown { Text("\(shown.day.formatted(.dateTime.day().month().locale(T.locale))) · \(T.burnLeft(count: shown.left))").font(.subheadline).foregroundStyle(.secondary).monospacedDigit().contentTransition(.numericText()) }
             }

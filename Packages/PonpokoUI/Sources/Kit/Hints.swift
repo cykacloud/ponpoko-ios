@@ -94,10 +94,11 @@ struct Hint: Identifiable {
     }
 }
 
-/// The hints over the keyboard, three of them seen at a time.
+/// The hints over the keyboard, three of them seen at a time, two when letters are large: the text has to be seen as well.
 struct HintList: View {
     var hinter: Hinter
     var take: (Hint) -> Void
+    @Environment(\.dynamicTypeSize) private var type
     @ScaledMetric(relativeTo: .subheadline) private var row: CGFloat = 48
 
     var body: some View {
@@ -112,11 +113,10 @@ struct HintList: View {
             }
             .onChange(of: hinter.picked) { if let n = hinter.picked, hinter.hints.indices.contains(n) { reader.scrollTo(hinter.hints[n].id) } }
         }
-        .frame(height: min(CGFloat(hinter.hints.count), 3.4) * row + 8)
+        .frame(height: min(CGFloat(hinter.hints.count), type.isAccessibilitySize ? 2.4 : 3.4) * row + 8)
         .scrollBounceBehavior(.basedOnSize)
         .clipShape(.rect(cornerRadius: 20))
         .glassEffect(.regular, in: .rect(cornerRadius: 20))
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .padding(.horizontal, 16)
         .accessibilityElement(children: .contain).accessibilityLabel(T.commandHints)
     }

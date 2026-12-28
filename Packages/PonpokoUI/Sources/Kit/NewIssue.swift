@@ -54,7 +54,7 @@ public struct NewIssue: View {
                 }
                 if project != nil {
                     Section {
-                        Button { picking = .people } label: { HStack { TileLabel(T.mrAssignees, .userFilled, .green); if people.isEmpty { Text(T.commonNobody).foregroundStyle(.secondary) } else { Faces(people, size: 26) } }.contentShape(.rect) }.foregroundStyle(.primary)
+                        Button { picking = .people } label: { TileRow(T.mrAssignees, .userFilled, .green) { if people.isEmpty { Text(T.commonNobody) } else { Faces(people, size: 26) } }.contentShape(.rect) }.foregroundStyle(.primary)
                         row(T.mrLabels, .tag, .orange, .labels, labels.isEmpty ? T.commonNone : labels.count == 1 ? labels[0] : String(labels.count))
                         row(T.mrMilestone, .flag, .red, .milestone, milestone?.title ?? T.commonNone)
                         row(T.issueDue, .calendar, .pink, .due, due.map(Day.words) ?? T.commonNone)

@@ -120,7 +120,7 @@ public struct IssueScreen: View {
     }
 
     @ViewBuilder private func row(_ title: String, _ icon: Icon, _ color: Color, _ field: Sheet, @ViewBuilder _ value: () -> some View) -> some View {
-        let label = HStack { TileLabel(title, icon, color); value().foregroundStyle(.secondary) }
+        let label = TileRow(title, icon, color) { HStack(spacing: 8) { value() } }
         if session.canWrite { Button { sheet = field } label: { label.contentShape(.rect) }.foregroundStyle(.primary) } else { label }
     }
 

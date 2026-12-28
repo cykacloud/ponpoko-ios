@@ -306,7 +306,7 @@ private struct PeoplePart: View {
         if let list, !list.isEmpty { if list.count == 1 { Text(list[0].name).lineLimit(1) }; Faces(list, size: 26) } else { Text(T.commonNobody) }
     }
     @ViewBuilder private func row(_ title: String, _ icon: Icon, _ color: Color, _ field: Field, @ViewBuilder _ value: () -> some View) -> some View {
-        let label = HStack { TileLabel(title, icon, color); value().foregroundStyle(.secondary) }
+        let label = TileRow(title, icon, color) { HStack(spacing: 8) { value() } }
         if session.canWrite { Button { picking = field } label: { label.contentShape(.rect) }.foregroundStyle(.primary) } else { label }
     }
 }

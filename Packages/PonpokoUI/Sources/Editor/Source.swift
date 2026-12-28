@@ -100,8 +100,11 @@ public final class Source {
     private func fold(_ found: [ClosedRange<Int>]) {
         view.setFoldRegions(found)
         folds = !found.isEmpty
-        // the arrows stand between the numbers and the text
-        let room: CGFloat = found.isEmpty ? 12 : 20
+        makeRoom()
+    }
+    /// The arrows stand between the numbers and the text, and grow with the letters.
+    private func makeRoom() {
+        let room: CGFloat = folds ? max(20, (view.theme.lineNumberFont.pointSize * 1.4).rounded()) : 12
         if view.gutterTrailingPadding != room { view.gutterTrailingPadding = room }
     }
 
@@ -125,6 +128,7 @@ public final class Source {
         view.insertionPointColor = UIColor(Theme.accent)
         view.selectionBarColor = UIColor(Theme.accent)
         view.selectionHighlightColor = UIColor(Theme.accent).withAlphaComponent(0.25)
+        makeRoom()
     }
 
     // MARK: what keys do

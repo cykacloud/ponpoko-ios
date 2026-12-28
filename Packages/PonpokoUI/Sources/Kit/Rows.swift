@@ -317,12 +317,24 @@ public struct DoorRow: View {
 
 /// What a row of Settings holds: a tile, a name, a value.
 public struct TileLabel: View {
-    @Environment(\.dynamicTypeSize) private var type
     var title: String
     var icon: Icon
     var color: Color
     var value: String?
     public init(_ title: String, _ icon: Icon, _ color: Color, value: String? = nil) { self.title = title; self.icon = icon; self.color = color; self.value = value }
+    public var body: some View {
+        TileRow(title, icon, color) { if let value { Text(value).lineLimit(1).truncationMode(.middle) } }
+    }
+}
+
+/// The same with whatever tells what is chosen: words, faces.
+public struct TileRow<Value: View>: View {
+    @Environment(\.dynamicTypeSize) private var type
+    var title: String
+    var icon: Icon
+    var color: Color
+    var value: Value
+    public init(_ title: String, _ icon: Icon, _ color: Color, @ViewBuilder value: () -> Value) { self.title = title; self.icon = icon; self.color = color; self.value = value() }
     public var body: some View {
         HStack(spacing: 16) {
             IconTile(icon, color)
@@ -331,7 +343,7 @@ public struct TileLabel: View {
             line {
                 Text(title).foregroundStyle(.primary)
                 if !type.isAccessibilitySize { Spacer(minLength: 0) }
-                if let value { Text(value).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle) }
+                value.foregroundStyle(.secondary)
             }
             if type.isAccessibilitySize { Spacer(minLength: 0) }
         }
