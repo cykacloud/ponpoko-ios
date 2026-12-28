@@ -94,7 +94,7 @@ public struct MembersScreen: View {
             NamedRow(m.user.name, ["@" + m.user.username, m.source.map { T.memberFrom(group: $0) }].compactMap(\.self).joined(separator: " · ")) { Avatar(m.user, size: 40) } trail: {
                 Trail {
                     Text(Rank.words(m.level)).font(.subheadline).foregroundStyle(.secondary)
-                    if let day = m.expires { Text(T.dayUntil(day: Day.words(day))).font(.footnote).foregroundStyle(Theme.warn) }
+                    if let day = m.expires { Text(T.dayUntil(day: Day.words(day))).font(.footnote).foregroundStyle(Theme.warn.ink) }
                 }
                 .lineLimit(1).layoutPriority(1)
             }

@@ -22,11 +22,11 @@ SwiftUI, no trackers, no server in between.
 
 | | |
 |---|---|
-| **Merge requests** | read the changes with colours, comment on lines, collect a review and send it whole, approve, merge, resolve conflicts |
-| **Code** | browse, search, blame, compare; a real editor that knows over twenty languages; changes to many files go out as one commit |
-| **Pipelines** | live jobs and logs that jump to the first error, retry, run by hand, run with variables |
-| **Inbox** | to-dos with swipes, comments and reactions |
-| **Issues** | incidents with their timeline, links, subtasks, time, dates and weight, one filter everywhere; a branch or a merge request started from an issue |
+| **Merge requests** | read the changes with colours, in one column or two, comment on a line or edit it right there, collect a review and send it whole, approve, merge, resolve conflicts |
+| **Code** | browse, search, blame, compare; a real editor that knows over twenty languages; a file's past on a slider; changes to many files go out as one commit |
+| **Pipelines** | live jobs and logs that jump to the first error, a failed job next to the last one that passed, retry, run by hand or with variables; `.gitlab-ci.yml` checked by your GitLab before you commit it |
+| **Inbox** | to-dos with swipes, comments and reactions; one inbox for all your accounts if you like |
+| **Issues** | designs with comments on their places, incidents with their timeline, links, subtasks, time, dates and weight, one filter everywhere; a branch or a merge request started from an issue |
 | **Planning** | boards with dragging, milestones with a burndown, epics where the group's plan has them |
 | **Shipping** | releases with notes and files, environments with a way back to an earlier version, packages and container images |
 | **Settings** | of projects and groups: members, variables, schedules, runners, protected branches, webhooks, tokens, feature flags, Pages, Terraform states |
@@ -35,11 +35,13 @@ SwiftUI, no trackers, no server in between.
 | **Your own instance** | people, projects, settings, appearance, announcements, background jobs, the audit log; Ponpoko registered for everybody with one tap |
 | **Help** | GitLab Duo where your GitLab has it; Apple's model on the device explains a failed job, sums up a long talk, suggests a commit message |
 | **Projects and groups** | a tree that opens in place to any depth, with search and pins; every part of a path is a way there |
-| **Wikis and snippets** | read, write and edit, with highlighting |
+| **Wikis and snippets** | read, write and edit, with highlighting, formulas and Mermaid diagrams |
 | **Queries** | GLQL, written by you or started from a ready one; answers stand on the home screen, in a widget and inside pages |
 | **Outside the app** | widgets, a followed pipeline on the lock screen and in the Dynamic Island, notifications you can answer, the share sheet, Siri and Shortcuts, Spotlight, Control Centre |
+| **iPad** | lists with their pages beside them, ⌘K to open anything, menus and hot keys, several windows, links to drag |
 | **Offline** | what you have opened stays readable, a project can be taken along whole, comments wait for a connection |
-| **Yours** | tabs, cards of the home screen, swipes, colours, code themes and fonts, app icons |
+| **Yours** | tabs, cards of the home screen, swipes, colours, code fonts and themes, those of VS Code too, app icons; settings travel in a file |
+| **For everybody** | VoiceOver, the largest letters, changes in colours that colour-blind people tell apart |
 
 **Nothing gets overwritten.** Before a commit the app checks whether somebody has
 changed the same files since you opened them. If they have, it merges what it can
@@ -48,7 +50,7 @@ and asks about the rest.
 **Your token stays with you.** It lives in the Keychain of the device, where only the app,
 its widgets and its share sheet can read it, and goes only to your GitLab. The app has no analytics and no server of ours. Besides your GitLab it
 asks GitHub whether there is a newer version, and loads pictures from where pages and
-avatars point to. Explanations and summaries are written by Apple's model on the device itself,
+avatars point to. Diagrams are drawn by a page of your GitLab, opened without your token. Explanations and summaries are written by Apple's model on the device itself,
 and only GitLab Duo, when you ask it, answers on your GitLab.
 
 **Notifications without a server.** Push would need somebody in the middle who sees your
@@ -87,6 +89,7 @@ xcodegen generate && open Ponpoko.xcodeproj
 | `scripts/test.sh` | the tests of everything without a screen, on the Mac itself |
 | `scripts/taps.sh` | goes through the app as a person does, on made-up data |
 | `scripts/shots.sh` | pictures of every screen |
+| `scripts/audit.sh` | what the system finds wrong with every screen for people who don't see it well |
 | `scripts/ipa.sh` | the unsigned `.ipa` |
 
 The demo on the first screen works without any account, so you can try most of the

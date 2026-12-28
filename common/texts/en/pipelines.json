@@ -48,5 +48,6 @@
   "twin.changes": {
     "one": "Changes in {count} file",
     "other": "Changes in {count} files"
-  }
+  },
+  "job.troubles": "Errors"
 }

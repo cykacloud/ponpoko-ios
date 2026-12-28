@@ -1,5 +1,39 @@
 [
   {
+    "version": "1.0.0",
+    "date": "2026-12-28",
+    "notes": {
+      "en": [
+        "iPad: lists stand next to their pages, ⌘K opens anything, there are menus, hot keys and several windows, and a link can be dragged into a letter or a note. On an iPhone the same commands are in search.",
+        "Changes in two columns where the screen is wide enough, a line edited right from the changes, and colours that colour-blind people tell apart.",
+        "A file's past on a slider: move it and see what the file was, then bring that version back.",
+        "A failed job next to the last one that passed: where the two logs part, and which commits came in between.",
+        "Your GitLab checks .gitlab-ci.yml in the editor and before a commit, and shows the jobs that will come of it.",
+        "Formulas and Mermaid diagrams in descriptions, comments, wikis and files.",
+        "Designs of an issue: comments on their places, answers, new versions from photos and files.",
+        "One inbox for all accounts. It is switched on in Settings.",
+        "What your token can do and when it ends, and a new date with one tap.",
+        "Themes of VS Code from a file, indents and marks of the editor, exact dates, links, pictures over the network. All settings travel to another device in a file.",
+        "VoiceOver, large letters and contrast went through every screen again.",
+        "Logs, long pages and big changes open many times faster: a log of a hundred thousand lines is read in a third of a second."
+      ],
+      "ru": [
+        "iPad: списки стоят рядом со своими страницами, ⌘K открывает что угодно, есть меню, горячие клавиши и несколько окон, а ссылку можно перетащить в письмо или заметку. На iPhone те же команды есть в поиске.",
+        "Изменения в две колонки, если хватает ширины, правка строки прямо из изменений и цвета, которые различают дальтоники.",
+        "Прошлое файла на ползунке: двигайте его, смотрите, каким файл был, и возвращайте нужную версию.",
+        "Упавшее задание рядом с последним успешным: где разошлись логи и какие коммиты были между ними.",
+        "Ваш GitLab проверяет .gitlab-ci.yml в редакторе и перед коммитом и показывает, какие задания получатся.",
+        "Формулы и диаграммы Mermaid в описаниях, комментариях, wiki и файлах.",
+        "Дизайны в задаче: комментарии на своих местах, ответы, новые версии из фото и файлов.",
+        "Одни входящие на все аккаунты. Включаются в настройках.",
+        "Что может ваш токен, когда он кончится, и новый срок одним касанием.",
+        "Темы VS Code из файла, отступы и знаки в редакторе, точные даты, ссылки, картинки по мобильной сети. Все настройки переносятся на другое устройство файлом.",
+        "VoiceOver, крупный шрифт и контраст заново проверены на всех экранах.",
+        "Логи, длинные страницы и большие изменения открываются во много раз быстрее: лог на сто тысяч строк читается за треть секунды."
+      ]
+    }
+  },
+  {
     "version": "0.6.0",
     "date": "2026-12-27",
     "notes": {

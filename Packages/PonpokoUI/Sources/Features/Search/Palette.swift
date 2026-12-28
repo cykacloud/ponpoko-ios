@@ -8,6 +8,7 @@ import Texts
 public struct Palette: View {
     @Environment(Session.self) private var session
     @Environment(\.accessibilityReduceMotion) private var still
+    @Environment(\.dynamicTypeSize) private var type
     @State private var text = ""
     @State private var top = Top()
     @State private var asking = false
@@ -103,11 +104,11 @@ public struct Palette: View {
             HStack(spacing: 12) {
                 IconTile(c.icon, c.color)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(c.title).lineLimit(1)
+                    Text(c.title).lineLimit(type.isAccessibilitySize ? 2 : 1)
                     if let about = c.about { Text(about).font(.footnote).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle) }
                 }
                 Spacer(minLength: 8)
-                if let keys = c.keys { Text(keys).font(.subheadline).foregroundStyle(.secondary) }
+                if let keys = c.keys, !type.isAccessibilitySize { Text(keys).font(.subheadline).foregroundStyle(.secondary) }
             }
             .padding(.horizontal, 12).padding(.vertical, 8)
             .background(on ? Theme.accent.opacity(0.15) : .clear, in: .rect(cornerRadius: 12))

@@ -55,5 +55,6 @@
   "machine.commit": "Open the commit",
   "machine.open": "Open this version",
   "machine.restore": "Bring this version back",
-  "machine.restored": "It is among your changes now"
+  "machine.restored": "It is among your changes now",
+  "diff.hunk": "Changed from line {line}"
 }

@@ -160,5 +160,8 @@
   },
   "machine.restored": {
     "about": "Said when it is done"
+  },
+  "diff.hunk": {
+    "about": "Where a changed place of a file starts, said by VoiceOver"
   }
 }

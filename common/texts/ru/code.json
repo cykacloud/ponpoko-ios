@@ -57,5 +57,6 @@
   "machine.commit": "Открыть коммит",
   "machine.open": "Открыть эту версию",
   "machine.restore": "Вернуть эту версию",
-  "machine.restored": "Теперь она среди ваших изменений"
+  "machine.restored": "Теперь она среди ваших изменений",
+  "diff.hunk": "Изменено со строки {line}"
 }

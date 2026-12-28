@@ -214,7 +214,7 @@ struct ReleaseEditor: View {
                 Section {
                     HStack(spacing: 8) {
                         CodeField(T.releaseTag, "v1.0.0", text: Binding { tag } set: { tag = $0; known = false })
-                        Button { picking = .tag } label: { Image(icon: .chevronUpDown).font(.footnote.weight(.semibold)).frame(width: 32, height: 32).contentShape(.rect) }.buttonStyle(.plain).foregroundStyle(Theme.accent).accessibilityLabel(T.releaseTagPick)
+                        Button { picking = .tag } label: { Image(icon: .chevronUpDown).font(.footnote.weight(.semibold)).reach() }.buttonStyle(.plain).foregroundStyle(Theme.accent).accessibilityLabel(T.releaseTagPick).room(32, 32)
                     }
                     if !known { Button { picking = .from } label: { TileLabel(T.branchSource, .gitBranch, .pink, value: from ?? T.releaseDefaultBranch).contentShape(.rect) }.foregroundStyle(.primary) }
                 } footer: { if !known { Text(T.releaseTagHint) } }

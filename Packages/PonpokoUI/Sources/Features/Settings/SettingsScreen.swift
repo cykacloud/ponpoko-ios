@@ -200,7 +200,7 @@ public struct ProfileScreen<SignIn: View>: View {
                 ValueRow(T.settingsVersion, "GitLab \(account.server.version)")
                 NavigationLink { AccessScreen() } label: {
                     LabeledContent(T.settingsAccess) {
-                        if let expires = account.server.expires, soon(expires) { Text(T.tokenUntil(day: Day.words(expires))).foregroundStyle(Theme.warn) } else { Text(account.server.canWrite ? T.settingsFull : T.settingsReadOnly) }
+                        if let expires = account.server.expires, soon(expires) { Text(T.tokenUntil(day: Day.words(expires))).foregroundStyle(Theme.warn.ink) } else { Text(account.server.canWrite ? T.settingsFull : T.settingsReadOnly) }
                     }
                 }
             }
@@ -374,6 +374,7 @@ extension Accent {
 // MARK: code
 
 struct CodeSettings: View {
+    @Environment(\.dynamicTypeSize) private var type
     @Environment(Workspace.self) private var work
     @State private var brings = false
     private static let sample = """
@@ -474,7 +475,7 @@ struct CodeSettings: View {
                 .padding(10).frame(width: 92, height: 64, alignment: .leading)
                 .background(t.paper, in: .rect(cornerRadius: 12, style: .continuous))
                 .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(on ? Theme.accent : Color(uiColor: .separator), lineWidth: on ? 2.5 : 0.5) }
-                Text(t.name).font(.caption).lineLimit(2).multilineTextAlignment(.center).frame(width: 92).foregroundStyle(on ? .primary : .secondary)
+                Text(t.name).font(.caption).lineLimit(2).multilineTextAlignment(.center).frame(width: type.isAccessibilitySize ? 156 : 92).foregroundStyle(on ? .primary : .secondary)
             }
         }
         .buttonStyle(.plain).accessibilityElement(children: .combine).accessibilityAddTraits(on ? [.isSelected, .isButton] : .isButton)

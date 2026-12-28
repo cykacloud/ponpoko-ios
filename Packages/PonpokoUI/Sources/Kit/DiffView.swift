@@ -104,6 +104,8 @@ public struct DiffFileView<Under: View, Trailing: View>: View {
     var under: (LineKey) -> Under
     @Environment(\.horizontalSizeClass) private var wide
     @Environment(\.splitsDiff) private var splits
+    @Environment(\.dynamicTypeSize) private var type
+    @State private var slide = Slide()
 
     public init(_ painted: PaintedFile, folded: Binding<Bool>, hangs: Set<LineKey> = [], tap: ((Diff.Line) -> Void)? = nil,
                 @ViewBuilder trailing: () -> Trailing = { EmptyView() }, @ViewBuilder under: @escaping (LineKey) -> Under = { _ in EmptyView() }) {
@@ -129,7 +131,8 @@ public struct DiffFileView<Under: View, Trailing: View>: View {
 
     private var wraps: Bool { Look.shared.codeWraps }
 
-    /// Lines in runs: where they wrap each is a view of its own, where they scroll sideways a run moves as one.
+    /// Lines in runs: where they wrap each is a view of its own, where they scroll sideways the runs of a file move as one.
+    /// A run is drawn whole when its first line comes into view, so a long one would be felt under the finger.
     private var pieces: [Piece] {
         var out: [Piece] = []
         for hunk in painted.diff.hunks {
@@ -148,7 +151,7 @@ public struct DiffFileView<Under: View, Trailing: View>: View {
             for line in hunk.lines {
                 run.append(line)
                 let key = LineKey(path: painted.file.newPath, old: line.old, new: line.new)
-                if hangs.contains(key) { flush(); out.append(.under(key)) } else if run.count >= (wraps ? 1 : 200) { flush() }
+                if hangs.contains(key) { flush(); out.append(.under(key)) } else if run.count >= (wraps ? 1 : 25) { flush() }
             }
             flush()
         }
@@ -186,19 +189,20 @@ public struct DiffFileView<Under: View, Trailing: View>: View {
                             .font(Mono.footnote.weight(.semibold)).foregroundStyle(Theme.text).strikethrough(painted.file.deletedFile)
                         if painted.file.newPath.contains("/") || painted.file.renamedFile {
                             Text(painted.file.renamedFile ? "\(painted.file.oldPath) → \(painted.file.newPath)" : painted.file.newPath)
-                                .font(Mono.caption).foregroundStyle(Theme.text3).truncationMode(.head)
+                                .font(Mono.caption).foregroundStyle(Theme.text2).truncationMode(.head)
                         }
+                        if type.isAccessibilitySize { counts }
                     }
-                    .lineLimit(1)
+                    .lineLimit(type.isAccessibilitySize ? 3 : 1)
                     Spacer(minLength: 4)
-                    if painted.file.newFile { Pill(T.diffNew, color: Theme.ok) }
-                    Changes(painted.diff.added, painted.diff.removed)
+                    if !type.isAccessibilitySize { counts }
                 }
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
             .accessibilityValue(folded ? T.commonFolded : T.commonOpened)
+            .accessibilityAddTraits(.isHeader)
             trailing
         }
         .padding(.horizontal, 13)
@@ -207,11 +211,19 @@ public struct DiffFileView<Under: View, Trailing: View>: View {
         .overlay(alignment: .bottom) { Theme.border.frame(height: 0.5) }
     }
 
+    @ViewBuilder private var counts: some View {
+        HStack(spacing: 8) {
+            if painted.file.newFile { Pill(T.diffNew, color: Theme.ok) }
+            Changes(painted.diff.added, painted.diff.removed)
+        }
+    }
+
     private func title(_ hunk: Diff.Hunk, _ theme: CodeTheme) -> some View {
         Text("@@ \(hunk.oldStart) → \(hunk.newStart)  \(hunk.title)")
             .font(Mono.caption).foregroundStyle(theme.dim).lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 13).padding(.vertical, 6)
             .background(Theme.run.opacity(0.08)).background(theme.paper)
+            .accessibilityLabel(hunk.title.isEmpty ? T.diffHunk(line: String(hunk.newStart)) : hunk.title).accessibilityAddTraits(.isHeader)
     }
 
     private func paper(_ line: Diff.Line) -> Color { let theme = Look.shared.code; return line.kind == .added ? theme.added : line.kind == .removed ? theme.removed : .clear }
@@ -245,7 +257,7 @@ public struct DiffFileView<Under: View, Trailing: View>: View {
         .background { if let line { paper(line) } else { theme.dim.opacity(0.08) } }
         .contentShape(.rect)
         .onTapGesture { if let line { tap?(line) } }
-        .accessibilityElement(children: .ignore).accessibilityLabel(line.map(spoken) ?? "").accessibilityAddTraits(tap == nil ? [] : .isButton).accessibilityHidden(line == nil || !said)
+        .modifier(Said(words: line.map(spoken) ?? "", act: line.flatMap { line in tap.map { tap in { tap(line) } } })).accessibilityHidden(line == nil || !said)
     }
 
     private func number(_ line: Diff.Line, _ theme: CodeTheme, _ m: CodeMeasure) -> some View {
@@ -275,7 +287,7 @@ public struct DiffFileView<Under: View, Trailing: View>: View {
         .background(paper(line)).background(theme.paper)
         .contentShape(.rect)
         .onTapGesture { tap?(line) }
-        .accessibilityElement(children: .ignore).accessibilityLabel(spoken(line)).accessibilityAddTraits(tap == nil ? [] : .isButton)
+        .modifier(Said(words: spoken(line), act: tap.map { tap in { tap(line) } }))
     }
 
     private func sideways(_ lines: [Diff.Line], _ theme: CodeTheme, _ m: CodeMeasure) -> some View {
@@ -283,7 +295,7 @@ public struct DiffFileView<Under: View, Trailing: View>: View {
             VStack(spacing: 0) {
                 ForEach(lines) { line in number(line, theme, m).frame(height: m.line).background(paper(line)).contentShape(.rect).onTapGesture { tap?(line) } }
             }
-            ScrollView(.horizontal, showsIndicators: false) {
+            Sliding(slide, lines[0].id) {
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(lines) { line in
                         Text(painted.lines[line.id] ?? "").foregroundStyle(theme.ink).lineLimit(1).fixedSize(horizontal: true, vertical: false)
@@ -292,7 +304,7 @@ public struct DiffFileView<Under: View, Trailing: View>: View {
                             .background(paper(line))
                             .contentShape(.rect)
                             .onTapGesture { tap?(line) }
-                            .accessibilityElement(children: .ignore).accessibilityLabel(spoken(line)).accessibilityAddTraits(tap == nil ? [] : .isButton)
+                            .modifier(Said(words: spoken(line), act: tap.map { tap in { tap(line) } }))
                     }
                 }
                 .containerRelativeFrame(.horizontal, alignment: .leading) { w, _ in max(w, CGFloat(painted.width + 2) * m.letter) }
@@ -300,6 +312,40 @@ public struct DiffFileView<Under: View, Trailing: View>: View {
         }
         .font(Font(m.font))
         .background(theme.paper)
+    }
+}
+
+/// How far to the side the lines of a file have gone, and which run leads the others there.
+@Observable
+private final class Slide {
+    var x: CGFloat = 0
+    @ObservationIgnored var leader: Int?
+}
+
+private struct Sliding<Content: View>: View {
+    var slide: Slide
+    var id: Int
+    var content: Content
+    @State private var position = ScrollPosition()
+    init(_ slide: Slide, _ id: Int, @ViewBuilder content: () -> Content) { self.slide = slide; self.id = id; self.content = content() }
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) { content }
+            .scrollPosition($position)
+            .onScrollPhaseChange { _, phase in if phase == .interacting { slide.leader = id } }
+            .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.x } action: { _, x in if slide.leader == id { slide.x = x } }
+            .onChange(of: slide.x) { _, x in if slide.leader != id { position.scrollTo(x: x) } }
+            .onAppear { if slide.leader != id, slide.x != 0 { position.scrollTo(x: slide.x) } }
+    }
+}
+
+/// A line as VoiceOver has it. A long one goes far beyond the screen, so it is pressed by name and not by its middle.
+private struct Said: ViewModifier {
+    var words: String
+    var act: (() -> Void)?
+    func body(content: Content) -> some View {
+        let said = content.accessibilityElement(children: .ignore).accessibilityLabel(words)
+        if let act { said.accessibilityAddTraits(.isButton).accessibilityAction(.default, act) } else { said }
     }
 }
 

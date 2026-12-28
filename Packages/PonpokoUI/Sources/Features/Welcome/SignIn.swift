@@ -130,9 +130,10 @@ private struct AddressScreen: View {
         Grouped {
             Section {
                 TextField("gitlab.example.org", text: $address).keyboardType(.URL).textContentType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled().submitLabel(.continue).focused($focused).onSubmit(next)
-            } header: { Text(T.welcomeAddress) } footer: { if let problem { Text(problem).foregroundStyle(Theme.bad) } else { Text(T.welcomePrivacy) } }
+            } header: { Text(T.welcomeAddress) } footer: { if let problem { Text(problem).foregroundStyle(Theme.bad.ink) } else { Text(T.welcomePrivacy) } }
         }
         .screen(T.welcomeOwn)
+        .tells(problem)
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button(T.commonNext, action: next).disabled(address.isEmpty) } }
         .onAppear { focused = true }
     }
@@ -219,7 +220,7 @@ public struct SignInScreen: View {
                     }
                 }
                 if !token.isEmpty { Button { Task { await enter(token) } } label: { HStack { Text(T.signInEnter).fontWeight(.semibold); Spacer(); if busy { ProgressView() } } }.disabled(busy) }
-            } header: { Text(T.signInToken) } footer: { if let problem { Text(problem).foregroundStyle(Theme.bad) } }
+            } header: { Text(T.signInToken) } footer: { if let problem { Text(problem).foregroundStyle(Theme.bad.ink) } }
             Section {
                 Toggle(T.signInReadOnly, isOn: $readOnly)
                 Button { UIApplication.shared.open(instance.tokenPage(name: "Ponpoko", scopes: [readOnly ? "read_api" : "api"])) } label: { HStack { Text(T.signInCreate); Spacer(); Image(icon: .externalLink).foregroundStyle(.secondary) } }
@@ -229,6 +230,7 @@ public struct SignInScreen: View {
             }
         }
         .page(named: instance.name)
+        .tells(problem)
         .alert(T.signInSetClient, isPresented: $asksClient) {
             TextField(T.signInClientID, text: $typedClient)
             Button(T.commonSave) { client = typedClient.isEmpty ? nil : typedClient; Clients.set(client, for: instance) }

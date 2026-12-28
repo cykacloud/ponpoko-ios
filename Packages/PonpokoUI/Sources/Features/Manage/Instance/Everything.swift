@@ -104,7 +104,7 @@ struct BackgroundScreen: View {
                 if w.isDown { Section { TileLabel(T.adminDown, .alertTriangle, .red) } footer: { Text(T.adminDownText) } }
                 Part(T.backgroundQueues) {
                     ForEach((w.queues ?? [:]).sorted { $0.key < $1.key }, id: \.key) { name, q in
-                        NamedRow(name, q.backlog == 0 ? T.backgroundEmpty : T.backgroundWaiting(count: q.backlog)) { IconTile(.list, (q.latency ?? 0) > 300 ? .orange : .green) } trail: { if let late = q.latency, late >= 1 { Text(Ago.length(late)).font(.subheadline).monospacedDigit().foregroundStyle(late > 300 ? Theme.warn : .secondary) } }
+                        NamedRow(name, q.backlog == 0 ? T.backgroundEmpty : T.backgroundWaiting(count: q.backlog)) { IconTile(.list, (q.latency ?? 0) > 300 ? .orange : .green) } trail: { if let late = q.latency, late >= 1 { Text(Ago.length(late)).font(.subheadline).monospacedDigit().foregroundStyle(late > 300 ? Theme.warn.ink : .secondary) } }
                             .accessibilityElement(children: .combine)
                     }
                 }

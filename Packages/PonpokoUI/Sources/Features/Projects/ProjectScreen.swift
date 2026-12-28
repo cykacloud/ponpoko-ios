@@ -162,7 +162,7 @@ struct Fact: View {
     var body: some View {
         HStack(spacing: 0) {
             VStack(spacing: 6) {
-                Text(title.uppercased(with: T.locale)).font(.caption2.weight(.semibold)).foregroundStyle(.tertiary)
+                Text(title.uppercased(with: T.locale)).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
                 Image(icon: icon).font(.title3.weight(.semibold)).foregroundStyle(.secondary).frame(height: 24)
                 Text(value).font(.footnote).foregroundStyle(.secondary)
             }

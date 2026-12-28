@@ -28,6 +28,10 @@ Features don't import each other. A screen that wants to show a pipeline says
 `NavigationLink(value: Place.pipeline(project, id))`, and `Destination` in `App/Root.swift` knows who draws it. A link
 from GitLab becomes a `Place` by the same rules, so everything that can be opened by a finger can be opened by a link.
 
+Each tab has a `Router`, and `Way` shows it. In a wide window a tab that is a list becomes two columns: the list has a
+`Router` of its own that puts what it is asked for into its neighbour, so rows and links don't know about it. `Helm` knows
+the tabs of one window, and gathers the `Command`s that the menus, the hot keys, ⌘K and the search all offer.
+
 ## Talking to GitLab
 
 REST for most things, GraphQL where a screen would need many requests or where REST has nothing (conflicts, reactions).
@@ -76,6 +80,18 @@ elsewhere. A followed pipeline is asked about for as long as the system lets the
 such or stands in a field a person still has to send. Where the device has no such model, the buttons aren't there. A
 log can hold anything, so nothing the model says is ever run or sent by itself.
 
+## Formulas and diagrams
+
+A formula becomes MathML (`Formula` in `Markup`), and `Press` in `Kit` prints it into a picture with a web view nobody
+sees. A Mermaid diagram is drawn by the page that GitLab itself keeps for that, `/-/sandbox/mermaid`: it is opened without a
+token and with nothing kept on the disk, and the app takes the finished drawing out of it. Mermaid is therefore not in the
+download.
+
+## Speed
+
+Markdown, logs and changes are read off the main thread, and once. Whatever runs for each line of a log or each row of a
+list is written by hand: Swift's regular expressions took forty seconds for a log that is now read in a third of one.
+
 ## The demo server
 
 `Demo` implements the same API over made-up data and takes changes. The app's demo, the pictures and the tap tests all
@@ -83,6 +99,6 @@ use it, so no test needs a network, an account or somebody's real project.
 
 ## Tests
 
-`scripts/test.sh` covers the core. `scripts/taps.sh` goes through the app in the simulator. `SandboxTests` run against a
+`scripts/test.sh` covers the core. `scripts/taps.sh` goes through the app in the simulator, and `scripts/audit.sh` asks the system what is wrong there for VoiceOver, for large targets and for contrast. `SandboxTests` run against a
 real GitLab when `PONPOKO_URL`, `PONPOKO_TOKEN` and `PONPOKO_SANDBOX` (the number of a project) are set; they write, so give them a project
 made for that.

@@ -99,7 +99,7 @@ struct TimeSheet: View {
                         Text(Hours.words(spent)).font(.largeTitle.weight(.semibold)).monospacedDigit().contentTransition(.numericText())
                         if all > 0 {
                             ProgressView(value: Double(min(spent, all)), total: Double(all)).tint(spent > all ? Theme.bad : Theme.accent).accessibilityHidden(true)
-                            Text(spent > all ? T.timeOver(time: Hours.words(spent - all)) : T.timeLeft(time: Hours.words(all - spent))).font(.subheadline).foregroundStyle(spent > all ? AnyShapeStyle(Theme.bad) : AnyShapeStyle(.secondary))
+                            Text(spent > all ? T.timeOver(time: Hours.words(spent - all)) : T.timeLeft(time: Hours.words(all - spent))).font(.subheadline).foregroundStyle(spent > all ? AnyShapeStyle(Theme.bad.ink) : AnyShapeStyle(.secondary))
                         } else { Text(T.timeSpent).font(.subheadline).foregroundStyle(.secondary) }
                     }
                     .frame(maxWidth: .infinity).padding(.vertical, 12).animation(.snappy, value: spent)

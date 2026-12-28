@@ -77,7 +77,7 @@ private struct VariableEditor: View {
                         CopyButton(value, label: T.variableCopy)
                     }
                 }
-            } footer: { if badMask { Text(T.variableBadMask).foregroundStyle(Theme.bad) } else if variable?.hidden == true { Text(T.variableHiddenText) } }
+            } footer: { if badMask { Text(T.variableBadMask).foregroundStyle(Theme.bad.ink) } else if variable?.hidden == true { Text(T.variableHiddenText) } }
             Section {
                 CodeField(T.variableScope, "*", text: $scope)
                 TextField(T.issueDescription, text: $about, axis: .vertical).lineLimit(1...4)

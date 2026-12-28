@@ -222,7 +222,7 @@ public struct StatePill: View {
     public var body: some View {
         HStack(spacing: 5) { Image(icon: icon).imageScale(.small); Text(word) }
             .font(.subheadline.weight(.semibold)).foregroundStyle(.white).lineLimit(1)
-            .padding(.horizontal, 12).padding(.vertical, 6).background(color.gradient, in: .capsule)
+            .padding(.horizontal, 12).padding(.vertical, 6).background(color.deep, in: .capsule)
             .accessibilityElement(children: .combine)
     }
 }

@@ -9,19 +9,29 @@ import Texts
 /// A job's log as it is written: only the new end is read each time.
 @Observable
 final class LogReader {
-    private(set) var lines: [Row] = []
+    private(set) var pieces: [Piece] = []
     private(set) var asked = false
     private(set) var failure: Failure?
     private(set) var firstError: Int?
-    var closed: Set<Int> = [] { didSet { show() } }
+    /// For VoiceOver to go through.
+    private(set) var troubles: [JobLog.Line] = []
+    private(set) var closed: Set<Int> = []
     @ObservationIgnored private var log = JobLog()
     @ObservationIgnored private var reading = false
     @ObservationIgnored private var touched: Set<Int> = []
 
-    struct Row: Identifiable { var line: JobLog.Line; var section: JobLog.Section?; var id: Int { line.id } }
+    nonisolated struct Row: Identifiable, Sendable { var line: JobLog.Line; var section: JobLog.Section?; var id: Int { line.id } }
+    /// Some lines that are drawn together. A lazy stack asks after every child it has, and a log can have a hundred thousand lines.
+    nonisolated struct Piece: Identifiable, Sendable {
+        static let size = 25
+        var rows: [Row]
+        /// The lines of a piece answer to numbers, so the piece itself to a word.
+        var id: String { "piece \(rows[0].id)" }
+    }
 
     var text: String { log.lines.map(\.text).joined(separator: "\n") }
     var isEmpty: Bool { log.lines.isEmpty }
+    var count: Int { log.lines.count }
 
     func read(_ project: ProjectID, _ job: Int, _ session: Session) async {
         guard !reading else { return }
@@ -36,24 +46,52 @@ final class LogReader {
             let new = await Self.feed(old, more)
             log = new
             for s in new.sections where s.collapsed && !touched.contains(s.id) { touched.insert(s.id); closed.insert(s.id) }
-            firstError = new.firstError
+            let drawn = await Self.pieces(of: new, without: closed)
+            (firstError, troubles) = await Self.look(new)
             failure = nil
-            show()
+            pieces = drawn
         } catch is CancellationError {} catch { failure = error as? Failure ?? .unreadable("\(error)") }
     }
 
+    @concurrent private static func look(_ log: JobLog) async -> (Int?, [JobLog.Line]) { (log.firstError, log.troubles()) }
     @concurrent private static func feed(_ log: JobLog, _ more: String) async -> JobLog { var l = log; l.feed(more); return l }
 
-    private func show() {
+    @concurrent private static func pieces(of log: JobLog, without closed: Set<Int>) async -> [Piece] { cut(log, closed) }
+    /// The lines that are to be seen, cut into pieces.
+    private nonisolated static func cut(_ log: JobLog, _ closed: Set<Int>) -> [Piece] {
         let sections = Dictionary(log.sections.map { ($0.id, $0) }) { a, _ in a }
-        lines = log.lines.filter { !$0.inside.contains(where: closed.contains) }.map { Row(line: $0, section: $0.opens.flatMap { sections[$0] }) }
+        let rows = log.lines.filter { !$0.inside.contains(where: closed.contains) }.map { Row(line: $0, section: $0.opens.flatMap { sections[$0] }) }
+        return stride(from: 0, to: rows.count, by: Piece.size).map { Piece(rows: Array(rows[$0..<min($0 + Piece.size, rows.count)])) }
     }
-    func toggle(_ section: Int) { touched.insert(section); if closed.remove(section) == nil { closed.insert(section) } }
+    func piece(with line: Int) -> String? { pieces.last { $0.rows[0].id <= line }?.id }
+    func toggle(_ section: Int) { touched.insert(section); if closed.remove(section) == nil { closed.insert(section) }; pieces = Self.cut(log, closed) }
     /// What of it is worth reading when there is little time.
     func excerpt(_ most: Int) -> String { log.excerpt(most) }
-    func reveal(_ line: Int) { if let l = log.lines.first(where: { $0.id == line }) { closed.subtract(l.inside) } }
-    func matches(_ text: String) -> [Int] { text.count < 2 ? [] : log.lines.filter { $0.text.localizedCaseInsensitiveContains(text) }.map(\.id) }
+    func reveal(_ line: Int) {
+        guard let l = log.lines.first(where: { $0.id == line }), !closed.isDisjoint(with: l.inside) else { return }
+        closed.subtract(l.inside)
+        pieces = Self.cut(log, closed)
+    }
+
+    /// The lines with these words in them: looked for once, not by every row that is drawn.
+    private(set) var hits: [Int] = []
+    func seek(_ text: String) async {
+        guard text.count > 1 else { hits = []; return }
+        let found = await Self.lines(of: log, with: text)
+        if !Task.isCancelled { hits = found }
+    }
+    @concurrent private static func lines(of log: JobLog, with text: String) async -> [Int] { log.lines.filter { $0.text.localizedCaseInsensitiveContains(text) }.map(\.id) }
+
+    /// The log as a file for others, put together only when it is asked for.
+    struct Whole: Transferable, Sendable {
+        var log: JobLog
+        static var transferRepresentation: some TransferRepresentation { ProxyRepresentation { $0.log.lines.map(\.text).joined(separator: "\n") } }
+    }
+    var whole: Whole { Whole(log: log) }
 }
+
+/// What is looked for, and in how much of the log.
+private struct Seek: Equatable { var text: String; var lines: Int }
 
 public struct JobScreen: View {
     @Environment(Session.self) private var session
@@ -77,18 +115,22 @@ public struct JobScreen: View {
     public init(_ project: ProjectID, _ id: Int) { self.project = project; self.id = id }
 
     private var going: Bool { job.value.map { Status($0.status).going } ?? true }
-    private var hits: [Int] { log.matches(search) }
+    private var hits: [Int] { log.hits }
 
     public var body: some View {
-        let theme = Look.shared.code, m = CodeSize()
+        let theme = Look.shared.code, m = CodeSize(), chosen = hits.indices.contains(hit) ? hits[hit] : nil, numbers = max(34, CGFloat(String(log.count).count) * m.letter)
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
-                    ForEach(log.lines) { row in
-                        LogLine(row: row, closed: row.section.map { log.closed.contains($0.id) } ?? false, marked: hits.indices.contains(hit) && hits[hit] == row.id, found: searching && !search.isEmpty ? search : nil, measure: m) {
-                            if let s = row.section { withAnimation(.snappy) { log.toggle(s.id) } }
+                    ForEach(log.pieces) { piece in
+                        VStack(alignment: .leading, spacing: 0) {
+                            ForEach(piece.rows) { row in
+                                LogLine(row: row, closed: row.section.map { log.closed.contains($0.id) } ?? false, marked: row.id == chosen, found: searching && search.count > 1 ? search : nil, numbers: numbers) {
+                                    if let s = row.section { withAnimation(.snappy) { log.toggle(s.id) } }
+                                }
+                                .id(row.id)
+                            }
                         }
-                        .id(row.id)
                     }
                     if log.isEmpty, log.asked { empty.padding(.top, 50) }
                     if going, !log.isEmpty { ProgressView().padding(14) }
@@ -97,13 +139,18 @@ public struct JobScreen: View {
                 .padding(.vertical, 8)
             }
             .font(Font(m.font))
+            .accessibilityRotor(T.jobTroubles) { ForEach(log.troubles) { line in AccessibilityRotorEntry(line.text, id: line.id) { go(to: line.id, proxy) } } }
             .overlay { if !log.asked { ProgressView().controlSize(.large) } }
             .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.containerSize.height > $0.contentSize.height - 60 } action: { _, end in atEnd = end; if end { follows = true } }
             .onScrollPhaseChange { _, phase in if phase == .interacting { follows = false } }
-            .onChange(of: log.lines.count) { if follows, going { proxy.scrollTo("end", anchor: .bottom) } }
+            .onChange(of: log.count) { if follows, going { proxy.scrollTo("end", anchor: .bottom) } }
             .onChange(of: hit) { jump(proxy) }
-            .onChange(of: search) { hit = 0; jump(proxy) }
-            .onChange(of: wanted) { if let line = wanted { log.reveal(line); withAnimation { proxy.scrollTo(line, anchor: .center) }; wanted = nil } }
+            .task(id: Seek(text: search, lines: log.count)) {
+                let first = hits.first
+                await log.seek(search)
+                if hits.first != first || !hits.indices.contains(hit) { hit = 0; jump(proxy) }
+            }
+            .onChange(of: wanted) { if let line = wanted { go(to: line, proxy); wanted = nil } }
             .safeAreaBar(edge: .top) { if let job = job.value { header(job) } }
             .safeAreaBar(edge: .bottom) { bar(proxy) }
         }
@@ -125,8 +172,15 @@ public struct JobScreen: View {
 
     private func jump(_ proxy: ScrollViewProxy) {
         guard hits.indices.contains(hit) else { return }
-        log.reveal(hits[hit])
-        withAnimation { proxy.scrollTo(hits[hit], anchor: .center) }
+        go(to: hits[hit], proxy)
+    }
+
+    /// First to the piece the line is in, since lines that aren't drawn have no place yet.
+    private func go(to line: Int, _ proxy: ScrollViewProxy) {
+        log.reveal(line)
+        follows = false
+        if let piece = log.piece(with: line) { proxy.scrollTo(piece, anchor: .center) }
+        Task { try? await Task.sleep(for: .milliseconds(50)); withAnimation(.snappy) { proxy.scrollTo(line, anchor: .center) } }
     }
 
     private func load() async {
@@ -155,7 +209,7 @@ public struct JobScreen: View {
         let status = Status(job.status)
         return ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 14) {
-                HStack(spacing: 7) { StatusMark(status, size: 18); Text(status.word).font(.subheadline.weight(.semibold)).foregroundStyle(status.color) }
+                HStack(spacing: 7) { StatusMark(status, size: 18); Text(status.word).font(.subheadline.weight(.semibold)).foregroundStyle(status.color.ink) }
                 Meta(job.stage, .stairs)
                 if let start = job.startedAt, status.spins { TimelineView(.periodic(from: .now, by: 1)) { Meta(Ago.length(max(0, $0.date.timeIntervalSince(start))), .clock) } } else if let length = job.duration { Meta(Ago.length(length), .clock) }
                 if let c = job.coverage { Meta(T.jobCoverage(percent: c.formatted(.number.precision(.fractionLength(0...1)).locale(T.locale))), .shieldCheck) }
@@ -183,11 +237,13 @@ public struct JobScreen: View {
             }
         }
         .padding(.horizontal, 16).padding(.bottom, 6)
+        // a bar over the text stays a bar
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
     /// What there is for a job that has failed: where, why, and since when.
     private func help(_ job: Job, _ proxy: ScrollViewProxy, words: Bool) -> some View {
         HStack(spacing: 8) {
-            if let error = log.firstError { Button { log.reveal(error); withAnimation { proxy.scrollTo(error, anchor: .center) } } label: { Label(T.jobFirstError, .bug).lineLimit(1).fixedSize() }.softButton(.large, bad: true) }
+            if let error = log.firstError { Button { go(to: error, proxy) } label: { Label(T.jobFirstError, .bug).lineLimit(1).fixedSize() }.softButton(.large, bad: true) }
             if work.thinks, !log.isEmpty {
                 let explain = { errand = .explain(job, log: log.excerpt) }
                 if words { Button(action: explain) { Label(T.pocketExplain, .sparkles).lineLimit(1).fixedSize() }.softButton(.large) } else { round(.sparkles, T.pocketExplain, explain) }
@@ -212,7 +268,7 @@ public struct JobScreen: View {
             Divider()
             if !log.isEmpty {
                 Button { UIPasteboard.general.string = log.text; Haptics.tap() } label: { Label(T.jobCopyLog, .copy) }
-                ShareLink(item: log.text, preview: SharePreview(job.value?.name ?? T.jobTitle)) { Label(T.jobShareLog, .fileText) }
+                ShareLink(item: log.whole, preview: SharePreview(job.value?.name ?? T.jobTitle)) { Label(T.jobShareLog, .fileText) }
             }
             if let url = job.value?.webUrl.flatMap(URL.init(string:)) { WebActions(url) }
             if let p = job.value?.pipeline { NavigationLink(value: Place.pipeline(project, p.id)) { Label(T.mrPipeline, .rocket) } }
@@ -224,6 +280,7 @@ public struct JobScreen: View {
 /// The log's letters: the chosen code size.
 struct CodeSize {
     let font = Mono.code(Look.shared.codeSize, face: Look.shared.codeFace, ligatures: false)
+    var letter: CGFloat { ("0" as NSString).size(withAttributes: [.font: font]).width }
 }
 
 private struct LogLine: View {
@@ -231,13 +288,14 @@ private struct LogLine: View {
     var closed: Bool
     var marked: Bool
     var found: String?
-    var measure: CodeSize
+    /// How wide the numbers of the lines stand.
+    var numbers: CGFloat
     var toggle: () -> Void
 
     var body: some View {
         let theme = Look.shared.code
         HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Text(String(row.line.id + 1)).foregroundStyle(theme.dim).frame(minWidth: 34, alignment: .trailing).accessibilityHidden(true)
+            Text(String(row.line.id + 1)).foregroundStyle(theme.dim).frame(width: numbers, alignment: .trailing).accessibilityHidden(true)
             if let section = row.section {
                 Button(action: toggle) {
                     HStack(alignment: .firstTextBaseline, spacing: 7) {
@@ -250,9 +308,10 @@ private struct LogLine: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityValue(closed ? T.commonFolded : T.commonOpened)
+                .accessibilityAddTraits(.isHeader)
             } else { text.frame(maxWidth: .infinity, alignment: .leading) }
         }
-        .padding(.leading, 6).padding(.trailing, 12).padding(.vertical, 1.5)
+        .padding(.leading, 6).padding(.trailing, 12).padding(.vertical, row.section == nil ? 1.5 : 8)
         .background(marked ? Theme.warn.opacity(0.25) : .clear)
     }
 

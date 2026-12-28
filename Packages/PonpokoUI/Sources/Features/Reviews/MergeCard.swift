@@ -8,6 +8,7 @@ import Vault
 /// Can it be merged, and if not, what is missing.
 struct MergePart: View {
     @Environment(Session.self) private var session
+    @Environment(\.dynamicTypeSize) private var type
     var review: Review
     var whole: Review.Whole
     var merge: () -> Void
@@ -48,7 +49,7 @@ struct MergePart: View {
             }
             if review.talk.open > 0 { row(T.mrOpenThreads(count: review.talk.open)) { IconView(.messageCircle, size: 24).foregroundStyle(Theme.warn) } }
             if let n = mr.divergedCommitsCount, n > 0 { row(T.mrBehind(count: n, branch: mr.targetBranch)) { IconView(.arrowDown, size: 24).foregroundStyle(.secondary) } }
-            if let error = mr.mergeError, !error.isEmpty { Text(error).font(.subheadline).foregroundStyle(Theme.bad) }
+            if let error = mr.mergeError, !error.isEmpty { Text(error).font(.subheadline).foregroundStyle(Theme.bad.ink) }
             if status == "conflict" || mr.hasConflicts == true, session.server.has(.readConflicts) {
                 NavigationLink(value: Place.mergeRequestPart(review.project, review.iid, .conflicts)) { row(T.conflictsShow) { IconView(.conflict, size: 24).foregroundStyle(Theme.warn) } }
             }
@@ -77,9 +78,13 @@ struct MergePart: View {
     private func row(_ title: String, _ value: String? = nil, @ViewBuilder _ mark: () -> some View) -> some View {
         HStack(spacing: 12) {
             mark().frame(width: 34)
-            Text(title)
-            Spacer(minLength: 0)
-            if let value { Text(value).foregroundStyle(.secondary) }
+            let words = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: 12))
+            words {
+                Text(title)
+                if !type.isAccessibilitySize { Spacer(minLength: 0) }
+                if let value { Text(value).foregroundStyle(.secondary) }
+            }
+            if type.isAccessibilitySize || value == nil { Spacer(minLength: 0) }
         }
         .accessibilityElement(children: .combine)
     }

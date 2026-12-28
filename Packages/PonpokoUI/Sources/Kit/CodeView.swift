@@ -111,7 +111,7 @@ public struct CodeSample: View {
     }
 }
 
-/// A whole file. Lines are drawn as they come into view, a hundred at a time.
+/// A whole file. Lines are drawn as they come into view, some at a time.
 public struct CodeFileView: View {
     var text: String
     var path: String
@@ -142,7 +142,7 @@ public struct CodeFileView: View {
         .task(id: Key(text: text.hashValue, theme: theme.key)) { painted = await Self.paint(text, path: path, theme: theme) }
     }
 
-    private static nonisolated let size = 100
+    private static nonisolated let size = 25
 
     private func lines(_ painted: Painted, _ theme: CodeTheme, wide: CGFloat, tall: CGFloat) -> some View {
         let m = CodeMeasure()

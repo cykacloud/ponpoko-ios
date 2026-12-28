@@ -699,6 +699,8 @@ extension T {
     public static var designTalk: String { say("design.talk") }
     /// Designs
     public static var designTitle: String { say("design.title") }
+    /// Changed from line {line}
+    public static func diffHunk(line: String) -> String { say("diff.hunk", ["line": line]) }
     /// Line {line}: {text}
     public static func diffLine(line: String, text: String) -> String { say("diff.line", ["line": line, "text": text]) }
     /// Added, line {line}: {text}
@@ -1567,6 +1569,8 @@ extension T {
     public static var jobTitle: String { say("job.title") }
     /// To the end
     public static var jobToEnd: String { say("job.toEnd") }
+    /// Errors
+    public static var jobTroubles: String { say("job.troubles") }
     /// Allow pushes
     public static var keyCanPush: String { say("key.canPush") }
     /// Otherwise it only reads.

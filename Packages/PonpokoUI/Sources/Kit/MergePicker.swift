@@ -76,7 +76,7 @@ public struct MergePicker: View {
         return Button { pick(n, choice) } label: {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 8) {
-                    Text(name).font(.footnote.weight(.semibold)).foregroundStyle(color).lineLimit(1).truncationMode(.middle)
+                    Text(name).font(.footnote.weight(.semibold)).foregroundStyle(color.ink).lineLimit(1).truncationMode(.middle)
                     Spacer(minLength: 0)
                     Image(icon: on ? .circleCheckFilled : .circle).font(.body).foregroundStyle(on ? AnyShapeStyle(color) : AnyShapeStyle(.tertiary)).contentTransition(.symbolEffect(.replace))
                 }

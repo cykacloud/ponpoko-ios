@@ -58,7 +58,7 @@ struct MilestoneRow: View {
                 line {
                     Text(milestone.title).font(.headline).foregroundStyle(open ? .primary : .secondary).lineLimit(type.isAccessibilitySize ? 4 : 2)
                     if !type.isAccessibilitySize { Spacer(minLength: 0) }
-                    if open, let left = milestone.dueDate.flatMap(Day.left) { Text(Deadline.words(left)).font(.subheadline).foregroundStyle(left < 0 ? AnyShapeStyle(Theme.bad) : AnyShapeStyle(.secondary)).lineLimit(1).layoutPriority(1) }
+                    if open, let left = milestone.dueDate.flatMap(Day.left) { Text(Deadline.words(left)).font(.subheadline).foregroundStyle(left < 0 ? AnyShapeStyle(Theme.bad.ink) : AnyShapeStyle(.secondary)).lineLimit(1).layoutPriority(1) }
                 }
                 if let all = milestone.all, all > 0 { ProgressLine(milestone.closed ?? 0, of: all) }
                 line {

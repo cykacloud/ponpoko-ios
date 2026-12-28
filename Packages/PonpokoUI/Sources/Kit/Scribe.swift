@@ -57,7 +57,7 @@ public struct Scribe<Foot: View>: View {
 
     private var tools: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 2) {
+            HStack(spacing: 0) {
                 tool("**B**", T.talkBold) { pen.wrap("**") }
                 tool("*I*", T.talkItalic) { pen.wrap("*") }
                 icon(.code, T.commonCode) { pen.wrap("`") }
@@ -67,7 +67,7 @@ public struct Scribe<Foot: View>: View {
                     Menu {
                         Button { picksPhotos = true } label: { Label(T.talkAttachPhoto, .photo) }
                         Button { picksFiles = true } label: { Label(T.talkAttachFile, .file) }
-                    } label: { SwiftUI.Group { if sending { ProgressView() } else { IconView(.photo, size: 19) } }.frame(width: 42, height: 42).contentShape(.rect) }
+                    } label: { SwiftUI.Group { if sending { ProgressView() } else { IconView(.photo, size: 19) } }.reach() }
                         .buttonStyle(.plain).disabled(sending).accessibilityLabel(T.talkAttach)
                 }
                 icon(.list, T.talkList) { pen.prefix("- ") }
@@ -78,14 +78,16 @@ public struct Scribe<Foot: View>: View {
             }
             .padding(.horizontal, 6)
         }
+        // the signs stay as large as a finger, and a long press shows each in full
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .glassEffect(.regular, in: .capsule)
         .padding(.horizontal, 16)
     }
     private func tool(_ label: LocalizedStringKey, _ name: String, _ act: @escaping () -> Void) -> some View {
-        Button(action: act) { Text(label).font(.body).frame(width: 42, height: 42) }.buttonStyle(.plain).accessibilityLabel(name)
+        Button(action: act) { Text(label).font(.body).reach() }.buttonStyle(.plain).accessibilityLabel(name).accessibilityShowsLargeContentViewer { Text(name) }
     }
     private func icon(_ icon: Icon, _ name: String, _ act: @escaping () -> Void) -> some View {
-        Button(action: act) { IconView(icon, size: 19).frame(width: 42, height: 42).contentShape(.rect) }.buttonStyle(.plain).accessibilityLabel(name)
+        Button(action: act) { IconView(icon, size: 19).reach() }.buttonStyle(.plain).accessibilityLabel(name).accessibilityShowsLargeContentViewer { Label(name, icon) }
     }
 
     private func attach(_ items: [PhotosPickerItem]) async {

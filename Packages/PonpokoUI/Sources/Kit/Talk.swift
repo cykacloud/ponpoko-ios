@@ -166,7 +166,7 @@ private struct NoteView: View {
                 Avatar(note.author, size: 28)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(note.author.name).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.text).lineLimit(1)
-                    Text(Ago.words(note.createdAt)).font(.caption).foregroundStyle(Theme.text3)
+                    Text(Ago.words(note.createdAt)).font(.caption).foregroundStyle(Theme.text2)
                 }
                 Spacer(minLength: 0)
                 if note.internal == true { Pill(T.talkInternal, .eyeOff, color: Theme.warn) }
@@ -180,9 +180,10 @@ private struct NoteView: View {
                         Button(action: edit) { Label(T.commonEdit, .pencil) }
                         Button(role: .destructive, action: delete) { Label(T.commonDelete, .trash) }
                     }
-                } label: { IconView(.dots, size: 18).foregroundStyle(Theme.text3).frame(width: 38, height: 34).contentShape(.rect) }
+                } label: { IconView(.dots, size: 18).foregroundStyle(Theme.text3).reach() }
                     .accessibilityLabel(T.commonMore)
                     .popover(isPresented: $reacting) { EmojiPicker { talk.cheer(gid, note: note.id, $0); reacting = false }.presentationCompactAdaptation(.popover) }
+                    .room(38, 34)
             }
             ProseView(text, in: place)
             ForEach(note.suggestions ?? []) { SuggestionView(suggestion: $0, path: note.position?.newPath ?? "", talk: talk) }
@@ -330,7 +331,7 @@ private struct TalkHeader: View {
     public var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(T.mrActivity).font(.title2.weight(.bold)).foregroundStyle(.primary).accessibilityAddTraits(.isHeader)
-            if open > 0 { Text(String(open)).font(.title3.weight(.semibold)).foregroundStyle(Theme.warn).accessibilityLabel(T.mrOpenThreads(count: open)) }
+            if open > 0 { Text(String(open)).font(.title3.weight(.semibold)).foregroundStyle(Theme.warn.ink).accessibilityLabel(T.mrOpenThreads(count: open)) }
             Spacer()
             if quiet { Button(showsAll ? T.mrHideQuiet : T.mrShowQuiet) { withAnimation(.snappy) { showsAll.toggle() } }.font(.subheadline) }
         }

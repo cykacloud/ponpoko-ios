@@ -281,7 +281,7 @@ public struct CompareScreen: View {
                 Divider().padding(.leading, 16)
                 side(T.compareHead, to, .to)
             }
-            Button { Haptics.tap(); withAnimation(.snappy) { (from, to) = (to, from) } } label: { Image(icon: .compare).font(.body.weight(.medium)).rotationEffect(.degrees(90)).frame(width: 44, height: 44) }
+            Button { Haptics.tap(); withAnimation(.snappy) { (from, to) = (to, from) } } label: { Image(icon: .compare).font(.body.weight(.medium)).rotationEffect(.degrees(90)).reach() }
                 .buttonStyle(.plain).foregroundStyle(Theme.accent).accessibilityLabel(T.compareSwap).padding(.trailing, 8)
         }
         .background(Theme.surface, in: .rect(cornerRadius: 24, style: .continuous))

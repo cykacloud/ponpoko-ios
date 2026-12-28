@@ -124,8 +124,8 @@ public struct Changes: View {
     public init(_ added: Int, _ removed: Int) { self.added = added; self.removed = removed }
     public var body: some View {
         HStack(spacing: 4) {
-            Text("+\(added.formatted(.number.locale(T.locale)))").foregroundStyle(Theme.ok)
-            Text("−\(removed.formatted(.number.locale(T.locale)))").foregroundStyle(Theme.bad)
+            Text("+\(added.formatted(.number.locale(T.locale)))").foregroundStyle(Theme.ok.ink)
+            Text("−\(removed.formatted(.number.locale(T.locale)))").foregroundStyle(Theme.bad.ink)
         }
         .font(.footnote.weight(.medium).monospacedDigit())
         .lineLimit(1)
@@ -379,14 +379,14 @@ public struct Categories<Value: Hashable>: View {
                         Image(icon: o.icon).font(.system(size: 15, weight: .semibold))
                         if on {
                             Text(o.title).font(.subheadline.weight(.semibold)).lineLimit(1).transition(.opacity)
-                            if let n = o.count, n > 0 { Text(n.formatted(.number.locale(T.locale))).font(.subheadline.weight(.semibold)).opacity(0.75).monospacedDigit() }
+                            if let n = o.count, n > 0 { Text(n.formatted(.number.locale(T.locale))).font(.subheadline.weight(.semibold)).monospacedDigit() }
                         }
                     }
                     .foregroundStyle(on ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
                     .padding(.horizontal, on || type.isAccessibilitySize ? 16 : 4)
                     .frame(maxWidth: on ? nil : .infinity, minHeight: 40)
                     .fixedSize(horizontal: on, vertical: false)
-                    .background(on ? AnyShapeStyle(o.color) : AnyShapeStyle(Color(uiColor: .secondarySystemFill)), in: .capsule)
+                    .background(on ? AnyShapeStyle(o.color.deep) : AnyShapeStyle(Color(uiColor: .secondarySystemFill)), in: .capsule)
                     .contentShape(.capsule)
                 }
                 .buttonStyle(.plain)
@@ -420,6 +420,7 @@ public extension View {
 /// Something somebody did.
 public struct EventRow: View {
     @Environment(Session.self) private var session
+    @Environment(\.dynamicTypeSize) private var type
     var event: Event
     var showsAuthor: Bool
     public init(_ event: Event, showsAuthor: Bool = false) { self.event = event; self.showsAuthor = showsAuthor }
@@ -432,9 +433,10 @@ public struct EventRow: View {
         HStack(alignment: .top, spacing: 12) {
             IconDisc(icon.0, icon.1, size: 32)
             VStack(alignment: .leading, spacing: 2) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(showsAuthor ? "\(event.author?.name ?? "") · \(phrase)" : phrase).lineLimit(1)
-                    Spacer(minLength: 8)
+                let line = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+                line {
+                    Text(showsAuthor ? "\(event.author?.name ?? "") · \(phrase)" : phrase).lineLimit(type.isAccessibilitySize ? 3 : 1)
+                    if !type.isAccessibilitySize { Spacer(minLength: 8) }
                     Text(Ago.words(event.createdAt)).lineLimit(1).layoutPriority(1)
                 }
                 .font(.subheadline).foregroundStyle(.secondary)

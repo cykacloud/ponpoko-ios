@@ -112,7 +112,7 @@ private struct Thumb: View {
             .clipShape(.rect(cornerRadius: 12, style: .continuous))
             .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.text.opacity(0.1), lineWidth: 0.5) }
             .overlay(alignment: .topTrailing) {
-                if design.notesCount > 0 { Text(String(design.notesCount)).font(.footnote.weight(.semibold)).monospacedDigit().foregroundStyle(.white).padding(.horizontal, 8).frame(minWidth: 24, minHeight: 24).background(Theme.accent, in: .capsule).padding(8) }
+                if design.notesCount > 0 { Text(String(design.notesCount)).font(.footnote.weight(.semibold)).monospacedDigit().foregroundStyle(.white).padding(.horizontal, 8).frame(minWidth: 24, minHeight: 24).background(Theme.accent.deep, in: .capsule).padding(8) }
             }
             Text(design.filename).font(.footnote).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle).frame(maxWidth: image.map { min(256, max(76, 160 * $0.size.width / max($0.size.height, 1))) } ?? 120, alignment: .leading)
         }
@@ -283,7 +283,7 @@ private struct Pin: View {
     var body: some View {
         Text(text).font(.footnote.weight(.bold)).monospacedDigit().foregroundStyle(.white)
             .frame(minWidth: 28, minHeight: 28)
-            .background(done ? Color(.systemGray) : Theme.accent, in: .circle)
+            .background(done ? Color(.systemGray) : Theme.accent.deep, in: .circle)
             .overlay { Circle().strokeBorder(.white, lineWidth: 2) }
             .shadow(color: .black.opacity(0.3), radius: 4, y: 1)
             .scaleEffect(chosen ? 1.25 : 1)
@@ -316,7 +316,7 @@ private struct RemarkRow: View {
                         }
                         Spacer(minLength: 0)
                         if word.id == remark.words.first?.id {
-                            Text(String(n)).font(.footnote.weight(.bold)).monospacedDigit().foregroundStyle(.white).frame(minWidth: 24, minHeight: 24).background(remark.resolved ? Color(.systemGray) : Theme.accent, in: .circle).accessibilityHidden(true)
+                            Text(String(n)).font(.footnote.weight(.bold)).monospacedDigit().foregroundStyle(.white).frame(minWidth: 24, minHeight: 24).background(remark.resolved ? Color(.systemGray) : Theme.accent.deep, in: .circle).accessibilityHidden(true)
                         }
                     }
                     ProseView(word.body, in: Whereabouts(project: project))

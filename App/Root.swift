@@ -100,6 +100,8 @@ struct Main: View {
         #if DEBUG
         .sheet(isPresented: $asksQuestion) { QuestionEditor(session.questions.first) }
         #endif
+        // the sheets above stand outside every way, and what is shown in them may still lead somewhere
+        .environment(helm.router)
         .environment(\.destinations, Destination.all)
         .environment(\.sections, Sections(helm.show))
         .environment(\.commands, Told { helm.commands })

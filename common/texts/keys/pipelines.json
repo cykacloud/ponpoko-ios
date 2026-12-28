@@ -139,5 +139,8 @@
   },
   "twin.changes": {
     "about": "A row that opens all the changes between the two"
+  },
+  "job.troubles": {
+    "about": "The name of VoiceOver's rotor that goes through the errors of a log"
   }
 }

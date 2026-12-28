@@ -104,7 +104,7 @@ public struct Pill: View {
             Text(text).lineLimit(1)
         }
         .font(.caption.weight(.semibold))
-        .foregroundStyle(color)
+        .foregroundStyle(color.ink)
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
         .background(color.opacity(0.14), in: .capsule)
@@ -184,11 +184,24 @@ public struct CopyButton: View {
             Task { try? await Task.sleep(for: .seconds(1.6)); withAnimation { copied = false } }
         } label: {
             Image(icon: copied ? .check : .copy).font(.footnote.weight(.medium)).contentTransition(.symbolEffect(.replace))
-                .foregroundStyle(copied ? AnyShapeStyle(Theme.ok) : AnyShapeStyle(.secondary)).frame(width: 36, height: 36).contentShape(.rect)
+                .foregroundStyle(copied ? AnyShapeStyle(Theme.ok) : AnyShapeStyle(.secondary)).reach()
         }
         .buttonStyle(.plain)
         .accessibilityLabel(copied ? T.commonCopied : label)
+        .room(36, 36)
     }
+}
+
+public extension View {
+    /// What a small button shows, with the 44 points a finger needs around it.
+    func reach() -> some View { frame(width: 44, height: 44).contentShape(.rect) }
+    /// Such a button takes only this much room among its neighbours.
+    func room(_ width: CGFloat, _ height: CGFloat) -> some View { padding(.horizontal, (width - 44) / 2).padding(.vertical, (height - 44) / 2) }
+}
+
+public extension View {
+    /// Says a trouble aloud when it comes up away from what VoiceOver is reading.
+    func tells(_ trouble: String?) -> some View { onChange(of: trouble) { if let trouble { AccessibilityNotification.Announcement(trouble).post() } } }
 }
 
 // MARK: nothing here

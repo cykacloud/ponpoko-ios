@@ -140,7 +140,7 @@ private struct LineView: View {
     var again: () -> Void
     var body: some View {
         if line.mine {
-            Text(line.text).textSelection(.enabled).padding(.horizontal, 16).padding(.vertical, 12).foregroundStyle(.white).background(Theme.accent, in: .rect(cornerRadius: 20, style: .continuous))
+            Text(line.text).textSelection(.enabled).padding(.horizontal, 16).padding(.vertical, 12).foregroundStyle(.white).background(Theme.accent.deep, in: .rect(cornerRadius: 20, style: .continuous))
                 .frame(maxWidth: .infinity, alignment: .trailing).padding(.leading, 48)
         } else if let trouble = line.trouble {
             VStack(alignment: .leading, spacing: 8) {

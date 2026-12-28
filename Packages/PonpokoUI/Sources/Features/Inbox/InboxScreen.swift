@@ -185,10 +185,10 @@ struct TodoRow: View {
                     let both = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: 8))
                     both {
                         HStack(spacing: 4) { Avatar(from.me, size: 16); Text(from.instance.name).foregroundStyle(.secondary).lineLimit(1) }.layoutPriority(1).accessibilityElement().accessibilityLabel(T.inboxOf(name: "@\(from.me.username), \(from.instance.name)"))
-                        if let place { Text(place).foregroundStyle(.tertiary).lineLimit(1).truncationMode(.head) }
+                        if let place { Text(place).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head) }
                     }
                     .font(.footnote)
-                } else if let place { Text(place).font(.footnote).foregroundStyle(.tertiary).lineLimit(1).truncationMode(.head) }
+                } else if let place { Text(place).font(.footnote).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head) }
             }
             .multilineTextAlignment(.leading)
         }

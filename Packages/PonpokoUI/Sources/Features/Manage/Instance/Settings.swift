@@ -168,8 +168,8 @@ private struct AnnouncementEditor: View {
                         Text(T.announcementColour)
                         Flow(spacing: 12) {
                             ForEach(Announcement.themes, id: \.self) { t in
-                                Button { Haptics.tap(); theme = t } label: { Circle().fill(Announcement.ground(t)).frame(width: 32, height: 32).overlay { if t == theme { Image(icon: .check).font(.footnote.weight(.bold)).foregroundStyle(Announcement.ink(t)) } } }
-                                    .buttonStyle(.plain).accessibilityLabel(t).accessibilityAddTraits(t == theme ? .isSelected : [])
+                                Button { Haptics.tap(); theme = t } label: { Circle().fill(Announcement.ground(t)).frame(width: 32, height: 32).overlay { if t == theme { Image(icon: .check).font(.footnote.weight(.bold)).foregroundStyle(Announcement.ink(t)) } }.reach() }
+                                    .buttonStyle(.plain).accessibilityLabel(t).accessibilityAddTraits(t == theme ? .isSelected : []).room(32, 32)
                             }
                         }
                     }

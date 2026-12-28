@@ -8,6 +8,7 @@ import Texts
 /// The files of a merge request, with threads under their lines. A tap on a line starts one.
 struct ChangesView: View {
     @Environment(Session.self) private var session
+    @Environment(\.dynamicTypeSize) private var type
     var review: Review
     @Binding var sheet: MergeRequestSheet?
     @State private var listing = false
@@ -57,13 +58,18 @@ struct ChangesView: View {
     }
 
     private func summary(_ painted: [PaintedFile]) -> some View {
-        HStack(spacing: 10) {
-            Button { listing = true } label: { Label(T.mrFiles(count: painted.count), .listDetails) }.softButton(.small)
-            Changes(painted.map(\.diff.added).reduce(0, +), painted.map(\.diff.removed).reduce(0, +))
-            Spacer(minLength: 0)
+        let large = type.isAccessibilitySize
+        let line = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+        return line {
+            HStack(spacing: 8) {
+                Button { listing = true } label: { Label(T.mrFiles(count: painted.count), .listDetails).lineLimit(1).fixedSize() }.softButton(.small)
+                if !large { Changes(painted.map(\.diff.added).reduce(0, +), painted.map(\.diff.removed).reduce(0, +)) }
+            }
+            if large { Changes(painted.map(\.diff.added).reduce(0, +), painted.map(\.diff.removed).reduce(0, +)) } else { Spacer(minLength: 0) }
             SplitsButton()
             Text(T.mrSeen(all: String(painted.count), seen: String(review.seenCount))).font(.caption).foregroundStyle(Theme.text2).monospacedDigit()
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 16).padding(.bottom, 10)
     }
 
@@ -86,7 +92,7 @@ private struct DraftView: View {
             HStack {
                 Pill(T.mrDraftNote, .clock, color: Theme.warn)
                 Spacer()
-                Button { Task { await review.drop(draft) } } label: { IconView(.trash, size: 17).foregroundStyle(Theme.text3).frame(width: 38, height: 34).contentShape(.rect) }.buttonStyle(.plain).accessibilityLabel(T.commonDelete)
+                Button { Task { await review.drop(draft) } } label: { IconView(.trash, size: 17).foregroundStyle(Theme.text3).reach() }.buttonStyle(.plain).accessibilityLabel(T.commonDelete).room(38, 34)
             }
             ProseView(draft.note, in: review.place)
         }
@@ -108,7 +114,7 @@ private struct FileList: View {
                                 .foregroundStyle(file.file.newFile ? Theme.ok : file.file.deletedFile ? Theme.bad : Theme.text3)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(file.file.newPath.split(separator: "/").last.map(String.init) ?? "").font(.subheadline.weight(.medium)).foregroundStyle(Theme.text)
-                                Text(file.file.newPath).font(Mono.caption).foregroundStyle(Theme.text3).truncationMode(.head)
+                                Text(file.file.newPath).font(Mono.caption).foregroundStyle(Theme.text2).truncationMode(.head)
                             }
                             .lineLimit(1)
                             Spacer(minLength: 0)

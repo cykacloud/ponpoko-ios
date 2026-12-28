@@ -87,10 +87,12 @@ public extension EnvironmentValues {
 /// window is wide enough for both.
 public struct Way<Root: View>: View {
     @Environment(\.horizontalSizeClass) private var width
+    @Environment(\.dynamicTypeSize) private var type
     @Bindable var router: Router
     var list: Preferences.Place?
-    /// Whether the window has room for both.
-    @State private var fits = true
+    /// How wide the window is, in steps that matter: with very large letters both need more.
+    @State private var room = 1000
+    private var fits: Bool { room >= (type.isAccessibilitySize ? 1000 : 700) }
     var root: Root
 
     public init(_ router: Router, list: Preferences.Place? = nil, @ViewBuilder root: () -> Root) { self.router = router; self.list = list; self.root = root() }
@@ -100,14 +102,14 @@ public struct Way<Root: View>: View {
         ZStack {
             if let list, width == .regular, fits {
                 HStack(spacing: 0) {
-                    Column(router) { root }.frame(width: 360)
+                    Column(router) { root }.frame(width: type.isAccessibilitySize ? 460 : 360)
                     Divider().ignoresSafeArea()
                     Steps(router) { Beside(router: router, list: list) }
                 }
                 .onAppear { router.turn(wide: true) }
             } else { Steps(router) { root }.onAppear { router.turn(wide: false) } }
         }
-        .onGeometryChange(for: Bool.self) { $0.size.width >= 700 } action: { fits = $0 }
+        .onGeometryChange(for: Int.self) { $0.size.width >= 1000 ? 1000 : $0.size.width >= 700 ? 700 : 0 } action: { room = $0 }
     }
 }
 

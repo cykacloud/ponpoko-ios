@@ -207,6 +207,8 @@ public struct JobLog: Sendable {
 
     /// Where to look first when a job has failed.
     public var firstError: Int? { lines.first(where: Self.isTrouble)?.id ?? lines.last { $0.text.hasPrefix("ERROR:") }?.id }
+    /// The first lines that speak of an error.
+    public func troubles(_ most: Int = 200) -> [Line] { Array(lines.lazy.filter(Self.isTrouble).prefix(most)) }
 
     /// What the runner does for itself around the job.
     private var service: Set<Int> { Set(sections.filter { s in ["cleanup", "prepare", "get_sources", "restore_cache", "resolve_secrets"].contains { s.name.hasPrefix($0) } }.map(\.id)) }

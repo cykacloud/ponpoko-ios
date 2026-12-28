@@ -345,7 +345,7 @@ struct GeneralScreen: View {
     @ViewBuilder private func danger(_ setup: Setup) -> some View {
         if level >= 50 {
             if let day = setup.text("marked_for_deletion_on") {
-                Section { Button(T.setupRestore) { Task { await restore() } } } header: { Text(T.setupGoing(day: Day.words(day))).foregroundStyle(Theme.bad) }
+                Section { Button(T.setupRestore) { Task { await restore() } } } header: { Text(T.setupGoing(day: Day.words(day))).foregroundStyle(Theme.bad.ink) }
             } else {
                 Section {
                     if space.project != nil {

@@ -30,6 +30,7 @@ public final class Look {
 public struct Backdrop: View {
     @Environment(\.accessibilityReduceTransparency) private var plain
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
     var glow: Color?
     var ground: Color
 
@@ -38,7 +39,7 @@ public struct Backdrop: View {
     public var body: some View {
         ground
             .overlay(alignment: .top) {
-                if let glow, Look.shared.glow, !plain {
+                if let glow, Look.shared.glow, !plain, contrast != .increased {
                     LinearGradient(stops: [.init(color: glow.opacity(scheme == .dark ? 0.38 : 0.26), location: 0), .init(color: glow.opacity(scheme == .dark ? 0.14 : 0.1), location: 0.45), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom)
                         .frame(height: 380)
                         .animation(.smooth, value: glow)

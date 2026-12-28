@@ -175,7 +175,7 @@ private struct ColumnView: View {
                 if lane.next != nil { ProgressView().frame(maxWidth: .infinity).padding().id(lane.cards.count).task { await desk.more(column) } }
                 if lane.cards.isEmpty {
                     if let failure = lane.failure { Trouble(failure) { await desk.fill(column) } } else if !lane.asked { ForEach(0..<3, id: \.self) { _ in RoundedRectangle(cornerRadius: 16).fill(Theme.surface).frame(height: 88).opacity(0.6) }.accessibilityHidden(true) } else {
-                        Text(T.boardEmptyColumn).font(.subheadline).foregroundStyle(.tertiary).frame(maxWidth: .infinity, minHeight: 88)
+                        Text(T.boardEmptyColumn).font(.subheadline).foregroundStyle(.secondary).frame(maxWidth: .infinity, minHeight: 88)
                     }
                 }
             }
@@ -204,10 +204,10 @@ private struct ColumnView: View {
                         if let place = desk.place(column, by: -1) { Button { Task { await desk.shift(column, to: place) } } label: { Label(T.columnLeft, systemImage: "arrow.left") } }
                         if let place = desk.place(column, by: 1) { Button { Task { await desk.shift(column, to: place) } } label: { Label(T.columnRight, .arrowRight) } }
                         Button(role: .destructive) { removing = true } label: { Label(T.columnRemove, .trash) }
-                    } label: { Image(icon: .dots).frame(width: 36, height: 36).contentShape(.rect) }
-                        .accessibilityLabel(T.columnMore(name: column.name))
+                    } label: { Image(icon: .dots).reach() }
+                        .accessibilityLabel(T.columnMore(name: column.name)).room(36, 36)
                 }
-                if column.type != "closed" { Button(action: write) { Image(icon: .plus).fontWeight(.medium).frame(width: 36, height: 36).contentShape(.rect) }.accessibilityLabel(T.columnNewIssue(name: column.name)) }
+                if column.type != "closed" { Button(action: write) { Image(icon: .plus).fontWeight(.medium).reach() }.accessibilityLabel(T.columnNewIssue(name: column.name)).room(36, 36) }
             }
         }
         .foregroundStyle(.primary)

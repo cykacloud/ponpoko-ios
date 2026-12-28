@@ -80,7 +80,7 @@ struct LetterView: View {
                 Avatar(session.me, size: 28)
                 Text(session.me.name).font(.subheadline.weight(.semibold)).lineLimit(1)
                 Spacer(minLength: 0)
-                Button(role: .destructive) { withAnimation { session.post.drop(letter) } } label: { Image(icon: .trash).font(.subheadline).foregroundStyle(.secondary).frame(width: 36, height: 32) }.buttonStyle(.plain).accessibilityLabel(T.commonDelete)
+                Button(role: .destructive) { withAnimation { session.post.drop(letter) } } label: { Image(icon: .trash).font(.subheadline).foregroundStyle(.secondary).reach() }.buttonStyle(.plain).accessibilityLabel(T.commonDelete).room(36, 32)
             }
             ProseView(text, in: place).opacity(0.7)
             if let refused = letter.refused { Mark("\(T.postRefused): \(refused)", .alertTriangle, Theme.bad) } else { Mark(T.postWaits, .clock, Theme.warn) }

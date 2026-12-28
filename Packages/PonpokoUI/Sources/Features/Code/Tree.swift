@@ -257,7 +257,7 @@ struct ChangeMark: View {
         case .moved: ("R", Theme.run, T.changeMoved)
         case .deleted: ("D", Theme.bad, T.changeDeleted)
         }
-        Text(letter).font(.system(.footnote, design: .monospaced, weight: .bold)).foregroundStyle(color).frame(width: 20).accessibilityLabel(word)
+        Text(letter).font(.system(.footnote, design: .monospaced, weight: .bold)).foregroundStyle(color.ink).frame(width: 20).accessibilityLabel(word)
     }
 }
 
