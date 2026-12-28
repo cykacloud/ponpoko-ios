@@ -606,7 +606,7 @@ struct StorageSettings: View {
             Section {
                 ShareLink(item: SettingsFile(preferences: work.preferences), preview: SharePreview(T.storageFile)) { Label(T.storageExport, .share) }
                 Button { brings = true } label: { Label(T.storageImport, .download) }
-                Button(role: .destructive) { asksReset = true } label: { Label(T.storageReset, .undo) }.tint(Theme.bad)
+                Button(role: .destructive) { asksReset = true } label: { Label(T.storageReset, .undo) }.tint(Theme.bad).listItemTint(Theme.bad)
                     .confirmationDialog(T.storageResetAsk, isPresented: $asksReset, titleVisibility: .visible) { Button(T.storageReset, role: .destructive) { withAnimation { work.preferences = work.preferences.brought(from: Preferences()) }; Haptics.done() } }
             } header: { Text(T.settingsTitle) } footer: { Text(T.storageExportText) }
             Section { Button(T.storageClear, role: .destructive) { Task { await work.cache?.forgetAll(); Pictures.forget(); size = await work.cache?.size; Haptics.done() } }.frame(maxWidth: .infinity) }
