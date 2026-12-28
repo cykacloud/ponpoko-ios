@@ -13,6 +13,7 @@ import Testing
     #expect(l.say("hello", ["name": "{other}", "other": "x"]) == "Hi {other}, x")
     #expect(l.say("n", count: 1) == "1 a" && l.say("n", count: 7) == "7 b")
     #expect(l.say("missing") == "missing")
+    #expect(Lexicon.fill("{{a} {b {b} {c}} {", ["a": "1", "b": "2"]) == "{1 {b 2 {c}} {")
 }
 
 @Test func theFirstLanguageTheAppHas() {

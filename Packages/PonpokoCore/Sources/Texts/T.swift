@@ -81,8 +81,26 @@ public struct Lexicon: Sendable {
         }
         guard out.contains("{") else { return out }
         if let count { out = out.replacing("{count}", with: count.formatted(.number.locale(locale))) }
-        // one pass, so a name with braces in it is never read as a placeholder
-        return given.isEmpty ? out : out.replacing(/\{(\w+)\}/) { given[String($0.1)] ?? String($0.0) }
+        return given.isEmpty ? out : Self.fill(out, given)
+    }
+
+    /// One pass, so a name with braces in it is never read as a placeholder. By hand: every row of a list says a few of these.
+    static func fill(_ text: String, _ given: [String: String]) -> String {
+        var out = "", rest = text[...]
+        while let open = rest.firstIndex(of: "{") {
+            out += rest[..<open]
+            rest = rest[open...]
+            guard let close = rest.firstIndex(of: "}") else { break }
+            let after = rest.index(after: close)
+            if let value = given[String(rest[rest.index(after: open)..<close])] {
+                out += value
+                rest = rest[after...]
+            } else {
+                out += "{"
+                rest = rest.dropFirst()
+            }
+        }
+        return out + rest
     }
 }
 

@@ -89,7 +89,7 @@ public struct Prose: Sendable, Hashable {
                 if let f = fence { if t.hasPrefix(f) { fence = nil } } else { fence = t.prefix(3) }
                 return String(line)
             }
-            guard fence == nil, let m = line.firstMatch(of: /^([\s>]*(?:[-*+]|\d+[.)])\s+(?:(?:[-*+]|\d+[.)])\s+)*)\[([ xX])\](?=\s)/) else { return String(line) }
+            guard fence == nil, line.utf8.contains(0x5B), let m = line.firstMatch(of: /^([\s>]*(?:[-*+]|\d+[.)])\s+(?:(?:[-*+]|\d+[.)])\s+)*)\[([ xX])\](?=\s)/) else { return String(line) }
             n += 1
             guard n == task else { return String(line) }
             return m.1 + "[\(on ? "x" : " ")]" + line[m.range.upperBound...]
@@ -273,48 +273,86 @@ struct Reader {
         }
     }
 
-    private static func reference(_ text: Substring, _ marks: Prose.Inline.Marks, _ sign: Substring?, _ name: String, _ project: Substring?) -> Prose.Inline? {
-        guard let kind = sign?.first.flatMap(Prose.Reference.Kind.init(rawValue:)) else { return nil }
-        return Prose.Inline(String(text), marks, reference: Prose.Reference(kind: kind, project: project.map(String.init), name: name))
-    }
-
     /// Plain words: addresses, short references and hidden formulas in them become what they are.
     static func plain(_ s: String, _ marks: Prose.Inline.Marks, _ link: String?) -> [Prose.Inline] {
+        // most words have nothing of the kind, and this is asked of every paragraph
+        guard s.utf8.contains(where: { $0 == 35 || $0 == 33 || $0 == 38 || $0 == 64 || $0 == 126 || $0 == 37 || $0 == 0xEE }) || s.utf8.contains(58) && s.contains("://") else { return s.isEmpty ? [] : [.init(s, marks, link: link)] }
         var out: [Prose.Inline] = []
-        var from = s.startIndex
-        let found = /(?<url>https?:\/\/[^\s<>"'`]+)|(?:(?<project>[A-Za-z0-9_][\w.\-]*(?:\/[\w.\-]+)+|[A-Za-z0-9_][\w.\-]*(?=[#!&]\d))?(?<sign>[#!&])(?<number>\d+)\b|@(?<person>[A-Za-z0-9_](?:[\w.\-\/]*[A-Za-z0-9_])?)|(?<mark>[~%])(?:"(?<quoted>[^"\n]+)"|(?<bare>[A-Za-z_](?:[\w\-.:?&]*[\w])?))|\u{E000}(?<formula>[^\u{E001}]+)\u{E001})/
-            .asciiOnlyWordCharacters(false)
-        for m in s.matches(of: found) {
-            let o = m.output
-            var piece: Prose.Inline?
-            var end = m.range.upperBound
-            // the sign must not follow a letter or a slash: an e-mail and a path are not references
-            if o.url == nil, o.formula == nil, m.range.lowerBound > s.startIndex {
-                let before = s[s.index(before: m.range.lowerBound)]
-                if before.isLetter || before.isNumber || "_/@#!&~%$".contains(before) { continue }
-            }
-            if let u = o.url {
-                // a full stop or a bracket after an address belongs to the sentence
-                var address = u
-                while let c = address.last, ".,;:!?)]*_".contains(c), !(c == ")" && address.contains("(")) { address = address.dropLast() }
-                end = address.endIndex
-                let whole = Dollars.back(String(address))
-                piece = Prose.Inline(whole, marks, link: whole)
-            } else if let n = o.number {
-                piece = reference(m.0, marks, o.sign, String(n), o.project)
-            } else if let p = o.person {
-                piece = reference(m.0, marks, "@", String(p), nil)
-            } else if let name = o.quoted ?? o.bare {
-                piece = reference(m.0, marks, o.mark, String(name), nil)
-            } else if let f = o.formula {
-                piece = Prose.Inline(Dollars.formula(f), marks.union(.formula))
-            }
-            guard let piece else { continue }
-            if from < m.range.lowerBound { out.append(.init(String(s[from..<m.range.lowerBound]), marks, link: link)) }
+        let c = Array(s.unicodeScalars)
+        var from = 0, i = 0
+        func text(_ r: Range<Int>) -> String { var v = String.UnicodeScalarView(); v.append(contentsOf: c[r]); return String(v) }
+        func put(_ piece: Prose.Inline, _ r: Range<Int>) {
+            if from < r.lowerBound { out.append(.init(text(from..<r.lowerBound), marks, link: link)) }
             out.append(piece)
-            from = end
+            from = r.upperBound
+            i = r.upperBound
         }
-        if from < s.endIndex { out.append(.init(String(s[from...]), marks, link: link)) }
+        /// The sign must not follow a letter or a slash: an e-mail and a path are not references.
+        func stands(_ at: Int) -> Bool { at == 0 || !(Self.isWord(c[at - 1]) || "/@#!&~%$".unicodeScalars.contains(c[at - 1])) }
+        while i < c.count {
+            switch c[i] {
+            case "h":
+                guard let end = Self.address(c, i) else { i += 1; continue }
+                let whole = Dollars.back(text(i..<end))
+                put(Prose.Inline(whole, marks, link: whole), i..<end)
+            case "#", "!", "&":
+                var end = i + 1
+                while end < c.count, Self.isDigit(c[end]) { end += 1 }
+                guard end > i + 1, end == c.count || !Self.isWord(c[end]) else { i += 1; continue }
+                let start = Self.project(c, before: i, notBefore: from)
+                guard stands(start), let kind = Prose.Reference.Kind(rawValue: Character(c[i])) else { i = end; continue }
+                put(Prose.Inline(text(start..<end), marks, reference: Prose.Reference(kind: kind, project: start < i ? text(start..<i) : nil, name: text(i + 1..<end))), start..<end)
+            case "@":
+                guard let end = Self.name(c, i + 1, more: "-./"), stands(i) else { i += 1; continue }
+                put(Prose.Inline(text(i..<end), marks, reference: Prose.Reference(kind: .person, project: nil, name: text(i + 1..<end))), i..<end)
+            case "~", "%":
+                guard stands(i), i + 1 < c.count, let kind = Prose.Reference.Kind(rawValue: Character(c[i])) else { i += 1; continue }
+                if c[i + 1] == "\"" {
+                    guard let end = c[(i + 2)...].firstIndex(where: { $0 == "\"" || $0 == "\n" }), c[end] == "\"", end > i + 2 else { i += 1; continue }
+                    put(Prose.Inline(text(i..<end + 1), marks, reference: Prose.Reference(kind: kind, project: nil, name: text(i + 2..<end))), i..<end + 1)
+                } else {
+                    guard !Self.isDigit(c[i + 1]), let end = Self.name(c, i + 1, more: "-.:?&", ascii: false) else { i += 1; continue }
+                    put(Prose.Inline(text(i..<end), marks, reference: Prose.Reference(kind: kind, project: nil, name: text(i + 1..<end))), i..<end)
+                }
+            case "\u{E000}":
+                guard let end = c[i...].firstIndex(of: "\u{E001}"), end > i + 1 else { i += 1; continue }
+                put(Prose.Inline(Dollars.formula(text(i + 1..<end)[...]), marks.union(.formula)), i..<end + 1)
+            default: i += 1
+            }
+        }
+        if from < c.count { out.append(.init(text(from..<c.count), marks, link: link)) }
         return out
+    }
+
+    private static func isDigit(_ c: Unicode.Scalar) -> Bool { c.value >= 48 && c.value <= 57 }
+    private static func isLatin(_ c: Unicode.Scalar) -> Bool { let v = c.value; return v >= 48 && v <= 57 || v >= 65 && v <= 90 || v >= 97 && v <= 122 || v == 95 }
+    private static func isWord(_ c: Unicode.Scalar) -> Bool { c.isASCII ? isLatin(c) : c.properties.isAlphabetic || c.properties.numericType != nil || c.properties.generalCategory == .nonspacingMark }
+
+    /// Where an address that starts here ends. A full stop or a bracket after it belongs to the sentence.
+    private static func address(_ c: [Unicode.Scalar], _ i: Int) -> Int? {
+        let https = Array("https://".unicodeScalars), http = Array("http://".unicodeScalars)
+        guard let head = c[i...].starts(with: https) ? https.count : c[i...].starts(with: http) ? http.count : nil else { return nil }
+        var end = i + head
+        while end < c.count, !c[end].properties.isWhitespace, !"<>\"'`".unicodeScalars.contains(c[end]) { end += 1 }
+        guard end > i + head else { return nil }
+        while end > i + head, ".,;:!?)]*_".unicodeScalars.contains(c[end - 1]), !(c[end - 1] == ")" && c[i..<end].contains("(")) { end -= 1 }
+        return end
+    }
+
+    /// Where a name that starts here ends: it may have `more` in it, and not at its end.
+    private static func name(_ c: [Unicode.Scalar], _ i: Int, more: String, ascii: Bool = true) -> Int? {
+        guard i < c.count, isLatin(c[i]) else { return nil }
+        var end = i, last = i
+        let more = more.unicodeScalars
+        while end < c.count, isWord(c[end]) || more.contains(c[end]) { if ascii ? isLatin(c[end]) : isWord(c[end]) { last = end }; end += 1 }
+        return last + 1
+    }
+
+    /// Where the path of a project that a sign ends starts: `hoshi/planetarium` of `hoshi/planetarium#12`. The sign's own place when there is none.
+    private static func project(_ c: [Unicode.Scalar], before sign: Int, notBefore: Int) -> Int {
+        var start = sign
+        while start > notBefore, isWord(c[start - 1]) || c[start - 1] == "." || c[start - 1] == "-" || c[start - 1] == "/" && start < sign && c[start] != "/" { start -= 1 }
+        while start < sign, !isLatin(c[start]) { start += 1 }
+        return start
     }
 }

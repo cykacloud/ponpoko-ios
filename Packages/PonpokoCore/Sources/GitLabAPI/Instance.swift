@@ -87,6 +87,7 @@ public struct Instance: Hashable, Codable, Sendable {
         let base = url.absoluteString + "/", all = address.absoluteString
         guard all.hasPrefix(base), !all.hasPrefix(base + "api/") else { return nil }
         let path = String(all.dropFirst(base.count).prefix { $0 != "?" && $0 != "#" })
+        guard path.contains("uploads/") || path.contains("/-/") else { return nil }
         let api = base + "api/v4/"
         func whole(_ s: Substring) -> String { String(s).removingPercentEncoding.flatMap { $0.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(.init(charactersIn: "-._~"))) } ?? String(s) }
         if let m = path.wholeMatch(of: /uploads\/-\/system\/(project|group)\/avatar\/(\d+)\/[^\/]+/) { return URL(string: "\(api)\(m.1)s/\(m.2)/avatar") }

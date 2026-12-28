@@ -70,14 +70,11 @@ public struct JobLog: Sendable {
         var time: Date?
         var joins = false
         // `2026-12-26T10:00:00.000000Z 01O text`; a plus after the letter continues the line before
-        if let m = text.prefixMatch(of: /(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.\d+)?Z [0-9a-f]{2}[OE]([ +]?)/) {
-            time = try? Date(String(m.1) + "Z", strategy: .iso8601)
-            joins = m.2 == "+"
-            text = text[m.range.upperBound...]
-        }
+        if let stamp = Self.stamp(text) { (time, joins, text) = (stamp.time, stamp.joins, text[stamp.end...]) }
         var opened: Int?
         var closed = false
-        while let m = text.firstMatch(of: /section_(start|end):(\d+):([A-Za-z0-9_.\-]+)(\[[^\]]*\])?\r?(?:\u{1B}\[0K)?/) {
+        // a regular expression costs more than all the rest of a line, and few lines have a section
+        while Self.has(text, Self.section), let m = text.firstMatch(of: /section_(start|end):(\d+):([A-Za-z0-9_.\-]+)(\[[^\]]*\])?\r?(?:\u{1B}\[0K)?/) {
             let at = TimeInterval(m.2).map { Date(timeIntervalSince1970: $0) }
             let name = String(m.3)
             if m.1 == "start" {
@@ -106,31 +103,59 @@ public struct JobLog: Sendable {
         var out: [Span] = []
         var now = ""
         func flush(_ style: Style) { if !now.isEmpty { out.append(Span(text: now, style: style)); now = "" } }
-        let s = text.unicodeScalars
-        var i = s.startIndex
+        let s = text.utf8
+        var i = s.startIndex, from = i
         while i < s.endIndex {
-            guard s[i] == "\u{1B}" else {
-                if s[i].value >= 32 || s[i] == "\t" { now.unicodeScalars.append(s[i]) }
-                i = s.index(after: i)
-                continue
-            }
+            guard s[i] < 32, s[i] != 9 else { i = s.index(after: i); continue }
+            now += text[from..<i]
+            let escape = s[i] == 0x1B
             i = s.index(after: i)
-            guard i < s.endIndex, s[i] == "[" else { continue }
-            i = s.index(after: i)
-            var codes = ""
-            while i < s.endIndex, !(0x40...0x7E).contains(s[i].value) { codes.unicodeScalars.append(s[i]); i = s.index(after: i) }
-            guard i < s.endIndex else { break }
-            if s[i] == "m" {
+            from = i
+            guard escape, i < s.endIndex, s[i] == 0x5B else { continue }
+            let start = s.index(after: i)
+            guard let end = s[start...].firstIndex(where: { $0 >= 0x40 && $0 <= 0x7E }) else { i = s.endIndex; from = i; break }
+            if s[end] == 0x6D {
                 flush(style)
-                style = Self.apply(codes, to: style)
+                style = Self.apply(text[start..<end], to: style)
             }
-            i = s.index(after: i)
+            i = s.index(after: end)
+            from = i
         }
+        now += text[from...]
         flush(style)
         return out
     }
 
-    private static func apply(_ codes: String, to old: Style) -> Style {
+    private static let section = Array("section_".utf8)
+    private static func has(_ text: Substring, _ word: [UInt8]) -> Bool {
+        var at = text.utf8.startIndex
+        while let start = text.utf8[at...].firstIndex(of: word[0]) {
+            if text.utf8[start...].starts(with: word) { return true }
+            at = text.utf8.index(after: start)
+        }
+        return false
+    }
+
+    /// The moment a runner puts before a line, `2026-12-26T10:00:00.123456Z 01O `, and where the line itself starts.
+    private static func stamp(_ text: Substring) -> (time: Date, joins: Bool, end: Substring.Index)? {
+        let head = Array(text.utf8.prefix(40))
+        func digit(_ i: Int) -> Int? { head[i] >= 48 && head[i] <= 57 ? Int(head[i] - 48) : nil }
+        func number(_ i: Int, _ n: Int) -> Int? { var v = 0; for k in i..<i + n { guard let d = digit(k) else { return nil }; v = v * 10 + d }; return v }
+        guard head.count >= 24, head[4] == 45, head[7] == 45, head[10] == 84, head[13] == 58, head[16] == 58,
+              let y = number(0, 4), let mo = number(5, 2), let d = number(8, 2), let h = number(11, 2), let mi = number(14, 2), let s = number(17, 2) else { return nil }
+        var i = 19
+        if head[i] == 46 { i += 1; while i < head.count, digit(i) != nil { i += 1 } }
+        guard i + 4 < head.count, head[i] == 90, head[i + 1] == 32, head[i + 4] == 79 || head[i + 4] == 69, [head[i + 2], head[i + 3]].allSatisfy({ $0 >= 48 && $0 <= 57 || $0 >= 97 && $0 <= 102 }) else { return nil }
+        i += 5
+        let mark = i < head.count ? head[i] : 0
+        if mark == 32 || mark == 43 { i += 1 }
+        // days since 1970 by the calendar everybody has
+        let year = mo <= 2 ? y - 1 : y, era = year / 400, yoe = year - era * 400, doy = (153 * (mo + (mo > 2 ? -3 : 9)) + 2) / 5 + d - 1, doe = yoe * 365 + yoe / 4 - yoe / 100 + doy
+        let days = era * 146097 + doe - 719468
+        return (Date(timeIntervalSince1970: Double(days * 86400 + h * 3600 + mi * 60 + s)), mark == 43, text.utf8.index(text.startIndex, offsetBy: i))
+    }
+
+    private static func apply(_ codes: Substring, to old: Style) -> Style {
         var s = old
         let n = codes.split(whereSeparator: { $0 == ";" || $0 == ":" }).compactMap { Int($0) }
         if n.isEmpty { return Style() }
@@ -165,11 +190,19 @@ public struct JobLog: Sendable {
         return s
     }
 
+    private static let bad: Set<[UInt8]> = Set(["error", "fatal", "panic", "exception", "traceback", "failed", "failure"].map { Array($0.utf8) })
     private static func isTrouble(_ line: Line) -> Bool {
-        let strong = /(?i)(^|[^a-z])(error|fatal|panic|exception|traceback|failed|failure)([^a-z]|$)/
-        let weak = /(?i)(0 (errors|failed|failures))|(no errors)|(errors?: 0)|(--fail)/
-        let t = line.text
-        return line.opens == nil && t.contains(strong) && !t.contains(weak)
+        guard line.opens == nil else { return false }
+        let text = line.text
+        // whole words only
+        var word: [UInt8] = [], strong = false
+        for var c in text.utf8 {
+            if c >= 65, c <= 90 { c += 32 }
+            if c >= 97, c <= 122 { word.append(c); continue }
+            if word.count > 4, bad.contains(word) { strong = true; break }
+            word.removeAll(keepingCapacity: true)
+        }
+        return (strong || bad.contains(word)) && !text.contains(/(?i)(0 (errors|failed|failures))|(no errors)|(errors?: 0)|(--fail)/)
     }
 
     /// Where to look first when a job has failed.
@@ -180,7 +213,22 @@ public struct JobLog: Sendable {
 
     /// A line without what is another every time: moments, lengths, numbers of commits.
     private static func bare(_ line: Line) -> String {
-        line.text.replacing(/\b[0-9a-f]{7,64}\b|\d+([.,:]\d+)*/, with: "#").trimmingCharacters(in: .whitespaces)
+        let c = Array(line.text.utf8)
+        var out: [UInt8] = [], i = 0
+        func digit(_ k: Int) -> Bool { k < c.count && c[k] >= 48 && c[k] <= 57 }
+        func word(_ c: UInt8) -> Bool { c >= 48 && c <= 57 || c >= 97 && c <= 122 || c >= 65 && c <= 90 || c == 95 || c > 127 }
+        while i < c.count {
+            if i == 0 || !word(c[i - 1]) {
+                // a commit, a digest
+                var end = i
+                while end < c.count, c[end] >= 48 && c[end] <= 57 || c[end] >= 97 && c[end] <= 102 { end += 1 }
+                if (7...64).contains(end - i), end == c.count || !word(c[end]) { out.append(35); i = end; continue }
+            }
+            guard digit(i) else { out.append(c[i]); i += 1; continue }
+            while digit(i) { i += 1; if i < c.count, c[i] == 46 || c[i] == 44 || c[i] == 58, digit(i + 1) { i += 1 } }
+            out.append(35)
+        }
+        return String(decoding: out, as: UTF8.self).trimmingCharacters(in: .whitespaces)
     }
 
     /// The lines another log of the same job doesn't have.

@@ -17,7 +17,17 @@ public enum Emoji {
 
     /// `:tada:` in a text becomes the picture; a name nobody knows stays as it is written.
     static func shown(_ s: String) -> String {
-        guard s.contains(":") else { return s }
-        return s.replacing(/:([a-z0-9_+\-]+):/) { names[String($0.output.1)] ?? String($0.output.0) }
+        guard s.utf8.contains(58) else { return s }
+        var out = "", from = s.startIndex, at = from
+        while let start = s.utf8[at...].firstIndex(of: 58) {
+            let next = s.utf8.index(after: start)
+            guard let end = s.utf8[next...].firstIndex(where: { !($0 >= 97 && $0 <= 122 || $0 >= 48 && $0 <= 57 || $0 == 95 || $0 == 43 || $0 == 45) }) else { break }
+            if s.utf8[end] == 58, end > next, let picture = names[String(s[next..<end])] {
+                out += s[from..<start] + picture
+                from = s.utf8.index(after: end)
+                at = from
+            } else { at = end > next || s.utf8[end] != 58 ? end : next }
+        }
+        return from == s.startIndex ? s : out + s[from...]
     }
 }

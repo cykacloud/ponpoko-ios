@@ -13,25 +13,86 @@ enum HTML {
 
     static func read(_ raw: String) -> [Token] {
         // what isn't meant to be read
-        let source = raw.replacing(/(?s)<!--.*?-->/, with: "").replacing(/(?is)<(script|style|svg|iframe|noscript)\b[^>]*>.*?<\/\1\s*>/, with: "")
+        var source = raw
+        if source.contains("<!--") { source = source.replacing(/(?s)<!--.*?-->/, with: "") }
+        if ["<script", "<style", "<svg", "<iframe", "<noscript"].contains(where: { source.range(of: $0, options: .caseInsensitive) != nil }) { source = source.replacing(/(?is)<(script|style|svg|iframe|noscript)\b[^>]*>.*?<\/\1\s*>/, with: "") }
         var out: [Token] = []
-        var at = source.startIndex
-        for m in source.matches(of: /<(\/?)([A-Za-z][A-Za-z0-9\-]*)((?:[^<>"']|"[^"]*"|'[^']*')*)>/) {
-            if m.range.lowerBound > at { out.append(.text(String(source[at..<m.range.lowerBound]))) }
-            var attributes: [String: String] = [:]
-            for a in m.3.matches(of: /([A-Za-z_:][\w:.\-]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/) { attributes[a.1.lowercased()] = plain(String(a.2 ?? a.3 ?? a.4 ?? "")) }
-            out.append(.tag(Tag(name: m.2.lowercased(), closes: !m.1.isEmpty, attributes: attributes)))
-            at = m.range.upperBound
+        let s = source.utf8
+        var from = s.startIndex, at = from
+        while let start = s[at...].firstIndex(of: 60) {
+            guard let (tag, end) = tag(source, start) else { at = s.index(after: start); continue }
+            if start > from { out.append(.text(String(source[from..<start]))) }
+            out.append(.tag(tag))
+            (from, at) = (end, end)
         }
-        if at < source.endIndex { out.append(.text(String(source[at...]))) }
+        if from < s.endIndex { out.append(.text(String(source[from...]))) }
         return out
+    }
+
+    private static func isLetter(_ c: UInt8) -> Bool { c >= 65 && c <= 90 || c >= 97 && c <= 122 }
+    private static func isDigit(_ c: UInt8) -> Bool { c >= 48 && c <= 57 }
+    private static func isSpace(_ c: UInt8) -> Bool { c == 32 || c >= 9 && c <= 13 }
+
+    /// The tag that starts here, and where it ends. Nil when this is only a sign that is less than something.
+    private static func tag(_ source: String, _ start: String.Index) -> (Tag, String.Index)? {
+        let s = source.utf8
+        var i = s.index(after: start)
+        func skip(while keep: (UInt8) -> Bool) { while i < s.endIndex, keep(s[i]) { i = s.index(after: i) } }
+        let closes = i < s.endIndex && s[i] == 47
+        if closes { i = s.index(after: i) }
+        guard i < s.endIndex, isLetter(s[i]) else { return nil }
+        let named = i
+        skip { isLetter($0) || isDigit($0) || $0 == 45 }
+        let name = source[named..<i].lowercased()
+        var attributes: [String: String] = [:]
+        while i < s.endIndex {
+            let c = s[i]
+            if c == 62 { return (Tag(name: name, closes: closes, attributes: attributes), s.index(after: i)) }
+            if c == 60 { return nil }
+            if c == 34 || c == 39 {
+                // words in quotes that belong to nothing
+                guard let end = s[s.index(after: i)...].firstIndex(of: c) else { return nil }
+                i = s.index(after: end)
+                continue
+            }
+            guard isLetter(c) || c == 95 || c == 58 else { i = s.index(after: i); continue }
+            let first = i
+            skip { isLetter($0) || isDigit($0) || $0 == 95 || $0 == 58 || $0 == 46 || $0 == 45 || $0 > 127 }
+            let key = source[first..<i].lowercased()
+            let after = i
+            skip(while: isSpace)
+            guard i < s.endIndex, s[i] == 61 else { i = after; continue }
+            i = s.index(after: i)
+            skip(while: isSpace)
+            guard i < s.endIndex else { return nil }
+            if s[i] == 34 || s[i] == 39 {
+                let value = s.index(after: i)
+                guard let end = s[value...].firstIndex(of: s[i]) else { return nil }
+                attributes[key] = plain(String(source[value..<end]))
+                i = s.index(after: end)
+            } else {
+                let value = i
+                skip { !isSpace($0) && $0 != 34 && $0 != 39 && $0 != 62 && $0 != 60 }
+                if value < i { attributes[key] = plain(String(source[value..<i])) }
+            }
+        }
+        return nil
+    }
+
+    /// Every stretch of blanks as one space.
+    static func tight(_ s: String) -> String {
+        var out = String.UnicodeScalarView(), blank = false
+        for c in s.unicodeScalars {
+            if c == " " || c == "\t" || c == "\r" || c == "\n" { if !blank { out.append(" ") }; blank = true } else { out.append(c); blank = false }
+        }
+        return String(out)
     }
 
     private static let names = ["lt": "<", "gt": ">", "quot": "\"", "apos": "'", "nbsp": "\u{A0}", "amp": "&", "copy": "©", "reg": "®", "trade": "™", "middot": "·", "bull": "•", "hellip": "…", "mdash": "—", "ndash": "–", "laquo": "«", "raquo": "»", "larr": "←", "rarr": "→", "uarr": "↑", "darr": "↓", "times": "×", "check": "✓", "star": "☆", "hearts": "♥", "ensp": "\u{2002}", "emsp": "\u{2003}", "thinsp": "\u{2009}", "zwj": "\u{200D}", "shy": ""]
 
     /// `&amp;`, `&#128512;` and `&#x1F600;` as what they stand for.
     static func plain(_ s: String) -> String {
-        guard s.contains("&") else { return s }
+        guard s.utf8.contains(38) else { return s }
         return s.replacing(/&(?:#[xX]([0-9A-Fa-f]{1,6})|#(\d{1,7})|([A-Za-z]{2,8}));/) { m in
             let code = m.1.flatMap { UInt32($0, radix: 16) } ?? m.2.flatMap { UInt32($0) }
             if let code { return Unicode.Scalar(code).map { String(Character($0)) } ?? "" }
@@ -131,7 +192,7 @@ struct Page {
                 if frames.last!.kind.isCode { frames[frames.count - 1].raw += HTML.plain(t) } else {
                     // between the rows of a table there is only the way the source is laid out
                     if t.allSatisfy(\.isWhitespace), run.out.isEmpty { continue }
-                    let words = HTML.plain(t.replacing(/[ \t\r\n]+/, with: " "))
+                    let words = HTML.plain(HTML.tight(t))
                     run.add(run.out.isEmpty || run.out.last?.text.hasSuffix("\n") == true ? String(words.drop { $0 == " " }) : words)
                 }
             case let .tag(t): take(t)
