@@ -33,7 +33,7 @@ let package = Package(
     ],
     dependencies: [
         .package(path: "../PonpokoCore"),
-        .package(url: "https://github.com/simonbs/Runestone", exact: "0.5.2"),
+        .package(path: "../Runestone"),
         .package(url: "https://github.com/simonbs/TreeSitterLanguages", exact: "0.1.10"),
     ],
     targets: [
