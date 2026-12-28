@@ -138,7 +138,7 @@ public struct CodeFileView: View {
             }
             .overlay { if painted == nil { ProgressView().controlSize(.large) } }
         }
-        .background(theme.paper)
+        .onPaper(theme)
         .task(id: Key(text: text.hashValue, theme: theme.key)) { painted = await Self.paint(text, path: path, theme: theme) }
     }
 

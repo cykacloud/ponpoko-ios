@@ -167,7 +167,7 @@ public struct BlameScreen: View {
                 }
                 .page(1100)
             }
-            .background(theme.paper)
+            .onPaper(theme)
         }
         .screen(asked.1.split(separator: "/").last.map(String.init) ?? asked.1)
         .navigationSubtitle(T.fileBlame)

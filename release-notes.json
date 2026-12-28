@@ -15,7 +15,8 @@
         "What your token can do and when it ends, and a new date with one tap.",
         "Themes of VS Code from a file, indents and marks of the editor, exact dates, links, pictures over the network. All settings travel to another device in a file.",
         "VoiceOver, large letters and contrast went through every screen again.",
-        "Logs, long pages and big changes open many times faster: a log of a hundred thousand lines is read in a third of a second."
+        "Logs, long pages and big changes open many times faster: a log of a hundred thousand lines is read in a third of a second.",
+        "On GitLab 17 pipelines and changes of merge requests open again: every page was checked on 17.0, the oldest version promised."
       ],
       "ru": [
         "iPad: списки стоят рядом со своими страницами, ⌘K открывает что угодно, есть меню, горячие клавиши и несколько окон, а ссылку можно перетащить в письмо или заметку. На iPhone те же команды есть в поиске.",
@@ -29,7 +30,8 @@
         "Что может ваш токен, когда он кончится, и новый срок одним касанием.",
         "Темы VS Code из файла, отступы и знаки в редакторе, точные даты, ссылки, картинки по мобильной сети. Все настройки переносятся на другое устройство файлом.",
         "VoiceOver, крупный шрифт и контраст заново проверены на всех экранах.",
-        "Логи, длинные страницы и большие изменения открываются во много раз быстрее: лог на сто тысяч строк читается за треть секунды."
+        "Логи, длинные страницы и большие изменения открываются во много раз быстрее: лог на сто тысяч строк читается за треть секунды.",
+        "На GitLab 17 снова открываются пайплайны и изменения в мердж-реквестах: каждая страница проверена на 17.0, самой старой из обещанных версий."
       ]
     }
   },

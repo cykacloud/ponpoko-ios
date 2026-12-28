@@ -24,7 +24,7 @@ struct TimeMachine: View {
         SwiftUI.Group {
             if let frame = past.frame { FrameView(frame: frame) } else if let failure = past.failure { ScrollView { Trouble(failure, retry: load).padding(.top, 80) } } else { ProgressView().controlSize(.large).frame(maxWidth: .infinity, maxHeight: .infinity) }
         }
-        .background(theme.paper)
+        .onPaper(theme)
         .screen(path.split(separator: "/").last.map(String.init) ?? path)
         .navigationSubtitle(T.machineTitle)
         .safeAreaBar(edge: .bottom) { if let version = past.version { panel(version) } }

@@ -247,5 +247,5 @@ public struct SourceView: View {
 public extension View {
     /// The column of numbers is a layer of its own, and the blur of a bar passes it by: the numbers would stand sharp among
     /// the clock and the buttons. So the text begins where the bar ends, on ground of the same colour.
-    func underBar() -> some View { ignoresSafeArea(.container, edges: [.horizontal, .bottom]).background(Look.shared.code.paper, ignoresSafeAreaEdges: .all) }
+    func underBar() -> some View { ignoresSafeArea(.container, edges: [.horizontal, .bottom]).onPaper(Look.shared.code) }
 }

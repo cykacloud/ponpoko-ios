@@ -110,7 +110,7 @@ public struct JobScreen: View {
     /// A line somebody asked to see from another page.
     @State private var wanted: Int?
     @State private var position = ScrollPosition(edge: .top)
-    @State private var atEnd = false
+    @State private var atEnd = true
 
     public init(_ project: ProjectID, _ id: Int) { self.project = project; self.id = id }
 
@@ -141,9 +141,10 @@ public struct JobScreen: View {
             .font(Font(m.font))
             .accessibilityRotor(T.jobTroubles) { ForEach(log.troubles) { line in AccessibilityRotorEntry(line.text, id: line.id) { go(to: line.id, proxy) } } }
             .overlay { if !log.asked { ProgressView().controlSize(.large) } }
-            .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.containerSize.height > $0.contentSize.height - 60 } action: { _, end in atEnd = end; if end { follows = true } }
+            .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top + $0.containerSize.height > $0.contentSize.height - 60 } action: { _, end in atEnd = end; if end { follows = true } }
             .onScrollPhaseChange { _, phase in if phase == .interacting { follows = false } }
-            .onChange(of: log.count) { if follows, going { proxy.scrollTo("end", anchor: .bottom) } }
+            // only a job that is known to run is followed: the log of one that has ended is read from its beginning
+            .onChange(of: job.value == nil ? 0 : log.count) { if follows, job.value != nil, going { proxy.scrollTo("end", anchor: .bottom) } }
             .onChange(of: hit) { jump(proxy) }
             .task(id: Seek(text: search, lines: log.count)) {
                 let first = hits.first
@@ -151,11 +152,13 @@ public struct JobScreen: View {
                 if hits.first != first || !hits.indices.contains(hit) { hit = 0; jump(proxy) }
             }
             .onChange(of: wanted) { if let line = wanted { go(to: line, proxy); wanted = nil } }
-            .safeAreaBar(edge: .top) { if let job = job.value { header(job) } }
+            // the place is kept from the start: a header that came after the log would lie on its first lines
+            .safeAreaBar(edge: .top) { if let job = job.value { header(job) } else { Text(" ").font(.subheadline.weight(.semibold)).padding(.vertical, 8).accessibilityHidden(true) } }
+            .scrollEdgeEffectStyle(.hard, for: .top)
             .safeAreaBar(edge: .bottom) { bar(proxy) }
         }
-        .background(theme.paper)
         .foregroundStyle(theme.ink)
+        .onPaper(theme)
         .screen(job.value?.name ?? T.jobTitle)
         .ownBar()
         .searchable(text: $search, isPresented: $searching, placement: .navigationBarDrawer(displayMode: .always), prompt: T.jobSearch)
@@ -318,8 +321,8 @@ private struct LogLine: View {
     private var text: Text {
         var out = row.line.spans.reduce(into: AttributedString()) { out, span in
             var s = AttributedString(span.text)
-            if let ink = span.style.ink { s.foregroundColor = CodeTheme.terminal(ink) }
-            if let paper = span.style.paper { s.backgroundColor = CodeTheme.terminal(paper).opacity(0.35) }
+            if let ink = span.style.ink { s.foregroundColor = Look.shared.code.terminal(ink) }
+            if let paper = span.style.paper { s.backgroundColor = Look.shared.code.terminal(paper).opacity(0.35) }
             if span.style.bold { s.inlinePresentationIntent = .stronglyEmphasized }
             if span.style.underline { s.underlineStyle = .single }
             if span.style.dim { s.foregroundColor = Look.shared.code.dim }

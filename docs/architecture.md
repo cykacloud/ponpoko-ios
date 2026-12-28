@@ -101,4 +101,8 @@ use it, so no test needs a network, an account or somebody's real project.
 
 `scripts/test.sh` covers the core. `scripts/taps.sh` goes through the app in the simulator, and `scripts/audit.sh` asks the system what is wrong there for VoiceOver, for large targets and for contrast. `SandboxTests` run against a
 real GitLab when `PONPOKO_URL`, `PONPOKO_TOKEN` and `PONPOKO_SANDBOX` (the number of a project) are set; they write, so give them a project
-made for that.
+made for that. `PONPOKO_ADMIN_URL` and `PONPOKO_ADMIN_TOKEN` do the same for what an administrator sees, on a GitLab nobody needs.
+
+The oldest GitLab the app promises is 17.0, and it is started from its own image (`gitlab/gitlab-ce:17.0.0-ce.0`) before a big release: the same
+tests are run against it, and every page is opened on it. What a server doesn't have yet is known in one place, `Server.since`; what only
+answers otherwise is asked twice where it is asked, as `flow` does with the number of a pipeline.

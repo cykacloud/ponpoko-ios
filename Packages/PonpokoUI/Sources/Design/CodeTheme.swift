@@ -13,6 +13,8 @@ public nonisolated struct CodeTheme: Sendable, Hashable, Identifiable {
     public var name: String
     var light: Palette
     var dark: Palette
+    /// The one face it has, when it has only one: what lies on its paper then is lit as the paper is, not as the screen.
+    public private(set) var scheme: ColorScheme?
     /// What was added and removed in blue and orange.
     public var distinct = false
     /// Everything that is painted into a text: with another one it has to be painted again.
@@ -22,6 +24,7 @@ public nonisolated struct CodeTheme: Sendable, Hashable, Identifiable {
     public init(_ own: OwnTheme) {
         let face = Palette(paper: own.paper, ink: own.ink, dim: own.dim, comment: own.comment, string: own.string, number: own.number, word: own.word, type: own.type, function: own.function, tag: own.tag)
         self.init(id: own.id, name: own.name, light: face, dark: face)
+        scheme = own.dark ? .dark : .light
     }
     init(id: String, name: String, light: Palette, dark: Palette) { self.id = id; self.name = name; self.light = light; self.dark = dark }
 
@@ -72,7 +75,10 @@ public nonisolated struct CodeTheme: Sendable, Hashable, Identifiable {
 
     private func shade(_ plus: Bool, _ alpha: CGFloat, _ darkAlpha: CGFloat) -> Color {
         let (light, dark): (UInt32, UInt32) = plus ? distinct ? (0x1A6FD4, 0x4A9BF5) : (0x1A9E4B, 0x2EA85A) : distinct ? (0xDB7100, 0xF08C2E) : (0xD92D2D, 0xE5534B)
-        return Color(uiColor: Theme.dynamic(light, dark, alpha: alpha, darkAlpha: darkAlpha))
+        return Color(uiColor: lit(light, dark, alpha, darkAlpha))
+    }
+    private func lit(_ light: UInt32, _ dark: UInt32, _ alpha: CGFloat = 1, _ darkAlpha: CGFloat = 1) -> UIColor {
+        switch scheme { case .dark: UIColor(hex: dark, alpha: darkAlpha); case .light: UIColor(hex: light, alpha: alpha); default: Theme.dynamic(light, dark, alpha: alpha, darkAlpha: darkAlpha) }
     }
     public var added: Color { shade(true, 0.13, 0.2) }
     public var addedStrong: Color { shade(true, 0.3, 0.45) }
@@ -83,16 +89,29 @@ public nonisolated struct CodeTheme: Sendable, Hashable, Identifiable {
     @MainActor public var minus: Color { distinct ? shade(false, 1, 1) : Theme.bad }
 
     /// A terminal's colours that stay readable on both papers.
-    public static func terminal(_ n: Int) -> Color {
+    public func terminal(_ n: Int) -> Color {
         if n >= 0x1000000 { return Color(hex: UInt32(n & 0xFFFFFF)) }
         let sixteen: [(UInt32, UInt32)] = [
             (0x3B3846, 0x8E8A9A), (0xB91C1C, 0xFB8A8A), (0x15803D, 0x5CD98A), (0x9A5B00, 0xF8BE4A), (0x1D5FD1, 0x86B4FF), (0x9D2FB0, 0xE79BF3), (0x0E7490, 0x6FD6E5), (0x55515F, 0xD8D6DF),
             (0x6E6A79, 0xABA7B6), (0xD12C2C, 0xFFA5A5), (0x1B8F47, 0x7EE8A4), (0xA96700, 0xFFD27A), (0x2F72EA, 0xA9CAFF), (0xB23FC6, 0xF2B9FA), (0x11869F, 0x97E7F2), (0x1B1922, 0xFFFFFF),
         ]
-        if n < 16 { return Color(uiColor: Theme.dynamic(sixteen[max(0, n)].0, sixteen[max(0, n)].1)) }
+        if n < 16 { return Color(uiColor: lit(sixteen[max(0, n)].0, sixteen[max(0, n)].1)) }
         if n >= 232 { let v = UInt32(8 + (min(n, 255) - 232) * 10); return Color(hex: v << 16 | v << 8 | v) }
         func step(_ v: Int) -> UInt32 { v == 0 ? 0 : UInt32(55 + v * 40) }
         let c = n - 16
         return Color(hex: step(c / 36) << 16 | step(c / 6 % 6) << 8 | step(c % 6))
+    }
+}
+
+public extension View {
+    /// A page that lies on the code's paper from edge to edge: its letters and bars are lit as the paper is.
+    func onPaper(_ theme: CodeTheme) -> some View { modifier(OnPaper(theme: theme)) }
+}
+
+private struct OnPaper: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
+    var theme: CodeTheme
+    func body(content: Content) -> some View {
+        content.environment(\.colorScheme, theme.scheme ?? scheme).background(theme.paper).toolbarColorScheme(theme.scheme, for: .navigationBar, .bottomBar)
     }
 }
