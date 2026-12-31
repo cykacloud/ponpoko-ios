@@ -209,6 +209,7 @@ public struct ProfileScreen<SignIn: View>: View {
         .screen(T.profileTitle)
         .task(id: session.changes) { await mood.load("mood", session) { try await $0.get(Calls.mood) } }
         .sheet(isPresented: $minding) { MoodSheet(mood.value ?? Mood()) { mood.value = $0 } }
+        .opens("mood") { minding = true }
         .task(id: weeks) {
             // months of a busy person are counted in a few goes, the newest first
             guard weeks > 0 else { return }

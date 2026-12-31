@@ -221,6 +221,7 @@ public struct SievesScreen: View {
         .screen(T.filtersTitle)
         .toolbar { if session.sieves.count > 1 { ToolbarItem { EditButton() } } }
         .sheet(isPresented: $making) { SieveEditor() }
+        .opens("new") { making = true }
         .sheet(item: $editing) { SieveEditor($0) }
     }
 }

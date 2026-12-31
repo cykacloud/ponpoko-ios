@@ -172,6 +172,8 @@ struct Main: View {
         if let name = Launch.value("-page"), let page = SettingsPage.named.first(where: { $0.id == name }) { (helm.over?.router ?? helm.router).path.append(page) }
         if Launch.value("-sheet") == "query" { asksQuestion = true }
         if Launch.value("-sheet") == "palette" { helm.seeks = true }
+        if Launch.value("-sheet") == "digest" { helm.router.open(.digest) }
+        if Launch.value("-sheet") == "owners" { helm.router.open(.mergeRequestPart(ProjectID(path: "hoshi/planetarium"), 214, .owners)) }
         if Launch.arguments.contains("-main") { work.preferences.watchesMain = true }
         if Launch.arguments.contains("-news") { Task { try? await Task.sleep(for: .seconds(4)); await work.courier.pretend(work) } }
         if let door = Launch.value("-door").flatMap(URL.init).flatMap(Door.init) { work.door = door }

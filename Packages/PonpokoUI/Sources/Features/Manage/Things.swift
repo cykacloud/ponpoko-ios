@@ -48,6 +48,7 @@ struct Things<Item: Codable & Sendable & Identifiable & Hashable, Row: View, She
         .screen(title)
         .toolbar { if let adds, session.canWrite { ToolbarItem { Button { opened = Opened(item: nil) } label: { Image(icon: .plus) }.accessibilityLabel(adds) } } }
         .sheet(item: $opened) { sheet($0.item) }
+        .opens("new") { opened = Opened(item: nil) }
         .confirmationDialog(removing.flatMap { removal?.ask($0) } ?? "", isPresented: Binding { removing != nil } set: { if !$0 { removing = nil } }, titleVisibility: .visible, presenting: removing) { item in
             Button(removal?.word ?? "", role: .destructive) { Task { await remove(item) } }
         } message: { _ in if let text = removal?.text { Text(text) } }

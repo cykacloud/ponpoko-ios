@@ -50,7 +50,7 @@ public extension View {
 public struct SelectButton: View {
     var picks: Picks
     public init(_ picks: Picks) { self.picks = picks }
-    public var body: some View { Button { Haptics.tap(); withAnimation { picks.on = true } } label: { Image(icon: .checklist) }.accessibilityLabel(T.manySelect) }
+    public var body: some View { Button { Haptics.tap(); withAnimation { picks.on = true } } label: { Image(icon: .checklist) }.accessibilityLabel(T.manySelect).opens("many") { picks.on = true } }
 }
 
 public extension View {

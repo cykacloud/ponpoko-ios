@@ -205,3 +205,14 @@ public extension Session {
     /// The page of the web, where the project is known by its path.
     func web(_ space: Space, _ rest: String = "") -> URL? { Int(space.raw) == nil ? instance.page(space, rest) : nil }
 }
+
+public extension View {
+    /// `-sheet name` at the start does this once the view is there: scripts/shots.sh takes pictures of what no address leads to.
+    @ViewBuilder func opens(_ name: String, _ act: @escaping () -> Void) -> some View {
+        #if DEBUG
+        task { if UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)["sheet"] as? String == name { act() } }
+        #else
+        self
+        #endif
+    }
+}
