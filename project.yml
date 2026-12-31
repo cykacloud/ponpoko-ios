@@ -1,4 +1,7 @@
 name: Ponpoko
+include:
+  # pushes of GitLab itself: not for everybody, see the file
+  - { path: push.yml, enable: "${PUSH}" }
 options:
   bundleIdPrefix: cloud.cyka
   deploymentTarget: { iOS: "26.0" }
@@ -18,8 +21,8 @@ settings:
     TARGETED_DEVICE_FAMILY: "1,2"
     CODE_SIGN_STYLE: Automatic
     ENABLE_USER_SCRIPT_SANDBOXING: YES
-    MARKETING_VERSION: 1.0.2
-    CURRENT_PROJECT_VERSION: "9"
+    MARKETING_VERSION: 1.1.0
+    CURRENT_PROJECT_VERSION: "10"
 targets:
   Ponpoko:
     type: application
