@@ -22,10 +22,12 @@ SwiftUI, no trackers, no server in between.
 
 | | |
 |---|---|
-| **Merge requests** | read the changes with colours, in one column or two, or only what was pushed after your review, comment on a line or edit it right there, collect a review and send it whole, even without a connection, start from the project's template, approve, merge, resolve conflicts |
+| **Merge requests** | read the changes with colours, in one column or two, or only what was pushed after your review, comment on a line or edit it right there, collect a review and send it whole, even without a connection, start from the project's template, see whose approval CODEOWNERS still asks for, approve, merge, resolve conflicts |
 | **Code** | browse, search, blame, compare; a real editor that knows over twenty languages and folds what you don't need; a file's past on a slider; changes to many files go out as one commit |
 | **Pipelines** | live jobs and logs that jump to the first error, a failed job next to the last one that passed, retry, run by hand or with variables; results of tests and files the jobs have left; `.gitlab-ci.yml` checked by your GitLab before you commit it |
 | **Inbox** | to-dos with swipes, put off until later or brought back, comments and reactions, translated on the device if you need; one inbox for all your accounts if you like |
+| **Many at once** | mark issues, merge requests or to-dos and change their labels, assignee, milestone or state together, seeing first what will change |
+| **Filters** | a set of conditions with a name, on the home screen, in a tab and in a widget |
 | **Issues** | statuses, designs with comments on their places, incidents with their timeline, links, subtasks, time, dates and weight, one filter everywhere; `/` in a comment offers the quick actions your GitLab knows; a branch or a merge request started from an issue |
 | **Planning** | boards with dragging, milestones and iterations with a burndown, epics, as far as the group's plan has them |
 | **Shipping** | releases with notes and files, environments with a way back to an earlier version, packages and container images |
@@ -37,7 +39,8 @@ SwiftUI, no trackers, no server in between.
 | **Projects and groups** | a tree that opens in place to any depth, with search and pins; every part of a path is a way there |
 | **Wikis and snippets** | read, write and edit, with highlighting, formulas and Mermaid diagrams |
 | **Queries** | GLQL, written by you or started from a ready one; answers stand on the home screen, in a widget and inside pages |
-| **Outside the app** | widgets, a followed pipeline on the lock screen and in the Dynamic Island, notifications you can answer, the share sheet, Siri and Shortcuts, Spotlight, Control Centre |
+| **Outside the app** | widgets, a followed pipeline on the lock screen and in the Dynamic Island, notifications you can answer, quiet hours and a filter for Focus modes, the share sheet, Siri and Shortcuts, Spotlight, Control Centre |
+| **You** | your status, picture, SSH and GPG keys and addresses; what you did today or this week, ready to copy for a stand-up |
 | **iPad** | lists with their pages beside them, ⌘K to open anything, menus and hot keys, several windows, links to drag |
 | **Offline** | what you have opened stays readable, a project can be taken along: its files, open issues and merge requests with all that is said in them; comments and reviews wait for a connection |
 | **Yours** | tabs, cards of the home screen, swipes, colours, code fonts and themes, those of VS Code too, app icons; settings travel in a file |

@@ -47,6 +47,10 @@ Settings are read as a dictionary (`Setup`), not as a model: what a server or a 
 isn't there. Tokens that come along with them are dropped at once. Variables, hooks, tokens, schedules and runners are the
 only lists that aren't kept on the device: they hold other people's secrets.
 
+Many things are changed one by one, a few at a time (`Deed` in `GitLabAPI`): GitLab has no request that does it across projects.
+First each of them is asked for anew, so what is shown before sending is what will happen, and one that is already so isn't
+touched. A saved filter (`Sieve`) is the same query a list makes, kept with a name in `Preferences`.
+
 ## Changing code
 
 Edits don't go to the server one by one. They gather in a `ChangeSet`, one for each branch of each project, saved on the
@@ -90,6 +94,11 @@ app wouldn't start.
 
 `Courier` looks for new to-dos when iOS wakes the app, tells about each of them once, and takes back what has been dealt with
 elsewhere. A followed pipeline is asked about for as long as the system lets the app run.
+
+GitLab makes no to-do of a pipeline that fails on a default branch, so `Courier` asks about those itself, in the twenty most
+active projects, with one request. `Quiet` in `Vault` decides which news may be heard at what hour: the rest is still shown,
+without a sound. A Focus mode is a `SetFocusFilterIntent` that names an account; `Memory` keeps it, so what runs in the
+background knows it too.
 
 GitLab can also push by itself. That needs a right in the signature and a server that was set up for it, so it is a part of
 its own, off by default: see [pushes.md](pushes.md).

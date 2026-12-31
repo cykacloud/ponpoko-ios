@@ -1,5 +1,27 @@
 [
   {
+    "version": "1.2.0",
+    "date": "2026-12-31",
+    "notes": {
+      "en": [
+        "Many at once. The checklist sign above a list of issues, merge requests or to-dos lets you mark rows and give them all a label, somebody to do them or a milestone, or close them. You see what will change before anything is sent, and what didn't go through can be tried again.",
+        "Saved filters. Give a set of conditions a name, and it stands on the home screen, in a widget and, if you like, in a tab of its own.",
+        "Quiet hours. Notifications come without a sound, except those you always let through. A new one among them: a pipeline that failed on the default branch of your projects. A filter for the Focus modes of iOS opens the account you choose and lets only its notifications through. The Focus filter hasn't been tried on a real iPhone yet: tell us if it misbehaves.",
+        "Your own profile: a status with an emoji and a time when it goes away, a new picture, your SSH and GPG keys, your email addresses.",
+        "What I did: merges, reviews, issues and commits of today, yesterday or the week on one page, to copy for a stand-up as text or Markdown.",
+        "Code owners. If a project has a CODEOWNERS file, a merge request shows whose approval is missing and because of which files."
+      ],
+      "ru": [
+        "Сразу много. Значок списка с галочками над задачами, мердж-реквестами и входящими позволяет отметить строки и всем разом поставить метку, исполнителя или веху либо закрыть их. До отправки видно, что изменится, а то, что не прошло, можно повторить.",
+        "Сохранённые фильтры. Дайте набору условий имя, и он встанет на главный экран, в виджет и, если захотите, в отдельную вкладку.",
+        "Тихие часы. Уведомления приходят без звука, кроме тех, что вы пропускаете всегда. Среди них появилось новое: упал пайплайн на основной ветке ваших проектов. Фильтр для режимов «Фокусирование» в iOS открывает выбранный аккаунт и пропускает только его уведомления. На живом айфоне этот фильтр ещё не проверен: если ведёт себя странно, напишите.",
+        "Свой профиль: статус с эмодзи и временем, когда он уйдёт, новое фото, ключи SSH и GPG, адреса почты.",
+        "Что я сделал: слияния, ревью, задачи и коммиты за сегодня, вчера или неделю на одной странице. Для стендапа копируются текстом или в Markdown.",
+        "Владельцы кода. Если в проекте есть файл CODEOWNERS, мердж-реквест показывает, чьего одобрения не хватает и из-за каких файлов."
+      ]
+    }
+  },
+  {
     "version": "1.1.1",
     "date": "2026-12-31",
     "notes": {
