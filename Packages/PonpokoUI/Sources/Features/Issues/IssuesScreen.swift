@@ -13,24 +13,29 @@ public struct IssuesScreen: View {
     @State private var filter = IssueFilter()
     @State private var search = ""
     @State private var writing = false
+    @State private var picks = Picks()
 
     public init() {}
     private struct Key: Hashable { var scope: Calls.Scope; var filter: IssueFilter; var changes: Int }
 
     public var body: some View {
-        Feed {
+        Feed(picks) {
             OldNote(from: pages.from, failure: pages.failure)
-            ForEach(pages.items) { IssueRow($0) }
+            ForEach(pages.items) { IssueRow($0).pick($0.thing.id, picks) }
             ListEnd(pages, retry: load) { Blank(.circleDot, !filter.search.isEmpty || filter.count > 0 ? T.searchNothing : scope == .assigned ? T.issuesEmptyAssigned : T.issuesEmptyCreated) }
         }
         .refreshable { await load() }
         .looks(for: $search, prompt: T.issuesSearch, $filter.search)
         .topBar { Segments($scope, [(.assigned, T.issuesAssigned), (.created, T.issuesCreated)]) }
-        .screen(T.issuesTitle, large: true)
+        .screen(picks.title(T.issuesTitle), large: true)
         .toolbar {
-            ToolbarItem { FilterButton($filter, in: nil) }
-            if session.canWrite { ToolbarItem { Button { writing = true } label: { Image(icon: .plus) }.accessibilityLabel(T.issueNew) } }
+            if !picks.on {
+                if session.canWrite, !pages.items.isEmpty { ToolbarItem { SelectButton(picks) } }
+                ToolbarItem { FilterButton($filter, in: nil) }
+                if session.canWrite { ToolbarItem { Button { writing = true } label: { Image(icon: .plus) }.accessibilityLabel(T.issueNew) } }
+            }
         }
+        .picks(picks, of: pages.items.map(\.thing), in: session)
         .sheet(isPresented: $writing) { NewIssue(project: nil) { router.open(.issue(ProjectID(path: $0.path), $0.iid)) } }
         .task(id: Key(scope: scope, filter: filter, changes: session.changes)) { pages.clear(); await load() }
     }
@@ -50,24 +55,29 @@ public struct SpaceIssuesScreen: View {
     @State private var filter = IssueFilter()
     @State private var search = ""
     @State private var writing = false
+    @State private var picks = Picks()
 
     public init(_ space: Space) { self.space = space }
     private struct Key: Hashable { var filter: IssueFilter; var changes: Int }
 
     public var body: some View {
-        Feed {
+        Feed(picks) {
             OldNote(from: pages.from, failure: pages.failure)
-            ForEach(pages.items) { IssueRow($0, showsProject: space.isGroup) }
+            ForEach(pages.items) { IssueRow($0, showsProject: space.isGroup).pick($0.thing.id, picks) }
             ListEnd(pages, retry: load) { Blank(.circleDot, filter.search.isEmpty && filter.count == 0 ? T.issuesEmptyProject : T.searchNothing) }
         }
         .refreshable { await load() }
         .looks(for: $search, prompt: T.issuesSearch, $filter.search)
         .topBar { Segments($filter.state, [("opened", T.reviewsOpen), ("closed", T.reviewsClosed), ("all", T.commonAll)]) }
-        .screen(T.issuesTitle)
+        .screen(picks.title(T.issuesTitle))
         .toolbar {
-            ToolbarItem { FilterButton($filter, in: space) }
-            if session.canWrite { ToolbarItem { Button { writing = true } label: { Image(icon: .plus) }.accessibilityLabel(T.issueNew) } }
+            if !picks.on {
+                if session.canWrite, !pages.items.isEmpty { ToolbarItem { SelectButton(picks) } }
+                ToolbarItem { FilterButton($filter, in: space) }
+                if session.canWrite { ToolbarItem { Button { writing = true } label: { Image(icon: .plus) }.accessibilityLabel(T.issueNew) } }
+            }
         }
+        .picks(picks, of: pages.items.map(\.thing), in: session)
         .sheet(isPresented: $writing) { NewIssue(project: space.project, group: space.isGroup ? space.raw : nil, labels: filter.labels) { router.open(.issue(ProjectID(path: $0.path), $0.iid)) } }
         .task(id: Key(filter: filter, changes: session.changes)) { pages.clear(); await load() }
     }

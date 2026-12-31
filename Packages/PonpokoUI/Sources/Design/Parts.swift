@@ -63,17 +63,11 @@ public extension View {
     }
 }
 
-/// A stream of things, edge to edge, as letters in Mail.
-public struct Feed<Content: View>: View {
-    var content: Content
-    public init(@ViewBuilder content: () -> Content) { self.content = content() }
-
-    public var body: some View {
-        // a line only between rows: over the first one and under the last one it would part them from nothing
-        List { content.listRowInsets(.vertical, Look.shared.compact ? 6 : 10).listSectionSeparator(.hidden) }
-            .listStyle(.plain)
-            .contentMargins(.bottom, underList, for: .scrollContent)
-    }
+public extension View {
+    /// The rows and the list of a stream of things, edge to edge: `Feed` is made of them.
+    // a line only between rows: over the first one and under the last one it would part them from nothing
+    func feedRows() -> some View { listRowInsets(.vertical, Look.shared.compact ? 6 : 10).listSectionSeparator(.hidden) }
+    func feedList() -> some View { listStyle(.plain).contentMargins(.bottom, underList, for: .scrollContent) }
 }
 
 public struct Part<Content: View>: View {

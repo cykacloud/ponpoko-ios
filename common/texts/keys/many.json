@@ -1,0 +1,77 @@
+{
+  "many.select": {
+    "about": "The button of a list that starts choosing several of its rows, as Select in Photos"
+  },
+  "many.all": {
+    "about": "Chooses every row that is shown"
+  },
+  "many.none": {
+    "about": "Takes all choices back"
+  },
+  "many.title": {
+    "about": "The list's title while nothing is chosen yet"
+  },
+  "many.count": {
+    "about": "The list's title while several rows are chosen"
+  },
+  "many.state": {
+    "about": "A button with two actions in it: close all that are chosen, or reopen them"
+  },
+  "many.close": {
+    "about": "Closes every chosen issue or merge request"
+  },
+  "many.will": {
+    "about": "Over the rows that will be changed. Seen before anything is sent"
+  },
+  "many.stay": {
+    "about": "Over the rows that are left alone"
+  },
+  "many.already": {
+    "about": "Why a row is left alone: it has this label, this person or this state already"
+  },
+  "many.merged": {
+    "about": "Why a row is left alone: a merged request can't be closed or reopened"
+  },
+  "many.apply": {
+    "about": "The main button under the preview"
+  },
+  "many.going": {
+    "about": "How far it has got: `3 of 12`"
+  },
+  "many.stop": {
+    "about": "Stops after what is being sent now. Those already changed stay changed"
+  },
+  "many.stopped": {
+    "about": "Over the rows it didn't get to, because the person stopped it"
+  },
+  "many.failed": {
+    "about": "Over the rows the server refused"
+  },
+  "many.again": {
+    "about": "Sends again only those that didn't go through"
+  },
+  "many.done": {
+    "about": "A short message when every one of them went through"
+  },
+  "many.nothing": {
+    "about": "Instead of the preview, when none of the chosen would change"
+  },
+  "many.nothingText": {
+    "about": "Under it"
+  },
+  "many.gone": {
+    "about": "Under the preview: some of the chosen rows aren't on the server any more"
+  },
+  "many.some": {
+    "about": "Under a label that only some of the chosen rows have"
+  },
+  "many.shared": {
+    "about": "Under a list of labels, people or milestones when rows of several projects are chosen"
+  },
+  "many.assign": {
+    "about": "Title of the choice of a person for all chosen rows"
+  },
+  "many.others": {
+    "about": "A button on the inbox's bar: labels, assignee, milestone for the chosen to-dos"
+  }
+}

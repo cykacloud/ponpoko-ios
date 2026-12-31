@@ -13,7 +13,7 @@ extension World {
     func sifted(_ items: [Map], _ query: [String: String]) -> [Map] {
         let word = query["search"]?.lowercased(), labels = query["labels"]?.split(separator: ",").map(String.init) ?? []
         let kept = items.filter { m in
-            guard query["iids[]"] == nil || "\(m["iid"]!)" == query["iids[]"], query["state"] == nil || query["state"] == "all" || m["state"] as? String == query["state"] else { return false }
+            guard query["iids[]"].map({ $0.split(separator: ",").contains("\(m["iid"]!)") }) ?? true, query["state"] == nil || query["state"] == "all" || m["state"] as? String == query["state"] else { return false }
             guard word == nil || "\(m["title"] ?? "") \(m["description"] ?? "")".lowercased().contains(word!) else { return false }
             let who = (m["assignees"] as? [Map] ?? []).compactMap { $0["username"] as? String }, stone = (m["milestone"] as? Map)?["title"] as? String
             if let name = query["assignee_username[]"], !who.contains(name) { return false }
@@ -76,11 +76,16 @@ extension World {
     private func day(_ value: Any?) -> Any { value.flatMap { $0 as? String }.flatMap { $0.isEmpty ? nil : $0 } ?? NSNull() }
 
     /// What somebody has written into the fields of an issue or an epic.
-    private func change(_ i: inout Map, _ body: Map) {
+    /// An issue, or a merge request: what they both have is changed the same way.
+    func change(_ i: inout Map, _ body: Map) {
         for key in ["title", "description", "due_date", "start_date", "weight", "confidential"] { if let v = body[key] { i[key] = key.hasSuffix("date") ? day(v) : v } }
         if let v = body["due_date_fixed"] { i["due_date"] = v }
         if let v = body["start_date_fixed"] { i["start_date"] = v }
-        if let names = body["labels"] as? String { i["labels"] = names.split(separator: ",").map { label(String($0)) } }
+        func names(_ key: String) -> [String]? { (body[key] as? String)?.split(separator: ",").map(String.init) }
+        if let all = names("labels") { i["labels"] = all.map(label) }
+        if let new = names("add_labels") { i["labels"] = (i["labels"] as? [Map] ?? []).filter { !new.contains($0["name"] as! String) } + new.map(label) }
+        if let gone = names("remove_labels") { i["labels"] = (i["labels"] as? [Map] ?? []).filter { !gone.contains($0["name"] as! String) } }
+        if body["reviewer_ids"] != nil { i["reviewers"] = people(body["reviewer_ids"]) }
         if body["assignee_ids"] != nil { i["assignees"] = people(body["assignee_ids"]) }
         if let stone = body["milestone_id"] { i["milestone"] = list("milestones").first { $0["id"] as? Int == stone as? Int } ?? NSNull() }
         if let event = body["state_event"] as? String { i["state"] = event == "close" ? "closed" : "opened"; i["_status"] = nil }

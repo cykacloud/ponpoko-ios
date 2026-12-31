@@ -1080,6 +1080,66 @@
 "manage.runs": "CI/CD",
 "manage.title": "Настройки",
 "manage.tools": "Инструменты",
+"many.again": "Повторить для этих",
+"many.all": "Выбрать все",
+"many.already": "Уже так",
+"many.apply": {
+"few": "Изменить {count}",
+"many": "Изменить {count}",
+"one": "Изменить {count}",
+"other": "Изменить {count}"
+},
+"many.assign": "Назначить",
+"many.close": "Закрыть",
+"many.count": "Выбрано: {count}",
+"many.done": {
+"few": "Изменены {count}",
+"many": "Изменено {count}",
+"one": "Изменён {count}",
+"other": "Изменено {count}"
+},
+"many.failed": {
+"few": "Не прошли {count}",
+"many": "Не прошли {count}",
+"one": "Не прошёл {count}",
+"other": "Не прошло {count}"
+},
+"many.going": "{done} из {total}",
+"many.gone": {
+"few": "Ещё {count} на сервере уже нет.",
+"many": "Ещё {count} на сервере уже нет.",
+"one": "Ещё {count} на сервере уже нет.",
+"other": "Ещё {count} на сервере уже нет."
+},
+"many.merged": "Уже влито, состояние не сменить",
+"many.none": "Снять выбор",
+"many.nothing": "Менять нечего",
+"many.nothingText": "Всё выбранное уже так.",
+"many.others": "Изменить задачи и мердж-реквесты",
+"many.select": "Выбрать",
+"many.shared": "Предлагается только то, что есть во всех выбранных проектах.",
+"many.some": "У {count} из {total}",
+"many.state": "Закрыть или открыть снова",
+"many.stay": {
+"few": "{count} останутся как есть",
+"many": "{count} останутся как есть",
+"one": "{count} останется как есть",
+"other": "{count} останутся как есть"
+},
+"many.stop": "Остановить",
+"many.stopped": {
+"few": "{count} не отправлены",
+"many": "{count} не отправлены",
+"one": "{count} не отправлен",
+"other": "{count} не отправлено"
+},
+"many.title": "Выберите строки",
+"many.will": {
+"few": "Изменятся {count}",
+"many": "Изменятся {count}",
+"one": "Изменится {count}",
+"other": "Изменятся {count}"
+},
 "member.add": "Добавить человека",
 "member.email": "Почта",
 "member.find": "Имя, логин или почта",

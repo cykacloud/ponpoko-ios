@@ -184,13 +184,14 @@ private struct Beside: View {
 /// A row that leads somewhere, with what everybody wants from a link on a long press.
 public struct PlaceLink<Label: View>: View {
     @Environment(Router.self) private var router
+    @Environment(\.picking) private var picking
     var place: Place
     var web: URL?
     var label: Label
     public init(_ place: Place, web: URL? = nil, @ViewBuilder label: () -> Label) { self.place = place; self.web = web; self.label = label() }
 
     public var body: some View {
-        if let beside = router.beside {
+        if picking { label.frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect) } else if let beside = router.beside {
             let on = beside.chosen == .place(place)
             Button { router.open(place) } label: { label.frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect) }
                 .buttonStyle(.plain)

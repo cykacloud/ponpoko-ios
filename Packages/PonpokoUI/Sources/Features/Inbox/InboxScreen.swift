@@ -59,6 +59,9 @@ public struct InboxScreen: View {
     /// Which to-do is being put off, and which until a day of the person's own.
     @State private var putting: Basket.Item?
     @State private var choosing: Basket.Item?
+    @State private var picks = Picks()
+    /// A day of the person's own for all that are chosen.
+    @State private var dating = false
 
     enum Pile: Hashable {
         case waiting, later, done
@@ -80,7 +83,7 @@ public struct InboxScreen: View {
 
     public var body: some View {
         let items = basket.items, shown = items.filter { kind.holds($0.todo) }
-        Feed {
+        Feed(picks) {
             ForEach(basket.parts) { part in
                 if !basket.isMany { OldNote(from: part.pages.from, failure: part.pages.failure) } else if let failure = part.pages.failure, basket.failure == nil {
                     Label("\(part.session.instance.name): \(failure.words)", failure.icon).font(.footnote).foregroundStyle(Theme.warn)
@@ -90,6 +93,7 @@ public struct InboxScreen: View {
                 TodoRow(todo: item.todo, own: item.session.id == session.id, from: basket.isMany ? item.session : nil)
                     // pictures and links are the owner's
                     .environment(item.session)
+                    .pick(item.id, picks)
                     .swipeActions(edge: .leading, allowsFullSwipe: true) { swipe(work.preferences.leading, item) }
                     .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                         swipe(work.preferences.trailing, item)
@@ -105,10 +109,11 @@ public struct InboxScreen: View {
         .animation(.snappy, value: shown.map(\.id))
         .refreshable { await load() }
         .topBar { Categories($kind, Kind.allCases.map { k in .init(k, k.title, k.icon, k.color, count: pile != .waiting ? nil : k == .all ? work.waiting : items.count { k.holds($0.todo) }) }) }
-        .screen(pile.title, large: true)
+        .screen(picks.title(pile.title), large: true)
         .toolbar {
-            ToolbarItem {
-                Menu {
+            if !picks.on {
+                if !shown.isEmpty, basket.parts.contains(where: \.session.canWrite) { ToolbarItem { SelectButton(picks) } }
+                ToolbarItem { Menu {
                     Picker("", selection: $pile) {
                         Label(T.inboxShowWaiting, .inbox).tag(Pile.waiting)
                         if basket.parts.contains(where: { $0.session.server.has(.snoozeTodos) }) { Label(T.inboxShowLater, .clock).tag(Pile.later) }
@@ -120,7 +125,15 @@ public struct InboxScreen: View {
                     }
                     if pile == .waiting, session.canWrite, !basket.isEmpty { Button { asking = true } label: { Label(T.inboxAllDone, .checklist) } }
                 } label: { Image(icon: .filter) }
-                    .accessibilityLabel(T.commonMore)
+                    .accessibilityLabel(T.commonMore) }
+            }
+        }
+        .picks(picks, of: shown.map(\.id), things: things(of: chosen(shown)), in: chosen(shown).first?.session ?? session) { bar(chosen(shown)) }
+        .sheet(isPresented: $dating) {
+            DayPicker(T.inboxSnoozeAsk, chosen: nil) { day in
+                guard let date = morning(of: day) else { return true }
+                await putOff(chosen(shown), until: date)
+                return true
             }
         }
         .confirmationDialog(T.inboxAllDoneAsk, isPresented: $asking, titleVisibility: .visible) { Button(T.inboxAllDone) { Task { await finishAll() } } } message: { if basket.isMany { Text(T.inboxAllDoneEverybody) } }
@@ -130,9 +143,8 @@ public struct InboxScreen: View {
         }
         .sheet(item: $choosing) { item in
             DayPicker(T.inboxSnoozeAsk, chosen: nil) { day in
-                // in the morning of that day; one that has begun already comes back in an hour
-                guard let date = day.flatMap(Day.local)?.addingTimeInterval(8 * 3600) else { return true }
-                await put(item, off: max(date, Date.now.addingTimeInterval(3600)))
+                guard let date = morning(of: day) else { return true }
+                await put(item, off: date)
                 return true
             }
         }
@@ -166,6 +178,72 @@ public struct InboxScreen: View {
         case .share: if let url = URL(string: todo.targetUrl) { ShareLink(item: url) { Label(T.commonShare, .share) }.tint(.indigo) }
         case .none: EmptyView()
         }
+    }
+
+    /// In the morning of that day; one that has begun already comes back in an hour.
+    private func morning(of day: String?) -> Date? { day.flatMap(Day.local).map { max($0.addingTimeInterval(8 * 3600), Date.now.addingTimeInterval(3600)) } }
+
+    // MARK: several at once
+
+    private func chosen(_ shown: [Basket.Item]) -> [Basket.Item] { shown.filter { picks.chosen.contains($0.id) } }
+    /// What the to-dos are about. Of one account only: labels and people of another server are other ones.
+    private func things(of items: [Basket.Item]) -> [Thing] {
+        guard let session = items.first?.session, session.canWrite, items.allSatisfy({ $0.session === session }) else { return [] }
+        let all = items.compactMap { i in URL(string: i.todo.targetUrl).flatMap { Place(url: $0, on: session.instance) }.flatMap(Thing.init) }
+        var seen: Set<Thing> = []
+        return all.filter { seen.insert($0).inserted }
+    }
+
+    @ViewBuilder private func bar(_ items: [Basket.Item]) -> some View {
+        Group {
+            if pile != .done { Button { Task { await finish(items) } } label: { Label(T.inboxMarkDone, .check) } }
+            if pile != .waiting { Button { Task { await bring(items) } } label: { Label(T.inboxBack, .arrowBackUp) } } else if items.allSatisfy({ $0.session.server.has(.snoozeTodos) }) {
+                Menu {
+                    ForEach(Later.allCases) { l in if let date = l.date() { Button(l.words) { Task { await putOff(items, until: date) } } } }
+                    Button(T.inboxPickDay) { dating = true }
+                } label: { Label(T.inboxSnooze, .clock) }
+            }
+        }
+        .disabled(items.isEmpty || !items.allSatisfy(\.session.canWrite))
+    }
+
+    private func putOff(_ items: [Basket.Item], until date: Date) async { await move(items, T.inboxSnoozed) { try await $0.snooze($1.id, until: date) } }
+    private func bring(_ items: [Basket.Item]) async {
+        let done = pile == .done
+        await move(items, T.inboxBackDone) { if done { try await $0.restore($1.id) } else { try await $0.snooze($1.id, until: nil) } }
+    }
+    private func finish(_ items: [Basket.Item]) async {
+        guard Reach.shared.online else {
+            for i in items { await finish(i) }
+            return picks.on = false
+        }
+        await move(items, T.manyDone(count: items.count)) { _ = try await $0.run(Calls.done(todo: $1.id)) }
+    }
+
+    /// All of them leave the pile at once, and those the server doesn't take come back.
+    private func move(_ items: [Basket.Item], _ said: String, _ call: @escaping @Sendable (GitLab, Todo) async throws -> Void) async {
+        withAnimation { picks.on = false }
+        var refused: [Basket.Item] = [], why: Failure?
+        for part in basket.parts {
+            let mine = items.filter { $0.session.id == part.id }.map(\.todo), gone = Set(mine.map(\.id)), old = part.pages.items, gitlab = part.session.gitlab
+            guard !mine.isEmpty else { continue }
+            part.pages.items.removeAll { gone.contains($0.id) }
+            let failed = await withTaskGroup(of: (Int, Failure?).self) { group in
+                var rest = mine[...], failed: [Int: Failure] = [:]
+                func begin() { if let todo = rest.popFirst() { group.addTask { do { try await call(gitlab, todo); return (todo.id, nil) } catch { return (todo.id, error as? Failure ?? .unreadable("\(error)")) } } } }
+                for _ in 0..<4 { begin() }
+                for await (id, failure) in group { if let failure { failed[id] = failure }; begin() }
+                return failed
+            }
+            if !failed.isEmpty {
+                part.pages.items = old.filter { !gone.contains($0.id) || failed[$0.id] != nil }
+                refused += items.filter { $0.session.id == part.id && failed[$0.todo.id] != nil }
+                why = failed.values.first
+            }
+            await part.session.count()
+        }
+        work.notice = why.map { Notice("\(T.manyFailed(count: refused.count)). \($0.words)", .alertTriangle, .bad) } ?? Notice(said, .check, .good)
+        if why == nil { Haptics.done() } else { Haptics.failed() }
     }
 
     private func put(_ item: Basket.Item, off date: Date) async { await move(item, T.inboxSnoozed) { try await $0.snooze(item.todo.id, until: date) } }

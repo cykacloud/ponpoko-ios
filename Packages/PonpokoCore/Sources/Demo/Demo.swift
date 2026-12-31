@@ -115,7 +115,8 @@ struct World: @unchecked Sendable {
         if let picture = design(at: parts.path) { return picture }
         guard let range = parts.percentEncodedPath.range(of: "/api/v4/") else { return .nothing }
         let path = parts.percentEncodedPath[range.upperBound...].split(separator: "/").map { String($0).removingPercentEncoding ?? String($0) }
-        let query = Dictionary((parts.queryItems ?? []).map { ($0.name, $0.value ?? "") }) { _, b in b }
+        // a name that is there many times is a list of numbers
+        let query = Dictionary((parts.queryItems ?? []).map { ($0.name, $0.value ?? "") }) { a, b in a + "," + b }
         let method = request.httpMethod ?? "GET"
         if let answer = instance(method, path, query, body) { return answer }
         switch path.first {
@@ -267,10 +268,10 @@ struct World: @unchecked Sendable {
         switch path.count > 4 ? path[4] : "" {
         case "":
             if method == "PUT" {
+                let then = self
                 return edit("mrs", full) { m in
-                    for key in ["title", "description"] { if let v = body[key] { m[key] = v } }
+                    then.change(&m, body)
                     if let title = body["title"] as? String { m["draft"] = title.lowercased().hasPrefix("draft:"); if m["detailed_merge_status"] as? String == "draft_status" { m["detailed_merge_status"] = "mergeable" } }
-                    if let event = body["state_event"] as? String { m["state"] = event == "close" ? "closed" : "opened" }
                 }
             }
             return json(mr)

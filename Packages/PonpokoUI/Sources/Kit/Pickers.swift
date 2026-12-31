@@ -192,6 +192,8 @@ public struct Choosing<Item: Codable & Sendable & Identifiable, Row: View>: View
     @Environment(Session.self) private var session
     var title: String
     var extras: [Extra]
+    /// What there is to know of the list, under it.
+    var about: String?
     var isChosen: (Item) -> Bool
     var ask: (GitLab, String?, Int) async throws -> Page<Item>
     var choose: (Item) async -> Bool
@@ -200,10 +202,11 @@ public struct Choosing<Item: Codable & Sendable & Identifiable, Row: View>: View
     @State private var search = ""
     @State private var busy = false
 
-    public init(_ title: String, extras: [Extra] = [], isChosen: @escaping (Item) -> Bool = { _ in false }, ask: @escaping (GitLab, String?, Int) async throws -> Page<Item>,
+    public init(_ title: String, extras: [Extra] = [], about: String? = nil, isChosen: @escaping (Item) -> Bool = { _ in false }, ask: @escaping (GitLab, String?, Int) async throws -> Page<Item>,
                 choose: @escaping (Item) async -> Bool, @ViewBuilder row: @escaping (Item) -> Row) {
         self.title = title
         self.extras = extras
+        self.about = about
         self.isChosen = isChosen
         self.ask = ask
         self.choose = choose
@@ -219,7 +222,7 @@ public struct Choosing<Item: Codable & Sendable & Identifiable, Row: View>: View
                 Section {
                     ForEach(pages.items) { item in button(isChosen(item), { await choose(item) }) { row(item) } }
                     ListEnd(pages, retry: load) { Blank(.search, T.searchNothing) }
-                }
+                } footer: { if let about { Text(about) } }
             }
             .disabled(busy)
             .finds($search)

@@ -1,0 +1,48 @@
+{
+  "many.select": "Select",
+  "many.all": "Select all",
+  "many.none": "Deselect all",
+  "many.title": "Select items",
+  "many.count": "{count} selected",
+  "many.state": "Close or reopen",
+  "many.close": "Close",
+  "many.will": {
+    "one": "{count} will change",
+    "other": "{count} will change"
+  },
+  "many.stay": {
+    "one": "{count} stays as it is",
+    "other": "{count} stay as they are"
+  },
+  "many.already": "Already so",
+  "many.merged": "Merged, can't be changed",
+  "many.apply": {
+    "one": "Change {count}",
+    "other": "Change {count}"
+  },
+  "many.going": "{done} of {total}",
+  "many.stop": "Stop",
+  "many.stopped": {
+    "one": "{count} not sent",
+    "other": "{count} not sent"
+  },
+  "many.failed": {
+    "one": "{count} didn't go through",
+    "other": "{count} didn't go through"
+  },
+  "many.again": "Try these again",
+  "many.done": {
+    "one": "{count} changed",
+    "other": "{count} changed"
+  },
+  "many.nothing": "Nothing to change",
+  "many.nothingText": "Everything selected is already so.",
+  "many.gone": {
+    "one": "{count} more is no longer on the server.",
+    "other": "{count} more are no longer on the server."
+  },
+  "many.some": "On {count} of {total}",
+  "many.shared": "Only what every selected project has is offered.",
+  "many.assign": "Assign to",
+  "many.others": "Change issues and merge requests"
+}

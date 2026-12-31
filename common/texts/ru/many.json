@@ -1,0 +1,62 @@
+{
+  "many.select": "Выбрать",
+  "many.all": "Выбрать все",
+  "many.none": "Снять выбор",
+  "many.title": "Выберите строки",
+  "many.count": "Выбрано: {count}",
+  "many.state": "Закрыть или открыть снова",
+  "many.close": "Закрыть",
+  "many.will": {
+    "one": "Изменится {count}",
+    "few": "Изменятся {count}",
+    "many": "Изменятся {count}",
+    "other": "Изменятся {count}"
+  },
+  "many.stay": {
+    "one": "{count} останется как есть",
+    "few": "{count} останутся как есть",
+    "many": "{count} останутся как есть",
+    "other": "{count} останутся как есть"
+  },
+  "many.already": "Уже так",
+  "many.merged": "Уже влито, состояние не сменить",
+  "many.apply": {
+    "one": "Изменить {count}",
+    "few": "Изменить {count}",
+    "many": "Изменить {count}",
+    "other": "Изменить {count}"
+  },
+  "many.going": "{done} из {total}",
+  "many.stop": "Остановить",
+  "many.stopped": {
+    "one": "{count} не отправлен",
+    "few": "{count} не отправлены",
+    "many": "{count} не отправлены",
+    "other": "{count} не отправлено"
+  },
+  "many.failed": {
+    "one": "Не прошёл {count}",
+    "few": "Не прошли {count}",
+    "many": "Не прошли {count}",
+    "other": "Не прошло {count}"
+  },
+  "many.again": "Повторить для этих",
+  "many.done": {
+    "one": "Изменён {count}",
+    "few": "Изменены {count}",
+    "many": "Изменено {count}",
+    "other": "Изменено {count}"
+  },
+  "many.nothing": "Менять нечего",
+  "many.nothingText": "Всё выбранное уже так.",
+  "many.gone": {
+    "one": "Ещё {count} на сервере уже нет.",
+    "few": "Ещё {count} на сервере уже нет.",
+    "many": "Ещё {count} на сервере уже нет.",
+    "other": "Ещё {count} на сервере уже нет."
+  },
+  "many.some": "У {count} из {total}",
+  "many.shared": "Предлагается только то, что есть во всех выбранных проектах.",
+  "many.assign": "Назначить",
+  "many.others": "Изменить задачи и мердж-реквесты"
+}

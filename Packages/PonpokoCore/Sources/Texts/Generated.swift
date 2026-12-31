@@ -1943,6 +1943,56 @@ extension T {
     public static var manageTitle: String { say("manage.title") }
     /// Tools
     public static var manageTools: String { say("manage.tools") }
+    /// Try these again
+    public static var manyAgain: String { say("many.again") }
+    /// Select all
+    public static var manyAll: String { say("many.all") }
+    /// Already so
+    public static var manyAlready: String { say("many.already") }
+    /// Change {count}
+    public static func manyApply(count: Int) -> String { say("many.apply", count: count, [:]) }
+    /// Assign to
+    public static var manyAssign: String { say("many.assign") }
+    /// Close
+    public static var manyClose: String { say("many.close") }
+    /// {count} selected
+    public static func manyCount(count: Int) -> String { say("many.count", count: count, [:]) }
+    /// {count} changed
+    public static func manyDone(count: Int) -> String { say("many.done", count: count, [:]) }
+    /// {count} didn't go through
+    public static func manyFailed(count: Int) -> String { say("many.failed", count: count, [:]) }
+    /// {done} of {total}
+    public static func manyGoing(done: String, total: String) -> String { say("many.going", ["done": done, "total": total]) }
+    /// {count} more are no longer on the server.
+    public static func manyGone(count: Int) -> String { say("many.gone", count: count, [:]) }
+    /// Merged, can't be changed
+    public static var manyMerged: String { say("many.merged") }
+    /// Deselect all
+    public static var manyNone: String { say("many.none") }
+    /// Nothing to change
+    public static var manyNothing: String { say("many.nothing") }
+    /// Everything selected is already so.
+    public static var manyNothingText: String { say("many.nothingText") }
+    /// Change issues and merge requests
+    public static var manyOthers: String { say("many.others") }
+    /// Select
+    public static var manySelect: String { say("many.select") }
+    /// Only what every selected project has is offered.
+    public static var manyShared: String { say("many.shared") }
+    /// On {count} of {total}
+    public static func manySome(count: Int, total: String) -> String { say("many.some", count: count, ["total": total]) }
+    /// Close or reopen
+    public static var manyState: String { say("many.state") }
+    /// {count} stay as they are
+    public static func manyStay(count: Int) -> String { say("many.stay", count: count, [:]) }
+    /// Stop
+    public static var manyStop: String { say("many.stop") }
+    /// {count} not sent
+    public static func manyStopped(count: Int) -> String { say("many.stopped", count: count, [:]) }
+    /// Select items
+    public static var manyTitle: String { say("many.title") }
+    /// {count} will change
+    public static func manyWill(count: Int) -> String { say("many.will", count: count, [:]) }
     /// Add a person
     public static var memberAdd: String { say("member.add") }
     /// Email
