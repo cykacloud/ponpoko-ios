@@ -16,9 +16,14 @@ final class Spots: Taps {
             guard let tree = try? app.snapshot() else { continue }
             let whole = tree.frame
             var words: [Word] = []
+            // what stands under the keyboard is told of as if it could be seen
+            var keyboard = CGRect.null
+            func seek(_ s: any XCUIElementSnapshot) { if s.elementType == .keyboard { keyboard = s.frame } else { s.children.forEach(seek) } }
+            seek(tree)
             func gather(_ s: any XCUIElementSnapshot) {
-                let f = s.frame
-                if f.width > 4, f.height > 4, whole.contains(CGPoint(x: f.midX, y: f.midY)) {
+                guard s.elementType != .keyboard else { return }
+                let f = s.frame, middle = CGPoint(x: f.midX, y: f.midY)
+                if f.width > 4, f.height > 4, whole.contains(middle), !keyboard.contains(middle) {
                     for text in Set([s.label, s.title, s.placeholderValue ?? ""]) where !text.isEmpty {
                         words.append(Word(text: text, x: f.minX / whole.width, y: f.minY / whole.height, w: f.width / whole.width, h: f.height / whole.height))
                     }
