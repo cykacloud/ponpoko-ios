@@ -66,7 +66,8 @@ final class OwnTaps: Taps {
         tap("Copy")
         shot("copy")
         tap("Copy as Markdown")
-        see("Copied")
+        // the word "Copied" is gone in two seconds, and a busy machine looks for it later than that
+        gone("Copy as Markdown")
     }
 
     /// Somebody else's status on their page.

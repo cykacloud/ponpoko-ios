@@ -8,6 +8,7 @@ import Texts
 
 /// What the person has done lately, sorted for telling others: at a stand-up, in a chat.
 public struct DigestScreen: View {
+    @Environment(\.dynamicTypeSize) private var type
     @Environment(Session.self) private var session
     @Environment(Workspace.self) private var work
     @State private var span = Digest.Span.today
@@ -48,8 +49,14 @@ public struct DigestScreen: View {
         let line = HStack(alignment: .top, spacing: 12) {
             IconDisc(item.part.icon, item.part.color, size: 32)
             VStack(alignment: .leading, spacing: 2) {
-                HStack(alignment: .firstTextBaseline) { Text(d.reference(item)).lineLimit(1).truncationMode(.middle); Spacer(minLength: 8); Text(Ago.words(item.at)).lineLimit(1).layoutPriority(1) }.font(.subheadline).foregroundStyle(.secondary)
-                Text(item.part == .commits ? T.digestPushed(count: item.count, branch: item.title) : item.title).lineLimit(3).multilineTextAlignment(.leading)
+                let first = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+                first {
+                    Text(d.reference(item)).lineLimit(1).truncationMode(.middle)
+                    if !type.isAccessibilitySize { Spacer(minLength: 8) }
+                    Text(Ago.words(item.at)).lineLimit(1).layoutPriority(1)
+                }
+                .font(.subheadline).foregroundStyle(.secondary)
+                Text(item.part == .commits ? T.digestPushed(count: item.count, branch: item.title) : item.title).lineLimit(type.isAccessibilitySize ? 6 : 3).multilineTextAlignment(.leading)
                 if item.part == .talked { Text(T.digestRemarks(count: item.count)).font(.subheadline).foregroundStyle(.secondary) }
             }
         }

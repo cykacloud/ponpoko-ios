@@ -209,7 +209,6 @@ public struct ProfileScreen<SignIn: View>: View {
         .screen(T.profileTitle)
         .task(id: session.changes) { await mood.load("mood", session) { try await $0.get(Calls.mood) } }
         .sheet(isPresented: $minding) { MoodSheet(mood.value ?? Mood()) { mood.value = $0 } }
-        .opens("mood") { minding = true }
         .task(id: weeks) {
             // months of a busy person are counted in a few goes, the newest first
             guard weeks > 0 else { return }
@@ -256,7 +255,7 @@ public struct ProfileScreen<SignIn: View>: View {
                 if session.canWrite, !now.isEmpty { Image(icon: .pencil).font(.subheadline).foregroundStyle(.secondary) }
             }
             .padding(.horizontal, 14).padding(.vertical, 10).frame(minHeight: 44).background(Theme.surface, in: .rect(cornerRadius: 16, style: .continuous)).contentShape(.rect)
-            if session.canWrite { Button { minding = true } label: { line }.buttonStyle(Pressed()).foregroundStyle(.primary).accessibilityHint(T.moodTitle) } else if !now.isEmpty { line }
+            if session.canWrite { Button { minding = true } label: { line }.buttonStyle(Pressed()).foregroundStyle(.primary).accessibilityHint(T.moodTitle).opens("mood") { minding = true } } else if !now.isEmpty { line }
         }
     }
 

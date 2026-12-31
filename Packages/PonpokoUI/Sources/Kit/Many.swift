@@ -98,6 +98,8 @@ private struct Picking<Extra: View>: ViewModifier {
                 }
             }
             .toolbarVisibility(picks.on && width == .compact ? .hidden : .automatic, for: .tabBar)
+            // the title needs the room, and whoever goes back in the middle loses what is chosen
+            .navigationBarBackButtonHidden(picks.on)
             // a row that has gone from the list isn't chosen any more
             .onChange(of: all) { if picks.on { picks.chosen.formIntersection(all) } }
             .sheet(item: $asking, onDismiss: { order = next; next = nil }) { ask in chooser(ask).environment(session) }
