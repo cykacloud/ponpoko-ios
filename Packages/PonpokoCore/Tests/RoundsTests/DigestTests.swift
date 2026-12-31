@@ -64,3 +64,17 @@ import Testing
         #expect(d.items.allSatisfy { d.path($0).hasPrefix("hoshi/") && d.place($0) != nil })
     }
 }
+
+/// Only reads, on the server of `PONPOKO_URL` and as whom `PONPOKO_TOKEN` belongs to. It says how much there was, not what.
+@Suite(.enabled(if: ProcessInfo.processInfo.environment["PONPOKO_TOKEN"]?.isEmpty == false))
+struct DigestLiveTests {
+    @Test func theLastWeekOfARealPerson() async throws {
+        let gitlab = GitLab(Instance(url: URL(string: ProcessInfo.processInfo.environment["PONPOKO_URL"] ?? "https://gitlab.example")!), credential: .token(ProcessInfo.processInfo.environment["PONPOKO_TOKEN"] ?? ""))
+        let me = try await gitlab.get(Calls.me), span = Digest.Span.week.dates(), found = try await gitlab.digest(of: me.id, in: span)
+        #expect(found.items.allSatisfy { span.contains($0.at) && !$0.title.isEmpty && $0.count > 0 })
+        #expect(Set(found.items.map(\.id)).count == found.items.count)
+        #expect(found.items.allSatisfy { found.paths[$0.project] != nil }, "every project has a name")
+        print("digest:", Dictionary(grouping: found.items, by: \.part).mapValues(\.count), "projects:", found.paths.count)
+        print("mains:", try await gitlab.mains().count)
+    }
+}
