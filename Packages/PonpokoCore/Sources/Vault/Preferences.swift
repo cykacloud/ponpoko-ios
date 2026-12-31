@@ -7,7 +7,22 @@ public struct Preferences: Codable, Sendable, Hashable {
     public enum Look: String, Codable, Sendable, CaseIterable { case system, light, dark }
     public enum Density: String, Codable, Sendable, CaseIterable { case roomy, compact }
     public enum Place: String, Codable, Sendable, CaseIterable { case home, inbox, reviews, issues, projects, pipelines, activity, snippets, duo, admin, profile, settings }
-    public enum Card: String, Codable, Sendable, CaseIterable { case attention, reviews, mine, issues, pipelines, projects, activity, places, questions }
+    public enum Card: String, Codable, Sendable, CaseIterable { case attention, reviews, mine, issues, pipelines, projects, activity, places, questions, filters }
+    /// What a tab holds: a section, or a filter the person has saved.
+    public enum Spot: Codable, Sendable, Hashable {
+        case place(Place), filter(UUID)
+        var raw: String { switch self { case let .place(p): p.rawValue; case let .filter(id): "filter " + id.uuidString } }
+        init?(_ raw: String) {
+            if let p = Place(rawValue: raw) { self = .place(p) } else if raw.hasPrefix("filter "), let id = UUID(uuidString: String(raw.dropFirst(7))) { self = .filter(id) } else { return nil }
+        }
+        public init(from decoder: any Decoder) throws {
+            let c = try decoder.singleValueContainer()
+            guard let spot = Spot(try c.decode(String.self)) else { throw DecodingError.dataCorruptedError(in: c, debugDescription: "no such tab") }
+            self = spot
+        }
+        public func encode(to encoder: any Encoder) throws { var c = encoder.singleValueContainer(); try c.encode(raw) }
+        public var place: Place? { if case let .place(p) = self { p } else { nil } }
+    }
     /// What shows a followed pipeline on the lock screen: the system's own card of a running task, or ours with stages.
     public enum Following: String, Codable, Sendable, CaseIterable { case system, own }
     /// How an editor steps in: as the file does, or always in one way.
@@ -29,8 +44,8 @@ public struct Preferences: Codable, Sendable, Hashable {
     public var codeSize = 12.0
     public var codeWraps = false
     public var ligatures = true
-    public var tabs: [Place] = [.home, .inbox, .reviews, .projects]
-    public var cards: [Card] = [.attention, .reviews, .mine, .questions, .pipelines, .projects, .activity, .places]
+    public var tabs: [Spot] = [.place(.home), .place(.inbox), .place(.reviews), .place(.projects)]
+    public var cards: [Card] = [.attention, .reviews, .mine, .filters, .questions, .pipelines, .projects, .activity, .places]
     /// The cards there were when this was saved: one that came later is shown until it is put away.
     private var known = Card.allCases
     public var start = Place.home
@@ -43,6 +58,9 @@ public struct Preferences: Codable, Sendable, Hashable {
     /// Whether the app looks for news while it is closed. Off until the person asks for it.
     public var notifies = false
     public var news = Todo.Kind.allCases
+    /// A failure on the default branch of the person's projects is news too, though GitLab makes no to-do of it.
+    public var watchesMain = false
+    public var quiet = Quiet()
     public var badge = true
     public var following = Following.system
     /// With the app locked, widgets and notifications say that there is something and not what; this lets them.
@@ -88,7 +106,7 @@ public struct Preferences: Codable, Sendable, Hashable {
 
     enum CodingKeys: String, CodingKey {
         case look, accent, glow, density, haptics, codeTheme, codeFace, codeSize, codeWraps, ligatures, tabs, cards, start, leading, trailing, locked, icon, known, notifies, thinks, news, badge, following, searchable, shows, folds
-        case splits, distinct, ownThemes, indent, invisibles, numbers, exactDates, allInboxes, pictures, staysInside, squash, removesBranch
+        case splits, distinct, ownThemes, indent, invisibles, numbers, exactDates, allInboxes, pictures, staysInside, squash, removesBranch, watchesMain, quiet
     }
 
     public init(from decoder: any Decoder) throws {
@@ -100,10 +118,11 @@ public struct Preferences: Codable, Sendable, Hashable {
         read(.notifies, &notifies); read(.badge, &badge); read(.following, &following); read(.searchable, &searchable); read(.thinks, &thinks); read(.shows, &shows); read(.folds, &folds)
         read(.splits, &splits); read(.distinct, &distinct); read(.ownThemes, &ownThemes); read(.indent, &indent); read(.invisibles, &invisibles); read(.numbers, &numbers)
         read(.exactDates, &exactDates); read(.allInboxes, &allInboxes); read(.pictures, &pictures); read(.staysInside, &staysInside); read(.squash, &squash); read(.removesBranch, &removesBranch)
+        read(.watchesMain, &watchesMain); read(.quiet, &quiet)
         if let raw = try? c.decode([String].self, forKey: .news) { news = Self.unique(raw.compactMap(Todo.Kind.init(rawValue:))) }
         icon = try? c.decodeIfPresent(String.self, forKey: .icon)
         // a list keeps the entries this version knows
-        if let raw = try? c.decode([String].self, forKey: .tabs) { tabs = Self.unique(raw.compactMap(Place.init(rawValue:))) }
+        if let raw = try? c.decode([String].self, forKey: .tabs) { tabs = Self.unique(raw.compactMap(Spot.init)) }
         if let raw = try? c.decode([String].self, forKey: .cards) {
             cards = Self.unique(raw.compactMap(Card.init(rawValue:)))
             let seen = (try? c.decode([String].self, forKey: .known)) ?? ["attention", "reviews", "mine", "issues", "pipelines", "projects", "activity"]

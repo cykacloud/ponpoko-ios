@@ -1,0 +1,155 @@
+{
+  "mood.title": {
+    "about": "Title of the sheet and a row of the profile: a word and an emoji others see next to the name"
+  },
+  "mood.set": {
+    "about": "A button under the person's name while there is no status"
+  },
+  "mood.message": {
+    "about": "A field: what others see next to the name"
+  },
+  "mood.busy": {
+    "about": "A switch"
+  },
+  "mood.busyAbout": {
+    "about": "What the switch does"
+  },
+  "mood.clear": {
+    "about": "A row: when the status goes away by itself"
+  },
+  "mood.never": {
+    "about": "A choice in that row: it stays"
+  },
+  "mood.keep": {
+    "about": "A choice in that row: the end that was set before stays. {time} is a day and time"
+  },
+  "mood.until": {
+    "about": "Under the status. {time} is a day and time"
+  },
+  "mood.remove": {
+    "about": "A button"
+  },
+  "mood.halfHour": {
+    "about": "A choice of time"
+  },
+  "mood.hours": {
+    "about": "A choice of time"
+  },
+  "mood.days": {
+    "about": "A choice of time"
+  },
+  "avatar.change": {
+    "about": "A button on the person's own picture"
+  },
+  "avatar.title": {
+    "about": "Title of a sheet with the new picture"
+  },
+  "avatar.about": {
+    "about": "Under the new picture"
+  },
+  "avatar.use": {
+    "about": "A button"
+  },
+  "avatar.done": {
+    "about": "A short message"
+  },
+  "avatar.unread": {
+    "about": "An error"
+  },
+  "own.title": {
+    "about": "Heading over the person's keys and addresses"
+  },
+  "own.gpg": {
+    "about": "A list: keys that sign commits"
+  },
+  "own.keysAbout": {
+    "about": "What SSH keys are for"
+  },
+  "own.keysEmpty": {
+    "about": "An empty list"
+  },
+  "own.gpgAbout": {
+    "about": "What GPG keys are for"
+  },
+  "own.gpgEmpty": {
+    "about": "An empty list"
+  },
+  "own.gpgNew": {
+    "about": "Title of a sheet"
+  },
+  "own.keyDelete": {
+    "about": "A question; {name} is the name of a key"
+  },
+  "own.keyDeleteText": {
+    "about": "Under the question"
+  },
+  "own.gpgDeleteText": {
+    "about": "Under the question"
+  },
+  "own.use": {
+    "about": "What a key may be used for"
+  },
+  "own.useBoth": {
+    "about": "A choice"
+  },
+  "own.useAuth": {
+    "about": "A choice"
+  },
+  "own.useSigning": {
+    "about": "A choice"
+  },
+  "own.key": {
+    "about": "A field: the public key"
+  },
+  "own.keyHint": {
+    "about": "Under the field"
+  },
+  "own.gpgHint": {
+    "about": "Under the field"
+  },
+  "own.keyPrivate": {
+    "about": "A warning under the field"
+  },
+  "own.keyWrong": {
+    "about": "A warning under the field"
+  },
+  "own.keyDead": {
+    "about": "A mark on a key whose last day has passed"
+  },
+  "own.mailMain": {
+    "about": "A mark: the address the person signs in with"
+  },
+  "own.mailPublic": {
+    "about": "A mark: the address shown in the profile"
+  },
+  "own.mailCommit": {
+    "about": "A mark: the address commits made on the server carry"
+  },
+  "own.mailWaits": {
+    "about": "A mark: the person hasn't opened the letter yet"
+  },
+  "own.mailAbout": {
+    "about": "What more addresses are for"
+  },
+  "own.mailNew": {
+    "about": "Title of a sheet"
+  },
+  "own.mailField": {
+    "about": "A field"
+  },
+  "own.mailSent": {
+    "about": "A short message after adding"
+  },
+  "own.mailDelete": {
+    "about": "A question"
+  },
+  "own.mailDeleteText": {
+    "about": "Under the question"
+  },
+  "own.add": {
+    "about": "A button that adds a key or an address"
+  },
+  "own.keyNew": {
+    "about": "Title of a sheet and the name of the plus"
+  }
+}

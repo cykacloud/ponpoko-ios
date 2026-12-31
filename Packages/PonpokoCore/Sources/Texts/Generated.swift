@@ -207,6 +207,18 @@ extension T {
     public static var assetRunbook: String { say("asset.runbook") }
     /// Nothing in the log yet
     public static var auditNone: String { say("audit.none") }
+    /// Everybody on this GitLab will see it. The one you have now can't be brought back from here.
+    public static var avatarAbout: String { say("avatar.about") }
+    /// Change picture
+    public static var avatarChange: String { say("avatar.change") }
+    /// Picture changed
+    public static var avatarDone: String { say("avatar.done") }
+    /// New picture
+    public static var avatarTitle: String { say("avatar.title") }
+    /// This picture can't be read
+    public static var avatarUnread: String { say("avatar.unread") }
+    /// Use this picture
+    public static var avatarUse: String { say("avatar.use") }
     /// {busy} of {of} busy
     public static func backgroundBusy(busy: String, of: String) -> String { say("background.busy", ["busy": busy, "of": of]) }
     /// Given up
@@ -899,6 +911,46 @@ extension T {
     public static var diffSplitsText: String { say("diff.splitsText") }
     /// The server didn't send this change: it is too large.
     public static var diffTooLarge: String { say("diff.tooLarge") }
+    /// Collected from your activity on GitLab. What you did in projects you have since left isn't there.
+    public static var digestAbout: String { say("digest.about") }
+    /// Closed
+    public static var digestClosed: String { say("digest.closed") }
+    /// Commits
+    public static var digestCommits: String { say("digest.commits") }
+    /// Copy as text
+    public static var digestCopy: String { say("digest.copy") }
+    /// Copy as Markdown
+    public static var digestCopyMarkdown: String { say("digest.copyMarkdown") }
+    /// Nothing yet
+    public static var digestEmpty: String { say("digest.empty") }
+    /// Merges, reviews, issues and commits of these days show up here, ready to copy for a stand-up.
+    public static var digestEmptyText: String { say("digest.emptyText") }
+    /// Merged
+    public static var digestMerged: String { say("digest.merged") }
+    /// Opened
+    public static var digestOpened: String { say("digest.opened") }
+    /// {count} commits to {branch}
+    public static func digestPushed(count: Int, branch: String) -> String { say("digest.pushed", count: count, ["branch": branch]) }
+    /// {count} comments
+    public static func digestRemarks(count: Int) -> String { say("digest.remarks", count: count, [:]) }
+    /// Reviewed
+    public static var digestReviewed: String { say("digest.reviewed") }
+    /// Since {day}
+    public static func digestSince(day: String) -> String { say("digest.since", ["day": day]) }
+    /// Tags
+    public static var digestTags: String { say("digest.tags") }
+    /// Discussed
+    public static var digestTalked: String { say("digest.talked") }
+    /// What I did
+    public static var digestTitle: String { say("digest.title") }
+    /// Today
+    public static var digestToday: String { say("digest.today") }
+    /// 7 days
+    public static var digestWeek: String { say("digest.week") }
+    /// Last 7 days
+    public static var digestWeekHead: String { say("digest.weekHead") }
+    /// Yesterday
+    public static var digestYesterday: String { say("digest.yesterday") }
     /// Change failure rate
     public static var doraFailures: String { say("dora.failures") }
     /// Deployment frequency
@@ -1189,6 +1241,66 @@ extension T {
     public static var filterTurned: String { say("filter.turned") }
     /// Any milestone
     public static var filterWithMilestone: String { say("filter.withMilestone") }
+    /// They stand on the home screen, in widgets and, if you like, in tabs.
+    public static var filtersAbout: String { say("filters.about") }
+    /// Assigned to me
+    public static var filtersAssigned: String { say("filters.assigned") }
+    /// Created by me
+    public static var filtersCreated: String { say("filters.created") }
+    /// Delete filter
+    public static var filtersDelete: String { say("filters.delete") }
+    /// Delete this filter?
+    public static var filtersDeleteAsk: String { say("filters.deleteAsk") }
+    /// Drafts
+    public static var filtersDraft: String { say("filters.draft") }
+    /// Without drafts
+    public static var filtersDraftNone: String { say("filters.draftNone") }
+    /// Only drafts
+    public static var filtersDraftOnly: String { say("filters.draftOnly") }
+    /// Edit filter
+    public static var filtersEdit: String { say("filters.edit") }
+    /// Nothing fits
+    public static var filtersEmpty: String { say("filters.empty") }
+    /// Things that fit will show up here.
+    public static var filtersEmptyText: String { say("filters.emptyText") }
+    /// This filter was deleted
+    public static var filtersGone: String { say("filters.gone") }
+    /// In a group…
+    public static var filtersGroup: String { say("filters.group") }
+    /// Look for
+    public static var filtersKind: String { say("filters.kind") }
+    /// Found on your issues and merge requests.
+    public static var filtersMine: String { say("filters.mine") }
+    /// New filter
+    public static var filtersNew: String { say("filters.new") }
+    /// Now
+    public static var filtersNow: String { say("filters.now") }
+    /// In a project…
+    public static var filtersProject: String { say("filters.project") }
+    /// Waiting for my review
+    public static var filtersReview: String { say("filters.review") }
+    /// Reviewer
+    public static var filtersReviewer: String { say("filters.reviewer") }
+    /// Save this filter…
+    public static var filtersSave: String { say("filters.save") }
+    /// Filter saved
+    public static var filtersSaved: String { say("filters.saved") }
+    /// State
+    public static var filtersState: String { say("filters.state") }
+    /// Show in tabs
+    public static var filtersTab: String { say("filters.tab") }
+    /// All {count} tabs are taken. Free one in Settings, Tabs.
+    public static func filtersTabFull(count: Int) -> String { say("filters.tabFull", count: count, [:]) }
+    /// All {count} tabs are taken. Which one should make room?
+    public static func filtersTabSwap(count: Int) -> String { say("filters.tabSwap", count: count, [:]) }
+    /// Target branch
+    public static var filtersTarget: String { say("filters.target") }
+    /// Filters
+    public static var filtersTitle: String { say("filters.title") }
+    /// Where
+    public static var filtersWhere: String { say("filters.where") }
+    /// Words
+    public static var filtersWords: String { say("filters.words") }
     /// The scanners found nothing
     public static var findingsNone: String { say("findings.none") }
     /// Security findings
@@ -1233,6 +1345,10 @@ extension T {
     public static var flagsEmpty: String { say("flags.empty") }
     /// Feature flags
     public static var flagsTitle: String { say("flags.title") }
+    /// In iOS Settings, Focus, choose a mode and add the Ponpoko filter with an account. While the mode is on, that account is open and only its notifications come through; afterwards the previous one comes back.
+    public static var focusAbout: String { say("focus.about") }
+    /// Focus
+    public static var focusTitle: String { say("focus.title") }
     /// Checked {time}
     public static func followAsked(time: String) -> String { say("follow.asked", ["time": time]) }
     /// {done} of {all} jobs
@@ -2183,6 +2299,32 @@ extension T {
     public static var milestonesSearch: String { say("milestones.search") }
     /// Milestones
     public static var milestonesTitle: String { say("milestones.title") }
+    /// Busy
+    public static var moodBusy: String { say("mood.busy") }
+    /// Others see that you may be slow to answer, and are told so when they pick you as a reviewer.
+    public static var moodBusyAbout: String { say("mood.busyAbout") }
+    /// Clear after
+    public static var moodClear: String { say("mood.clear") }
+    /// {count} days
+    public static func moodDays(count: Int) -> String { say("mood.days", count: count, [:]) }
+    /// 30 minutes
+    public static var moodHalfHour: String { say("mood.halfHour") }
+    /// {count} hours
+    public static func moodHours(count: Int) -> String { say("mood.hours", count: count, [:]) }
+    /// As set: {time}
+    public static func moodKeep(time: String) -> String { say("mood.keep", ["time": time]) }
+    /// What's your status?
+    public static var moodMessage: String { say("mood.message") }
+    /// Don't clear
+    public static var moodNever: String { say("mood.never") }
+    /// Clear status
+    public static var moodRemove: String { say("mood.remove") }
+    /// Set a status
+    public static var moodSet: String { say("mood.set") }
+    /// Status
+    public static var moodTitle: String { say("mood.title") }
+    /// Until {time}
+    public static func moodUntil(time: String) -> String { say("mood.until", ["time": time]) }
     /// Activity
     public static var mrActivity: String { say("mr.activity") }
     /// Add to review
@@ -2371,6 +2513,8 @@ extension T {
     public static var newsFailed: String { say("news.failed") }
     /// Something new
     public static var newsHidden: String { say("news.hidden") }
+    /// Pipeline on {branch} failed
+    public static func newsMainBad(branch: String) -> String { say("news.mainBad", ["branch": branch]) }
     /// {count} more in the inbox
     public static func newsMore(count: Int) -> String { say("news.more", count: count, [:]) }
     /// Reply
@@ -2409,6 +2553,10 @@ extension T {
     public static var noticesKinds: String { say("notices.kinds") }
     /// Last look
     public static var noticesLooked: String { say("notices.looked") }
+    /// Failures on the default branch
+    public static var noticesMain: String { say("notices.main") }
+    /// GitLab makes no to-do of a pipeline that fails on the default branch. Ponpoko looks at your 20 most active projects itself.
+    public static var noticesMainAbout: String { say("notices.mainAbout") }
     /// Mentions
     public static var noticesMentions: String { say("notices.mentions") }
     /// Not yet
@@ -2489,6 +2637,90 @@ extension T {
     public static var outsideSiriAbout: String { say("outside.siriAbout") }
     /// Widgets and Siri
     public static var outsideTitle: String { say("outside.title") }
+    /// Add
+    public static var ownAdd: String { say("own.add") }
+    /// GPG keys
+    public static var ownGpg: String { say("own.gpg") }
+    /// GitLab checks the signatures of your commits with them and marks those as verified.
+    public static var ownGpgAbout: String { say("own.gpgAbout") }
+    /// Commits signed with it stay verified. GitLab only stops checking new ones by it.
+    public static var ownGpgDeleteText: String { say("own.gpgDeleteText") }
+    /// No GPG keys yet
+    public static var ownGpgEmpty: String { say("own.gpgEmpty") }
+    /// What gpg --armor --export prints for your key, from BEGIN to END
+    public static var ownGpgHint: String { say("own.gpgHint") }
+    /// New GPG key
+    public static var ownGpgNew: String { say("own.gpgNew") }
+    /// Public key
+    public static var ownKey: String { say("own.key") }
+    /// Expired
+    public static var ownKeyDead: String { say("own.keyDead") }
+    /// Delete the key “{name}”?
+    public static func ownKeyDelete(name: String) -> String { say("own.keyDelete", ["name": name]) }
+    /// Whoever uses it loses access at once. Commits signed with it are no longer verified.
+    public static var ownKeyDeleteText: String { say("own.keyDeleteText") }
+    /// The one line from a file that ends in .pub, for example ~/.ssh/id_ed25519.pub
+    public static var ownKeyHint: String { say("own.keyHint") }
+    /// New SSH key
+    public static var ownKeyNew: String { say("own.keyNew") }
+    /// This is a private key. Never send it anywhere: Ponpoko won't.
+    public static var ownKeyPrivate: String { say("own.keyPrivate") }
+    /// This doesn't look like a public key
+    public static var ownKeyWrong: String { say("own.keyWrong") }
+    /// With an SSH key you push and pull without a password, and sign commits. Only the public half is ever sent.
+    public static var ownKeysAbout: String { say("own.keysAbout") }
+    /// No SSH keys yet
+    public static var ownKeysEmpty: String { say("own.keysEmpty") }
+    /// Commits with any of these addresses count as yours. A new one works once you open the link GitLab sends there.
+    public static var ownMailAbout: String { say("own.mailAbout") }
+    /// In commits
+    public static var ownMailCommit: String { say("own.mailCommit") }
+    /// Delete {name}?
+    public static func ownMailDelete(name: String) -> String { say("own.mailDelete", ["name": name]) }
+    /// Commits with this address will no longer count as yours.
+    public static var ownMailDeleteText: String { say("own.mailDeleteText") }
+    /// Email
+    public static var ownMailField: String { say("own.mailField") }
+    /// Main
+    public static var ownMailMain: String { say("own.mailMain") }
+    /// New address
+    public static var ownMailNew: String { say("own.mailNew") }
+    /// In the profile
+    public static var ownMailPublic: String { say("own.mailPublic") }
+    /// GitLab has sent a letter there
+    public static var ownMailSent: String { say("own.mailSent") }
+    /// Waits for confirmation
+    public static var ownMailWaits: String { say("own.mailWaits") }
+    /// On this GitLab
+    public static var ownTitle: String { say("own.title") }
+    /// Used for
+    public static var ownUse: String { say("own.use") }
+    /// Access only
+    public static var ownUseAuth: String { say("own.useAuth") }
+    /// Access and signing
+    public static var ownUseBoth: String { say("own.useBoth") }
+    /// Signing only
+    public static var ownUseSigning: String { say("own.useSigning") }
+    /// Read from CODEOWNERS on {branch}. Whether GitLab waits for these approvals depends on its plan and the branch rules.
+    public static func ownersAbout(branch: String) -> String { say("owners.about", ["branch": branch]) }
+    /// All approved
+    public static var ownersDone: String { say("owners.done") }
+    /// {count} files
+    public static func ownersFiles(count: Int) -> String { say("owners.files", count: count, [:]) }
+    /// {count} approvals missing
+    public static func ownersLeft(count: Int) -> String { say("owners.left", count: count, [:]) }
+    /// {done} of {all}
+    public static func ownersNeed(all: String, done: String) -> String { say("owners.need", ["all": all, "done": done]) }
+    /// Nobody owns these files
+    public static var ownersNone: String { say("owners.none") }
+    /// Optional
+    public static var ownersOptional: String { say("owners.optional") }
+    /// Anyone who is {name}
+    public static func ownersRole(name: String) -> String { say("owners.role", ["name": name]) }
+    /// Everything else
+    public static var ownersSection: String { say("owners.section") }
+    /// Code owners
+    public static var ownersTitle: String { say("owners.title") }
     /// Day
     public static var paceDate: String { say("pace.date") }
     /// Every day
@@ -2801,6 +3033,20 @@ extension T {
     public static var questionsText: String { say("questions.text") }
     /// Queries
     public static var questionsTitle: String { say("questions.title") }
+    /// Notifications still come, but without a sound and without lighting the screen up. They wait in Notification Center.
+    public static var quietAbout: String { say("quiet.about") }
+    /// Pipelines you follow
+    public static var quietFollowed: String { say("quiet.followed") }
+    /// From
+    public static var quietFrom: String { say("quiet.from") }
+    /// Always let through
+    public static var quietPasses: String { say("quiet.passes") }
+    /// Quiet hours
+    public static var quietTitle: String { say("quiet.title") }
+    /// To
+    public static var quietTo: String { say("quiet.to") }
+    /// All weekend
+    public static var quietWeekends: String { say("quiet.weekends") }
     /// Administrator
     public static var rankAdmin: String { say("rank.admin") }
     /// Administrators
@@ -4045,6 +4291,12 @@ extension T {
     public static var widgetsDaysToday: String { say("widgets.days.today") }
     /// Open Ponpoko once
     public static var widgetsDemo: String { say("widgets.demo") }
+    /// What a filter you saved in the app lets through.
+    public static var widgetsFilterAbout: String { say("widgets.filter.about") }
+    /// Save a filter in the app and choose it here
+    public static var widgetsFilterChoose: String { say("widgets.filter.choose") }
+    /// Filter
+    public static var widgetsFilterTitle: String { say("widgets.filter.title") }
     /// Hidden by the app's lock
     public static var widgetsHidden: String { say("widgets.hidden") }
     /// What waits for your answer.

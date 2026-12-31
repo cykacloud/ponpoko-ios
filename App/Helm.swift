@@ -12,7 +12,7 @@ import Vault
 /// What one window shows, and everything it can be told: by a finger, by the menus, by the palette, by a link.
 @Observable
 final class Helm {
-    enum Tab: Hashable { case place(Preferences.Place), search }
+    enum Tab: Hashable { case spot(Preferences.Spot), search }
     /// A section in a sheet of its own.
     struct Over: Identifiable {
         let id = UUID()
@@ -31,7 +31,7 @@ final class Helm {
     /// The palette is open.
     var seeks = false
     var isWide = UIDevice.current.userInterfaceIdiom == .pad
-    @ObservationIgnored private let routers = Dictionary(uniqueKeysWithValues: (Preferences.Place.allCases.map(Tab.place) + [.search]).map { ($0, Router()) })
+    @ObservationIgnored private var routers: [Tab: Router] = [:]
     /// Where the system has windows.
     @ObservationIgnored var newWindow: (() -> Void)?
     @ObservationIgnored var openWindow: ((Door) -> Void)?
@@ -41,23 +41,36 @@ final class Helm {
         self.work = work
         tab = .search
         let first = work.preferences.start
-        tab = .place(places.contains(first) ? first : places[0])
+        tab = .spot(tabs.contains(.place(first)) ? .place(first) : tabs[0])
     }
 
     /// A phone has room for the chosen four; the sidebar of an iPad shows everything.
-    var places: [Preferences.Place] {
+    var tabs: [Preferences.Spot] {
         // a tab chosen on one server may be of no use on another
-        let offers = session.offers, chosen = work.preferences.tabs.filter(offers.contains)
-        return isWide || chosen.isEmpty ? chosen + offers.filter { !chosen.contains($0) } : chosen
+        let offers = session.offers.map(Preferences.Spot.place) + session.sieves.map { .filter($0.id) }, chosen = work.preferences.tabs.filter(offers.contains)
+        if isWide { return chosen + offers.filter { !chosen.contains($0) } }
+        // all that was chosen is of another account: the usual ones
+        return chosen.isEmpty ? Preferences().tabs.filter(offers.contains) : chosen
     }
+    var places: [Preferences.Place] { tabs.compactMap(\.place) }
+    func sieve(_ spot: Preferences.Spot) -> Sieve? { if case let .filter(id) = spot { session.sieves.first { $0.id == id } } else { nil } }
+    func title(_ spot: Preferences.Spot) -> String { spot.place?.title ?? sieve(spot)?.name ?? "" }
+    func settle() { if case let .spot(spot) = tab, !tabs.contains(spot) { tab = .spot(tabs[0]) } }
 
-    func router(_ tab: Tab) -> Router { routers[tab]! }
+    func router(_ tab: Tab) -> Router {
+        if let router = routers[tab] { return router }
+        let router = Router()
+        routers[tab] = router
+        return router
+    }
     var router: Router { router(tab) }
 
     func show(_ place: Preferences.Place) {
         // the person and the settings come over whatever is open, as an account does in the App Store
-        if places.contains(place) { tab = .place(place) } else if place == .settings || place == .profile { over = Over(place) } else { router.open(place) }
+        if places.contains(place) { tab = .spot(.place(place)) } else if place == .settings || place == .profile { over = Over(place) } else { router.open(place) }
     }
+
+    func show(_ sieve: Sieve) { if tabs.contains(.filter(sieve.id)) { tab = .spot(.filter(sieve.id)) } else { router.open(sieve) } }
 
     /// The open page in the web.
     var page: URL? { router.here?.address(on: session.instance) }
@@ -82,6 +95,7 @@ final class Helm {
         case .search: tab = .search
         case .newIssue: writesIssue = true
         case let .question(id, account): guard mine(account) else { return false }; if let question = session.questions.first(where: { $0.id == id }) { router.open(question) }
+        case let .filter(id, account): guard mine(account) else { return false }; if let sieve = session.sieves.first(where: { $0.id == id }) { show(sieve) } else { work.notice = Notice(T.filtersGone, .filter, .plain) }
         }
         over = nil
         return true
@@ -98,8 +112,11 @@ final class Helm {
             all.append(Command("open in browser web safari", T.commonBrowser, .browser, .blue, keys: "⇧⌘O") { UIApplication.shared.open(page) })
             if let openWindow { all.append(Command("open in new window", T.menuPageWindow, .window, .gray, keys: "⌥⌘O") { openWindow(.page(page, account: self.session.id)) }) }
         }
-        let places = places
-        all += (places + session.offers.filter { !places.contains($0) }).map { p in Command("go \(p.rawValue)", p.title, p.icon, p.color, keys: places.firstIndex(of: p).flatMap { $0 < 9 ? "⌘\($0 + 1)" : nil }) { self.show(p) } }
+        let tabs = tabs, places = places
+        func keys(_ spot: Preferences.Spot) -> String? { tabs.firstIndex(of: spot).flatMap { $0 < 9 ? "⌘\($0 + 1)" : nil } }
+        all += (places + session.offers.filter { !places.contains($0) }).map { p in Command("go \(p.rawValue)", p.title, p.icon, p.color, keys: keys(.place(p))) { self.show(p) } }
+        all += session.sieves.map { f in Command("filter \(f.id)", f.name, .filter, .blue, keys: keys(.filter(f.id))) { self.show(f) } }
+        all.append(Command("digest standup stand-up did", T.digestTitle, .stand, .green) { router.open(.digest) })
         all += session.questions.map { q in Command("question \(q.id)", q.name, .question, .cyan) { router.open(q) } }
         all.append(Command("refresh reload", T.menuRefresh, .refresh, .gray, keys: "⌘R") { self.refresh() })
         if let newWindow { all.append(Command("new window", T.menuWindow, .window, .gray, keys: "⇧⌘N", run: newWindow)) }

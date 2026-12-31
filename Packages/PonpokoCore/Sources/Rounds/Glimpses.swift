@@ -10,6 +10,7 @@ public struct Glimpses: Sendable {
         /// A branch's newest pipeline; without a project, the newest of all.
         case run(project: String?, ref: String?)
         case question(UUID)
+        case filter(UUID)
 
         var name: String {
             switch self {
@@ -19,6 +20,7 @@ public struct Glimpses: Sendable {
             case .projects: "projects"
             case let .run(project, ref): "run-" + Data("\(project ?? "")\u{0}\(ref ?? "")".utf8).base64EncodedString().replacing("/", with: "_").suffix(120)
             case let .question(id): "question-" + id.uuidString
+            case let .filter(id): "filter-" + id.uuidString
             }
         }
     }

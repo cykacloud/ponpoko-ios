@@ -1,0 +1,92 @@
+{
+  "filters.title": {
+    "about": "Filters the person has saved: a page of the settings, a card of the home screen"
+  },
+  "filters.new": {
+    "about": "Button and title of the sheet"
+  },
+  "filters.edit": {
+    "about": "Title of the sheet"
+  },
+  "filters.save": {
+    "about": "A button under the conditions of a list: keeps them under a name"
+  },
+  "filters.saved": {
+    "about": "A short message after it"
+  },
+  "filters.about": {
+    "about": "Under the list of saved filters"
+  },
+  "filters.kind": {
+    "about": "What a filter looks for: issues or merge requests"
+  },
+  "filters.where": {
+    "about": "Where a filter looks: what is mine, or a project"
+  },
+  "filters.assigned": {
+    "about": "Where a filter looks"
+  },
+  "filters.created": {
+    "about": "Where a filter looks"
+  },
+  "filters.review": {
+    "about": "Where a filter looks"
+  },
+  "filters.project": {
+    "about": "A choice that opens a list of projects"
+  },
+  "filters.group": {
+    "about": "A choice that opens a list of groups"
+  },
+  "filters.state": {
+    "about": "Open, closed, merged"
+  },
+  "filters.reviewer": {
+    "about": "Who has to look at a merge request"
+  },
+  "filters.draft": {
+    "about": "A condition of merge requests"
+  },
+  "filters.draftOnly": {
+    "about": "A choice under Drafts"
+  },
+  "filters.draftNone": {
+    "about": "A choice under Drafts"
+  },
+  "filters.target": {
+    "about": "The branch a merge request goes into"
+  },
+  "filters.tab": {
+    "about": "A switch: the filter gets a tab of its own at the bottom of the screen"
+  },
+  "filters.tabFull": {
+    "about": "Under the switch, when there is no room for one more tab"
+  },
+  "filters.now": {
+    "about": "Over the first things the filter finds, with their number: `Now · 12`"
+  },
+  "filters.empty": {
+    "about": "When a filter lets nothing through"
+  },
+  "filters.emptyText": {
+    "about": "Under it"
+  },
+  "filters.delete": {
+    "about": "A button"
+  },
+  "filters.deleteAsk": {
+    "about": "Asked before it is deleted"
+  },
+  "filters.gone": {
+    "about": "In place of a filter in a tab or a widget, when it was deleted"
+  },
+  "filters.mine": {
+    "about": "Under the choice of a label or a milestone, when the filter looks everywhere"
+  },
+  "filters.words": {
+    "about": "A field: words a thing's title or text must have"
+  },
+  "filters.tabSwap": {
+    "about": "Question over the names of the tabs there are: one of them makes room for the filter"
+  }
+}

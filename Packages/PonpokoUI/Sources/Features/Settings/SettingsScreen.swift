@@ -12,17 +12,17 @@ import Vault
 
 public extension SettingsPage {
     /// Those that have a row and a name; the rest are inside of them.
-    static let named: [SettingsPage] = [.account, .appearance, .home, .questions, .tabs, .swipes, .code, .behaviour, .language, .thoughts, .notices, .outside, .storage, .news, .about]
+    static let named: [SettingsPage] = [.account, .appearance, .home, .filters, .questions, .tabs, .swipes, .code, .behaviour, .language, .thoughts, .notices, .outside, .storage, .news, .about]
     var id: String { "\(self)" }
 
     var title: String {
-        switch self { case .account: T.profileTitle; case .appearance: T.settingsAppearance; case .home: T.settingsHome; case .questions: T.questionsTitle; case .tabs: T.settingsTabs; case .swipes: T.settingsSwipes; case .code: T.settingsCode; case .behaviour: T.behaviourTitle; case .language: T.settingsLanguage; case .thoughts: T.pocketTitle; case .notices: T.noticesTitle; case .outside: T.outsideTitle; case .storage: T.settingsStorage; case .news: T.settingsWhatsNew; case .about: T.settingsAboutApp; case .licences: T.aboutLicences; case let .licence(id): id }
+        switch self { case .account: T.profileTitle; case .appearance: T.settingsAppearance; case .home: T.settingsHome; case .filters: T.filtersTitle; case .questions: T.questionsTitle; case .tabs: T.settingsTabs; case .swipes: T.settingsSwipes; case .code: T.settingsCode; case .behaviour: T.behaviourTitle; case .language: T.settingsLanguage; case .thoughts: T.pocketTitle; case .notices: T.noticesTitle; case .outside: T.outsideTitle; case .storage: T.settingsStorage; case .news: T.settingsWhatsNew; case .about: T.settingsAboutApp; case .licences: T.aboutLicences; case let .licence(id): id }
     }
     var icon: Icon {
-        switch self { case .account: .userFilled; case .appearance: .appearance; case .home: .home; case .questions: .question; case .tabs: .tabs; case .swipes: .swipe; case .code: .code; case .behaviour: .adjustments; case .language: .language; case .thoughts, .news: .sparkles; case .notices: .bell; case .outside: .widget; case .storage: .deviceFloppy; case .about: .infoCircle; case .licences, .licence: .file }
+        switch self { case .account: .userFilled; case .appearance: .appearance; case .home: .home; case .filters: .filter; case .questions: .question; case .tabs: .tabs; case .swipes: .swipe; case .code: .code; case .behaviour: .adjustments; case .language: .language; case .thoughts, .news: .sparkles; case .notices: .bell; case .outside: .widget; case .storage: .deviceFloppy; case .about: .infoCircle; case .licences, .licence: .file }
     }
     var color: Color {
-        switch self { case .account, .tabs: .indigo; case .appearance, .language, .outside: .blue; case .home: .orange; case .questions: .cyan; case .swipes: .pink; case .code: .teal; case .thoughts, .news: .purple; case .notices: .red; default: .gray }
+        switch self { case .account, .tabs: .indigo; case .appearance, .language, .outside, .filters: .blue; case .home: .orange; case .questions: .cyan; case .swipes: .pink; case .code: .teal; case .thoughts, .news: .purple; case .notices: .red; default: .gray }
     }
 }
 
@@ -60,6 +60,7 @@ public struct SettingsScreen<SignIn: View>: View {
             Section {
                 page(.appearance)
                 page(.home)
+                page(.filters, value: session.sieves.isEmpty ? nil : String(session.sieves.count))
                 if session.server.has(.glql) { page(.questions, value: session.questions.isEmpty ? nil : String(session.questions.count)) }
                 page(.tabs)
                 page(.swipes)
@@ -123,6 +124,7 @@ public struct SettingsPageScreen<SignIn: View>: View {
         case .tabs: TabSettings().screen(page.title)
         case .thoughts: PocketSettings().screen(page.title)
         case .swipes: SwipeSettings().screen(page.title)
+        case .filters: SievesScreen()
         case .questions: QuestionsScreen()
         case .code: CodeSettings().screen(page.title)
         case .behaviour: BehaviourSettings().screen(page.title)
@@ -148,6 +150,8 @@ public struct ProfileScreen<SignIn: View>: View {
     /// The settings have their own way here, and needn't be offered again.
     var showsSettings: Bool
     @State private var days = Loaded<Days>()
+    @State private var mood = Loaded<Mood>()
+    @State private var minding = false
     @State private var adding = false
     @State private var again: Instance?
     @State private var leaving: Account?
@@ -175,8 +179,14 @@ public struct ProfileScreen<SignIn: View>: View {
             }
             Section {
                 NavigationLink(value: Place.user(account.user.username)) { TileLabel(T.profilePage, .user, .blue) }
+                NavigationLink(value: Place.digest) { TileLabel(T.digestTitle, .stand, .green) }
                 NavigationLink(value: Preferences.Place.activity) { TileLabel(T.homeActivity, .activity, .pink) }
                 if showsSettings { NavigationLink(value: Preferences.Place.settings) { TileLabel(T.settingsTitle, .settings, .gray) } }
+            }
+            Part(T.ownTitle) {
+                NavigationLink(value: Place.own(.keys)) { TileLabel(T.accountKeys, .key, .gray) }
+                NavigationLink(value: Place.own(.gpg)) { TileLabel(T.ownGpg, .shieldLock, .teal) }
+                NavigationLink(value: Place.own(.emails)) { TileLabel(T.accountEmails, .at, .indigo) }
             }
             Section {
                 ValueRow(T.settingsServer, account.instance.name)
@@ -192,13 +202,13 @@ public struct ProfileScreen<SignIn: View>: View {
                     web(T.accountPassword, .key, .orange, "user_settings/password/edit")
                     web(T.accountTwoFactor, .shieldLock, .green, "profile/two_factor_auth")
                     web(T.accountSessions, .window, .blue, "user_settings/active_sessions")
-                    web(T.accountKeys, .terminal, .gray, "user_settings/ssh_keys")
-                    web(T.accountEmails, .at, .indigo, "profile/emails")
                 }
             }
             Section { Button(T.settingsLeave, role: .destructive) { leaving = session.account }.frame(maxWidth: .infinity) }
         }
         .screen(T.profileTitle)
+        .task(id: session.changes) { await mood.load("mood", session) { try await $0.get(Calls.mood) } }
+        .sheet(isPresented: $minding) { MoodSheet(mood.value ?? Mood()) { mood.value = $0 } }
         .task(id: weeks) {
             // months of a busy person are counted in a few goes, the newest first
             guard weeks > 0 else { return }
@@ -221,7 +231,8 @@ public struct ProfileScreen<SignIn: View>: View {
 
     private func head(_ account: Account) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            PageTop(account.user.name) { Avatar(account.user, size: 72) } under: { Text(account.demo ? T.settingsDemo : "@\(account.user.username)").font(.subheadline).foregroundStyle(.secondary) }
+            PageTop(account.user.name) { OwnAvatar(size: 72) } under: { Text(account.demo ? T.settingsDemo : "@\(account.user.username)").font(.subheadline).foregroundStyle(.secondary) }
+            status
             if days.value != nil || days.failure == nil {
                 VStack(alignment: .leading, spacing: 8) {
                     DaysGrid(days.value ?? Days(), tint: Theme.accent).frame(height: 116).frame(maxWidth: 680, alignment: .leading)
@@ -230,6 +241,21 @@ public struct ProfileScreen<SignIn: View>: View {
                 }
                 .accessibilityElement(children: .combine)
             }
+        }
+    }
+
+    /// What others see next to the name; a tap changes it.
+    @ViewBuilder private var status: some View {
+        if let now = mood.value {
+            let line = HStack(spacing: 12) {
+                if now.isEmpty { Label(T.moodSet, .smile).font(.subheadline.weight(.medium)).foregroundStyle(Theme.accent) } else {
+                    VStack(alignment: .leading, spacing: 2) { MoodLine(now); if let end = now.clearStatusAt { Text(T.moodUntil(time: Ago.exact(end))).font(.footnote).foregroundStyle(.secondary) } }
+                }
+                Spacer(minLength: 0)
+                if session.canWrite, !now.isEmpty { Image(icon: .pencil).font(.subheadline).foregroundStyle(.secondary) }
+            }
+            .padding(.horizontal, 14).padding(.vertical, 10).frame(minHeight: 44).background(Theme.surface, in: .rect(cornerRadius: 16, style: .continuous)).contentShape(.rect)
+            if session.canWrite { Button { minding = true } label: { line }.buttonStyle(Pressed()).foregroundStyle(.primary).accessibilityHint(T.moodTitle) } else if !now.isEmpty { line }
         }
     }
 
@@ -488,8 +514,11 @@ struct TabSettings: View {
     @Environment(Workspace.self) private var work
     var body: some View {
         @Bindable var work = work
-        let offers = work.session?.offers ?? Preferences.Place.allCases
-        Arranging(T.tabsShown, T.tabsHidden, note: T.tabsText(count: Preferences.mostTabs), all: offers, most: Preferences.mostTabs, least: 1, shown: Binding { work.preferences.tabs.filter(offers.contains) } set: { work.preferences.tabs = $0 }) { ($0.title, $0.icon, $0.color) } extra: {
+        let sieves = work.session?.sieves ?? [], offers = (work.session?.offers ?? Preferences.Place.allCases).map(Preferences.Spot.place) + sieves.map { .filter($0.id) }
+        // a filter of another account keeps its tab there, though it isn't seen here
+        Arranging(T.tabsShown, T.tabsHidden, note: T.tabsText(count: Preferences.mostTabs), all: offers, most: Preferences.mostTabs, least: 1, shown: Binding { work.preferences.tabs.filter(offers.contains) } set: { work.preferences.tabs = $0 }) { spot in
+            switch spot { case let .place(p): (p.title, p.icon, p.color); case let .filter(id): (sieves.first { $0.id == id }?.name ?? "", .filter, .blue) }
+        } extra: {
             Section { Toggle(T.tabsFolds, isOn: $work.preferences.folds) } footer: { Text(T.tabsFoldsText) }
         }
     }

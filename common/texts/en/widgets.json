@@ -26,5 +26,8 @@
   "widgets.hidden": "Hidden by the app's lock",
   "widgets.new": "New issue",
   "widgets.search": "Search GitLab",
-  "widgets.markDone": "Mark as done"
+  "widgets.markDone": "Mark as done",
+  "widgets.filter.title": "Filter",
+  "widgets.filter.about": "What a filter you saved in the app lets through.",
+  "widgets.filter.choose": "Save a filter in the app and choose it here"
 }

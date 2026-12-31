@@ -21,10 +21,10 @@ public enum Ago {
     }
 
     /// The hour of today, the day and the hour of this year, the day of another one.
-    static func exact(_ date: Date, _ now: Date) -> String {
+    public static func exact(_ date: Date, _ now: Date = .now) -> String {
         let calendar = Calendar.current, style = Date.FormatStyle(locale: T.locale)
         if calendar.isDate(date, inSameDayAs: now) { return date.formatted(style.hour().minute()) }
-        return date.formatted(calendar.component(.year, from: date) == calendar.component(.year, from: now) ? style.day().month().hour().minute() : style.day().month().year())
+        return date.formatted(calendar.component(.year, from: date) == calendar.component(.year, from: now) || abs(date.timeIntervalSince(now)) < 60 * 86400 ? style.day().month().hour().minute() : style.day().month().year())
     }
 
     /// 1:04, 12:30, 1:02:07

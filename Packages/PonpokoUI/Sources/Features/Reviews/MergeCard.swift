@@ -47,6 +47,10 @@ struct MergePart: View {
                 }
                 .accessibilityElement(children: .combine)
             }
+            if let rules = review.owners.value ?? nil, !rules.isEmpty, mr.state == "opened" {
+                let left = rules.filter { !$0.optional && !$0.isDone }.reduce(0) { $0 + max(1, $1.approvals - $1.given.count) }
+                NavigationLink(value: Place.mergeRequestPart(review.project, review.iid, .owners)) { row(T.ownersTitle, left == 0 ? T.ownersDone : T.ownersLeft(count: left)) { IconView(.shieldLock, size: 24).foregroundStyle(left == 0 ? Theme.ok : Theme.warn) } }
+            }
             if review.talk.open > 0 { row(T.mrOpenThreads(count: review.talk.open)) { IconView(.messageCircle, size: 24).foregroundStyle(Theme.warn) } }
             if let n = mr.divergedCommitsCount, n > 0 { row(T.mrBehind(count: n, branch: mr.targetBranch)) { IconView(.arrowDown, size: 24).foregroundStyle(.secondary) } }
             if let error = mr.mergeError, !error.isEmpty { Text(error).font(.subheadline).foregroundStyle(Theme.bad.ink) }

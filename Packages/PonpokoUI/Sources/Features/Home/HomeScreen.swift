@@ -78,6 +78,7 @@ public struct HomeScreen: View {
         // the sidebar of an iPad has them all
         case .places: if width == .compact { places }
         case .questions: if session.server.has(.glql) { ForEach(session.questions) { QuestionCard(question: $0) } }
+        case .filters: ForEach(session.sieves) { SieveCard(sieve: $0) }
         }
     }
 
@@ -147,7 +148,7 @@ public struct HomeScreen: View {
 
     /// Sections that have no tab of their own.
     @ViewBuilder private var places: some View {
-        let rest = session.offers.filter { !work.preferences.tabs.contains($0) && $0 != .settings && $0 != .profile && $0 != .home }
+        let rest = session.offers.filter { !work.preferences.tabs.contains(.place($0)) && $0 != .settings && $0 != .profile && $0 != .home }
         if !rest.isEmpty {
             VStack(spacing: 0) {
                 ForEach(rest, id: \.self) { place in
@@ -261,6 +262,42 @@ private struct QuestionCard: View {
     private func load() async {
         let block = question.glql.block
         await found.load("glql card \(question.id)", session) { try await $0.get(Calls.glql(block)) }
+    }
+}
+
+/// What a saved filter lets through now, the first of it.
+private struct SieveCard: View {
+    @Environment(Session.self) private var session
+    @Environment(Router.self) private var router
+    @State private var caught = Loaded<Caught>()
+    var sieve: Sieve
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Heading(sieve.name, count: caught.value?.count) { router.open(sieve) }
+            Card {
+                if let c = caught.value {
+                    if c.count == 0 { Text(T.filtersEmpty).foregroundStyle(.secondary) }
+                    rows(c.issues) { IssueRow($0) }
+                    rows(c.requests) { BriefRow($0) }
+                } else if let failure = caught.failure { Label(failure.words, failure.icon).foregroundStyle(.secondary) } else { Skeleton(rows: 2) }
+            }
+            .padding(.horizontal, 16)
+        }
+        .keeping(every: 120, id: session.changes) { await load() }
+        .onChange(of: sieve) { Task { await load() } }
+    }
+
+    private func rows<Item: Identifiable>(_ items: [Item], @ViewBuilder row: @escaping (Item) -> some View) -> some View {
+        ForEach(Array(items.prefix(3).enumerated()), id: \.element.id) { i, item in
+            if i > 0 { Divider().padding(.leading, 52) }
+            row(item).buttonStyle(.plain)
+        }
+    }
+
+    private func load() async {
+        let (sieve, me) = (sieve, session.me.username)
+        await caught.load("card \(sieve.key)", session) { try await $0.caught(by: sieve, me: me, most: 3) }
     }
 }
 
@@ -400,6 +437,7 @@ public struct ActivityScreen: View {
         .refreshable { await load() }
         .topBar { Segments($all, [(false, T.activityMine), (true, T.activityAll)]) }
         .screen(T.homeActivity, large: true)
+        .toolbar { ToolbarItem { NavigationLink(value: Place.digest) { Image(icon: .stand) }.accessibilityLabel(T.digestTitle) } }
         .task(id: all) { pages.clear(); await load() }
     }
     private func load() async {

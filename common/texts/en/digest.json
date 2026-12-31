@@ -1,0 +1,28 @@
+{
+  "digest.title": "What I did",
+  "digest.today": "Today",
+  "digest.yesterday": "Yesterday",
+  "digest.since": "Since {day}",
+  "digest.week": "7 days",
+  "digest.weekHead": "Last 7 days",
+  "digest.merged": "Merged",
+  "digest.reviewed": "Reviewed",
+  "digest.opened": "Opened",
+  "digest.closed": "Closed",
+  "digest.commits": "Commits",
+  "digest.tags": "Tags",
+  "digest.talked": "Discussed",
+  "digest.pushed": {
+    "one": "{count} commit to {branch}",
+    "other": "{count} commits to {branch}"
+  },
+  "digest.remarks": {
+    "one": "{count} comment",
+    "other": "{count} comments"
+  },
+  "digest.empty": "Nothing yet",
+  "digest.emptyText": "Merges, reviews, issues and commits of these days show up here, ready to copy for a stand-up.",
+  "digest.copy": "Copy as text",
+  "digest.copyMarkdown": "Copy as Markdown",
+  "digest.about": "Collected from your activity on GitLab. What you did in projects you have since left isn't there."
+}

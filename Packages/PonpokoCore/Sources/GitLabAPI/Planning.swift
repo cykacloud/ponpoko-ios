@@ -19,7 +19,7 @@ public enum Space: Sendable, Hashable, Codable {
     public var key: String { switch self { case let .project(id): id.raw; case let .group(path): "group " + path; case .instance: "instance" } }
 }
 
-/// What a list of issues is narrowed to, and how it is sorted.
+/// What a list of issues or of merge requests is narrowed to, and how it is sorted.
 public struct IssueFilter: Codable, Sendable, Hashable {
     public enum Order: String, Codable, Sendable, CaseIterable { case updated = "updated_at", created = "created_at", due = "due_date", priority, popularity, title }
     public enum Whose: Codable, Sendable, Hashable { case nobody, anybody, user(User) }
@@ -41,15 +41,20 @@ public struct IssueFilter: Codable, Sendable, Hashable {
     public var confidential = false
     /// issue, incident, task; nil is all of them.
     public var type: String?
+    // only merge requests have these
+    public var reviewer: Whose?
+    public var draft: Bool?
+    /// The branch they go into.
+    public var target: String?
 
     public init(state: String = "opened") { self.state = state }
 
     /// How many conditions stand besides the state and the words.
-    public var count: Int { labels.count + (assignee == nil ? 0 : 1) + (author == nil ? 0 : 1) + (milestone == nil ? 0 : 1) + (iteration == nil ? 0 : 1) + (confidential ? 1 : 0) + (type == nil ? 0 : 1) }
+    public var count: Int { labels.count + (assignee == nil ? 0 : 1) + (author == nil ? 0 : 1) + (milestone == nil ? 0 : 1) + (iteration == nil ? 0 : 1) + (confidential ? 1 : 0) + (type == nil ? 0 : 1) + (reviewer == nil ? 0 : 1) + (draft == nil ? 0 : 1) + (target == nil ? 0 : 1) }
     public var isPlain: Bool { count == 0 && order == .updated && !turned }
 
     /// Dates and names go up or down differently: the first page is what a person wants first.
-    private var goesUp: Bool { (order == .due || order == .title) != turned }
+    var goesUp: Bool { (order == .due || order == .title) != turned }
 
     func added(to endpoint: Endpoint<[Issue]>) -> Endpoint<[Issue]> {
         var name: String?, nobody: String?

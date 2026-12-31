@@ -1,0 +1,32 @@
+{
+  "digest.title": "Что я сделал",
+  "digest.today": "Сегодня",
+  "digest.yesterday": "Вчера",
+  "digest.since": "С {day}",
+  "digest.week": "7 дней",
+  "digest.weekHead": "За 7 дней",
+  "digest.merged": "Влито",
+  "digest.reviewed": "Ревью",
+  "digest.opened": "Открыто",
+  "digest.closed": "Закрыто",
+  "digest.commits": "Коммиты",
+  "digest.tags": "Теги",
+  "digest.talked": "Обсуждали",
+  "digest.pushed": {
+    "one": "{count} коммит в {branch}",
+    "few": "{count} коммита в {branch}",
+    "many": "{count} коммитов в {branch}",
+    "other": "{count} коммита в {branch}"
+  },
+  "digest.remarks": {
+    "one": "{count} комментарий",
+    "few": "{count} комментария",
+    "many": "{count} комментариев",
+    "other": "{count} комментария"
+  },
+  "digest.empty": "Пока ничего",
+  "digest.emptyText": "Здесь соберутся слияния, ревью, задачи и коммиты за эти дни, и всё это можно скопировать для стендапа.",
+  "digest.copy": "Скопировать текстом",
+  "digest.copyMarkdown": "Скопировать в Markdown",
+  "digest.about": "Собрано из вашей активности на GitLab. Того, что было в проектах, откуда вы ушли, здесь нет."
+}

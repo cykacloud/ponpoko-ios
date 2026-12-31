@@ -17,6 +17,8 @@ final class Review {
     let whole = Loaded<Whole>()
     let files = Loaded<[DiffFile]>()
     let commits = Loaded<[Commit]>()
+    /// By the project's CODEOWNERS; nil inside when it has none.
+    let owners = Loaded<[CodeOwners.Rule]?>()
     var painted: [PaintedFile]?
     /// Files as they changed after the person's last word here; nil inside when nothing did.
     private(set) var since = Loaded<[DiffFile]?>()
@@ -82,6 +84,12 @@ final class Review {
     func loadFiles() async {
         let (project, iid) = (project, iid)
         await files.load(Asked.changes(project, iid, mr?.sha), session) { try await $0.changes(project, iid) }
+    }
+
+    func loadOwners() async {
+        guard let mr, let files = files.value else { return }
+        let paths = files.map(\.newPath), approved = (approvals?.approvedBy ?? []).map(\.user), path = path
+        await owners.load("owners \(path)!\(iid) \(mr.sha ?? "") \(approved.map(\.id))", session) { try await $0.owners(path, mr, files: paths, approved: approved) }
     }
 
     func paint(_ theme: CodeTheme) async {

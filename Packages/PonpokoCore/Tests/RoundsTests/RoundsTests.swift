@@ -29,6 +29,44 @@ private func flow(_ status: String, jobs: [String], started: TimeInterval?) -> F
         #expect(m.fresh([todo(1)], of: a).map(\.id) == [1])
     }
 
+    @Test func aBrokenDefaultBranchIsToldOfOnce() {
+        func pulse(_ id: Int, _ status: String, _ project: String = "g/p", ended: Date = now) -> Pulse { var p = flow(status, jobs: [], started: nil).pipeline; (p.id, p.ref, p.finishedAt) = (id, "main", ended); return Pulse(project: project, name: "p", pipeline: p) }
+        var m = Memory(); let a = UUID()
+        #expect(m.broken([pulse(5, "failed")], of: a).isEmpty)
+        m.looked = now
+        #expect(m.broken([pulse(5, "failed")], of: a).isEmpty)
+        #expect(m.broken([pulse(7, "failed"), pulse(6, "success", "g/q")], of: a).map(\.id) == [7])
+        #expect(m.broken([pulse(7, "failed")], of: a).isEmpty)
+        // a project that has only now become active: an old failure is no news, a new one is
+        #expect(m.broken([pulse(3, "failed", "g/old", ended: now.addingTimeInterval(-60)), pulse(9, "failed", "g/new", ended: now.addingTimeInterval(60))], of: a).map(\.id) == [9])
+        // one that was followed was told of when it ended
+        var run = Followed(account: a, run: Run(project: "g/p", name: "p", flow: flow("failed", jobs: [], started: nil)))
+        run.pipeline = 12
+        m.told(run)
+        #expect(m.broken([pulse(12, "failed")], of: a).isEmpty)
+        m.forget(a)
+        #expect(m.broken([pulse(20, "failed")], of: a).isEmpty)
+        let shut = News(broken: pulse(1, "failed", "g/secret"), of: a, address: "", hidden: true)
+        #expect(shut.subtitle.isEmpty && shut.body.isEmpty && !shut.thread.contains("secret") && !shut.title.contains("main"))
+    }
+
+    @Test func aFocusOpensItsAccountAndGivesTheOldOneBack() {
+        var m = Memory(); let home = UUID(), work = UUID(), third = UUID()
+        #expect(m.focused(on: work, open: home) == work)
+        // the system says it again when its settings are changed
+        #expect(m.focused(on: work, open: work) == nil)
+        #expect(m.focused(on: nil, open: work) == home)
+        #expect(m.focus == nil && m.focused(on: nil, open: home) == nil)
+        // the person went elsewhere while it lasted
+        _ = m.focused(on: work, open: home)
+        #expect(m.focused(on: nil, open: third) == nil)
+        // one Focus after another: back to where all of it began
+        _ = m.focused(on: work, open: home)
+        #expect(m.focused(on: third, open: work) == third && m.focused(on: nil, open: third) == home)
+        // it was open already
+        #expect(m.focused(on: home, open: home) == nil && m.focused(on: nil, open: home) == nil)
+    }
+
     @Test func whatWasSeenInTheListIsNoNews() {
         var m = Memory(); let a = UUID()
         m.saw([todo(4)], of: a)
@@ -143,7 +181,7 @@ private final class Script: Transport {
 @Suite struct DoorTests {
     @Test func anAddressLeadsWhereItWasMadeFor() {
         let id = UUID()
-        for door in [Door.page(URL(string: "https://a.b/g/p/-/issues/1?x=1&y=2#note_3")!, account: id), .page(URL(string: "https://a.b")!, account: nil), .section(.inbox, account: id), .search, .newIssue, .question(id, account: nil)] { #expect(Door(door.url) == door) }
+        for door in [Door.page(URL(string: "https://a.b/g/p/-/issues/1?x=1&y=2#note_3")!, account: id), .page(URL(string: "https://a.b")!, account: nil), .section(.inbox, account: id), .search, .newIssue, .question(id, account: nil), .filter(id, account: id)] { #expect(Door(door.url) == door) }
         #expect(Door(URL(string: "ponpoko://add?url=https://a.b")!) == nil && Door(URL(string: "https://open?url=https://a.b")!) == nil && Door(URL(string: "ponpoko://section?name=nowhere")!) == nil)
     }
 }

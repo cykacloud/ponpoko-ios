@@ -30,7 +30,7 @@ nonisolated final class NotifyService: UNNotificationServiceExtension, @unchecke
         guard let (account, todo) = await pushed.find(in: post.book.accounts, { post.gitlab($0) }), !Task.isCancelled else { return }
         News(todo, of: account.id, hidden: post.preferences.hides) { Prose.summary($0, most: 300) }.fill(content, todo)
         // the system lets nobody hold a push back: what the person didn't want to hear of comes without a sound
-        if !post.preferences.news.contains(todo.kind) { content.sound = nil; content.interruptionLevel = .passive }
+        if !post.preferences.news.contains(todo.kind) || post.preferences.quiet.hushes(todo.pass) { content.hush() }
         UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [News.id(todo: todo.id, of: account.id)])
         Pushed.tell(todo.id, account.id, post.common)
     }

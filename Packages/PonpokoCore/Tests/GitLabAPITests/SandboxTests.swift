@@ -415,3 +415,60 @@ extension Sandbox {
         #expect(try await gitlab.pace(of: stream, in: space, path: path, .year).count == stream.stages.count)
     }
 }
+
+/// One deed on many: issues and merge requests side by side, each deed there and back.
+extension Sandbox {
+    @Test func manyAtOnce() async throws {
+        let mark = "many-\(Int(Date.now.timeIntervalSince1970))", here = Space.project(project), me = try await gitlab.get(Calls.me)
+        let path = try await gitlab.get(Calls.project(project)).pathWithNamespace
+        let stone = try await gitlab.get(Calls.createMilestone(in: here, ["title": .string(mark)]))
+        var things: [Thing] = []
+        for n in 1...5 { things.append(Thing(.issue, path, try await gitlab.get(Calls.createIssue(project, title: "\(mark) \(n)", description: "", [:])).iid)) }
+        _ = try await gitlab.get(Calls.commit(project, on: mark, from: "main", mark, [.create("\(mark).txt", text: "one\n")]))
+        things.append(Thing(.mergeRequest, path, try await gitlab.get(Calls.createMergeRequest(project, from: mark, to: "main", title: mark)).iid))
+        // labels are picked from those there are: several changes at once would race to make a new one
+        for l in ["a", "b"] { try await gitlab.run(Endpoint(.post, ["projects", project.raw, "labels"], body: ["name": .string("\(mark)-\(l)"), "color": "#6699cc"])) }
+        // one that has the first label already is left as it is
+        try await gitlab.run(Calls.update(project, issue: things[0].iid, ["add_labels": .string("\(mark)-a")]))
+
+        /// Does it and says how many were asked of the server; none may fail.
+        func act(_ deed: Deed) async throws -> Int {
+            let asked = Tally(), all = try await gitlab.held(things)
+            #expect(all.map(\.thing) == things)
+            await gitlab.do(deed, to: all) { id, failure in
+                #expect(failure == nil, "\(id): \(String(describing: failure))")
+                await asked.one()
+                return true
+            }
+            return await asked.n
+        }
+        func now() async throws -> [Held] { try await gitlab.held(things) }
+
+        #expect(try await act(.label(add: ["\(mark)-a"], remove: [])) == 5)
+        #expect(try await now().having("\(mark)-a") == 6)
+        #expect(try await act(.label(add: ["\(mark)-b"], remove: ["\(mark)-a"])) == 6)
+        #expect(try await now().map { $0.labels.map(\.name) } == Array(repeating: ["\(mark)-b"], count: 6))
+        #expect(try await act(.assign(me)) == 6)
+        #expect(try await act(.assign(me)) == 0)
+        #expect(try await now().allSatisfy { $0.assignees.map(\.id) == [me.id] })
+        #expect(try await act(.assign(nil)) == 6)
+        #expect(try await now().allSatisfy(\.assignees.isEmpty))
+        #expect(try await act(.milestone(stone)) == 6)
+        #expect(try await now().allSatisfy { $0.milestone?.id == stone.id })
+        #expect(try await act(.milestone(nil)) == 6)
+        #expect(try await now().allSatisfy { $0.milestone == nil })
+        #expect(try await act(.close) == 6)
+        #expect(try await now().allSatisfy { $0.state == "closed" })
+        #expect(try await act(.reopen) == 6)
+        #expect(try await now().allSatisfy { $0.state == "opened" })
+        #expect(try await gitlab.labels(sharedBy: [path]).contains { $0.name == "\(mark)-b" })
+
+        for t in things where t.kind == .issue { try await gitlab.run(Calls.delete(project, issue: t.iid)) }
+        _ = try await gitlab.get(Calls.update(project, mr: things[5].iid, ["state_event": "close"]))
+        try await gitlab.run(Calls.deleteBranch(project, mark))
+        try await gitlab.run(Calls.delete(in: here, milestone: stone.id))
+        for l in ["a", "b"] { try await gitlab.run(Endpoint(.delete, ["projects", project.raw, "labels", "\(mark)-\(l)"])) }
+    }
+}
+
+private actor Tally { var n = 0; func one() { n += 1 } }

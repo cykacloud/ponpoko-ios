@@ -1,7 +1,10 @@
 "entity.account" = "Аккаунт";
+"entity.filter" = "Фильтр";
 "entity.project" = "Проект";
 "entity.question" = "Запрос";
 "entity.section" = "Раздел";
+"focus.intent" = "Аккаунт";
+"focus.intent.about" = "Открывает этот аккаунт и пропускает только его уведомления.";
 "intent.done" = "Отметить готовым";
 "intent.find" = "Искать в приложении";
 "intent.follow" = "Следить за пайплайном";
@@ -34,6 +37,7 @@
 "section.search" = "Поиск";
 "setup.branch" = "Ветка";
 "setup.days" = "Активность";
+"setup.filter" = "Фильтр";
 "setup.inbox" = "Входящие";
 "setup.mine" = "Мои";
 "setup.question" = "Запрос";

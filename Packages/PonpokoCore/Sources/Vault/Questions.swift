@@ -12,3 +12,8 @@ public struct Question: Codable, Sendable, Hashable, Identifiable {
     /// Every account has its own: a question names a project of one server.
     public static func shelf(_ account: UUID, in folder: URL) -> Shelf<[Question]> { Shelf("questions-" + account.uuidString, in: folder) }
 }
+
+public extension Sieve {
+    /// The same with filters: labels and people are of one server.
+    static func shelf(_ account: UUID, in folder: URL) -> Shelf<[Sieve]> { Shelf("filters-" + account.uuidString, in: folder) }
+}

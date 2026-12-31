@@ -54,5 +54,5 @@ private func folder() -> URL { FileManager.default.temporaryDirectory.appending(
     old["known"] = ["attention", "reviews", "mine", "issues", "pipelines", "projects", "activity", "places"]
     let read = try JSONDecoder().decode(Preferences.self, from: JSONSerialization.data(withJSONObject: old))
     #expect(!read.notifies && read.news == Todo.Kind.allCases && read.following == .system && read.searchable)
-    #expect(read.cards == [.mine, .places, .questions])
+    #expect(read.cards == [.mine, .places, .questions, .filters])
 }

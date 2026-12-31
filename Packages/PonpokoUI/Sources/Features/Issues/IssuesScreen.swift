@@ -31,7 +31,7 @@ public struct IssuesScreen: View {
         .toolbar {
             if !picks.on {
                 if session.canWrite, !pages.items.isEmpty { ToolbarItem { SelectButton(picks) } }
-                ToolbarItem { FilterButton($filter, in: nil) }
+                ToolbarItem { FilterButton($filter, scope == .created ? .created : .assigned) }
                 if session.canWrite { ToolbarItem { Button { writing = true } label: { Image(icon: .plus) }.accessibilityLabel(T.issueNew) } }
             }
         }

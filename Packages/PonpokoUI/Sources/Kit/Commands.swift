@@ -63,6 +63,10 @@ public extension Place {
         case .iteration, .iterations: .iteration
         case .file, .blame, .tree: .fileCode
         case .commit, .commits, .compare: .gitCommit
+        case .own(.keys): .key
+        case .own(.gpg): .shieldLock
+        case .own(.emails): .at
+        case .digest: .stand
         default: .file
         }
     }

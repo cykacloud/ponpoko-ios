@@ -69,6 +69,7 @@ extension Here {
         accounts = { (work.book.accounts, work.session?.account) }
         gitlab = { work.gitlab(for: $0) }
         questions = { id in work.session?.id == id ? work.session?.questions ?? [] : work.common.flatMap { Question.shelf(id, in: $0.folder).read() } ?? [] }
+        sieves = { id in work.session?.id == id ? work.session?.sieves ?? [] : work.common.flatMap { Sieve.shelf(id, in: $0.folder).read() } ?? [] }
         enter = { work.door = $0 }
         refresh = { await work.courier.refresh($0, work) }
         unfollow = { id in work.courier.memory.followed.filter { $0.pipeline == id }.forEach(work.courier.unfollow) }
@@ -93,6 +94,7 @@ extension Workspace {
         if let v = try? await gitlab.days(of: session.me.id, 140, known: nil) { glimpses.keep(v, .days, of: id) }
         if let v = try? await gitlab.run(in: nil, ref: nil) { glimpses.keep(Optional(v), .run(project: nil, ref: nil), of: id) }
         for q in session.questions { if let v = try? await gitlab.get(Calls.glql(q.glql.block)) { glimpses.keep(v, .question(q.id), of: id) } }
+        for f in session.sieves { if let v = try? await gitlab.caught(by: f, me: session.me.username).found { glimpses.keep(v, .filter(f.id), of: id) } }
         guard let projects = try? await gitlab.page(Calls.projects(.mine), 1, size: 20).items.map(\.pathWithNamespace) else { return }
         glimpses.keep(projects, .projects, of: id)
         for p in projects { if let v = try? await gitlab.run(in: p, ref: nil) { glimpses.keep(Optional(v), .run(project: p, ref: nil), of: id) } }

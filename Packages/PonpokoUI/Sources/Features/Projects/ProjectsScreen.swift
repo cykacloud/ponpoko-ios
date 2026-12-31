@@ -202,6 +202,7 @@ public struct UserScreen: View {
     @Environment(Session.self) private var session
     var username: String
     @State private var user = Loaded<User>()
+    @State private var mood = Loaded<Mood>()
     @State private var events = Pages<Event>()
 
     public init(_ username: String) { self.username = username }
@@ -226,6 +227,9 @@ public struct UserScreen: View {
     private func header(_ user: User) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             PageTop(user.name) { Avatar(user, size: 84) } under: { Text("@" + user.username).font(.subheadline).foregroundStyle(.secondary).textSelection(.enabled) }
+            if let mood = mood.value, !mood.isEmpty {
+                VStack(alignment: .leading, spacing: 2) { MoodLine(mood); if let end = mood.clearStatusAt { Text(T.moodUntil(time: Ago.exact(end))).font(.footnote).foregroundStyle(.secondary) } }
+            }
             if let bio = user.bio, !bio.isEmpty { Text(bio) }
             let job = user.jobTitle.flatMap { $0.isEmpty ? nil : $0 }, place = user.location.flatMap { $0.isEmpty ? nil : $0 }
             if job != nil || place != nil { Flow(spacing: 12) { if let job { Meta(job, .user) }; if let place { Meta(place, .mapPin) } } }
@@ -241,6 +245,8 @@ public struct UserScreen: View {
             return (try? await gitlab.get(Calls.user(found.id))) ?? found
         }
         guard let id = user.value?.id else { return }
+        // a word about oneself is no reason to say that the page failed
+        await mood.load("mood \(id)", session) { try await $0.get(Calls.mood(of: id)) }
         await events.load("events \(username)", session) { try await Slice($0.page(Calls.events(of: id), Int($1 ?? "1") ?? 1)) }
     }
 }

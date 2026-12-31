@@ -44,9 +44,19 @@ private func user(_ id: Int) throws -> User { try GitLab.read(User.self, from: D
     let text = #"{"look":"dark","tabs":["inbox","something-new","inbox","projects"],"codeSize":400,"unknown":1}"#
     let p = try JSONDecoder().decode(Preferences.self, from: Data(text.utf8))
     #expect(p.look == .dark)
-    #expect(p.tabs == [.inbox, .projects])
+    #expect(p.tabs == [.place(.inbox), .place(.projects)])
     #expect(p.codeSize == 24)
     #expect(p.cards == Preferences().cards)
+}
+
+/// A filter in a tab is kept with the sections, and an app that doesn't know such tabs reads the rest.
+@Test func aFilterStandsInATab() throws {
+    var p = Preferences()
+    let id = UUID()
+    p.tabs = [.place(.home), .filter(id)]
+    let data = try JSONEncoder().encode(p)
+    #expect(try JSONDecoder().decode(Preferences.self, from: data).tabs == p.tabs)
+    #expect(String(decoding: data, as: UTF8.self).contains("\"filter \(id.uuidString)\""))
 }
 
 @Test func shelfWritesAndReads() throws {

@@ -25,7 +25,7 @@ import Testing
         #expect(try await gitlab.get(Calls.file(sky, "README.md", ref: "main")).data != nil)
         #expect(try await gitlab.text(Calls.log(sky, job: 612)).0.contains("Job failed"))
         #expect(try await gitlab.get(Calls.commit(sky, "9b7e51d0")).stats?.additions == 52)
-        #expect(try await gitlab.page(Calls.events(of: 1)).items.count == 6)
+        #expect(try await gitlab.page(Calls.events(of: 1)).items.count == 12)
         let code: [FoundCode] = try await gitlab.page(Calls.search("metal", scope: "blobs")).items
         #expect(!code.isEmpty)
     }

@@ -10,6 +10,7 @@ import Vault
     static var accounts: () -> (all: [Account], open: Account?) = { Outpost().map { ($0.book.accounts, $0.book.open) } ?? ([], nil) }
     static var gitlab: (Account) -> GitLab? = { Outpost()?.gitlab($0) }
     static var questions: (UUID) -> [Question] = { Outpost()?.questions(of: $0) ?? [] }
+    static var sieves: (UUID) -> [Sieve] = { Outpost()?.sieves(of: $0) ?? [] }
     /// Only the app can go somewhere, and only it follows pipelines.
     static var enter: (Door) -> Void = { _ in }
     static var refresh: (Int) async -> Void = { _ in }
@@ -85,6 +86,21 @@ struct QuestionEntity: AppEntity {
         func entities(for ids: [UUID]) async -> [QuestionEntity] { await suggestedEntities().filter { ids.contains($0.id) } }
         func suggestedEntities() async -> [QuestionEntity] { await MainActor.run { Here.accounts().all.flatMap { a in Here.questions(a.id).map { QuestionEntity(id: $0.id, name: $0.name, account: a.id) } } } }
         func defaultResult() async -> QuestionEntity? { await suggestedEntities().first }
+    }
+}
+
+struct SieveEntity: AppEntity {
+    static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "entity.filter")
+    static let defaultQuery = Sieves()
+    let id: UUID
+    let name: String
+    let account: UUID
+    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)") }
+
+    struct Sieves: EntityQuery {
+        func entities(for ids: [UUID]) async -> [SieveEntity] { await suggestedEntities().filter { ids.contains($0.id) } }
+        func suggestedEntities() async -> [SieveEntity] { await MainActor.run { Here.accounts().all.flatMap { a in Here.sieves(a.id).map { SieveEntity(id: $0.id, name: $0.name, account: a.id) } } } }
+        func defaultResult() async -> SieveEntity? { await suggestedEntities().first }
     }
 }
 

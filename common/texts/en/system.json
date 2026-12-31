@@ -41,5 +41,9 @@
   "param.name": "Title",
   "param.text": "Description",
   "param.name.ask": "What should it be called?",
-  "param.project.ask": "In which project?"
+  "param.project.ask": "In which project?",
+  "entity.filter": "Filter",
+  "setup.filter": "Filter",
+  "focus.intent": "Account",
+  "focus.intent.about": "Opens this account and lets only its notifications through."
 }

@@ -8,15 +8,15 @@ import WidgetKit
 
 /// Why a widget has nothing to show.
 public enum Trouble: Hashable, Sendable {
-    case noGroup, nobody, signedOut, offline, missing, refused, choose, demo
+    case noGroup, nobody, signedOut, offline, missing, refused, choose, chooseFilter, demo
 
     public init(_ failure: Failure?) {
         self = switch failure { case .signedOut: .signedOut; case .notFound, .forbidden: .missing; case .invalid: .refused; default: .offline }
     }
     var words: String {
-        switch self { case .noGroup: T.widgetsNoGroup; case .nobody: T.widgetsNobody; case .signedOut: T.widgetsSignedOut; case .offline: T.widgetsOffline; case .missing: T.widgetsMissing; case .refused: T.widgetsRefused; case .choose: T.widgetsChoose; case .demo: T.widgetsDemo }
+        switch self { case .noGroup: T.widgetsNoGroup; case .nobody: T.widgetsNobody; case .signedOut: T.widgetsSignedOut; case .offline: T.widgetsOffline; case .missing: T.widgetsMissing; case .refused: T.widgetsRefused; case .choose: T.widgetsChoose; case .chooseFilter: T.widgetsFilterChoose; case .demo: T.widgetsDemo }
     }
-    var icon: Icon { switch self { case .noGroup, .signedOut: .key; case .nobody, .demo: .user; case .offline: .wifiOff; case .missing: .moodEmpty; case .refused: .alertTriangle; case .choose: .question } }
+    var icon: Icon { switch self { case .noGroup, .signedOut: .key; case .nobody, .demo: .user; case .offline: .wifiOff; case .missing: .moodEmpty; case .refused: .alertTriangle; case .choose: .question; case .chooseFilter: .filter } }
 }
 
 /// What one widget shows at one time: an answer, or why there is none.

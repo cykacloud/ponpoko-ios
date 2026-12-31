@@ -15,6 +15,7 @@ struct PonpokoWidgets: WidgetBundle {
         RunWidget()
         ReviewsWidget()
         DaysWidget()
+        FilterWidget()
         QuestionWidget()
         RunLive()
         InboxControl()
@@ -71,6 +72,18 @@ struct DaysWidget: Widget {
         } life: { days in (days?.counts.count ?? 0) < 140 ? 15 * 60 : 60 * 60 }) { m in DaysGlance(m.sight, now: m.date).ground() }
             .configurationDisplayName(T.widgetsDaysTitle).description(T.widgetsDaysAbout)
             .supportedFamilies([.systemSmall, .systemMedium])
+    }
+}
+
+struct FilterWidget: Widget {
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(kind: "filter", intent: SieveSetup.self, provider: Provider<SieveSetup, Found>(sample: Samples.found) { $0.filter?.account } ask: { setup, outpost, account in
+            let known = outpost.sieves(of: account.id)
+            guard let sieve = setup.filter.map({ f in known.first { $0.id == f.id } }) ?? known.first else { return ((nil, nil, nil), setup.filter == nil ? .chooseFilter : .missing) }
+            return (await outpost.look(.filter(sieve.id), account) { try await $0.caught(by: sieve, me: account.user.username).found }, nil)
+        }) { m in AnswerGlance(m.setup.filter?.name ?? T.widgetsFilterTitle, filter: m.setup.filter?.id, m.sight).ground() }
+            .configurationDisplayName(T.widgetsFilterTitle).description(T.widgetsFilterAbout)
+            .supportedFamilies(shapes)
     }
 }
 

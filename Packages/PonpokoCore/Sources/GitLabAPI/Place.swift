@@ -72,6 +72,10 @@ public enum Place: Sendable, Hashable, Codable {
     case admin(AdminPart?)
     /// Somebody as an administrator sees them.
     case account(String)
+    /// The person's own keys and addresses.
+    case own(OwnPart)
+    /// What the person has done, day by day.
+    case digest
     /// GitLab's own assistant, asked about one thing or about anything.
     case duo(Duo.Subject?)
     /// What of a project was taken along: only on this device.
@@ -107,6 +111,7 @@ public enum Place: Sendable, Hashable, Codable {
             self = .snippet(nil, n)
             return
         }
+        if let part = OwnPart(web: parts) { self = .own(part); return }
         if first == "users", parts.count == 2 { self = .user(parts[1]); return }
         if first == "admin" { guard let place = Self.admin(Array(parts.dropFirst())) else { return nil }; self = place; return }
         guard !Self.pages.contains(first) else { return nil }
@@ -148,7 +153,7 @@ public enum Place: Sendable, Hashable, Codable {
         case "merge_requests":
             guard let number else { return nil }
             // `#note_12` under the changes is a comment, and those are read on the first page
-            let part = rest.count > 2 && url.fragment()?.hasPrefix("note_") != true ? MergeRequestPart(rawValue: rest[2]) : nil
+            let part = rest.count > 2 && url.fragment()?.hasPrefix("note_") != true ? MergeRequestPart(rawValue: rest[2]).flatMap { $0 == .owners ? nil : $0 } : nil
             self = part.map { .mergeRequestPart(project, number, $0) } ?? .mergeRequest(project, number)
         case "issues", "work_items": guard let number else { return nil }; self = .issue(project, number)
         case "pipelines": guard let number else { return nil }; self = rest.last == "test_report" ? .tests(project, number) : .pipeline(project, number)
@@ -278,7 +283,7 @@ public enum ManagePart: String, Sendable, Hashable, Codable, CaseIterable {
     }
 }
 
-public enum MergeRequestPart: String, Sendable, Hashable, Codable, CaseIterable { case changes = "diffs", commits, pipelines, conflicts }
+public enum MergeRequestPart: String, Sendable, Hashable, Codable, CaseIterable { case changes = "diffs", commits, pipelines, conflicts, owners }
 
 public extension Instance {
     /// GraphQL gives addresses of pictures from the root of the host, REST whole ones.

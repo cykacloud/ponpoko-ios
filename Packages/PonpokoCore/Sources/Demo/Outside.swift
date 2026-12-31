@@ -15,9 +15,12 @@ extension World {
             for i in 0..<count { events.append(["id": n * 100 + i, "action_name": "pushed to", "created_at": day.addingTimeInterval(Double(9 + i % 10) * 3600).formatted(.iso8601), "author": author]) }
             day.addTimeInterval(-86400)
         }
-        return page(events, query)
+        // what has a name is told of by itself, and the rest only fills the days
+        let named = list("events").filter { e in Self.time(e["created_at"]).map { $0 >= after.addingTimeInterval(86400) && $0 < before } ?? false }
+        return page(named + events, query)
     }
 
+    private static func time(_ value: Any?) -> Date? { (value as? String).flatMap { try? Date($0, strategy: .iso8601) } }
     private static func day(_ text: String) -> Date? { try? Date(text, strategy: .iso8601.year().month().day()) }
 
     /// The language as far as the demo's own questions go: a type, a state, a person, a label, a project.

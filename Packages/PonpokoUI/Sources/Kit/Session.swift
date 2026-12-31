@@ -23,7 +23,7 @@ public nonisolated struct Grounds: Codable, Sendable, Equatable {
 /// One open account: who it is, how to ask its server, what is kept from it.
 @Observable
 public final class Session: Identifiable {
-    public let account: Account
+    public internal(set) var account: Account
     public let gitlab: GitLab
     public let live: Live
     /// To-dos waiting, for the tab's badge.
@@ -39,6 +39,9 @@ public final class Session: Identifiable {
     /// Questions in GLQL the person keeps: cards of the home screen and widgets.
     public var questions: [Question] { didSet { if questions != oldValue { keepQuestions() } } }
     @ObservationIgnored private let questionShelves: [Shelf<[Question]>]
+    /// Filters the person has saved: cards of the home screen, tabs and widgets.
+    public var sieves: [Sieve] { didSet { if sieves != oldValue { sieveShelves.forEach { try? $0.write(sieves) } } } }
+    @ObservationIgnored private let sieveShelves: [Shelf<[Sieve]>]
     /// How the person has left the tree of groups.
     public var grounds: Grounds { didSet { if grounds != oldValue { try? groundsShelf?.write(grounds) } } }
     @ObservationIgnored private let groundsShelf: Shelf<Grounds>?
@@ -46,7 +49,7 @@ public final class Session: Identifiable {
     @ObservationIgnored private var paths: [Int: String] = [:]
     @ObservationIgnored private var turns: [String: Bool] = [:]
 
-    public nonisolated var id: UUID { account.id }
+    public nonisolated let id: UUID
     public var me: User { account.user }
     public var instance: Instance { account.instance }
     public var server: Server { account.server }
@@ -59,6 +62,7 @@ public final class Session: Identifiable {
 
     init(_ account: Account, gitlab: GitLab, cache: Cache?, folder: URL, common: Common?) {
         self.account = account
+        id = account.id
         self.gitlab = gitlab
         self.cache = account.demo ? nil : cache
         live = Live(gitlab)
@@ -71,6 +75,8 @@ public final class Session: Identifiable {
         // the first is the one that is read, the second is for widgets
         questionShelves = [folder, common?.folder].compactMap(\.self).map { Question.shelf(account.id, in: $0) }
         questions = questionShelves[0].read() ?? (account.demo ? Self.samples : [])
+        sieveShelves = [folder, common?.folder].compactMap(\.self).map { Sieve.shelf(account.id, in: $0) }
+        sieves = sieveShelves[0].read() ?? (account.demo ? Self.filters : [])
     }
 
     private func keepQuestions() { questionShelves.forEach { try? $0.write(questions) } }
@@ -79,6 +85,12 @@ public final class Session: Identifiable {
     private static let samples = [
         Question(id: UUID(uuidString: "0F0F0F0F-0000-4000-8000-000000000001")!, name: "Hoshi bugs", glql: GLQL("type = Issue AND state = opened AND label = ~\"type::bug\"", in: .group("hoshi"))),
     ]
+
+    private static let filters: [Sieve] = {
+        var next = Sieve(id: UUID(uuidString: "0F0F0F0F-0000-4000-8000-000000000002")!, name: "Up next", kind: .issue, realm: .space(.group("hoshi")))
+        next.filter.labels = ["next"]
+        return [next]
+    }()
 
     /// The newest there is: what a screen saw last, or what was taken along with the project.
     func kept<A: Codable & Sendable>(_ key: String, as type: A.Type) async -> (A, Date)? {
@@ -146,6 +158,8 @@ public final class Workspace {
     public var addsAccount = false
 
     @ObservationIgnored private var sides: [UUID: Session] = [:]
+    /// The account a Focus of the system wants open, until the app is left.
+    @ObservationIgnored private var focusing: UUID?
     @ObservationIgnored public let cache: Cache?
     @ObservationIgnored private let folder: URL
     @ObservationIgnored private let bookShelf: Shelf<AccountBook>
@@ -224,6 +238,18 @@ public final class Workspace {
         if book.current != account.id { book.current = account.id; save() }
     }
 
+    /// A Focus of the system has begun with this account, or ended. Nobody's work is taken from under their fingers: with
+    /// the app on the screen the accounts change once it is left.
+    public func focused(on account: UUID?) {
+        focusing = courier.focused(on: account, open: session?.id)
+        if UIApplication.shared.applicationState != .active { settleFocus() }
+    }
+    public func settleFocus() {
+        guard let next = focusing.flatMap({ id in book.accounts.first { $0.id == id } }) else { return }
+        focusing = nil
+        open(next)
+    }
+
     private func made(_ account: Account) -> Session {
         let gitlab = gitlab(for: account)
         let session = Session(account, gitlab: gitlab ?? GitLab(account.instance, credential: nil), cache: cache, folder: folder, common: common)
@@ -298,7 +324,7 @@ public final class Workspace {
         Session.post(account.id, in: folder).remove()
         Session.grounds(account.id, in: folder).remove()
         Library(account: account.id, in: folder).removeAll()
-        for place in [folder, common?.folder].compactMap(\.self) { Question.shelf(account.id, in: place).remove() }
+        for place in [folder, common?.folder].compactMap(\.self) { Question.shelf(account.id, in: place).remove(); Sieve.shelf(account.id, in: place).remove() }
         if let common { Glimpses(in: common.folder).forget(account.id) }
         courier.forget(account.id)
         Finder.forget(account.id)
@@ -307,6 +333,14 @@ public final class Workspace {
         book.remove(account.id)
         save()
         if wasOpen { open(book.open) }
+    }
+
+    /// The person has changed something of themselves here.
+    public func renew(_ me: User, in session: Session) {
+        session.account.user = me
+        guard let i = book.accounts.firstIndex(where: { $0.id == session.id }) else { return }
+        book.accounts[i].user = me
+        save()
     }
 
     /// The person's name and picture, and what the server can do, may have changed since sign-in.
@@ -321,7 +355,7 @@ public final class Workspace {
             guard account != session.account, let i = book.accounts.firstIndex(where: { $0.id == account.id }) else { return }
             book.accounts[i] = account
             save()
-            if self.session === session, account.server != session.server { open(account) }
+            if self.session === session, account.server != session.server { open(account) } else { session.account = account }
         } catch Failure.signedOut { session.signedOut = true } catch {}
     }
 

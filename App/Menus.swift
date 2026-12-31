@@ -32,8 +32,8 @@ struct Menus: Commands {
             Button(T.menuBack) { helm?.router.back() }.keyboardShortcut("[").disabled(helm?.canGoBack != true)
             if let helm {
                 Divider()
-                ForEach(Array(helm.places.enumerated()), id: \.element) { i, place in
-                    let button = Button(place.title, systemImage: place.icon.symbol) { helm.show(place) }
+                ForEach(Array(helm.tabs.enumerated()), id: \.element) { i, spot in
+                    let button = Button(helm.title(spot), systemImage: (spot.place?.icon ?? .filter).symbol) { helm.tab = .spot(spot) }
                     if i < 9 { button.keyboardShortcut(KeyEquivalent(Character(String(i + 1)))) } else { button }
                 }
                 if !helm.session.visits.isEmpty {

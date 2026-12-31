@@ -17,5 +17,16 @@
   "notices.own": "Ponpoko card",
   "notices.followingAbout": "The iOS card keeps moving after you leave the app. The Ponpoko card shows every stage, but once you leave it waits for its Refresh button.",
   "notices.pushes": "Pushes from the server",
-  "notices.pushesAbout": "This GitLab has taken your device for its own pushes. Only two numbers go through Apple: the text is asked of the server on the device. Whether they are sent is up to its administrator, so the app keeps looking by itself too."
+  "notices.pushesAbout": "This GitLab has taken your device for its own pushes. Only two numbers go through Apple: the text is asked of the server on the device. Whether they are sent is up to its administrator, so the app keeps looking by itself too.",
+  "notices.main": "Failures on the default branch",
+  "notices.mainAbout": "GitLab makes no to-do of a pipeline that fails on the default branch. Ponpoko looks at your 20 most active projects itself.",
+  "quiet.title": "Quiet hours",
+  "quiet.about": "Notifications still come, but without a sound and without lighting the screen up. They wait in Notification Center.",
+  "quiet.from": "From",
+  "quiet.to": "To",
+  "quiet.weekends": "All weekend",
+  "quiet.passes": "Always let through",
+  "quiet.followed": "Pipelines you follow",
+  "focus.title": "Focus",
+  "focus.about": "In iOS Settings, Focus, choose a mode and add the Ponpoko filter with an account. While the mode is on, that account is open and only its notifications come through; afterwards the previous one comes back."
 }

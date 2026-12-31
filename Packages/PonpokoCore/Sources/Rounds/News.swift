@@ -40,7 +40,43 @@ public struct Memory: Codable, Sendable, Hashable {
     public var waiting: [UUID: Int] = [:]
     public var followed: [Followed] = []
     public var looked: Date?
+    /// By account and project: the last finished pipeline of the default branch.
+    public var mains: [UUID: [String: Int]]?
+    public var focus: Focus?
     public init() {}
+
+    /// An iPhone's Focus has a filter of ours: its account is open while it lasts, and the one there was before comes back.
+    public struct Focus: Codable, Sendable, Hashable {
+        public var account: UUID
+        public var back: UUID?
+    }
+
+    /// A Focus has begun with this account, or ended. Says which account to open, when another is.
+    public mutating func focused(on account: UUID?, open: UUID?) -> UUID? {
+        guard let account else {
+            defer { focus = nil }
+            // the person went to another account meanwhile: that was their own choice
+            guard let focus, focus.account == open, focus.back != open else { return nil }
+            return focus.back
+        }
+        focus = Focus(account: account, back: focus?.back ?? open)
+        return account == open ? nil : account
+    }
+
+    /// Failures on default branches nobody was told of. As with to-dos, the first look only learns.
+    public mutating func broken(_ all: [Pulse], of account: UUID) -> [Pulse] {
+        let known = mains?[account], new = Dictionary(all.map { ($0.project, $0.pipeline.id) }) { a, _ in a }
+        mains = (mains ?? [:]).merging([account: (known ?? [:]).merging(new) { max($0, $1) }]) { _, b in b }
+        guard let known else { return [] }
+        return all.filter { p in
+            guard p.pipeline.status == "failed" else { return false }
+            // a project nothing was known of: only what has failed since the last look
+            guard let last = known[p.project] else { return (p.pipeline.finishedAt ?? .distantPast) > (looked ?? .now) }
+            return p.pipeline.id > last
+        }
+    }
+    /// The person has been told of this one already, because they followed it.
+    public mutating func told(_ run: Followed) { if let last = mains?[run.account]?[run.project] { mains?[run.account]?[run.project] = max(last, run.pipeline) } }
 
     /// To-dos nobody was told of, the oldest first. The first look at an account only learns what there is.
     public mutating func fresh(_ todos: [Todo], of account: UUID) -> [Todo] {
@@ -56,6 +92,8 @@ public struct Memory: Codable, Sendable, Hashable {
     public mutating func forget(_ account: UUID) {
         newest[account] = nil
         waiting[account] = nil
+        mains?[account] = nil
+        if focus?.account == account || focus?.back == account { focus = nil }
         followed.removeAll { $0.account == account }
     }
 }
@@ -104,7 +142,23 @@ public struct News: Sendable, Hashable, Identifiable {
     }
 }
 
+public extension News {
+    /// A pipeline of the default branch has failed.
+    init(broken p: Pulse, of account: UUID, address: String, hidden: Bool) {
+        id = "main \(account.uuidString) \(p.pipeline.id)"
+        self.account = account
+        self.address = address
+        thread = hidden ? account.uuidString : p.project
+        title = hidden ? T.newsRunBad : T.newsMainBad(branch: p.pipeline.ref ?? "main")
+        subtitle = hidden ? "" : p.name
+        body = hidden ? "" : [p.pipeline.name, p.pipeline.user?.name].compactMap(\.self).joined(separator: " · ")
+    }
+}
+
 public extension Todo {
+    /// How quiet hours sort it.
+    var pass: Quiet.Pass? { switch kind { case .mentions: .mentions; case .reviews: .reviews; default: nil } }
+
     /// What happened, in the app's words.
     var phrase: String {
         switch actionName {
@@ -138,5 +192,12 @@ public extension News {
         content.sound = .default
         content.userInfo["account"] = account.uuidString
         content.userInfo["url"] = address
+        // a Focus with a filter of ours lets only its account be heard
+        content.filterCriteria = account.uuidString
     }
+}
+
+public extension UNMutableNotificationContent {
+    /// It lies in the list and lights nothing up.
+    func hush() { sound = nil; interruptionLevel = .passive }
 }

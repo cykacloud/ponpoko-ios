@@ -1,7 +1,10 @@
 "entity.account" = "Account";
+"entity.filter" = "Filter";
 "entity.project" = "Project";
 "entity.question" = "Query";
 "entity.section" = "Section";
+"focus.intent" = "Account";
+"focus.intent.about" = "Opens this account and lets only its notifications through.";
 "intent.done" = "Mark to-do as done";
 "intent.find" = "Search in the app";
 "intent.follow" = "Follow a pipeline";
@@ -34,6 +37,7 @@
 "section.search" = "Search";
 "setup.branch" = "Branch";
 "setup.days" = "Activity";
+"setup.filter" = "Filter";
 "setup.inbox" = "Inbox";
 "setup.mine" = "Mine";
 "setup.question" = "Query";

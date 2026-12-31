@@ -30,6 +30,11 @@ struct DaysSetup: WidgetConfigurationIntent {
     @Parameter(title: "entity.account") var account: AccountEntity?
 }
 
+struct SieveSetup: WidgetConfigurationIntent {
+    static let title: LocalizedStringResource = "setup.filter"
+    @Parameter(title: "entity.filter") var filter: SieveEntity?
+}
+
 struct QuestionSetup: WidgetConfigurationIntent {
     static let title: LocalizedStringResource = "setup.question"
     @Parameter(title: "entity.question") var question: QuestionEntity?

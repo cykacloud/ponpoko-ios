@@ -70,9 +70,11 @@ struct World: @unchecked Sendable {
     var next = 90000
     var tokenEnds = Date.now.addingTimeInterval(9 * 86400).formatted(.iso8601.year().month().day())
     let now: Date
+    var own: OwnThings
 
     init(_ raw: Map, now: Date) {
         self.now = now
+        own = OwnThings(now)
         all = Self.dated(raw, now) as! Map
         tags = firstTags()
         ahead = firstAhead()
@@ -113,14 +115,16 @@ struct World: @unchecked Sendable {
             return graph(body)
         }
         if let picture = design(at: parts.path) { return picture }
+        if parts.path.hasPrefix("/uploads/-/me/"), let me = own.avatar { return Answer(body: me) }
         guard let range = parts.percentEncodedPath.range(of: "/api/v4/") else { return .nothing }
         let path = parts.percentEncodedPath[range.upperBound...].split(separator: "/").map { String($0).removingPercentEncoding ?? String($0) }
         // a name that is there many times is a list of numbers
         let query = Dictionary((parts.queryItems ?? []).map { ($0.name, $0.value ?? "") }) { a, b in a + "," + b }
         let method = request.httpMethod ?? "GET"
         if let answer = instance(method, path, query, body) { return answer }
+        if let answer = own(method, path, body, request) { return answer }
         switch path.first {
-        case "user": return path.count > 1 ? json(["id": 15, "token": "glrt-" + String(repeating: "demo", count: 4)]) : json(person(me))
+        case "user": return path.count > 1 ? json(["id": 15, "token": "glrt-" + String(repeating: "demo", count: 4)]) : json(person(me).merging(["email": "sora@hoshi.example", "public_email": "", "commit_email": "sora@hoshi.example"]) { a, _ in a })
         case "runners": return runner(method, path, query, body)
         case "registry": return image(path)
         case "avatar": return json(["avatar_url": NSNull()])
@@ -131,6 +135,7 @@ struct World: @unchecked Sendable {
                          "expires_at": tokenEnds, "token": path.last == "rotate" ? "demo" : NSNull()] as Map)
         case "users":
             if path.count == 1 { return json(list("people").filter { (query["username"] == nil || $0["username"] as? String == query["username"]) && (query["search"] == nil || ($0["name"] as! String).lowercased().contains(query["search"]!.lowercased())) }) }
+            if path.count == 3, path[2] == "status" { return json(path[1] == "\(person(me)["id"]!)" ? own.mood : list("people").first { "\($0["id"]!)" == path[1] }?["status"] as? Map ?? ["emoji": "speech_balloon", "message": NSNull(), "availability": NSNull(), "clear_status_at": NSNull()]) }
             if path.count == 3, query["before"] != nil { return busy(query) }
             if path.count == 3 { return page(list("events").map { e in var e = e; e["author"] = list("people").first { "\($0["id"]!)" == path[1] }; return e }, query) }
             return list("people").first { "\($0["id"]!)" == path[1] }.map { json($0) } ?? .nothing
@@ -153,10 +158,9 @@ struct World: @unchecked Sendable {
         case "snippets": return snippet(method, nil, Array(path.dropFirst()), query, body)
         case "merge_requests":
             let mine = person(me)["id"] as! Int
-            return page(list("mrs").filter { m in
-                guard (m["state"] as? String) == query["state"] else { return false }
-                return query["reviewer_username"] != nil ? holds(m["reviewers"], mine) : query["scope"] == "created_by_me" ? ((m["author"] as? Map)?["id"] as? Int) == mine : holds(m["assignees"], mine)
-            }, query)
+            return page(sifted(list("mrs").filter { m in
+                query["reviewer_username"] == me ? holds(m["reviewers"], mine) : query["scope"] == "created_by_me" ? ((m["author"] as? Map)?["id"] as? Int) == mine : query["scope"] == "all" || holds(m["assignees"], mine)
+            }, query), query)
         case "issues":
             let mine = person(me)["id"] as! Int
             return page(sifted(list("issues").filter { i in query["scope"] == "created_by_me" ? ((i["author"] as? Map)?["id"] as? Int) == mine : query["scope"] == "all" || holds(i["assignees"], mine) }, query), query)
@@ -459,11 +463,34 @@ struct World: @unchecked Sendable {
             let path = variables["path"] as? String ?? "", state = variables["state"] as? String, word = (variables["search"] as? String)?.lowercased()
             let own = mrs.filter { (($0["references"] as! Map)["full"] as! String).hasPrefix(path + "!") && (state == nil || $0["state"] as? String == state) && (word == nil || ($0["title"] as! String).lowercased().contains(word!)) }
             return json(["data": ["project": ["mergeRequests": ["nodes": own.map(row), "pageInfo": ["hasNextPage": false, "endCursor": NSNull()]]]]])
+        // rows of a list by their numbers, project by project
+        case "Rows":
+            var out: Map = [:]
+            for i in 0... {
+                guard let path = variables["p\(i)"] as? String, let numbers = variables["n\(i)"] as? [String] else { break }
+                out["r\(i)"] = ["mergeRequests": ["nodes": numbers.compactMap { n in mrs.first { ($0["references"] as! Map)["full"] as! String == "\(path)!\(n)" } }.map(row)]]
+            }
+            return json(["data": out])
         case "Pulses":
             let flows = list("flows")
             return json(["data": ["projects": ["nodes": list("projects").map { p -> Map in
                 let path = p["path_with_namespace"] as! String
                 return ["fullPath": path, "name": p["name"]!, "avatarUrl": NSNull(), "pipelines": ["nodes": flows.filter { $0["project"] as? String == path }.sorted { $0["created_at"] as! String > $1["created_at"] as! String }.prefix(1).map(run)]]
+            }]]])
+        case "Owners":
+            // the stars are Juno's and Sora's, the rest is anybody's of the group
+            let text = "* @hoshi\n*.md @ines\n\n[Sky] @juno @sora\n/Sources/Sky/\n\n[Tests] @taro\n/Tests/\n"
+            let blobs: [Map] = variables["path"] as? String == "hoshi/planetarium" ? [["path": ".gitlab/CODEOWNERS", "rawBlob": text]] : []
+            return json(["data": ["project": ["repository": ["blobs": ["nodes": blobs]]]]])
+        case "Names":
+            let ids = variables["ids"] as? [String] ?? []
+            return json(["data": ["projects": ["nodes": list("projects").filter { p in ids.contains("gid://gitlab/Project/\(p["id"]!)") }.map { ["id": "gid://gitlab/Project/\($0["id"]!)", "fullPath": $0["path_with_namespace"]!] }]]])
+        case "Mains":
+            let flows = list("flows")
+            return json(["data": ["projects": ["nodes": list("projects").map { p -> Map in
+                let path = p["path_with_namespace"] as! String
+                return ["fullPath": path, "name": p["name"]!, "avatarUrl": NSNull(), "repository": ["rootRef": p["default_branch"] ?? "main"],
+                        "pipelines": ["nodes": flows.filter { $0["project"] as? String == path }.sorted { $0["created_at"] as! String > $1["created_at"] as! String }.map(run)]]
             }]]])
         case "Flow":
             let id = (variables["id"] as? String)?.split(separator: "/").last.map(String.init)

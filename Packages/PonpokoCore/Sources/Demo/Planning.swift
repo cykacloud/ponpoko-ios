@@ -24,6 +24,11 @@ extension World {
                 let own = m["iteration"] as? Map
                 if turn == "None" ? own != nil : turn == "Any" ? own == nil : turn == "Current" ? own?["state"] as? String != "current" : "\(own?["id"] ?? 0)" != turn { return false }
             }
+            let readers = (m["reviewers"] as? [Map] ?? []).compactMap { $0["username"] as? String }
+            if let name = query["reviewer_username"], !readers.contains(name) { return false }
+            if let any = query["reviewer_id"], readers.isEmpty != (any == "None") { return false }
+            if let wip = query["wip"], m["draft"] as? Bool != (wip == "yes") { return false }
+            if let branch = query["target_branch"], m["target_branch"] as? String != branch { return false }
             if query["confidential"] == "true", m["confidential"] as? Bool != true { return false }
             return Set(labels).isSubset(of: words(m, "labels"))
         }

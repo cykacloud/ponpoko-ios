@@ -13,6 +13,8 @@ public extension Place {
         case let .owner(name), let .user(name): instance.url.appending(path: name)
         case let .group(path): instance.url.appending(path: "groups/" + path)
         case let .mergeRequest(p, iid): page(p, "-/merge_requests/\(iid)")
+        // the web shows them on the page itself
+        case let .mergeRequestPart(p, iid, .owners): page(p, "-/merge_requests/\(iid)")
         case let .mergeRequestPart(p, iid, part): page(p, "-/merge_requests/\(iid)/\(part.rawValue)")
         case let .mergeRequests(p): page(p, "-/merge_requests")
         case let .issue(p, iid): page(p, "-/issues/\(iid)")
@@ -59,8 +61,9 @@ public extension Place {
         case let .analytics(s): page(s, s.isGroup ? "-/analytics/dashboards" : "-/pipelines/charts")
         case let .admin(part): instance.page(.instance, part?.address ?? "")
         case let .account(name): instance.page(.instance, "users/" + name)
+        case let .own(part): instance.url.appending(path: part.address)
         // the web counts pipelines over the whole server, and this place holds a project's own number
-        case .duo, .findings, .taken: nil
+        case .duo, .digest, .findings, .taken: nil
         }
     }
 
@@ -78,7 +81,7 @@ public extension Place {
         case let .group(g), let .groupIssues(g), let .groupMergeRequests(g), let .epics(g), let .epic(g, _): .group(g)
         case let .board(s, _), let .milestones(s), let .milestone(s, _), let .iterations(s), let .iteration(s, _), let .wiki(s, _), let .packages(s), let .images(s), let .members(s), let .manage(s, _), let .hook(s, _), let .runner(s, _), let .vulnerabilities(s), let .dependencies(s), let .analytics(s): s
         case .admin, .account: .instance
-        case .owner, .user, .duo: nil
+        case .owner, .user, .own, .digest, .duo: nil
         }
     }
 }

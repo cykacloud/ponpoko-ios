@@ -37,7 +37,7 @@ struct PonpokoApp: App {
         .onChange(of: phase) {
             Latch.shared.turned(phase)
             if phase == .active { Task { await Speech.shared.freshen() }; Task { [work] in await work.courier.readPermission(); await Push.shared.settle(work) } }
-            if phase == .background { let work = work; Task { await work.leaveBehind() } }
+            if phase == .background { let work = work; work.settleFocus(); Task { await work.leaveBehind() } }
         }
         .backgroundTask(.appRefresh(Courier.look)) { @MainActor in
             let work = Workspace.shared

@@ -7,12 +7,12 @@ import Texts
 import Vault
 
 /// Somewhere a way can lead.
-public enum Stop: Hashable { case place(Place), section(Preferences.Place), question(Question) }
+public enum Stop: Hashable { case place(Place), section(Preferences.Place), question(Question), filter(Sieve) }
 
 /// A page of the settings. They are opened by value: a link that holds its own view breaks the way when a page under it
 /// opens a person or a project.
 public enum SettingsPage: Hashable {
-    case account, appearance, home, questions, tabs, swipes, code, behaviour, language, thoughts, notices, outside, storage, news, about, licences, licence(String)
+    case account, appearance, home, filters, questions, tabs, swipes, code, behaviour, language, thoughts, notices, outside, storage, news, about, licences, licence(String)
 }
 
 /// The way through one tab. Features know places, never each other's screens.
@@ -36,11 +36,12 @@ public final class Router {
     public func open(_ place: Place) { go(.place(place)) }
     public func open(_ section: Preferences.Place) { go(.section(section)) }
     public func open(_ question: Question) { go(.question(question)) }
+    public func open(_ sieve: Sieve) { go(.filter(sieve)) }
 
     private func go(_ stop: Stop) {
         if let beside { beside.path = NavigationPath(); beside.chosen = stop } else if isWide, chosen == nil { chosen = stop } else { if path.isEmpty { first = stop }; push(stop) }
     }
-    fileprivate func push(_ stop: Stop) { switch stop { case let .place(p): path.append(p); case let .section(s): path.append(s); case let .question(q): path.append(q) } }
+    fileprivate func push(_ stop: Stop) { switch stop { case let .place(p): path.append(p); case let .section(s): path.append(s); case let .question(q): path.append(q); case let .filter(f): path.append(f) } }
 
     /// One screen back, or away from what was chosen.
     public func back() { if !path.isEmpty { path.removeLast() } else { chosen = nil } }
@@ -77,8 +78,9 @@ public struct Destinations {
     var place: (Place) -> AnyView
     var section: (Preferences.Place) -> AnyView
     var question: (Question) -> AnyView
+    var filter: (Sieve) -> AnyView
     var settings: (SettingsPage) -> AnyView
-    public init(place: @escaping (Place) -> AnyView, section: @escaping (Preferences.Place) -> AnyView, question: @escaping (Question) -> AnyView, settings: @escaping (SettingsPage) -> AnyView) { self.place = place; self.section = section; self.question = question; self.settings = settings }
+    public init(place: @escaping (Place) -> AnyView, section: @escaping (Preferences.Place) -> AnyView, question: @escaping (Question) -> AnyView, filter: @escaping (Sieve) -> AnyView, settings: @escaping (SettingsPage) -> AnyView) { self.place = place; self.section = section; self.question = question; self.filter = filter; self.settings = settings }
 }
 
 public extension EnvironmentValues {
@@ -96,13 +98,14 @@ public struct Way<Root: View>: View {
     @Environment(\.horizontalSizeClass) private var width
     @Environment(\.dynamicTypeSize) private var type
     @Bindable var router: Router
-    var list: Preferences.Place?
+    /// The sign of the list, when it is one whose rows are pages.
+    var list: Icon?
     /// How wide the window is, in steps that matter: with very large letters both need more.
     @State private var room = 1000
     private var fits: Bool { room >= (type.isAccessibilitySize ? 1000 : 700) }
     var root: Root
 
-    public init(_ router: Router, list: Preferences.Place? = nil, @ViewBuilder root: () -> Root) { self.router = router; self.list = list; self.root = root() }
+    public init(_ router: Router, list: Icon? = nil, @ViewBuilder root: () -> Root) { self.router = router; self.list = list; self.root = root() }
 
     public var body: some View {
         // two plain columns: the system's split view puts the list on a card of its own, under an empty strip as tall as the tab bar
@@ -153,6 +156,7 @@ private struct Steps<Root: View>: View {
                 }
                 .navigationDestination(for: Preferences.Place.self) { destinations?.section($0).environment(\.pushed, true) }
                 .navigationDestination(for: Question.self) { destinations?.question($0) }
+                .navigationDestination(for: Sieve.self) { destinations?.filter($0).environment(\.pushed, true) }
                 // not by the settings themselves: a way that begins on one of their pages would look for it before they are drawn
                 .navigationDestination(for: SettingsPage.self) { destinations?.settings($0) }
         }
@@ -167,14 +171,15 @@ private struct Steps<Root: View>: View {
 private struct Beside: View {
     @Environment(\.destinations) private var destinations
     var router: Router
-    var list: Preferences.Place
+    var list: Icon
     var body: some View {
         ZStack {
             switch router.chosen {
             case let .place(p): destinations?.place(p).modifier(Standing(router: router, place: p))
             case let .section(s): destinations?.section(s).environment(\.pushed, true)
             case let .question(q): destinations?.question(q)
-            case nil: Blank(list.icon, T.commonChoose).frame(maxWidth: .infinity, maxHeight: .infinity).background { Backdrop() }
+            case let .filter(f): destinations?.filter(f).environment(\.pushed, true)
+            case nil: Blank(list, T.commonChoose).frame(maxWidth: .infinity, maxHeight: .infinity).background { Backdrop() }
             }
         }
         .id(router.chosen)

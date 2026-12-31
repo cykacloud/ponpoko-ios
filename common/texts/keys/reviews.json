@@ -307,5 +307,35 @@
   },
   "mr.reviewLater": {
     "about": "Said after a review was finished without a connection"
+  },
+  "owners.title": {
+    "about": "A page and a row of a merge request: people named in the CODEOWNERS file"
+  },
+  "owners.done": {
+    "about": "In that row: everybody needed has approved"
+  },
+  "owners.left": {
+    "about": "In that row: how many approvals of owners are missing"
+  },
+  "owners.section": {
+    "about": "Heading for owners that stand under no heading in the file"
+  },
+  "owners.optional": {
+    "about": "A mark: this approval is not required"
+  },
+  "owners.need": {
+    "about": "How many of the owners have to approve. {done} and {all} are numbers"
+  },
+  "owners.files": {
+    "about": "A row that opens the list of files these people own"
+  },
+  "owners.about": {
+    "about": "Under the list. {branch} is the target branch"
+  },
+  "owners.none": {
+    "about": "When the file names nobody for these changes"
+  },
+  "owners.role": {
+    "about": "An owner that is a role and not a person. {name} is a role in the project"
   }
 }

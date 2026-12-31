@@ -28,13 +28,16 @@ struct NoticeSettings: View {
                 }
             } footer: { Text(T.noticesAbout) }
             if on {
-                Part(T.noticesKinds) {
+                Part(T.noticesKinds, footer: T.noticesMainAbout) {
                     kind(.mentions, T.noticesMentions, .at, .orange)
                     kind(.reviews, T.noticesReviews, .eye, .indigo)
                     kind(.assigned, T.noticesAssigned, .userFilled, .green)
                     kind(.builds, T.noticesBuilds, .x, .red)
+                    Toggle(isOn: $work.preferences.watchesMain) { TileLabel(T.noticesMain, .gitBranch, .pink) }
                     kind(.other, T.noticesOther, .bell, .gray)
                 }
+                QuietHours(quiet: $work.preferences.quiet, watchesMain: work.preferences.watchesMain)
+                Section { TileLabel(T.focusTitle, .focus, .indigo, value: courier.memory.focus.flatMap { f in work.book.accounts.first { $0.id == f.account }?.user.name }) } footer: { Text(T.focusAbout) }
                 Section {
                     Toggle(isOn: $work.preferences.badge) { TileLabel(T.noticesBadge, .badge, .red) }
                     ValueRow(T.noticesLooked, courier.memory.looked.map { Ago.words($0) } ?? T.noticesNever)
@@ -78,6 +81,41 @@ struct NoticeSettings: View {
     }
 }
 
+/// When notifications make no sound, and which of them do all the same.
+private struct QuietHours: View {
+    @Binding var quiet: Quiet
+    var watchesMain: Bool
+
+    var body: some View {
+        Section {
+            Toggle(isOn: $quiet.on.animation()) { TileLabel(T.quietTitle, .moon, .indigo) }
+            if quiet.on {
+                time(T.quietFrom, $quiet.from)
+                time(T.quietTo, $quiet.to)
+                Toggle(T.quietWeekends, isOn: $quiet.weekends)
+            }
+        } footer: { Text(T.quietAbout) }
+        if quiet.on {
+            Part(T.quietPasses) {
+                pass(.reviews, T.noticesReviews)
+                pass(.mentions, T.noticesMentions)
+                if watchesMain { pass(.main, T.noticesMain) }
+                pass(.followed, T.quietFollowed)
+            }
+        }
+    }
+
+    private func time(_ title: String, _ minutes: Binding<Int>) -> some View {
+        DatePicker(title, selection: Binding { Calendar.current.date(bySettingHour: minutes.wrappedValue / 60, minute: minutes.wrappedValue % 60, second: 0, of: .now) ?? .now } set: {
+            let c = Calendar.current.dateComponents([.hour, .minute], from: $0)
+            minutes.wrappedValue = (c.hour ?? 0) * 60 + (c.minute ?? 0)
+        }, displayedComponents: .hourAndMinute).environment(\.locale, T.locale)
+    }
+    private func pass(_ pass: Quiet.Pass, _ title: String) -> some View {
+        Toggle(title, isOn: Binding { quiet.passes.contains(pass) } set: { on in if on { quiet.passes.append(pass) } else { quiet.passes.removeAll { $0 == pass } } })
+    }
+}
+
 /// The widgets as they will stand on the home screen, with what is true now.
 struct OutsideSettings: View {
     @Environment(Workspace.self) private var work
@@ -87,6 +125,7 @@ struct OutsideSettings: View {
     @State private var run: Run??
     @State private var days: Days?
     @State private var found: Found?
+    @State private var caught: Found?
 
     var body: some View {
         @Bindable var work = work
@@ -102,6 +141,7 @@ struct OutsideSettings: View {
                     }
                     card(.systemMedium, run) { RunGlance($0, now: .now) }
                     card(.systemMedium, days) { DaysGlance($0, now: .now) }
+                    if let sieve = session.sieves.first { card(.systemMedium, caught) { AnswerGlance(sieve.name, filter: sieve.id, $0) } }
                     if let question = session.questions.first { card(.systemMedium, found) { AnswerGlance(question.name, id: question.id, $0) } }
                 }
                 .frame(maxWidth: .infinity)
@@ -129,6 +169,7 @@ struct OutsideSettings: View {
         reviews = await b
         run = await c
         days = await d
+        if let sieve = session.sieves.first { caught = try? await gitlab.caught(by: sieve, me: session.me.username).found }
         if let question { found = try? await gitlab.get(Calls.glql(question.glql.block)) }
     }
 

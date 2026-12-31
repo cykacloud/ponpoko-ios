@@ -37,5 +37,8 @@
   },
   "news.more": {
     "about": "Several to-dos more than notifications were shown for"
+  },
+  "news.mainBad": {
+    "about": "Title of a notification. {branch} is the default branch, usually main"
   }
 }

@@ -127,5 +127,17 @@
   },
   "param.project.ask": {
     "about": "Siri asks for the project"
+  },
+  "entity.filter": {
+    "about": "What a widget is set up with: a filter saved in the app"
+  },
+  "setup.filter": {
+    "about": "Settings of the widget with a saved filter"
+  },
+  "focus.intent": {
+    "about": "Name of the app's filter in iOS Settings, Focus"
+  },
+  "focus.intent.about": {
+    "about": "What the filter does, in iOS Settings, Focus"
   }
 }

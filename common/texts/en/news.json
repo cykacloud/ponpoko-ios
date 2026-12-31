@@ -14,5 +14,6 @@
   "news.more": {
     "one": "{count} more in the inbox",
     "other": "{count} more in the inbox"
-  }
+  },
+  "news.mainBad": "Pipeline on {branch} failed"
 }

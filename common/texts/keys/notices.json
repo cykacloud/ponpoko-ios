@@ -55,5 +55,38 @@
   },
   "notices.pushesAbout": {
     "about": "Under that section"
+  },
+  "notices.main": {
+    "about": "Which notifications come: a failed pipeline of the default branch of the person's projects"
+  },
+  "notices.mainAbout": {
+    "about": "Under the kinds of notifications"
+  },
+  "quiet.title": {
+    "about": "A switch: hours in which notifications make no sound"
+  },
+  "quiet.about": {
+    "about": "Under the switch"
+  },
+  "quiet.from": {
+    "about": "Quiet hours begin at"
+  },
+  "quiet.to": {
+    "about": "Quiet hours end at"
+  },
+  "quiet.weekends": {
+    "about": "A switch: quiet all day on Saturday and Sunday"
+  },
+  "quiet.passes": {
+    "about": "Heading over switches: what makes a sound even in quiet hours"
+  },
+  "quiet.followed": {
+    "about": "What makes a sound even in quiet hours"
+  },
+  "focus.title": {
+    "about": "iOS has Focus modes (Work, Sleep…); this is about the app's filter in them"
+  },
+  "focus.about": {
+    "about": "What the filter does and where to find it. “Settings”, “Focus” and “Focus Filters” are named as in iOS"
   }
 }

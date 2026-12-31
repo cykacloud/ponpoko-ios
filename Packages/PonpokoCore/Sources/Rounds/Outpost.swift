@@ -29,6 +29,7 @@ public struct Outpost: Sendable {
     }
 
     public func questions(of account: UUID) -> [Question] { Question.shelf(account, in: common.folder).read() ?? [] }
+    public func sieves(of account: UUID) -> [Sieve] { Sieve.shelf(account, in: common.folder).read() ?? [] }
 
     /// Asks, and falls back on what was kept. The demo has only what the app has left for it.
     public func look<V: Codable & Sendable>(_ part: Glimpses.Part, _ account: Account, _ ask: @Sendable (GitLab) async throws -> V) async -> (value: V?, at: Date?, failure: Failure?) {
@@ -46,6 +47,7 @@ public enum Door: Hashable, Sendable {
     case search
     case newIssue
     case question(UUID, account: UUID?)
+    case filter(UUID, account: UUID?)
 
     /// The name of the app's windows; one of them may be opened at a door.
     public static let window = "main"
@@ -67,6 +69,7 @@ public enum Door: Hashable, Sendable {
         case .search: with("search", [:])
         case .newIssue: with("new-issue", [:])
         case let .question(id, account): with("question", ["id": id.uuidString, "account": account?.uuidString])
+        case let .filter(id, account): with("filter", ["id": id.uuidString, "account": account?.uuidString])
         }
     }
 
@@ -80,6 +83,7 @@ public enum Door: Hashable, Sendable {
         case "search": self = .search
         case "new-issue": self = .newIssue
         case "question": guard let id = value("id").flatMap(UUID.init) else { return nil }; self = .question(id, account: account)
+        case "filter": guard let id = value("id").flatMap(UUID.init) else { return nil }; self = .filter(id, account: account)
         default: return nil
         }
     }

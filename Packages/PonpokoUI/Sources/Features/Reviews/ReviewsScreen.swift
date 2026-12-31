@@ -51,46 +51,45 @@ public struct SpaceReviewsScreen: View {
     @Environment(Session.self) private var session
     var space: Space
     @State private var pages = Pages<Brief>()
-    @State private var state = "opened"
+    @State private var filter = IssueFilter()
     @State private var search = ""
-    @State private var asked = ""
     @State private var writing = false
     @State private var picks = Picks()
 
     public init(_ space: Space) { self.space = space }
 
-    private struct Key: Hashable { var state: String; var search: String; var changes: Int }
+    private struct Key: Hashable { var filter: IssueFilter; var changes: Int }
+    /// Nothing but a state: the server has a quicker answer to that.
+    private var plain: Bool { filter == IssueFilter(state: filter.state) }
 
     public var body: some View {
         Feed(picks) {
             OldNote(from: pages.from, failure: pages.failure)
             ForEach(pages.items) { BriefRow($0, showsProject: space.isGroup).pick($0.thing.id, picks) }
-            ListEnd(pages, retry: load) { Blank(.gitPullRequest, asked.isEmpty ? T.reviewsEmptyProject : T.searchNothing) }
+            ListEnd(pages, retry: load) { Blank(.gitPullRequest, plain ? T.reviewsEmptyProject : T.searchNothing) }
         }
         .refreshable { await load() }
-        .finds($search, T.reviewsSearch)
-        .topBar { Segments($state, [("opened", T.reviewsOpen), ("merged", T.reviewsMerged), ("closed", T.reviewsClosed), ("all", T.commonAll)]) }
+        .looks(for: $search, prompt: T.reviewsSearch, $filter.search)
+        .topBar { Segments($filter.state, [("opened", T.reviewsOpen), ("merged", T.reviewsMerged), ("closed", T.reviewsClosed), ("all", T.commonAll)]) }
         .screen(picks.title(T.reviewsTitle))
         .toolbar {
-            if !picks.on, session.canWrite {
-                if !pages.items.isEmpty { ToolbarItem { SelectButton(picks) } }
-                if !space.isGroup { ToolbarItem { Button { writing = true } label: { Image(icon: .plus) }.accessibilityLabel(T.mrNew) } }
+            if !picks.on {
+                if session.canWrite, !pages.items.isEmpty { ToolbarItem { SelectButton(picks) } }
+                ToolbarItem { FilterButton($filter, in: space, of: .mergeRequest) }
+                if session.canWrite, !space.isGroup { ToolbarItem { Button { writing = true } label: { Image(icon: .plus) }.accessibilityLabel(T.mrNew) } }
             }
         }
         .picks(picks, of: pages.items.map(\.thing), in: session)
         .sheet(isPresented: $writing) { if let project = space.project { NewMergeRequest(project) } }
-        .task(id: search) { if (try? await Task.sleep(for: .milliseconds(search.isEmpty ? 0 : 350))) != nil { asked = search } }
-        .task(id: Key(state: state, search: asked, changes: session.changes)) { pages.clear(); await load() }
+        .task(id: Key(filter: filter, changes: session.changes)) { pages.clear(); await load() }
     }
 
     private func load() async {
-        let (state, asked, session, space) = (state, asked, session, space)
-        await pages.load(asked.isEmpty ? Asked.reviews(space, state) : nil, session) { gitlab, after in
-            if let project = space.project { return try await gitlab.mergeRequests(in: session.path(of: project), state: state, search: asked.isEmpty ? nil : asked, after: after) }
-            if asked.isEmpty { return try await gitlab.mergeRequests(group: space.raw, state: state, after: after) }
-            // a group's list in GraphQL can't look for words
-            let page = try await gitlab.page(Calls.mergeRequests(in: space, state: state, search: asked), Int(after ?? "1") ?? 1)
-            return Slice(page.items.map(Brief.init), next: page.next.map(String.init))
+        let (filter, plain, session, space) = (filter, plain, session, space)
+        await pages.load(plain ? Asked.reviews(space, filter.state) : nil, session) { gitlab, after in
+            guard plain else { return try await gitlab.briefs(Calls.mergeRequests(in: space, filter), after: after) }
+            if let project = space.project { return try await gitlab.mergeRequests(in: session.path(of: project), state: filter.state, after: after) }
+            return try await gitlab.mergeRequests(group: space.raw, state: filter.state, after: after)
         }
     }
 }

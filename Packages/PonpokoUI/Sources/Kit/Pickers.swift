@@ -73,7 +73,8 @@ public struct Tick: View {
 public struct LabelsPicker: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(Session.self) private var session
-    var space: Space
+    var about: String?
+    var ask: (GitLab) async throws -> [GitLabAPI.Label]
     var done: ([String]) async -> Bool
     @State private var chosen: [String]
     @State private var found: [GitLabAPI.Label]?
@@ -81,7 +82,9 @@ public struct LabelsPicker: View {
     @State private var busy = false
 
     public init(project: ProjectID, chosen: [String], done: @escaping ([String]) async -> Bool) { self.init(in: .project(project), chosen: chosen, done: done) }
-    public init(in space: Space, chosen: [String], done: @escaping ([String]) async -> Bool) { self.space = space; self.done = done; _chosen = State(initialValue: chosen) }
+    public init(in space: Space, chosen: [String], done: @escaping ([String]) async -> Bool) { self.init(chosen: chosen, ask: { try await $0.all(Calls.labels(in: space)) }, done: done) }
+    /// Labels from somewhere else than one project or group; `about` says from where.
+    public init(chosen: [String], about: String? = nil, ask: @escaping (GitLab) async throws -> [GitLabAPI.Label], done: @escaping ([String]) async -> Bool) { self.about = about; self.ask = ask; self.done = done; _chosen = State(initialValue: chosen) }
 
     public var body: some View {
         NavigationStack {
@@ -89,13 +92,15 @@ public struct LabelsPicker: View {
                 if let found {
                     let shown = found.filter { search.isEmpty || $0.name.localizedCaseInsensitiveContains(search) }
                     if shown.isEmpty { Blank(.tag, T.searchNothing) }
-                    ForEach(shown, id: \.name) { l in
-                        let on = chosen.contains(l.name)
-                        Button { toggle(l.name) } label: {
-                            HStack(spacing: 12) { Circle().fill(Color(css: l.color) ?? .gray).frame(width: 14, height: 14); Text(l.name); Spacer(); Tick(on) }.contentShape(.rect)
+                    Section {
+                        ForEach(shown, id: \.name) { l in
+                            let on = chosen.contains(l.name)
+                            Button { toggle(l.name) } label: {
+                                HStack(spacing: 12) { Circle().fill(Color(css: l.color) ?? .gray).frame(width: 14, height: 14); Text(l.name); Spacer(); Tick(on) }.contentShape(.rect)
+                            }
+                            .foregroundStyle(.primary).accessibilityElement(children: .combine).accessibilityAddTraits(on ? .isSelected : [])
                         }
-                        .foregroundStyle(.primary).accessibilityElement(children: .combine).accessibilityAddTraits(on ? .isSelected : [])
-                    }
+                    } footer: { if let about, !shown.isEmpty { Text(about) } }
                 } else { Skeleton() }
             }
             .finds($search)
@@ -104,7 +109,11 @@ public struct LabelsPicker: View {
                 ToolbarItem(placement: .cancellationAction) { CloseButton() }
                 ToolbarItem(placement: .confirmationAction) { ConfirmButton(T.commonDone, busy: busy) { busy = true; Task { if await done(chosen) { dismiss() }; busy = false } } }
             }
-            .task { found = (try? await session.gitlab.all(Calls.labels(in: space))) ?? [] }
+            .task {
+                // a label that is chosen and isn't among them is still there to be taken off
+                let all = (try? await ask(session.gitlab)) ?? []
+                found = chosen.filter { c in !all.contains { $0.name == c } }.map { GitLabAPI.Label(name: $0, color: "#8E8A9A") } + all
+            }
         }
         .presentationDetents([.medium, .large])
     }
@@ -126,13 +135,16 @@ public struct BranchPicker: View {
     var project: ProjectID
     var chosen: String?
     var withTags: Bool
+    /// There where a list is narrowed: any branch will do.
+    var any: (() -> Void)?
     var choose: (String) -> Void
     @State private var branches = Pages<Branch>()
     @State private var tags = Pages<Tag>()
     @State private var search = ""
     @State private var showsTags = false
 
-    public init(_ title: String = T.projectBranches, project: ProjectID, chosen: String?, withTags: Bool = false, choose: @escaping (String) -> Void) {
+    public init(_ title: String = T.projectBranches, project: ProjectID, chosen: String?, withTags: Bool = false, any: (() -> Void)? = nil, choose: @escaping (String) -> Void) {
+        self.any = any
         self.title = title
         self.project = project
         self.chosen = chosen
@@ -149,6 +161,7 @@ public struct BranchPicker: View {
                     ForEach(tags.items) { row($0.name) }
                     ListEnd(tags, retry: load) { Blank(.tag, T.searchNothing) }
                 } else {
+                    if let any, search.isEmpty { Section { Button { any(); dismiss() } label: { HStack { Label(T.commonAny, .circleDashed); Spacer(); if chosen == nil { Image(icon: .check).fontWeight(.semibold).foregroundStyle(Theme.accent) } }.contentShape(.rect) }.foregroundStyle(.primary) } }
                     ForEach(branches.items) { row($0.name) }
                     ListEnd(branches, retry: load) { Blank(.gitBranch, T.searchNothing) }
                 }
@@ -273,19 +286,24 @@ public struct GroupPicker: View {
 }
 
 public struct MilestonePicker: View {
-    var space: Space
+    var ask: (GitLab, String?, Int) async throws -> Page<Milestone>
+    var about: String?
     var chosen: String?
     var extras: [Choosing<Milestone, AnyView>.Extra]
     var choose: (Milestone?) async -> Bool
     /// `extras` are there where a list is narrowed: any milestone, none.
     public init(in space: Space, chosen: String?, extras: [Choosing<Milestone, AnyView>.Extra]? = nil, choose: @escaping (Milestone?) async -> Bool) {
-        self.space = space
+        self.init(chosen: chosen, extras: extras ?? [.init(T.milestoneNone, .x, chosen: chosen == nil) { await choose(nil) }], ask: { try await $0.page(Calls.milestones(in: space, search: $1), $2) }, choose: choose)
+    }
+    public init(chosen: String?, about: String? = nil, extras: [Choosing<Milestone, AnyView>.Extra], ask: @escaping (GitLab, String?, Int) async throws -> Page<Milestone>, choose: @escaping (Milestone?) async -> Bool) {
         self.chosen = chosen
+        self.about = about
+        self.extras = extras
+        self.ask = ask
         self.choose = choose
-        self.extras = extras ?? [.init(T.milestoneNone, .x, chosen: chosen == nil) { await choose(nil) }]
     }
     public var body: some View {
-        Choosing(T.mrMilestone, extras: extras, isChosen: { $0.title == chosen }) { gitlab, word, n in try await gitlab.page(Calls.milestones(in: space, search: word), n) } choose: { await choose($0) } row: { m in
+        Choosing(T.mrMilestone, extras: extras, about: about, isChosen: { $0.title == chosen }, ask: ask) { await choose($0) } row: { m in
             AnyView(NamedRow(m.title, Day.span(m.startDate, m.dueDate) ?? "") { IconView(.flag, size: 24).foregroundStyle(.secondary) })
         }
     }

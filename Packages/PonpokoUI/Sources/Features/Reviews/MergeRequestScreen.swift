@@ -28,6 +28,7 @@ public struct MergeRequestScreen: View {
                     case .commits: CommitsPage(review: review)
                     case .pipelines: PipelinesPage(review: review, whole: whole)
                     case .conflicts: ConflictsScreen(review: review)
+                    case .owners: OwnersPage(review: review)
                     }
                 }
                 .sheet(item: $sheet) { SheetView(sheet: $0, review: review) }
@@ -107,7 +108,11 @@ private struct MergeRequestPage: View {
         .onChange(of: review.unsent.count) { was, now in if now < was { Task { await review.load() } } }
         .refreshable { await review.load() }
         .task(id: mr.sha) { await review.loadFiles(); await review.loadCommits() }
+        // after the files, and anew when somebody has approved
+        .task(id: Owned(sha: mr.sha, files: review.files.value?.count, approved: (review.approvals?.approvedBy ?? []).map(\.user.id))) { if mr.state == "opened" { await review.loadOwners() } }
     }
+
+    private struct Owned: Hashable { var sha: String?; var files: Int?; var approved: [Int] }
 
     private func stats(_ files: [DiffFile]) -> some View {
         HStack(spacing: 8) { Text(String(files.count)); if let painted = review.painted { Changes(painted.map(\.diff.added).reduce(0, +), painted.map(\.diff.removed).reduce(0, +)) } }

@@ -77,6 +77,7 @@ public final class Courier {
             for account in work.book.accounts where !account.demo {
                 guard let gitlab = work.gitlab(for: account), let waiting = try? await gitlab.waiting() else { continue }
                 await tell(waiting, account, work)
+                if work.preferences.watchesMain, let mains = try? await gitlab.mains() { await tell(mains, account, work) }
             }
         }
         change { $0.looked = .now }
@@ -91,8 +92,36 @@ public final class Courier {
         let ids = waiting.todos.map(\.id).sorted()
         change { $0.newest[session.id] = ids.dropLast(2).last ?? 0 }
         await tell(waiting, session.account, work)
+        if work.preferences.watchesMain, let mains = try? await session.gitlab.mains() {
+            change { $0.mains = [session.id: Dictionary(mains.map { ($0.project, 0) }) { a, _ in a }] }
+            await tell(mains, session.account, work)
+        }
     }
     #endif
+
+    private func tell(_ mains: [Pulse], _ account: Account, _ work: Workspace) async {
+        var broken: [Pulse] = []
+        change { broken = $0.broken(mains, of: account.id) }
+        for p in broken.prefix(5) {
+            let project = ProjectID(path: p.project), content = UNMutableNotificationContent()
+            let news = News(broken: p, of: account.id, address: account.instance.page(project, "-/pipelines/\(p.pipeline.id)").absoluteString, hidden: work.preferences.hides)
+            news.fill(content)
+            content.userInfo["project"] = p.project
+            content.userInfo["pipeline"] = p.pipeline.id
+            content.categoryIdentifier = "failed"
+            if work.preferences.quiet.hushes(.main) { content.hush() }
+            try? await center.add(UNNotificationRequest(identifier: news.id, content: content, trigger: nil))
+        }
+    }
+
+    // MARK: a Focus of the system
+
+    /// The account to open now that a Focus has begun or ended, when it isn't open already.
+    func focused(on account: UUID?, open: UUID?) -> UUID? {
+        var next: UUID?
+        change { next = $0.focused(on: account, open: open) }
+        return next
+    }
 
     func tell(_ waiting: Waiting, _ account: Account, _ work: Workspace) async {
         var fresh: [Todo] = []
@@ -101,10 +130,12 @@ public final class Courier {
         let told = work.common.map { Pushed.told(account.id, $0) } ?? []
         fresh = fresh.filter { work.preferences.news.contains($0.kind) && !told.contains($0.id) }
         let hidden = work.preferences.hides
-        for todo in fresh.suffix(8) { await show(News(todo, of: account.id, hidden: hidden) { Prose.summary($0, most: 300) }, todo) }
+        for todo in fresh.suffix(8) { await show(News(todo, of: account.id, hidden: hidden) { Prose.summary($0, most: 300) }, todo, quiet: work.preferences.quiet.hushes(todo.pass)) }
         if fresh.count > 8 {
             let more = UNMutableNotificationContent()
             more.title = T.newsMore(count: fresh.count - 8)
+            more.filterCriteria = account.id.uuidString
+            if work.preferences.quiet.hushes(nil) { more.hush() }
             more.userInfo = ["door": Door.section(.inbox, account: account.id).url.absoluteString]
             try? await center.add(UNNotificationRequest(identifier: "more " + account.id.uuidString, content: more, trigger: nil))
         }
@@ -117,7 +148,7 @@ public final class Courier {
         center.removeDeliveredNotifications(withIdentifiers: gone.map(\.identifier))
     }
 
-    private func show(_ news: News, _ todo: Todo? = nil, run: Followed? = nil) async {
+    private func show(_ news: News, _ todo: Todo? = nil, run: Followed? = nil, quiet: Bool = false) async {
         let content = UNMutableNotificationContent()
         if let todo { news.fill(content, todo) } else { news.fill(content) }
         if let run {
@@ -126,6 +157,7 @@ public final class Courier {
             content.categoryIdentifier = run.status == "failed" ? "failed" : "run"
             content.interruptionLevel = .active
         }
+        if quiet { content.hush() }
         try? await center.add(UNNotificationRequest(identifier: news.id, content: content, trigger: nil))
     }
 
@@ -275,9 +307,9 @@ public final class Courier {
         guard over else { return true }
         var ended = run
         ended.status = flow.pipeline.status
-        change { $0.followed.removeAll { $0.id == run.id } }
+        change { $0.followed.removeAll { $0.id == run.id }; $0.told(run) }
         watches.removeValue(forKey: run.id)
-        await show(News(ended, address: address(run, work)?.absoluteString ?? "", length: flow.pipeline.duration.map(Ago.length), hidden: work.preferences.hides), run: ended)
+        await show(News(ended, address: address(run, work)?.absoluteString ?? "", length: flow.pipeline.duration.map(Ago.length), hidden: work.preferences.hides), run: ended, quiet: work.preferences.quiet.hushes(.followed))
         work.session?.changes += 1
         WidgetCenter.shared.reloadAllTimelines()
         return true

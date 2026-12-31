@@ -1,0 +1,62 @@
+{
+  "digest.title": {
+    "about": "A page: what the person has done today, yesterday or in a week, ready for a stand-up"
+  },
+  "digest.today": {
+    "about": "A choice of days"
+  },
+  "digest.yesterday": {
+    "about": "A choice of days"
+  },
+  "digest.since": {
+    "about": "A choice of days, on a Monday or after a weekend. {day} is a short weekday, as in “Fri”"
+  },
+  "digest.week": {
+    "about": "A choice of days"
+  },
+  "digest.weekHead": {
+    "about": "Heading of the copied text"
+  },
+  "digest.merged": {
+    "about": "A part of the list: merge requests that got merged"
+  },
+  "digest.reviewed": {
+    "about": "A part of the list: merge requests the person approved"
+  },
+  "digest.opened": {
+    "about": "A part of the list: new merge requests and issues"
+  },
+  "digest.closed": {
+    "about": "A part of the list: closed issues and merge requests"
+  },
+  "digest.commits": {
+    "about": "A part of the list"
+  },
+  "digest.tags": {
+    "about": "A part of the list"
+  },
+  "digest.talked": {
+    "about": "A part of the list: where the person wrote comments"
+  },
+  "digest.pushed": {
+    "about": "In a row, after the project's name. {branch} is a branch"
+  },
+  "digest.remarks": {
+    "about": "How many comments, in a row"
+  },
+  "digest.empty": {
+    "about": "When there is nothing for these days"
+  },
+  "digest.emptyText": {
+    "about": "Under it"
+  },
+  "digest.copy": {
+    "about": "A button of a menu"
+  },
+  "digest.copyMarkdown": {
+    "about": "A button of a menu"
+  },
+  "digest.about": {
+    "about": "Under the list"
+  }
+}

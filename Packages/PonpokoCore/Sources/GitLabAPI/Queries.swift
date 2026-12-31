@@ -94,6 +94,7 @@ public struct Pulse: Codable, Sendable, Hashable, Identifiable {
     public var avatar: String?
     public var pipeline: Pipeline
     public var id: Int { pipeline.id }
+    public init(project: String, name: String, avatar: String? = nil, pipeline: Pipeline) { self.project = project; self.name = name; self.avatar = avatar; self.pipeline = pipeline }
 }
 
 /// A pipeline by stages, in the order they run.
@@ -270,6 +271,18 @@ public extension GitLab {
                                   ["n": .int(count)], as: Answer.self)
         return (a.projects?.nodes ?? []).compactMap { p in p.pipelines?.nodes.first.map { Pulse(project: p.fullPath, name: p.name, avatar: p.avatarUrl, pipeline: $0.pipeline) } }
             .sorted { ($0.pipeline.createdAt ?? .distantPast) > ($1.pipeline.createdAt ?? .distantPast) }
+    }
+
+    /// How the last finished pipeline of the default branch ended, in each project the person has been active in.
+    @concurrent func mains(_ count: Int = 20) async throws -> [Pulse] {
+        struct Answer: Decodable, Sendable { var projects: Graph.Nodes<P>? }
+        struct P: Decodable, Sendable { var fullPath, name: String; var avatarUrl: String?; var repository: R?; var pipelines: Graph.Nodes<Graph.Run>?; struct R: Decodable, Sendable { var rootRef: String? } }
+        let a = try await graphQL("query Mains($n: Int) { projects(membership: true, sort: \"latest_activity_desc\", first: $n) { nodes { fullPath name avatarUrl repository { rootRef } pipelines(first: 10) { nodes { \(Graph.run) } } } } }",
+                                  ["n": .int(count)], as: Answer.self)
+        return (a.projects?.nodes ?? []).compactMap { p in
+            guard let root = p.repository?.rootRef, let last = p.pipelines?.nodes.first(where: { $0.ref == root && ["SUCCESS", "FAILED"].contains($0.status.uppercased()) }) else { return nil }
+            return Pulse(project: p.fullPath, name: p.name, avatar: p.avatarUrl, pipeline: last.pipeline)
+        }
     }
 
     @concurrent func flow(_ project: String, pipeline id: Int) async throws -> Flow {

@@ -73,5 +73,14 @@
   },
   "widgets.markDone": {
     "about": "Read aloud: the round button next to a to-do in the widget"
+  },
+  "widgets.filter.title": {
+    "about": "The name of a widget"
+  },
+  "widgets.filter.about": {
+    "about": "What the widget is for"
+  },
+  "widgets.filter.choose": {
+    "about": "In the widget, before a filter is chosen or saved"
   }
 }

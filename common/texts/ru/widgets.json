@@ -28,5 +28,8 @@
   "widgets.hidden": "Скрыто замком приложения",
   "widgets.new": "Новая задача",
   "widgets.search": "Поиск в GitLab",
-  "widgets.markDone": "Отметить готовым"
+  "widgets.markDone": "Отметить готовым",
+  "widgets.filter.title": "Фильтр",
+  "widgets.filter.about": "Что проходит через фильтр, сохранённый в приложении.",
+  "widgets.filter.choose": "Сохраните фильтр в приложении и выберите его здесь"
 }

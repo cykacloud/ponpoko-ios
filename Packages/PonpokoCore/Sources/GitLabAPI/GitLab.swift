@@ -90,7 +90,7 @@ public final class GitLab: Sendable {
 
     /// Sends a file as a page's form does. The other fields go before it, in the order of their names backwards: GraphQL wants
     /// its `operations` before its `map`.
-    func form<A: Decodable & Sendable>(_ fields: [String: String], file: Data, field: String, name: String, type: String, to make: @Sendable () throws -> URLRequest) async throws -> A {
+    func form<A: Decodable & Sendable>(_ fields: [String: String], file: Data, field: String, name: String, type: String, method: String = "POST", to make: @Sendable () throws -> URLRequest) async throws -> A {
         let mark = "ponpoko-" + UUID().uuidString
         let safe = name.replacing(/[\r\n"\\]/, with: "_")
         var body = Data()
@@ -100,7 +100,7 @@ public final class GitLab: Sendable {
         body.append(Data("\r\n--\(mark)--\r\n".utf8))
         let (data, _) = try await send { [body] in
             var r = try make()
-            r.httpMethod = "POST"
+            r.httpMethod = method
             r.httpBody = body
             r.timeoutInterval = 180
             r.setValue("multipart/form-data; boundary=\(mark)", forHTTPHeaderField: "Content-Type")

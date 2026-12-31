@@ -41,5 +41,9 @@
   "param.name": "Название",
   "param.text": "Описание",
   "param.name.ask": "Как назвать?",
-  "param.project.ask": "В каком проекте?"
+  "param.project.ask": "В каком проекте?",
+  "entity.filter": "Фильтр",
+  "setup.filter": "Фильтр",
+  "focus.intent": "Аккаунт",
+  "focus.intent.about": "Открывает этот аккаунт и пропускает только его уведомления."
 }

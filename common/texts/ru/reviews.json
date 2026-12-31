@@ -136,5 +136,25 @@
   "mr.fixMoved": "В ветке эта строка уже другая. Обновите изменения и попробуйте ещё раз.",
   "mr.template": "Взять шаблон",
   "mr.draftLater": "Добавится к ревью, когда появится сеть",
-  "mr.reviewLater": "Ревью уйдёт, когда появится сеть"
+  "mr.reviewLater": "Ревью уйдёт, когда появится сеть",
+  "owners.title": "Владельцы кода",
+  "owners.done": "Все одобрили",
+  "owners.left": {
+    "one": "Нужно {count} одобрение",
+    "few": "Нужно {count} одобрения",
+    "many": "Нужно {count} одобрений",
+    "other": "Нужно {count} одобрения"
+  },
+  "owners.section": "Остальное",
+  "owners.optional": "По желанию",
+  "owners.need": "{done} из {all}",
+  "owners.files": {
+    "one": "{count} файл",
+    "few": "{count} файла",
+    "many": "{count} файлов",
+    "other": "{count} файла"
+  },
+  "owners.about": "Взято из CODEOWNERS в {branch}. Ждёт ли GitLab этих одобрений, зависит от его тарифа и правил ветки.",
+  "owners.none": "У этих файлов нет владельцев",
+  "owners.role": "Любой с ролью {name}"
 }

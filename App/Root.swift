@@ -97,9 +97,14 @@ struct Main: View {
         @Bindable var helm = helm
         let turn = Speech.shared.turn
         TabView(selection: $helm.tab) {
-            ForEach(helm.places, id: \.self) { place in
-                SwiftUI.Tab(value: Helm.Tab.place(place)) { Way(helm.router(.place(place)), list: place.isList ? place : nil) { Destination.section(place) } } label: { Label { Text(place.title) } icon: { Image(icon: place.icon) } }
-                    .badge(place == .inbox ? work.waiting : 0)
+            ForEach(helm.tabs, id: \.self) { spot in
+                SwiftUI.Tab(value: Helm.Tab.spot(spot)) {
+                    switch spot {
+                    case let .place(p): Way(helm.router(.spot(spot)), list: p.isList ? p.icon : nil) { Destination.section(p) }
+                    case .filter: Way(helm.router(.spot(spot)), list: .filter) { if let sieve = helm.sieve(spot) { SieveScreen(sieve) } }
+                    }
+                } label: { Label { Text(helm.title(spot)) } icon: { Image(icon: spot.place?.icon ?? .filter) } }
+                    .badge(spot == .place(.inbox) ? work.waiting : 0)
             }
             SwiftUI.Tab(value: Helm.Tab.search, role: .search) { Way(helm.router(.search)) { SearchScreen() } } label: { Label { Text(T.searchTitle) } icon: { Image(icon: .search) } }
         }
@@ -129,6 +134,8 @@ struct Main: View {
         }
         .onChange(of: width, initial: true) { helm.isWide = width == .regular }
         .onAppear(perform: start)
+        // a tab that has been taken away isn't stood on
+        .onChange(of: helm.tabs) { helm.settle() }
         .onChange(of: door) { enter() }
         .onChange(of: work.door) { enter() }
         .task { await work.refresh() }
@@ -151,7 +158,7 @@ struct Main: View {
 
     private func start() {
         if windows { helm.newWindow = { openWindow(id: Door.window) }; helm.openWindow = { openWindow(id: Door.window, value: $0.url) } }
-        if let place = work.lands { work.lands = nil; if helm.places.contains(place) { helm.tab = .place(place) } }
+        if let place = work.lands { work.lands = nil; if helm.places.contains(place) { helm.tab = .spot(.place(place)) } }
         enter()
         #if DEBUG
         guard !Launch.used else { return }
@@ -165,6 +172,7 @@ struct Main: View {
         if let name = Launch.value("-page"), let page = SettingsPage.named.first(where: { $0.id == name }) { (helm.over?.router ?? helm.router).path.append(page) }
         if Launch.value("-sheet") == "query" { asksQuestion = true }
         if Launch.value("-sheet") == "palette" { helm.seeks = true }
+        if Launch.arguments.contains("-main") { work.preferences.watchesMain = true }
         if Launch.arguments.contains("-news") { Task { try? await Task.sleep(for: .seconds(4)); await work.courier.pretend(work) } }
         if let door = Launch.value("-door").flatMap(URL.init).flatMap(Door.init) { work.door = door }
         if let address = Launch.value("-open"), let url = URL(string: address), let place = Place(url: url, on: session.instance) { helm.router.open(place) }
@@ -219,7 +227,7 @@ extension Router: @retroactive Identifiable {}
 
 /// The one place that knows which feature draws what.
 enum Destination {
-    static let all = Destinations(place: { AnyView(view($0)) }, section: { AnyView(section($0)) }, question: { AnyView(QuestionScreen($0)) }, settings: { AnyView(SettingsPageScreen($0) { AddAccount(instance: $0) }) })
+    static let all = Destinations(place: { AnyView(view($0)) }, section: { AnyView(section($0)) }, question: { AnyView(QuestionScreen($0)) }, filter: { AnyView(SieveScreen($0)) }, settings: { AnyView(SettingsPageScreen($0) { AddAccount(instance: $0) }) })
 
     @ViewBuilder static func view(_ place: Place) -> some View {
         switch place {
@@ -277,6 +285,8 @@ enum Destination {
         case let .analytics(space): AnalyticsScreen(space)
         case let .duo(subject): DuoScreen(subject)
         case let .taken(p): TakenScreen(p)
+        case let .own(part): OwnScreen(part)
+        case .digest: DigestScreen()
         }
     }
 

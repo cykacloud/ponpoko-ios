@@ -122,5 +122,21 @@
   "mr.fixMoved": "This line is different in the branch by now. Refresh the changes and try again.",
   "mr.template": "Use a template",
   "mr.draftLater": "It will join the review once you're online",
-  "mr.reviewLater": "The review will go out once you're online"
+  "mr.reviewLater": "The review will go out once you're online",
+  "owners.title": "Code owners",
+  "owners.done": "All approved",
+  "owners.left": {
+    "one": "{count} approval missing",
+    "other": "{count} approvals missing"
+  },
+  "owners.section": "Everything else",
+  "owners.optional": "Optional",
+  "owners.need": "{done} of {all}",
+  "owners.files": {
+    "one": "{count} file",
+    "other": "{count} files"
+  },
+  "owners.about": "Read from CODEOWNERS on {branch}. Whether GitLab waits for these approvals depends on its plan and the branch rules.",
+  "owners.none": "Nobody owns these files",
+  "owners.role": "Anyone who is {name}"
 }
