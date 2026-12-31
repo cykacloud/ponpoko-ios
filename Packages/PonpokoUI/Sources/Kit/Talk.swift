@@ -369,7 +369,7 @@ public struct Conversation: View {
     public init(_ talk: Talk, place: Whereabouts, open: Int = 0) { self.talk = talk; self.place = place; self.open = open }
 
     public var body: some View {
-        if !talk.discussions.isEmpty || !session.post.waiting(on: talk.subject, thread: nil).isEmpty {
+        if !talk.discussions.isEmpty || !session.post.waiting(on: talk.subject, thread: nil).isEmpty || !session.post.ends(of: talk.subject).isEmpty {
             Section {} header: { TalkHeader(open: open, quiet: talk.discussions.contains { $0.notes.first?.system == true }, showsAll: $showsAll) }.listSectionSpacing(0)
             ForEach(talk.discussions) { ThreadSection($0, in: talk, place: place, showsAll: showsAll) }
             WaitingLetters(talk, place: place)

@@ -52,6 +52,12 @@ public final class Post {
 
     public func waiting(on subject: Calls.Subject, thread: String?) -> [Letter] { letters.filter { if case let .comment(on, t, _) = $0.what { on == subject && t == thread } else { false } } }
 
+    /// The end of a review: its comments going out, and its approval.
+    public func ends(of subject: Calls.Subject) -> [Letter] {
+        guard case let .mergeRequest(p, n) = subject else { return [] }
+        return letters.filter { switch $0.what { case let .drafts(q, m), let .approve(q, m, _): p == q && n == m; default: false } }
+    }
+
     public func leave(_ what: Letter.What) { letters.append(Letter(what)); save() }
     public func drop(_ letter: Letter) { letters.removeAll { $0.id == letter.id }; save() }
 
@@ -125,6 +131,10 @@ public final class Reach {
     public private(set) var dear = false
     @ObservationIgnored private let monitor = NWPathMonitor()
     private init() {
+        #if DEBUG
+        // the tests write without a connection this way
+        if ProcessInfo.processInfo.arguments.contains("-offline") { online = false; return }
+        #endif
         monitor.pathUpdateHandler = { path in
             let on = path.status == .satisfied, dear = path.isExpensive || path.isConstrained
             Task { @MainActor in if Reach.shared.online != on { Reach.shared.online = on }; if Reach.shared.dear != dear { Reach.shared.dear = dear } }

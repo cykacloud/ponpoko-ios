@@ -107,6 +107,7 @@ public struct JobScreen: View {
     @State private var playing = false
     @State private var errand: Errand?
     @State private var twin = false
+    @State private var files = false
     /// A line somebody asked to see from another page.
     @State private var wanted: Int?
     @State private var position = ScrollPosition(edge: .top)
@@ -169,6 +170,7 @@ public struct JobScreen: View {
             // `-sheet explain` at launch is for scripts/shots.sh
             if log.asked, let job = job.value, UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)["sheet"] as? String == "explain" { errand = .explain(job, log: log.excerpt) }
         }
+        .sheet(isPresented: $files) { if let job = job.value { FilesSheet(project: project, job: job) { await load() } } }
         .sheet(isPresented: $playing) { PlaySheet { variables in await act(.play, variables) } }
         .keeping([.job(id)], every: going ? 4 : nil) { await load() }
     }
@@ -236,6 +238,7 @@ public struct JobScreen: View {
                     ViewThatFits(in: .horizontal) { help(job, proxy, words: true); help(job, proxy, words: false) }
                 }
                 Spacer(minLength: 0)
+                if !searching, job.value?.artifactsFile != nil { round(.archive, T.artifactsTitle) { files = true } }
                 if !atEnd, !log.isEmpty { round(.arrowDown, T.jobToEnd) { follows = true; withAnimation { proxy.scrollTo("end", anchor: .bottom) } } }
             }
         }
@@ -273,6 +276,7 @@ public struct JobScreen: View {
                 Button { UIPasteboard.general.string = log.text; Haptics.tap() } label: { Label(T.jobCopyLog, .copy) }
                 ShareLink(item: log.whole, preview: SharePreview(job.value?.name ?? T.jobTitle)) { Label(T.jobShareLog, .fileText) }
             }
+            if job.value?.artifactsFile != nil { Button { files = true } label: { Label(T.artifactsTitle, .archive) } }
             if let url = job.value?.webUrl.flatMap(URL.init(string:)) { WebActions(url) }
             if let p = job.value?.pipeline { NavigationLink(value: Place.pipeline(project, p.id)) { Label(T.mrPipeline, .rocket) } }
         } label: { Image(icon: .dots) }

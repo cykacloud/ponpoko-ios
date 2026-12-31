@@ -189,8 +189,9 @@ struct FinishSheet: View {
     var body: some View {
         NavigationStack {
             Grouped {
-                if !review.drafts.isEmpty {
-                    Part(T.mrDrafts(count: review.drafts.count)) {
+                if review.written > 0 {
+                    Part(T.mrDrafts(count: review.written)) {
+                        ForEach(review.unsent) { UnsentView(letter: $0, place: review.place) }
                         ForEach(review.drafts) { d in
                             VStack(alignment: .leading, spacing: 4) {
                                 if let p = d.position, let path = p.newPath { Text("\(path.split(separator: "/").last ?? ""):\(p.newLine ?? p.oldLine ?? 0)").font(Mono.footnote).foregroundStyle(.secondary) }
@@ -208,7 +209,7 @@ struct FinishSheet: View {
                 ToolbarItem(placement: .cancellationAction) { CloseButton() }
                 ToolbarItem(placement: .confirmationAction) {
                     ConfirmButton(T.talkSend, busy: busy) { busy = true; Task { if await review.send(words, approve: approve) { dismiss() }; busy = false } }
-                        .disabled(review.drafts.isEmpty && words.allSatisfy(\.isWhitespace) && !approve)
+                        .disabled(review.written == 0 && words.allSatisfy(\.isWhitespace) && !approve)
                 }
             }
         }

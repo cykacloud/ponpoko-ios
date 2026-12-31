@@ -28,5 +28,20 @@
   "inbox.everybody": "Все аккаунты",
   "inbox.allDoneEverybody": "На всех аккаунтах, что здесь показаны.",
   "inbox.other": "Переключит аккаунт",
-  "inbox.of": "Аккаунт {name}"
+  "inbox.of": "Аккаунт {name}",
+  "inbox.showLater": "Отложенные",
+  "inbox.later": "Отложенные",
+  "inbox.snooze": "Позже",
+  "inbox.snoozeAsk": "Когда напомнить?",
+  "inbox.inHour": "Через час",
+  "inbox.evening": "Сегодня вечером",
+  "inbox.tomorrow": "Завтра утром",
+  "inbox.monday": "В понедельник",
+  "inbox.pickDay": "Другой день…",
+  "inbox.until": "до {when}",
+  "inbox.snoozed": "Отложено",
+  "inbox.back": "Вернуть",
+  "inbox.backDone": "Снова во входящих",
+  "inbox.emptyLater": "Отложенных нет",
+  "inbox.emptyLaterText": "Смахните дело, чтобы отложить его на потом."
 }

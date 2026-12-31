@@ -89,6 +89,7 @@ screens=(
   "group-board|-open https://gitlab.example/groups/hoshi/-/boards"
   "group-milestones|-open https://gitlab.example/groups/hoshi/-/milestones"
   "pipeline|-open $web/pipelines/9215"
+  "tests|-open $web/pipelines/9215/test_report"
   "pipeline-running|-open https://gitlab.example/hoshi/ephemeris/-/pipelines/9076"
   "job|-open $web/jobs/612"
   "job-explain|-open $web/jobs/612 -sheet explain"

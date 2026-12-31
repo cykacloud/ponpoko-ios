@@ -106,5 +106,12 @@
   "storage.imported": "Settings imported",
   "storage.notFile": "This file has no Ponpoko settings in it",
   "storage.reset": "Reset settings",
-  "storage.resetAsk": "Put every setting back to how it was at first? Accounts and drafts stay."
+  "storage.resetAsk": "Put every setting back to how it was at first? Accounts and drafts stay.",
+  "account.web": "On your GitLab",
+  "account.webText": "GitLab lets nobody but itself change these, so its own page opens.",
+  "account.password": "Password",
+  "account.twoFactor": "Two-factor sign-in",
+  "account.sessions": "Active sessions",
+  "account.keys": "SSH keys",
+  "account.emails": "Emails"
 }

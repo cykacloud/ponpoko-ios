@@ -66,6 +66,42 @@ final class PeopleTaps: Taps {
         see("Inbox", .any)
     }
 
+    /// Put off until tomorrow, found among those that wait for their time, and brought back.
+    func testLater() {
+        start("-section", "inbox")
+        let words = NSPredicate(format: "label CONTAINS 'The compass drifts'"), row = app.cells.containing(words).firstMatch
+        XCTAssert(row.waitForExistence(timeout: 6))
+        row.swipeLeft(); tap("Later"); sleep(1); shot("when")
+        tap("Tomorrow morning"); sleep(1); shot("off")
+        XCTAssertFalse(row.exists)
+        tap("More"); sleep(1); shot("piles"); tap("Later"); sleep(1); shot("later")
+        XCTAssert(row.waitForExistence(timeout: 6))
+        row.swipeLeft(); tap("Put back"); sleep(1)
+        XCTAssertFalse(row.exists)
+        tap("More"); tap("Waiting"); sleep(1); shot("back")
+        XCTAssert(row.waitForExistence(timeout: 6))
+    }
+
+    /// Without a connection a review is written and sent all the same, and waits in the post.
+    func testReviewOffline() {
+        start("-offline", "-open", "\(web)/merge_requests/214")
+        reach(find("Changes", .button)); tap("Changes"); sleep(1)
+        tap("Finish review"); sleep(1); shot("finish")
+        let last = app.descendants(matching: .any).matching(NSPredicate(format: "placeholderValue BEGINSWITH 'Overall comment'")).firstMatch
+        last.tap(); last.typeText("Fine by me")
+        tap("Send"); sleep(1); shot("sent")
+        back(); sleep(1)
+        reach(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Fine by me'")).firstMatch); shot("waits")
+    }
+
+    /// The template of the project stands in a new merge request before anything is written.
+    func testTemplate() {
+        start("-open", "\(web)/merge_requests")
+        tap("New merge request")
+        tap("From"); sleep(1); shot("branches"); tap("iss-pass"); sleep(2); shot("form")
+        XCTAssert(app.descendants(matching: .any).matching(NSPredicate(format: "value CONTAINS 'What changes'")).firstMatch.waitForExistence(timeout: 5))
+    }
+
     func testSettings() {
         start("-section", "settings")
         for page in ["Appearance", "Home screen", "Tabs", "Code", "Swipes", "Storage", "What's new", "About Ponpoko"] {

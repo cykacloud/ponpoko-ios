@@ -5,6 +5,17 @@ final class ShipTaps: Taps {
     private let web = "https://gitlab.example/hoshi/planetarium/-"
     private func holds(_ words: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch }
 
+    /// The results of a pipeline's tests, the broken ones first, and the files its jobs have left.
+    func testLeftovers() {
+        start("-open", "https://gitlab.example/hoshi/planetarium/-/pipelines/9215")
+        reach(find("Tests", .button)); tap("Tests"); sleep(1); shot("tests")
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'testDarkSkyIsDark'")).firstMatch.tap(); sleep(1); shot("test")
+        start("-open", "https://gitlab.example/hoshi/planetarium/-/jobs/612")
+        tap("Files"); sleep(1); shot("files")
+        tap("Keep for good"); XCTAssert(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'kept for good'")).firstMatch.waitForExistence(timeout: 6)); shot("kept")
+        tap("Delete files"); sleep(1); shot("asks"); app.buttons.matching(NSPredicate(format: "label == 'Delete'")).allElementsBoundByIndex.last { $0.isHittable }?.tap(); sleep(1); shot("deleted")
+    }
+
     func testRelease() {
         start("-open", "\(web)/releases")
         tap("New release")

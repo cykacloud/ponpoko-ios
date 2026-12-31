@@ -28,5 +28,20 @@
   "inbox.everybody": "All accounts",
   "inbox.allDoneEverybody": "On every account shown here.",
   "inbox.other": "Switches the account",
-  "inbox.of": "Account {name}"
+  "inbox.of": "Account {name}",
+  "inbox.showLater": "Later",
+  "inbox.later": "Later",
+  "inbox.snooze": "Later",
+  "inbox.snoozeAsk": "When should it come back?",
+  "inbox.inHour": "In an hour",
+  "inbox.evening": "This evening",
+  "inbox.tomorrow": "Tomorrow morning",
+  "inbox.monday": "On Monday",
+  "inbox.pickDay": "Another day…",
+  "inbox.until": "until {when}",
+  "inbox.snoozed": "Put off",
+  "inbox.back": "Put back",
+  "inbox.backDone": "Back in the inbox",
+  "inbox.emptyLater": "Nothing put off",
+  "inbox.emptyLaterText": "Swipe a to-do to put it off until later."
 }

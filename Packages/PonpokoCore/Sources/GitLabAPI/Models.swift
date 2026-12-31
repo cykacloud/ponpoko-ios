@@ -205,6 +205,8 @@ public struct Todo: Codable, Sendable, Hashable, Identifiable {
     public var project: ProjectName?
     public var group: ProjectName?
     public var target: Target?
+    /// Put off until then.
+    public var snoozedUntil: Date?
 
     public struct ProjectName: Codable, Sendable, Hashable {
         public var id: Int
@@ -487,7 +489,11 @@ public struct Job: Codable, Sendable, Hashable, Identifiable {
     public var webUrl: String?
     public var coverage: Double?
     public var tagList: [String]?
+    /// The archive with everything the job was told to keep.
     public var artifactsFile: File?
+    /// The archive, and the reports the server reads by itself.
+    public var artifacts: [Artifact]?
+    public var artifactsExpireAt: Date?
     public var pipeline: Short?
     public var user: User?
     public var runner: Runner?
@@ -497,6 +503,7 @@ public struct Job: Codable, Sendable, Hashable, Identifiable {
     init(commit: Commit) { (id, name, stage, status) = (0, "", "", ""); self.commit = commit }
 
     public struct File: Codable, Sendable, Hashable { public var filename: String?; public var size: Int? }
+    public struct Artifact: Codable, Sendable, Hashable { public var fileType: String; public var size: Int?; public var filename: String? }
     public struct Short: Codable, Sendable, Hashable { public var id: Int; public var projectId: Int?; public var ref: String?; public var status: String? }
     public struct Runner: Codable, Sendable, Hashable { public var id: Int; public var description: String? }
 }

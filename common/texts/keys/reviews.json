@@ -298,5 +298,14 @@
   },
   "mr.fixMoved": {
     "about": "The line in the branch differs from the one shown"
+  },
+  "mr.template": {
+    "about": "Button: puts a ready text into the description"
+  },
+  "mr.draftLater": {
+    "about": "Said after a comment of a review was written without a connection"
+  },
+  "mr.reviewLater": {
+    "about": "Said after a review was finished without a connection"
   }
 }

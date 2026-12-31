@@ -49,5 +49,37 @@
     "one": "Changes in {count} file",
     "other": "Changes in {count} files"
   },
-  "job.troubles": "Errors"
+  "job.troubles": "Errors",
+  "artifacts.title": "Files",
+  "artifacts.of": "Files of {job}",
+  "artifacts.until": "until {day}",
+  "artifacts.kept": "kept for good",
+  "artifacts.keep": "Keep for good",
+  "artifacts.delete": "Delete files",
+  "artifacts.deleteAsk": "Delete the files of this job?",
+  "artifacts.reports": "Read by GitLab",
+  "artifacts.none": "No files",
+  "tests.title": "Tests",
+  "tests.failedCount": {
+    "one": "{count} failed",
+    "other": "{count} failed"
+  },
+  "tests.passedCount": {
+    "one": "{count} passed",
+    "other": "{count} passed"
+  },
+  "tests.failed": "Failed",
+  "tests.skipped": "Skipped",
+  "tests.passed": "Passed",
+  "tests.none": "None like that",
+  "tests.search": "Name of a test",
+  "tests.before": {
+    "one": "Failed {count} time on {branch} in two weeks",
+    "other": "Failed {count} times on {branch} in two weeks"
+  },
+  "tests.time": "Time",
+  "tests.job": "Job",
+  "tests.output": "Output",
+  "tests.noOutput": "The test wrote nothing",
+  "tests.broken": "Couldn't be read"
 }

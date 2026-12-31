@@ -108,5 +108,12 @@
   "storage.imported": "Настройки загружены",
   "storage.notFile": "В этом файле нет настроек Ponpoko",
   "storage.reset": "Сбросить настройки",
-  "storage.resetAsk": "Вернуть все настройки к исходным? Аккаунты и черновики останутся."
+  "storage.resetAsk": "Вернуть все настройки к исходным? Аккаунты и черновики останутся.",
+  "account.web": "На вашем GitLab",
+  "account.webText": "Это GitLab даёт менять только у себя, поэтому откроется его страница.",
+  "account.password": "Пароль",
+  "account.twoFactor": "Двухфакторный вход",
+  "account.sessions": "Открытые сеансы",
+  "account.keys": "SSH-ключи",
+  "account.emails": "Почта"
 }

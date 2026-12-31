@@ -71,7 +71,7 @@ private struct MergeRequestPage: View {
         .sheet(item: $errand) { ErrandSheet($0) }
         .commentBar(session.canWrite) { sheet = .comment } beside: {
             if mr.state == "opened" {
-                if !review.drafts.isEmpty || wide {
+                if review.written > 0 || wide {
                     FinishButton(review: review) { sheet = .finish }
                 } else if let a = review.approvals, a.userHasApproved == true || a.userCanApprove == true { ApproveButton(review: review, mine: a.userHasApproved == true) }
             }
@@ -102,6 +102,8 @@ private struct MergeRequestPage: View {
             Conversation(review.talk, place: review.place, open: review.talk.open)
         }
         .follows(review.talk)
+        // what was written without a connection has gone out
+        .onChange(of: review.unsent.count) { was, now in if now < was { Task { await review.load() } } }
         .refreshable { await review.load() }
         .task(id: mr.sha) { await review.loadFiles(); await review.loadCommits() }
     }
@@ -153,7 +155,7 @@ struct FinishButton: View {
     var review: Review
     var action: () -> Void
     var body: some View {
-        Button(action: action) { Text(review.drafts.isEmpty ? T.mrFinish : "\(T.mrFinish) · \(review.drafts.count)").fontWeight(.semibold) }.buttonStyle(.glassProminent).tint(Theme.accent)
+        Button(action: action) { Text(review.written == 0 ? T.mrFinish : "\(T.mrFinish) · \(review.written)").fontWeight(.semibold) }.buttonStyle(.glassProminent).tint(Theme.accent)
     }
 }
 
@@ -165,7 +167,7 @@ private struct ChangesPage: View {
     var body: some View {
         ChangesView(review: review, sheet: $sheet)
             .screen(T.mrChangesTab)
-            .navigationSubtitle("!\(review.iid)")
+            .navigationSubtitle(Text(verbatim: "!\(review.iid)"))
             .toolbar {
                 if session.canWrite, review.mr?.state == "opened" {
                     ToolbarSpacer(.flexible, placement: .bottomBar)
@@ -183,7 +185,7 @@ private struct CommitsPage: View {
         }
         .refreshable { await review.loadCommits() }
         .screen(T.mrCommits)
-        .navigationSubtitle("!\(review.iid)")
+        .navigationSubtitle(Text(verbatim: "!\(review.iid)"))
         .task { await review.loadCommits() }
     }
 }
@@ -198,7 +200,7 @@ private struct PipelinesPage: View {
         }
         .refreshable { await review.load() }
         .screen(T.mrPipelines)
-        .navigationSubtitle("!\(review.iid)")
+        .navigationSubtitle(Text(verbatim: "!\(review.iid)"))
     }
 }
 

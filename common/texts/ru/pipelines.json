@@ -51,5 +51,43 @@
     "many": "Изменения в {count} файлах",
     "other": "Изменения в {count} файлах"
   },
-  "job.troubles": "Ошибки"
+  "job.troubles": "Ошибки",
+  "artifacts.title": "Файлы",
+  "artifacts.of": "Файлы задания {job}",
+  "artifacts.until": "до {day}",
+  "artifacts.kept": "хранятся всегда",
+  "artifacts.keep": "Хранить всегда",
+  "artifacts.delete": "Удалить файлы",
+  "artifacts.deleteAsk": "Удалить файлы этого задания?",
+  "artifacts.reports": "Читает сам GitLab",
+  "artifacts.none": "Файлов нет",
+  "tests.title": "Тесты",
+  "tests.failedCount": {
+    "one": "упал {count}",
+    "few": "упали {count}",
+    "many": "упало {count}",
+    "other": "упало {count}"
+  },
+  "tests.passedCount": {
+    "one": "прошёл {count}",
+    "few": "прошли {count}",
+    "many": "прошло {count}",
+    "other": "прошло {count}"
+  },
+  "tests.failed": "Упали",
+  "tests.skipped": "Пропущены",
+  "tests.passed": "Прошли",
+  "tests.none": "Таких нет",
+  "tests.search": "Название теста",
+  "tests.before": {
+    "one": "За две недели упал {count} раз в {branch}",
+    "few": "За две недели упал {count} раза в {branch}",
+    "many": "За две недели упал {count} раз в {branch}",
+    "other": "За две недели упал {count} раза в {branch}"
+  },
+  "tests.time": "Время",
+  "tests.job": "Задание",
+  "tests.output": "Вывод",
+  "tests.noOutput": "Тест ничего не написал",
+  "tests.broken": "Не прочитались"
 }

@@ -204,6 +204,15 @@ public struct ProfileScreen<SignIn: View>: View {
                     }
                 }
             }
+            if !account.demo {
+                Part(T.accountWeb, footer: T.accountWebText) {
+                    web(T.accountPassword, .key, .orange, "user_settings/password/edit")
+                    web(T.accountTwoFactor, .shieldLock, .green, "profile/two_factor_auth")
+                    web(T.accountSessions, .window, .blue, "user_settings/active_sessions")
+                    web(T.accountKeys, .terminal, .gray, "user_settings/ssh_keys")
+                    web(T.accountEmails, .at, .indigo, "profile/emails")
+                }
+            }
             Section { Button(T.settingsLeave, role: .destructive) { leaving = session.account }.frame(maxWidth: .infinity) }
         }
         .screen(T.profileTitle)
@@ -220,6 +229,11 @@ public struct ProfileScreen<SignIn: View>: View {
         .confirmationDialog(leaving.map { T.settingsLeaveAsk(name: $0.user.name) } ?? "", isPresented: Binding { leaving != nil } set: { if !$0 { leaving = nil } }, titleVisibility: .visible, presenting: leaving) { a in
             Button(T.settingsLeave, role: .destructive) { work.leave(a) }
         } message: { _ in Text(T.settingsLeaveText) }
+    }
+
+    /// A page only the server itself has. It asks to sign in there: the app's token opens no web pages.
+    private func web(_ title: String, _ icon: Icon, _ color: Color, _ page: String) -> some View {
+        Link(destination: session.instance.url.appending(path: "-/" + page)) { TileRow(title, icon, color) { Image(icon: .externalLink).font(.footnote).foregroundStyle(.tertiary) } }.foregroundStyle(.primary)
     }
 
     private func head(_ account: Account) -> some View {

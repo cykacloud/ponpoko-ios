@@ -313,5 +313,26 @@
   },
   "storage.resetAsk": {
     "about": "Question before it"
+  },
+  "account.web": {
+    "about": "Heading over pages that only GitLab itself has"
+  },
+  "account.webText": {
+    "about": "Under them"
+  },
+  "account.password": {
+    "about": "A row that opens a web page"
+  },
+  "account.twoFactor": {
+    "about": "A row that opens a web page"
+  },
+  "account.sessions": {
+    "about": "A row that opens a web page"
+  },
+  "account.keys": {
+    "about": "A row that opens a web page"
+  },
+  "account.emails": {
+    "about": "A row that opens a web page"
   }
 }

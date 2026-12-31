@@ -16,6 +16,10 @@ public struct PipelineScreen: View {
     @State private var busy = false
     /// How many things its scanners have found; nil where they found nothing or there are none.
     @State private var findings: Int?
+    @State private var tests: TestSummary?
+    /// The jobs that have left files.
+    @State private var files: [Job] = []
+    @State private var ended = -1
 
     public init(_ project: ProjectID, _ id: Int) { self.project = project; self.id = id }
 
@@ -29,6 +33,8 @@ public struct PipelineScreen: View {
                 }
                 .pageHead()
                 ForEach(flow.stages) { stage in StagePart(stage: stage, project: ProjectID(path: path ?? project.raw)) { job, action in await act(job, action) } }
+                if let tests { Section { DoorRow(T.testsTitle, .checklist, tests.bad > 0 ? .red : .green, value: tests.bad > 0 ? T.testsFailedCount(count: tests.bad) : T.testsPassedCount(count: tests.total.success ?? tests.total.count), to: .tests(ProjectID(path: path ?? project.raw), id)) } }
+                FilesPart(project: ProjectID(path: path ?? project.raw), jobs: files)
                 if let findings { Section { DoorRow(T.findingsTitle, .shieldAlert, .red, value: String(findings), to: .findings(ProjectID(path: path ?? project.raw), id)) } }
                 if !flow.downstream.isEmpty {
                     Part(T.pipelineDownstream) {
@@ -69,8 +75,21 @@ public struct PipelineScreen: View {
         let (project, id, session) = (project, id, session)
         path = try? await session.path(of: project)
         await flow.load("flow \(project.raw) \(id)", session) { try await $0.flow(session.path(of: project), pipeline: id) }
+        await look()
         // the scanners report when everything is over
         if findings == nil, flow.value?.going == false, let path, let iid = flow.value?.pipeline.iid, let found = try? await session.gitlab.findings(path, pipeline: iid), !found.items.isEmpty { findings = found.items.count }
+    }
+
+    /// Asked again only when another job has ended.
+    private func look() async {
+        guard let flow = flow.value else { return }
+        let done = flow.stages.flatMap(\.jobs).count { !Status($0.status).going }
+        guard done != ended else { return }
+        ended = done
+        async let sum = try? session.gitlab.get(Calls.testSummary(project, pipeline: id))
+        async let jobs = try? session.gitlab.all(Calls.jobs(project, pipeline: id))
+        if let sum = await sum { tests = sum.total.count > 0 ? sum : nil }
+        if let jobs = await jobs { files = jobs.filter { $0.artifactsFile != nil } }
     }
 
     private func header(_ flow: GitLabAPI.Flow) -> some View {

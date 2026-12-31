@@ -98,3 +98,12 @@ private func user(_ id: Int) throws -> User { try GitLab.read(User.self, from: D
         let new = mine.brought(from: try JSONDecoder().decode(Preferences.self, from: file))
         #expect(new.locked && new.splits && new.squash == .always && new.accent == "pink")
     }
+
+@Test func aReviewWaitsForAConnection() throws {
+    let shelf = Shelf<[Letter]>("post", in: folder())
+    let refs = try GitLab.read(DiffRefs.self, from: Data(#"{"base_sha":"a","start_sha":"b","head_sha":"c"}"#.utf8))
+    let place = Position(refs: refs, oldPath: "Sky.swift", newPath: "Sky.swift", oldLine: nil, newLine: 12)
+    let letters = [Letter(.draft("hoshi/planetarium", 214, at: place, thread: nil, text: "why?")), Letter(.drafts("hoshi/planetarium", 214)), Letter(.approve("hoshi/planetarium", 214, sha: "c"))]
+    try shelf.write(letters)
+    #expect(shelf.read() == letters)
+}

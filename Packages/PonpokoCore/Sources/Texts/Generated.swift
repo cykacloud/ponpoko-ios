@@ -59,6 +59,20 @@ extension T {
     public static var accessTokensEmpty: String { say("accessTokens.empty") }
     /// Access tokens
     public static var accessTokensTitle: String { say("accessTokens.title") }
+    /// Emails
+    public static var accountEmails: String { say("account.emails") }
+    /// SSH keys
+    public static var accountKeys: String { say("account.keys") }
+    /// Password
+    public static var accountPassword: String { say("account.password") }
+    /// Active sessions
+    public static var accountSessions: String { say("account.sessions") }
+    /// Two-factor sign-in
+    public static var accountTwoFactor: String { say("account.twoFactor") }
+    /// On your GitLab
+    public static var accountWeb: String { say("account.web") }
+    /// GitLab lets nobody but itself change these, so its own page opens.
+    public static var accountWebText: String { say("account.webText") }
     /// Everyone
     public static var activityAll: String { say("activity.all") }
     /// Nothing here yet
@@ -165,6 +179,24 @@ extension T {
     public static var announcementsAbout: String { say("announcements.about") }
     /// No announcements
     public static var announcementsNone: String { say("announcements.none") }
+    /// Delete files
+    public static var artifactsDelete: String { say("artifacts.delete") }
+    /// Delete the files of this job?
+    public static var artifactsDeleteAsk: String { say("artifacts.deleteAsk") }
+    /// Keep for good
+    public static var artifactsKeep: String { say("artifacts.keep") }
+    /// kept for good
+    public static var artifactsKept: String { say("artifacts.kept") }
+    /// No files
+    public static var artifactsNone: String { say("artifacts.none") }
+    /// Files of {job}
+    public static func artifactsOf(job: String) -> String { say("artifacts.of", ["job": job]) }
+    /// Read by GitLab
+    public static var artifactsReports: String { say("artifacts.reports") }
+    /// Files
+    public static var artifactsTitle: String { say("artifacts.title") }
+    /// until {day}
+    public static func artifactsUntil(day: String) -> String { say("artifacts.until", ["day": day]) }
     /// Container image
     public static var assetImage: String { say("asset.image") }
     /// Something else
@@ -1463,6 +1495,10 @@ extension T {
     public static var inboxAllDoneEverybody: String { say("inbox.allDoneEverybody") }
     /// Assigned
     public static var inboxAssigned: String { say("inbox.assigned") }
+    /// Put back
+    public static var inboxBack: String { say("inbox.back") }
+    /// Back in the inbox
+    public static var inboxBackDone: String { say("inbox.backDone") }
     /// Failures
     public static var inboxBuilds: String { say("inbox.builds") }
     /// Done
@@ -1471,26 +1507,52 @@ extension T {
     public static var inboxEmpty: String { say("inbox.empty") }
     /// Nothing done yet
     public static var inboxEmptyDone: String { say("inbox.emptyDone") }
+    /// Nothing put off
+    public static var inboxEmptyLater: String { say("inbox.emptyLater") }
+    /// Swipe a to-do to put it off until later.
+    public static var inboxEmptyLaterText: String { say("inbox.emptyLaterText") }
     /// Mentions, reviews and assignments will show up here.
     public static var inboxEmptyText: String { say("inbox.emptyText") }
+    /// This evening
+    public static var inboxEvening: String { say("inbox.evening") }
     /// All accounts
     public static var inboxEverybody: String { say("inbox.everybody") }
+    /// In an hour
+    public static var inboxInHour: String { say("inbox.inHour") }
+    /// Later
+    public static var inboxLater: String { say("inbox.later") }
     /// Mark as done
     public static var inboxMarkDone: String { say("inbox.markDone") }
     /// Mentions
     public static var inboxMentions: String { say("inbox.mentions") }
+    /// On Monday
+    public static var inboxMonday: String { say("inbox.monday") }
     /// Account {name}
     public static func inboxOf(name: String) -> String { say("inbox.of", ["name": name]) }
     /// Switches the account
     public static var inboxOther: String { say("inbox.other") }
+    /// Another day…
+    public static var inboxPickDay: String { say("inbox.pickDay") }
     /// Reviews
     public static var inboxReviews: String { say("inbox.reviews") }
     /// Done
     public static var inboxShowDone: String { say("inbox.showDone") }
+    /// Later
+    public static var inboxShowLater: String { say("inbox.showLater") }
     /// Waiting
     public static var inboxShowWaiting: String { say("inbox.showWaiting") }
+    /// Later
+    public static var inboxSnooze: String { say("inbox.snooze") }
+    /// When should it come back?
+    public static var inboxSnoozeAsk: String { say("inbox.snoozeAsk") }
+    /// Put off
+    public static var inboxSnoozed: String { say("inbox.snoozed") }
     /// Inbox
     public static var inboxTitle: String { say("inbox.title") }
+    /// Tomorrow morning
+    public static var inboxTomorrow: String { say("inbox.tomorrow") }
+    /// until {when}
+    public static func inboxUntil(when: String) -> String { say("inbox.until", ["when": when]) }
     /// Add what happened
     public static var incidentAdd: String { say("incident.add") }
     /// Critical
@@ -2095,6 +2157,8 @@ extension T {
     public static var mrCopyBranch: String { say("mr.copyBranch") }
     /// Merge request created
     public static var mrCreated: String { say("mr.created") }
+    /// It will join the review once you're online
+    public static var mrDraftLater: String { say("mr.draftLater") }
     /// Not sent yet
     public static var mrDraftNote: String { say("mr.draftNote") }
     /// {count} comments to send
@@ -2189,6 +2253,8 @@ extension T {
     public static var mrRemoveBranch: String { say("mr.removeBranch") }
     /// Reopen
     public static var mrReopen: String { say("mr.reopen") }
+    /// The review will go out once you're online
+    public static var mrReviewLater: String { say("mr.reviewLater") }
     /// Review sent
     public static var mrReviewSent: String { say("mr.reviewSent") }
     /// Reviewers
@@ -2201,6 +2267,8 @@ extension T {
     public static var mrSquash: String { say("mr.squash") }
     /// External checks haven't passed.
     public static var mrStatusChecks: String { say("mr.statusChecks") }
+    /// Use a template
+    public static var mrTemplate: String { say("mr.template") }
     /// Title
     public static var mrTitle: String { say("mr.title") }
     /// Make a draft
@@ -3525,6 +3593,34 @@ extension T {
     public static var terraUnlock: String { say("terra.unlock") }
     /// Version {number}
     public static func terraVersion(number: String) -> String { say("terra.version", ["number": number]) }
+    /// Failed {count} times on {branch} in two weeks
+    public static func testsBefore(count: Int, branch: String) -> String { say("tests.before", count: count, ["branch": branch]) }
+    /// Couldn't be read
+    public static var testsBroken: String { say("tests.broken") }
+    /// Failed
+    public static var testsFailed: String { say("tests.failed") }
+    /// {count} failed
+    public static func testsFailedCount(count: Int) -> String { say("tests.failedCount", count: count, [:]) }
+    /// Job
+    public static var testsJob: String { say("tests.job") }
+    /// The test wrote nothing
+    public static var testsNoOutput: String { say("tests.noOutput") }
+    /// None like that
+    public static var testsNone: String { say("tests.none") }
+    /// Output
+    public static var testsOutput: String { say("tests.output") }
+    /// Passed
+    public static var testsPassed: String { say("tests.passed") }
+    /// {count} passed
+    public static func testsPassedCount(count: Int) -> String { say("tests.passedCount", count: count, [:]) }
+    /// Name of a test
+    public static var testsSearch: String { say("tests.search") }
+    /// Skipped
+    public static var testsSkipped: String { say("tests.skipped") }
+    /// Time
+    public static var testsTime: String { say("tests.time") }
+    /// Tests
+    public static var testsTitle: String { say("tests.title") }
     /// Development
     public static var tierDevelopment: String { say("tier.development") }
     /// Other

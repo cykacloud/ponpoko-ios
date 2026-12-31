@@ -17,8 +17,8 @@ struct ChangesView: View {
 
     var body: some View {
         let theme = Look.shared.code
-        let threads = review.hanging, drafts = review.hangingDrafts
-        let hangs = Set(threads.keys).union(drafts.keys)
+        let threads = review.hanging, drafts = review.hangingDrafts, unsent = review.hangingUnsent
+        let hangs = Set(threads.keys).union(drafts.keys).union(unsent.keys)
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
@@ -32,6 +32,7 @@ struct ChangesView: View {
                                 VStack(alignment: .leading, spacing: 14) {
                                     ForEach(threads[key] ?? []) { ThreadView($0, in: review.talk, place: review.place, showsLine: false) }
                                     ForEach(drafts[key] ?? []) { DraftView(draft: $0, review: review) }
+                                    ForEach(unsent[key] ?? []) { UnsentView(letter: $0, place: review.place) }
                                 }
                                 .padding(13)
                             }

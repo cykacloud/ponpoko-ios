@@ -22,6 +22,8 @@ public struct NewMergeRequest: View {
     @State private var assignees: [User] = []
     @State private var labels: [String] = []
     @State private var compared = Loaded<Comparison>()
+    /// nil until the server has said which there are.
+    @State private var templates: [Template]?
     @State private var picking: Field?
     @State private var busy = false
     @State private var typed = false
@@ -43,6 +45,9 @@ public struct NewMergeRequest: View {
                 Section {
                     TextField(T.mrTitle, text: Binding { title } set: { title = $0; typed = true }, axis: .vertical).font(.headline).focused($focused)
                     TextField(T.issueDescription, text: $text, axis: .vertical).lineLimit(5...16)
+                    if let templates, !templates.isEmpty {
+                        Menu { ForEach(templates) { t in Button(t.name) { Task { await use(t) } } } } label: { Label(T.mrTemplate, .duplicate).frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect) }
+                    }
                     if let c = compared.value, !c.commits.isEmpty, let source { SuggestButton($text) { .describe(source, c.commits.map(\.headline), c.diffs.map { ($0.newPath, $0.diff) }) } }
                 }
                 Section {
@@ -98,7 +103,16 @@ public struct NewMergeRequest: View {
         guard !typed, let c = compared.value else { return }
         let last = source.split(separator: "/").last.map(String.init) ?? source
         title = c.commits.count == 1 ? c.commits[0].title ?? last : last.replacing(/[-_]+/, with: " ").capitalizedFirst
+        if templates == nil { templates = (try? await session.gitlab.get(Calls.templates(project, of: .mergeRequests))) ?? [] }
+        // as on the web: a project's own default stands there before anything is written
+        if text.isEmpty, let own = templates?.first(where: \.isDefault) { await use(own) }
         if c.commits.count == 1, text.isEmpty { text = (c.commits[0].message ?? "").split(separator: "\n", omittingEmptySubsequences: false).dropFirst().joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines) }
+    }
+
+    private func use(_ template: Template) async {
+        guard let raw = try? await session.gitlab.get(Calls.template(project, template.id, of: .mergeRequests)).content else { return }
+        let found = Template.filled(raw, from: source ?? "", to: target ?? "", compared.value?.commits ?? [])
+        text = text.isEmpty ? found : text + "\n\n" + found
     }
 
     private func create() {

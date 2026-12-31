@@ -7,6 +7,12 @@ public struct Letter: Codable, Sendable, Hashable, Identifiable {
         /// A comment under a merge request or an issue; `thread` when it answers one.
         case comment(on: Calls.Subject, thread: String?, text: String)
         case todoDone(Int)
+        /// A comment of a review nobody sees until the review is sent. The version of the changes is in its position.
+        case draft(ProjectID, Int, at: Position?, thread: String?, text: String)
+        /// The end of a review goes out as separate letters: what has gone isn't sent twice when the next one can't.
+        case drafts(ProjectID, Int)
+        /// Of this version and no other: if something was pushed meanwhile, the server refuses.
+        case approve(ProjectID, Int, sha: String?)
     }
     public var id: UUID
     public var what: What
@@ -21,6 +27,9 @@ public struct Letter: Codable, Sendable, Hashable, Identifiable {
         case let .comment(on, thread?, text): _ = try await gitlab.get(Calls.reply(on, thread, text))
         case let .comment(on, nil, text): _ = try await gitlab.get(Calls.comment(on, text))
         case let .todoDone(id): try await gitlab.run(Calls.done(todo: id))
+        case let .draft(project, iid, position, thread, text): _ = try await gitlab.get(Calls.draft(project, iid, text, at: position, replyTo: thread))
+        case let .drafts(project, iid): try await gitlab.run(Calls.sendDrafts(project, iid))
+        case let .approve(project, iid, sha): try await gitlab.run(Calls.approve(project, iid, sha: sha))
         }
     }
 }

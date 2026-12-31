@@ -64,6 +64,9 @@ struct World: @unchecked Sendable {
     var tags: [Map] = []
     /// The files as the branch with the changes has them.
     var ahead: [String: String] = [:]
+    /// Jobs whose files were deleted, and those whose files stay for good.
+    var gone: Set<String> = []
+    var stays: Set<String> = []
     var next = 90000
     var tokenEnds = Date.now.addingTimeInterval(9 * 86400).formatted(.iso8601.year().month().day())
     let now: Date
@@ -175,11 +178,28 @@ struct World: @unchecked Sendable {
     private mutating func todos(_ method: String, _ path: [String], _ query: [String: String]) -> Answer {
         var todos = list("todos")
         if method == "POST" {
-            for i in todos.indices where path.count == 2 || "\(todos[i]["id"]!)" == path[1] { todos[i]["state"] = "done" }
+            for i in todos.indices where path.count == 2 || "\(todos[i]["id"]!)" == path[1] { todos[i]["state"] = "done"; todos[i]["snoozed_until"] = nil }
             all["todos"] = todos
             return json(Map())
         }
-        return page(todos.filter { $0["state"] as? String == query["state"] }, query)
+        return page(todos.filter { $0["state"] as? String == query["state"] && $0["snoozed_until"] == nil }, query)
+    }
+
+    /// Puts a to-do off, wakes it, or takes back that it was done.
+    private mutating func turn(todo variables: Map, _ change: (inout Map, Map) -> Void) -> Answer {
+        var todos = list("todos")
+        let input = variables["input"] as? Map ?? [:], id = (input["id"] as? String)?.split(separator: "/").last.map(String.init)
+        for i in todos.indices where "\(todos[i]["id"]!)" == id { change(&todos[i], input) }
+        all["todos"] = todos
+        return json(["data": ["done": ["errors": [String]()]]])
+    }
+    private func snoozed() -> Answer {
+        let nodes = list("todos").filter { $0["snoozed_until"] != nil && $0["state"] as? String == "pending" }.map { t -> Map in
+            let home = t["project"] as? Map ?? [:]
+            return ["id": "gid://gitlab/Todo/\(t["id"]!)", "action": t["action_name"]!, "targetType": (t["target_type"] as! String).uppercased(), "targetUrl": t["target_url"]!, "body": t["body"]!, "state": "pending", "createdAt": t["created_at"]!, "snoozedUntil": t["snoozed_until"]!,
+                    "author": graphPerson(t["author"] as! Map), "project": ["id": "gid://gitlab/Project/\(home["id"] ?? 0)", "name": home["name"] ?? "", "fullPath": home["path_with_namespace"] ?? ""], "targetEntity": ["name": (t["target"] as? Map)?["title"] ?? NSNull()]]
+        }
+        return json(["data": ["currentUser": ["todos": ["nodes": nodes, "pageInfo": ["hasNextPage": false, "endCursor": NSNull()]]]]])
     }
 
     private func found(_ query: [String: String]) -> Answer {
@@ -224,6 +244,7 @@ struct World: @unchecked Sendable {
         case "languages": return json(name == "hoshi/ephemeris" ? ["Rust": 91.2, "PLpgSQL": 5.1, "Dockerfile": 3.7] : ["Swift": 84.6, "Metal": 9.8, "Python": 3.4, "Shell": 2.2])
         case "members": return page(list("people").filter { p in (query["query"] ?? query["search"]).map { w in ["name", "username"].contains { (p[$0] as! String).localizedStandardContains(w) } } ?? true }, query)
         case "ci": return lint(body)
+        case "templates": return template(path)
         case "uploads": return json(["markdown": "![photo](/uploads/00000000000000000000000000000000/photo.jpg)", "url": "/uploads/00000000000000000000000000000000/photo.jpg"])
         default: return .nothing
         }
@@ -361,7 +382,8 @@ struct World: @unchecked Sendable {
         }
         let own = list("flows").filter { $0["project"] as? String == name && (query["ref"] == nil || $0["ref"] as? String == query["ref"]) && (query["status"] == nil || $0["status"] as? String == query["status"]) }
         if path.count == 3 { return page(own.map(pipeline), query) }
-        if path.last == "jobs" { return page((own.first { "\($0["id"]!)" == path[3] }?["stages"] as? [Map] ?? []).flatMap { $0["jobs"] as! [Map] }, query) }
+        if let report = tests(path) { return report }
+        if path.last == "jobs" { return page((own.first { "\($0["id"]!)" == path[3] }?["stages"] as? [Map] ?? []).flatMap { $0["jobs"] as! [Map] }.map { j in j.merging(gone.contains("\(j["id"]!)") ? [:] : left(by: "\(j["id"]!)")) { $1 } }, query) }
         return own.first { "\($0["id"]!)" == path[3] }.map { json(pipeline($0)) } ?? .nothing
     }
 
@@ -376,6 +398,7 @@ struct World: @unchecked Sendable {
                     let logs = all["logs"] as! [String: String], state = jobs[k]["status"] as! String
                     return ["manual", "created", "skipped"].contains(state) ? .nothing : Answer(body: Data((logs[path[3]] ?? logs[""]!).utf8), plain: true)
                 }
+                if path.count > 4, path[4] == "artifacts" { return artifacts(method, path) }
                 if method == "POST" {
                     jobs[k]["status"] = path.last == "cancel" ? "canceled" : "running"
                     jobs[k]["started_at"] = Date.now.formatted(.iso8601)
@@ -390,6 +413,7 @@ struct World: @unchecked Sendable {
                 j["pipeline"] = ["id": flows[i]["id"]!, "status": flows[i]["status"]!] as Map
                 j["runner"] = ["id": 1, "description": "mac-mini-2"] as Map
                 j["web_url"] = "https://gitlab.example/\(flows[i]["project"]!)/-/jobs/\(path[3])"
+                if !gone.contains(path[3]) { for (key, value) in left(by: path[3]) { j[key] = value } }
                 if path[3] == "612" { j["coverage"] = 81.4; j["failure_reason"] = "script_failure" }
                 return json(j)
             }
@@ -451,6 +475,10 @@ struct World: @unchecked Sendable {
                 }]]
             }]
             return json(["data": ["project": ["pipeline": p]]])
+        case "Snoozed": return snoozed()
+        case "SnoozeTodo": return turn(todo: variables) { $0["snoozed_until"] = $1["snoozeUntil"] }
+        case "WakeTodo": return turn(todo: variables) { todo, _ in todo["snoozed_until"] = nil }
+        case "RestoreTodo": return turn(todo: variables) { todo, _ in todo["state"] = "pending" }
         case "Typical":
             let times: Map = ["nodes": [["duration": 412], ["duration": 388], ["duration": 431]]]
             return json(["data": ["project": ["own": times, "all": times]]])

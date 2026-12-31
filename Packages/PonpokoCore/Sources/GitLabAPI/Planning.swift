@@ -122,7 +122,26 @@ public struct Family: Codable, Sendable, Hashable {
     }
 }
 
-public struct Template: Codable, Sendable, Hashable, Identifiable { public var key: String?; public var name: String; public var content: String?; public var id: String { key ?? name } }
+public struct Template: Codable, Sendable, Hashable, Identifiable {
+    public enum Kind: String, Sendable { case issues, mergeRequests = "merge_requests" }
+    public var key: String?
+    public var name: String
+    public var content: String?
+    public var id: String { key ?? name }
+    /// The one GitLab takes by itself when nobody has chosen another.
+    public var isDefault: Bool { name.lowercased() == "default" }
+
+    /// A template of a merge request may name what is merged. GitLab fills that in on its own page and not for the API.
+    public static func filled(_ text: String, from source: String, to target: String, _ commits: [Commit]) -> String {
+        guard text.contains("%{") else { return text }
+        func whole(_ c: Commit) -> String { (c.message ?? c.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
+        func rest(_ c: Commit) -> String { whole(c).split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: false).dropFirst().joined().trimmingCharacters(in: .whitespacesAndNewlines) }
+        let first = commits.first, long = commits.first { whole($0).contains("\n") } ?? first
+        let words = ["source_branch": source, "target_branch": target, "first_commit": first.map(whole) ?? "", "first_multiline_commit": long.map(whole) ?? "",
+                     "first_multiline_commit_description": long.map(rest) ?? "", "all_commits": commits.map { "* " + whole($0).replacing("\n", with: "\n  ") }.joined(separator: "\n\n")]
+        return words.reduce(text) { $0.replacing("%{\($1.key)}", with: $1.value) }
+    }
+}
 
 /// A field that a server without the right tier leaves out altogether: an empty one can be filled in, a missing one can't.
 public struct Known<Value: Codable & Sendable & Hashable>: Codable, Sendable, Hashable {
@@ -259,8 +278,8 @@ public extension Calls {
         Endpoint(.get, ["groups", group, "projects"], query: ["include_subgroups": "true", "search": search, "order_by": "last_activity_at", "archived": "false"])
     }
     /// Texts a project offers for a new issue.
-    static func templates(_ id: ProjectID) -> Endpoint<[Template]> { Endpoint(.get, ["projects", id.raw, "templates", "issues"]) }
-    static func template(_ id: ProjectID, _ key: String) -> Endpoint<Template> { Endpoint(.get, ["projects", id.raw, "templates", "issues", key]) }
+    static func templates(_ id: ProjectID, of kind: Template.Kind = .issues) -> Endpoint<[Template]> { Endpoint(.get, ["projects", id.raw, "templates", kind.rawValue]) }
+    static func template(_ id: ProjectID, _ key: String, of kind: Template.Kind = .issues) -> Endpoint<Template> { Endpoint(.get, ["projects", id.raw, "templates", kind.rawValue, key]) }
     static func labels(in space: Space) -> Endpoint<[Label]> { Endpoint(.get, space.path + ["labels"]) }
     static func members(in space: Space, search: String? = nil) -> Endpoint<[User]> { Endpoint(.get, space.path + ["members", "all"], query: ["query": search, "state": "active"]) }
 

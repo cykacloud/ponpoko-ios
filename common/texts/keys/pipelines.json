@@ -142,5 +142,74 @@
   },
   "job.troubles": {
     "about": "The name of VoiceOver's rotor that goes through the errors of a log"
+  },
+  "artifacts.title": {
+    "about": "Heading and menu: files a job has left"
+  },
+  "artifacts.of": {
+    "about": "A row. {job} is the job's name"
+  },
+  "artifacts.until": {
+    "about": "Under a file: when the server deletes it. {day} is a day"
+  },
+  "artifacts.kept": {
+    "about": "Under a file: the server won't delete it by itself"
+  },
+  "artifacts.keep": {
+    "about": "Button: the server won't delete these files by itself"
+  },
+  "artifacts.delete": {
+    "about": "Button"
+  },
+  "artifacts.deleteAsk": {
+    "about": "Question"
+  },
+  "artifacts.reports": {
+    "about": "Heading over the reports GitLab reads by itself"
+  },
+  "artifacts.none": {
+    "about": "A job without files"
+  },
+  "tests.title": {
+    "about": "Title and a row: the tests of a pipeline"
+  },
+  "tests.failedCount": {
+    "about": "A row's value: how many tests failed"
+  },
+  "tests.passedCount": {
+    "about": "A row's value: how many tests passed"
+  },
+  "tests.failed": {
+    "about": "Filter"
+  },
+  "tests.skipped": {
+    "about": "Filter"
+  },
+  "tests.passed": {
+    "about": "Filter"
+  },
+  "tests.none": {
+    "about": "No tests under the chosen filter"
+  },
+  "tests.search": {
+    "about": "Search field"
+  },
+  "tests.before": {
+    "about": "Under a failed test: how often it has failed lately. {branch} is a branch"
+  },
+  "tests.time": {
+    "about": "A row: how long a test took"
+  },
+  "tests.job": {
+    "about": "A row: the job that ran a test"
+  },
+  "tests.output": {
+    "about": "Heading over what a test has written"
+  },
+  "tests.noOutput": {
+    "about": "Instead of it"
+  },
+  "tests.broken": {
+    "about": "Heading over reports that couldn't be read"
   }
 }

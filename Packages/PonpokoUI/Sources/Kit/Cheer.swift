@@ -88,6 +88,14 @@ struct LetterView: View {
     }
 }
 
+/// A comment of a review that hasn't even reached the server.
+public struct UnsentView: View {
+    var letter: Letter
+    var place: Whereabouts
+    public init(letter: Letter, place: Whereabouts) { self.letter = letter; self.place = place }
+    public var body: some View { if case let .draft(_, _, _, _, text) = letter.what { LetterView(letter: letter, text: text, place: place) } }
+}
+
 /// Letters under a whole page, for those that answer no thread.
 struct WaitingLetters: View {
     @Environment(Session.self) private var session
@@ -98,5 +106,7 @@ struct WaitingLetters: View {
         ForEach(session.post.waiting(on: talk.subject, thread: nil)) { letter in
             if case let .comment(_, _, text) = letter.what { Section { LetterView(letter: letter, text: text, place: place).padding(.vertical, 4) }.listSectionSpacing(12) }
         }
+        // the server may refuse them later, and that has to be seen
+        ForEach(session.post.ends(of: talk.subject)) { letter in Section { LetterView(letter: letter, text: { if case .approve = letter.what { T.mrApprove } else { T.mrFinish } }(), place: place).padding(.vertical, 4) }.listSectionSpacing(12) }
     }
 }

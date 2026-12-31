@@ -256,6 +256,7 @@ enum Destination {
         case let .vulnerability(p, id): WeaknessScreen(p, id)
         case let .findings(p, id): FindingsScreen(p, id)
         case let .dependencies(space): DependenciesScreen(space)
+        case let .tests(p, id): TestsScreen(p, id)
         case let .analytics(space): AnalyticsScreen(space)
         case let .duo(subject): DuoScreen(subject)
         }

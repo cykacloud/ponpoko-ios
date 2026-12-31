@@ -88,5 +88,50 @@
   },
   "inbox.of": {
     "about": "VoiceOver: whose to-do it is"
+  },
+  "inbox.showLater": {
+    "about": "Menu: show the to-dos that were put off"
+  },
+  "inbox.later": {
+    "about": "Title when to-dos that were put off are shown"
+  },
+  "inbox.snooze": {
+    "about": "Swipe action: put a to-do off"
+  },
+  "inbox.snoozeAsk": {
+    "about": "Question over the choices of when a to-do comes back"
+  },
+  "inbox.inHour": {
+    "about": "A choice: the to-do comes back in an hour"
+  },
+  "inbox.evening": {
+    "about": "A choice: the to-do comes back at 18:00 today"
+  },
+  "inbox.tomorrow": {
+    "about": "A choice: the to-do comes back at 8:00 tomorrow"
+  },
+  "inbox.monday": {
+    "about": "A choice: the to-do comes back at 8:00 on Monday"
+  },
+  "inbox.pickDay": {
+    "about": "A choice: opens a calendar"
+  },
+  "inbox.until": {
+    "about": "A mark on a to-do that was put off. {when} is a day and an hour"
+  },
+  "inbox.snoozed": {
+    "about": "Said after putting a to-do off"
+  },
+  "inbox.back": {
+    "about": "Swipe action: a to-do that was done or put off waits again"
+  },
+  "inbox.backDone": {
+    "about": "Said after a to-do was put back"
+  },
+  "inbox.emptyLater": {
+    "about": "No to-dos were put off"
+  },
+  "inbox.emptyLaterText": {
+    "about": "Under it"
   }
 }

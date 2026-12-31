@@ -64,6 +64,8 @@ public enum Place: Sendable, Hashable, Codable {
     /// What the scanners said about one pipeline: by its number inside the project.
     case findings(ProjectID, Int)
     case dependencies(Space)
+    /// The tests of one pipeline.
+    case tests(ProjectID, Int)
     /// Numbers of a while: pipelines, merging, deployments.
     case analytics(Space)
     /// The whole GitLab, for those who run it; without a part, how it is doing.
@@ -147,7 +149,7 @@ public enum Place: Sendable, Hashable, Codable {
             let part = rest.count > 2 && url.fragment()?.hasPrefix("note_") != true ? MergeRequestPart(rawValue: rest[2]) : nil
             self = part.map { .mergeRequestPart(project, number, $0) } ?? .mergeRequest(project, number)
         case "issues", "work_items": guard let number else { return nil }; self = .issue(project, number)
-        case "pipelines": guard let number else { return nil }; self = .pipeline(project, number)
+        case "pipelines": guard let number else { return nil }; self = rest.last == "test_report" ? .tests(project, number) : .pipeline(project, number)
         case "jobs": guard let number else { return nil }; self = .job(project, number)
         case "releases" where rest.count == 1: self = .releases(project)
         // a tag may have slashes in its name; `/evidences` and `/downloads` after it are files

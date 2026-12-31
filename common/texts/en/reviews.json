@@ -119,5 +119,8 @@
   "mr.fixMessage": "Update {file}",
   "mr.fixKeep": "Commit it later with other changes",
   "mr.fixKept": "Kept with your changes",
-  "mr.fixMoved": "This line is different in the branch by now. Refresh the changes and try again."
+  "mr.fixMoved": "This line is different in the branch by now. Refresh the changes and try again.",
+  "mr.template": "Use a template",
+  "mr.draftLater": "It will join the review once you're online",
+  "mr.reviewLater": "The review will go out once you're online"
 }

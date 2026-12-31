@@ -4,6 +4,7 @@ import GitLabAPI
 import Kit
 import Observation
 import Texts
+import Vault
 
 /// One merge request while it is open: what it is, what is said and what was looked at.
 @Observable
@@ -18,6 +19,7 @@ final class Review {
     let commits = Loaded<[Commit]>()
     var painted: [PaintedFile]?
     private(set) var drafts: [DraftNote] = []
+    @ObservationIgnored private let kept = Loaded<[DraftNote]>()
     /// Files the person has ticked off, by what was in them: a new push to a file takes its tick away.
     private(set) var seen: Set<String> = []
     var folded: [String: Bool] = [:]
@@ -98,8 +100,14 @@ final class Review {
 
     private func loadDrafts() async {
         guard session.server.has(.draftReviews), mr?.state == "opened" else { drafts = []; return }
-        if let found = try? await session.gitlab.all(Calls.drafts(project, iid)) { drafts = found }
+        await kept.load("drafts \(project.raw)!\(iid)", session) { [project, iid] in try await $0.all(Calls.drafts(project, iid)) }
+        if let found = kept.value { drafts = found }
     }
+
+    /// Comments of this review written without a connection: they join the others when there is one.
+    var unsent: [Letter] { session.post.letters.filter { if case let .draft(p, n, _, _, _) = $0.what { p == project && n == iid } else { false } } }
+    /// Everything that goes out when the review is sent.
+    var written: Int { drafts.count + unsent.count }
 
     // MARK: what was looked at
 
@@ -126,6 +134,12 @@ final class Review {
     var hangingDrafts: [LineKey: [DraftNote]] {
         var out: [LineKey: [DraftNote]] = [:]
         for d in drafts { if let p = d.position, let k = key(p) { out[k, default: []].append(d) } }
+        return out
+    }
+
+    var hangingUnsent: [LineKey: [Letter]] {
+        var out: [LineKey: [Letter]] = [:]
+        for l in unsent { if case let .draft(_, _, p?, _, _) = l.what, let k = key(p) { out[k, default: []].append(l) } }
         return out
     }
 
@@ -200,6 +214,11 @@ final class Review {
 
     func draft(_ text: String, at position: Position?, replyTo thread: String? = nil) async -> Bool {
         let (project, iid) = (project, iid)
+        if !Reach.shared.online {
+            session.post.leave(.draft(project, iid, at: position, thread: thread, text: text))
+            work.notice = Notice(T.mrDraftLater, .wifiOff)
+            return true
+        }
         guard await work.act(nil, { [gitlab = session.gitlab] in _ = try await gitlab.get(Calls.draft(project, iid, text, at: position, replyTo: thread)) }) else { return false }
         await loadDrafts()
         return true
@@ -212,10 +231,21 @@ final class Review {
 
     /// Sends every draft at once, with a last word and an approval when asked for.
     func send(_ words: String, approve: Bool) async -> Bool {
-        let (project, iid, sha, subject, has) = (project, iid, mr?.sha, talk.subject, !drafts.isEmpty)
+        let (project, iid, sha, subject, has) = (project, iid, mr?.sha, talk.subject, written > 0)
+        let says = !words.allSatisfy(\.isWhitespace)
+        if !Reach.shared.online {
+            // the comments of the review lie in the post before these, and letters go out in their order
+            if has { session.post.leave(.drafts(project, iid)) }
+            if says { session.post.leave(.comment(on: subject, thread: nil, text: words)) }
+            if approve { session.post.leave(.approve(project, iid, sha: sha)) }
+            work.notice = Notice(T.mrReviewLater, .wifiOff)
+            return true
+        }
+        // some may be on their way still: a review is sent whole
+        if !unsent.isEmpty { await session.post.send() }
         return await change(T.mrReviewSent) { gitlab in
             if has { _ = try await gitlab.run(Calls.sendDrafts(project, iid)) }
-            if !words.allSatisfy(\.isWhitespace) { _ = try await gitlab.get(Calls.comment(subject, words)) }
+            if says { _ = try await gitlab.get(Calls.comment(subject, words)) }
             if approve { _ = try await gitlab.run(Calls.approve(project, iid, sha: sha)) }
         }
     }

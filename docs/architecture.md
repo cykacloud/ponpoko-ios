@@ -72,7 +72,7 @@ the two apart.
 ## Without a connection
 
 Every screen keeps its last answer and shows it at once, with a line saying how old it is. A project can be taken along as
-an archive, read and searched on the device. Comments and finished to-dos go into the `Outbox` and are sent when there is
+an archive, read and searched on the device. Comments, reviews and finished to-dos go into the `Outbox` and are sent when there is
 a connection.
 
 ## Outside the app

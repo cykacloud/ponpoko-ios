@@ -35,9 +35,14 @@ final class Basket {
         parts = sessions.map(Part.init)
     }
     func clear() { parts.forEach { $0.pages.clear() } }
-    func load(done: Bool) async {
+    func load(_ pile: InboxScreen.Pile) async {
         await withTaskGroup { group in
-            for part in parts { group.addTask { await part.pages.load(done ? "todos done" : "todos", part.session) { try await Slice($0.page(Calls.todos(done: done), Int($1 ?? "1") ?? 1)) } } }
+            for part in parts {
+                let puts = part.session.server.has(.snoozeTodos)
+                group.addTask {
+                    await part.pages.load(pile.key, part.session) { pile == .later ? puts ? try await $0.snoozed(after: $1) : Slice([]) : try await Slice($0.page(Calls.todos(done: pile == .done), Int($1 ?? "1") ?? 1)) }
+                }
+            }
         }
     }
     func more() async { await edge?.pages.more() }
@@ -48,9 +53,18 @@ public struct InboxScreen: View {
     @Environment(Session.self) private var session
     @Environment(Workspace.self) private var work
     @State private var basket = Basket()
-    @State private var done = false
+    @State private var pile = Pile.waiting
     @State private var kind = Kind.all
     @State private var asking = false
+    /// Which to-do is being put off, and which until a day of the person's own.
+    @State private var putting: Basket.Item?
+    @State private var choosing: Basket.Item?
+
+    enum Pile: Hashable {
+        case waiting, later, done
+        var key: String { switch self { case .waiting: "todos"; case .later: "todos later"; case .done: "todos done" } }
+        var title: String { switch self { case .waiting: T.inboxTitle; case .later: T.inboxLater; case .done: T.inboxDone } }
+    }
 
     enum Kind: Hashable, CaseIterable {
         case all, mentions, reviews, assigned, builds
@@ -77,7 +91,12 @@ public struct InboxScreen: View {
                     // pictures and links are the owner's
                     .environment(item.session)
                     .swipeActions(edge: .leading, allowsFullSwipe: true) { swipe(work.preferences.leading, item) }
-                    .swipeActions(edge: .trailing, allowsFullSwipe: true) { swipe(work.preferences.trailing, item) }
+                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                        swipe(work.preferences.trailing, item)
+                        if item.session.canWrite, item.session.server.has(.snoozeTodos) {
+                            if pile == .waiting { Button { putting = item } label: { Label(T.inboxSnooze, .clock) }.tint(.orange) } else if pile == .later { Button { Task { await wake(item) } } label: { Label(T.inboxBack, .arrowBackUp) }.tint(.orange) }
+                        }
+                    }
             }
             if basket.hasMore { ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear).listRowSeparator(.hidden).id(items.count).task { await basket.more() } } else if shown.isEmpty {
                 if !basket.isEmpty { empty } else if let failure = basket.failure { Trouble(failure, retry: load) } else if basket.busy { Skeleton() } else { empty }
@@ -85,37 +104,63 @@ public struct InboxScreen: View {
         }
         .animation(.snappy, value: shown.map(\.id))
         .refreshable { await load() }
-        .topBar { Categories($kind, Kind.allCases.map { k in .init(k, k.title, k.icon, k.color, count: done ? nil : k == .all ? work.waiting : items.count { k.holds($0.todo) }) }) }
-        .screen(done ? T.inboxDone : T.inboxTitle, large: true)
+        .topBar { Categories($kind, Kind.allCases.map { k in .init(k, k.title, k.icon, k.color, count: pile != .waiting ? nil : k == .all ? work.waiting : items.count { k.holds($0.todo) }) }) }
+        .screen(pile.title, large: true)
         .toolbar {
             ToolbarItem {
                 Menu {
-                    Picker("", selection: $done) { Label(T.inboxShowWaiting, .inbox).tag(false); Label(T.inboxShowDone, .checks).tag(true) }.pickerStyle(.inline).labelsHidden()
+                    Picker("", selection: $pile) {
+                        Label(T.inboxShowWaiting, .inbox).tag(Pile.waiting)
+                        if basket.parts.contains(where: { $0.session.server.has(.snoozeTodos) }) { Label(T.inboxShowLater, .clock).tag(Pile.later) }
+                        Label(T.inboxShowDone, .checks).tag(Pile.done)
+                    }
+                    .pickerStyle(.inline).labelsHidden()
                     if work.book.accounts.count > 1 {
                         Picker("", selection: Bindable(work).preferences.allInboxes) { Label(session.instance.name, .user).tag(false); Label(T.inboxEverybody, .users).tag(true) }.pickerStyle(.inline).labelsHidden()
                     }
-                    if !done, session.canWrite, !basket.isEmpty { Button { asking = true } label: { Label(T.inboxAllDone, .checklist) } }
+                    if pile == .waiting, session.canWrite, !basket.isEmpty { Button { asking = true } label: { Label(T.inboxAllDone, .checklist) } }
                 } label: { Image(icon: .filter) }
                     .accessibilityLabel(T.commonMore)
             }
         }
         .confirmationDialog(T.inboxAllDoneAsk, isPresented: $asking, titleVisibility: .visible) { Button(T.inboxAllDone) { Task { await finishAll() } } } message: { if basket.isMany { Text(T.inboxAllDoneEverybody) } }
-        .task(id: "\(done) \(many)") { basket.gather(many ? work.everybody : [session]); basket.clear(); await load() }
+        .confirmationDialog(T.inboxSnoozeAsk, isPresented: Binding { putting != nil } set: { if !$0 { putting = nil } }, titleVisibility: .visible, presenting: putting) { item in
+            ForEach(Later.allCases) { l in if let date = l.date() { Button(l.words) { Task { await put(item, off: date) } } } }
+            Button(T.inboxPickDay) { choosing = item }
+        }
+        .sheet(item: $choosing) { item in
+            DayPicker(T.inboxSnoozeAsk, chosen: nil) { day in
+                // in the morning of that day; one that has begun already comes back in an hour
+                guard let date = day.flatMap(Day.local)?.addingTimeInterval(8 * 3600) else { return true }
+                await put(item, off: max(date, Date.now.addingTimeInterval(3600)))
+                return true
+            }
+        }
+        .task(id: "\(pile) \(many)") { basket.gather(many ? work.everybody : [session]); basket.clear(); await load() }
         .keeping(every: 90, id: session.changes) { if basket.asked { await load() } }
     }
 
-    private var empty: some View { Blank(.checks, done ? T.inboxEmptyDone : T.inboxEmpty, done ? nil : T.inboxEmptyText) }
+    @ViewBuilder private var empty: some View {
+        switch pile {
+        case .waiting: Blank(.checks, T.inboxEmpty, T.inboxEmptyText)
+        case .later: Blank(.clock, T.inboxEmptyLater, T.inboxEmptyLaterText)
+        case .done: Blank(.checks, T.inboxEmptyDone)
+        }
+    }
 
     private func load() async {
-        let done = done
-        await basket.load(done: done)
-        if !done { for part in basket.parts { work.courier.saw(part.pages.items, of: part.id) }; await work.count() }
+        let pile = pile
+        await basket.load(pile)
+        if pile == .waiting { for part in basket.parts { work.courier.saw(part.pages.items, of: part.id) }; await work.count() }
     }
 
     @ViewBuilder private func swipe(_ action: Preferences.Swipe, _ item: Basket.Item) -> some View {
         let todo = item.todo
         switch action {
-        case .done: if todo.state == "pending", item.session.canWrite { Button { Task { await finish(item) } } label: { Label(T.inboxMarkDone, .check) }.tint(.blue) }
+        case .done:
+            if item.session.canWrite {
+                if todo.state == "pending" { Button { Task { await finish(item) } } label: { Label(T.inboxMarkDone, .check) }.tint(.blue) } else { Button { Task { await restore(item) } } label: { Label(T.inboxBack, .arrowBackUp) }.tint(.orange) }
+            }
         case .copyLink: Button { UIPasteboard.general.string = todo.targetUrl; Haptics.tap(); work.notice = Notice(T.commonCopied, .copy) } label: { Label(T.commonCopyLink, .link) }.tint(.gray)
         case .browser: if let url = URL(string: todo.targetUrl) { Button { UIApplication.shared.open(url) } label: { Label(T.commonBrowser, .browser) }.tint(.indigo) }
         case .share: if let url = URL(string: todo.targetUrl) { ShareLink(item: url) { Label(T.commonShare, .share) }.tint(.indigo) }
@@ -123,11 +168,25 @@ public struct InboxScreen: View {
         }
     }
 
+    private func put(_ item: Basket.Item, off date: Date) async { await move(item, T.inboxSnoozed) { try await $0.snooze(item.todo.id, until: date) } }
+    private func wake(_ item: Basket.Item) async { await move(item, T.inboxBackDone) { try await $0.snooze(item.todo.id, until: nil) } }
+    private func restore(_ item: Basket.Item) async { await move(item, T.inboxBackDone) { try await $0.restore(item.todo.id) } }
+
+    /// Out of this pile and into another one: gone from here at once, and back if the server doesn't take it.
+    private func move(_ item: Basket.Item, _ said: String, _ call: (GitLab) async throws -> Void) async {
+        guard let pages = basket.parts.first(where: { $0.id == item.session.id })?.pages else { return }
+        let old = pages.items, owner = item.session
+        pages.items.removeAll { $0.id == item.todo.id }
+        if await !work.act(said, { try await call(owner.gitlab) }) { pages.items = old }
+        await owner.count()
+    }
+
     private func finish(_ item: Basket.Item) async {
         guard let pages = basket.parts.first(where: { $0.id == item.session.id })?.pages else { return }
         let old = pages.items, owner = item.session, id = item.todo.id
         pages.items.removeAll { $0.id == id }
-        owner.waiting = max(0, owner.waiting - 1)
+        // one that was put off isn't among those that wait
+        if item.todo.snoozedUntil == nil { owner.waiting = max(0, owner.waiting - 1) }
         // without a connection it is done here, and there when there is one
         if !Reach.shared.online { owner.post.leave(.todoDone(id)); return }
         if await !work.act({ _ = try await owner.gitlab.run(Calls.done(todo: id)) }) { pages.items = old; await owner.count() }
@@ -137,6 +196,10 @@ public struct InboxScreen: View {
         if await work.act(T.inboxAllDoneDone, { for part in all { _ = try await part.session.gitlab.run(Calls.allTodosDone) } }) { basket.clear() }
         await load()
     }
+}
+
+private extension Later {
+    var words: String { switch self { case .hour: T.inboxInHour; case .evening: T.inboxEvening; case .tomorrow: T.inboxTomorrow; case .monday: T.inboxMonday } }
 }
 
 private extension Workspace {
@@ -180,6 +243,7 @@ struct TodoRow: View {
                 }
                 Text(todo.target?.title ?? body).font(.subheadline.weight(.medium)).foregroundStyle(.primary).lineLimit(large ? 4 : 2)
                 Text(mentioned && body != todo.target?.title && !body.isEmpty ? body : todo.phrase).font(.subheadline).foregroundStyle(.secondary).lineLimit(large ? 4 : 2)
+                if let until = todo.snoozedUntil { Mark(T.inboxUntil(when: until.formatted(.dateTime.weekday().day().month().hour().minute().locale(T.locale))), .clock, .orange) }
                 let place = todo.target?.references?.full ?? todo.project?.pathWithNamespace
                 if let from {
                     let both = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: 8))
