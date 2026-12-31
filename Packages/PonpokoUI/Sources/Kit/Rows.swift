@@ -419,7 +419,7 @@ public extension View {
     func finds(_ text: Binding<String>, _ prompt: String? = nil) -> some View { searchable(text: text, placement: .navigationBarDrawer(displayMode: .always), prompt: prompt.map(Text.init(verbatim:))) }
 
     /// A screen of the app: its name in the bar.
-    func screen(_ title: String, large: Bool = false) -> some View { modifier(Titled(title: title, large: large)) }
+    func screen(_ title: String, large: Bool = false, under: String? = nil) -> some View { modifier(Titled(title: title, large: large, under: under)) }
 
     /// A page that has its name in large letters of its own: the bar takes it over when they have gone up. The name is there
     /// all the time for the list of screens behind the back button.
@@ -504,7 +504,26 @@ private struct Titled: ViewModifier {
     @Environment(Router.self) private var router: Router?
     var title: String
     var large: Bool
-    func body(content: Content) -> some View { content.navigationTitle(title).toolbarTitleDisplayMode(large && !pushed ? .inlineLarge : .inline) }
+    var under: String?
+    func body(content: Content) -> some View {
+        let named = content.navigationTitle(title).toolbarTitleDisplayMode(.inline)
+        if large, !pushed {
+            // the system's own large title shrinks as the list moves; this one stays as it is. The name above is for the
+            // list of screens behind the back button
+            named.toolbar(removing: .title).toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(title).font(.title.weight(.bold)).accessibilityAddTraits(.isHeader)
+                        if let under { Text(under).font(.footnote).foregroundStyle(.secondary) }
+                    }
+                    .lineLimit(1).fixedSize()
+                }
+                .sharedBackgroundVisibility(.hidden)
+            }
+            // rows go under a title that stays, and it has to be read over them
+            .scrollEdgeEffectStyle(.hard, for: .top)
+        } else if let under { named.navigationSubtitle(under) } else { named }
+    }
 }
 
 private struct Headed: ViewModifier {

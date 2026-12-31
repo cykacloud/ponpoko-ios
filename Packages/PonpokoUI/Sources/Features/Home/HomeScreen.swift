@@ -46,8 +46,7 @@ public struct HomeScreen: View {
             .refreshable { await load() }
         }
         .background { Backdrop() }
-        .screen(T.homeTitle, large: true)
-        .navigationSubtitle(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(T.locale)))
+        .screen(T.homeTitle, large: true, under: Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(T.locale)))
         .toolbar { ToolbarItem { AccountButton() }.sharedBackgroundVisibility(.hidden) }
         .sheet(isPresented: $arranging) { NavigationStack { ArrangeCards().toolbar { ToolbarItem(placement: .cancellationAction) { CloseButton() } } } }
         .keeping(every: 60, id: session.changes, load)

@@ -8,7 +8,7 @@ final class ListTaps: Taps {
         tap("Mine")
         see("Planetarium")
         let field = app.searchFields.firstMatch, tabs = app.tabBars.firstMatch
-        let search = field.frame, bar = tabs.frame
+        let search = field.frame, bar = tabs.frame, title = find("Projects", .staticText).frame
         XCTAssert(field.exists && field.isHittable)
         func drag(_ from: CGFloat, _ to: CGFloat) { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: from)).press(forDuration: 0.02, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: to)), withVelocity: .fast, thenHoldForDuration: 0) }
         for (a, b) in [(0.6, 0.5), (0.5, 0.62), (0.6, 0.45), (0.5, 0.7), (0.7, 0.3), (0.4, 0.55), (0.5, 0.6), (0.4, 0.8)] { drag(a, b) }
@@ -21,6 +21,20 @@ final class ListTaps: Taps {
         // the bar keeps all its tabs, and the field its place
         XCTAssertEqual(tabs.frame, bar)
         XCTAssert(find("Inbox", .button).isHittable && field.isHittable)
+        // and the title is as large as it was
+        XCTAssertEqual(find("Projects", .staticText).frame, title)
+    }
+
+    /// The last row stands well clear of the tab bar when the list has come to its end.
+    func testEnd() {
+        start("-section", "projects")
+        see("Hoshi")
+        for _ in 0..<4 { app.swipeUp(velocity: .fast) }
+        sleep(1)
+        shot("end")
+        let last = app.cells.allElementsBoundByIndex.filter { $0.isHittable }.map(\.frame.maxY).max() ?? 0
+        XCTAssertGreaterThan(last, app.frame.midY)
+        XCTAssertLessThan(last, app.tabBars.firstMatch.frame.minY - 20)
     }
 
     /// Down to a project in a group in a group in a group without leaving the list, and back up by its path.

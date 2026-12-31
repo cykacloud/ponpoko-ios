@@ -102,8 +102,9 @@ public struct Avatar: View {
             if let image = image ?? url.flatMap({ Pictures.shared.ready($0) }) {
                 Image(uiImage: image).resizable().scaledToFill()
             } else {
+                // over it and not beside it: the line under a row starts at the row's first text, and that is its name
                 Rectangle().fill(Initials.color(of: name).gradient)
-                Text(Initials.of(name, one: square)).font(.system(size: size * 0.42, weight: .medium)).foregroundStyle(.white)
+                    .overlay { Text(Initials.of(name, one: square)).font(.system(size: size * 0.42, weight: .medium)).foregroundStyle(.white) }
             }
         }
         .frame(width: size, height: size)

@@ -23,7 +23,7 @@ public struct FindingsScreen: View {
         }
         .refreshable { await load() }
         .screen(T.findingsTitle)
-        .navigationSubtitle("#\(pipeline)")
+        .navigationSubtitle(Text(verbatim: "#\(pipeline)"))
         .sheet(item: $reading) { FindingSheet(weakness: $0) }
         .task(id: session.changes) { await load() }
     }

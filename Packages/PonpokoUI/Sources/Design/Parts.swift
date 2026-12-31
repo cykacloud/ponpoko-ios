@@ -32,6 +32,9 @@ public struct Card<Content: View, Trailing: View>: View {
     }
 }
 
+/// Under the last row, so that a finger that reaches for it doesn't press the tab bar.
+private let underList: CGFloat = 40
+
 /// Settings and details: the system's inset groups.
 public struct Grouped<Content: View>: View {
     var glow: Color?
@@ -45,6 +48,7 @@ public struct Grouped<Content: View>: View {
             .listSectionSpacing(Look.shared.compact ? 16 : 20)
             // the system leaves 35 points of nothing under the bar
             .contentMargins(.top, 8, for: .scrollContent)
+            .contentMargins(.bottom, underList, for: .scrollContent)
             .environment(\.defaultMinListRowHeight, Look.shared.compact ? 40 : 48)
             .scrollContentBackground(.hidden)
             .background { Backdrop(glow) }
@@ -65,8 +69,10 @@ public struct Feed<Content: View>: View {
     public init(@ViewBuilder content: () -> Content) { self.content = content() }
 
     public var body: some View {
-        List { content.listRowInsets(.vertical, Look.shared.compact ? 6 : 10) }
+        // a line only between rows: over the first one and under the last one it would part them from nothing
+        List { content.listRowInsets(.vertical, Look.shared.compact ? 6 : 10).listSectionSeparator(.hidden) }
             .listStyle(.plain)
+            .contentMargins(.bottom, underList, for: .scrollContent)
     }
 }
 
