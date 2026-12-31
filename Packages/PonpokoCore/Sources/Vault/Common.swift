@@ -30,7 +30,7 @@ public struct Common: Sendable, Hashable {
     }
 
     /// The profile is a signed envelope with a plist inside, in plain text.
-    static func entitlements(_ profile: Data) -> [String: Any]? {
+    public static func entitlements(_ profile: Data) -> [String: Any]? {
         guard let from = profile.range(of: Data("<?xml".utf8)), let to = profile.range(of: Data("</plist>".utf8), in: from.lowerBound..<profile.endIndex),
               let plist = try? PropertyListSerialization.propertyList(from: profile[from.lowerBound..<to.upperBound], format: nil) as? [String: Any]
         else { return nil }

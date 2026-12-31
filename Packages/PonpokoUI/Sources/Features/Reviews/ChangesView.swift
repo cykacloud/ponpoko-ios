@@ -4,6 +4,7 @@ import Kit
 import Markup
 import SwiftUI
 import Texts
+import Vault
 
 /// The files of a merge request, with threads under their lines. A tap on a line starts one.
 struct ChangesView: View {
@@ -14,27 +15,38 @@ struct ChangesView: View {
     @State private var listing = false
 
     private struct Key: Hashable { var files: [String]; var theme: String }
+    private struct Moment: Hashable { var sha: String?; var word: Date? }
+    private var canTalk: Bool { session.canWrite && review.mr?.state == "opened" }
 
     var body: some View {
         let theme = Look.shared.code
         let threads = review.hanging, drafts = review.hangingDrafts, unsent = review.hangingUnsent
         let hangs = Set(threads.keys).union(drafts.keys).union(unsent.keys)
+        let news = review.since.value ?? nil, since = review.showsSince && news != nil
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
-                    if let painted = review.painted {
+                    if news != nil {
+                        Segments(Binding { review.showsSince } set: { review.showsSince = $0 }, [(false, T.mrAllChanges), (true, T.mrSince)]).padding(.bottom, 12)
+                    }
+                    if since, let painted = review.paintedSince {
+                        if let word = review.lastWord { Text(T.mrSinceText(time: Ago.words(word))).font(.footnote).foregroundStyle(Theme.text2).padding(.horizontal, 16).padding(.bottom, 10) }
+                        if painted.isEmpty { Blank(.gitMerge, T.mrSinceNone).padding(.top, 40) }
+                        ForEach(painted) { file in
+                            // where its lines stand in the whole change, for comments
+                            let places = places(file, hangs)
+                            DiffFileView(file, folded: Binding { review.folded["since " + file.id] ?? file.startsFolded } set: { review.folded["since " + file.id] = $0 }, hangs: Set(places.keys), tap: canTalk ? { line in
+                                if let key = review.spot(file.file, line.new) { sheet = .line(file.file, old: key.old, new: key.new) } else { Haptics.failed() }
+                            } : nil) { EmptyView() } under: { key in if let key = places[key] { under(key, threads, drafts, unsent) } }
+                        }
+                    } else if let painted = review.painted {
                         summary(painted)
                         ForEach(painted) { file in
                             DiffFileView(file, folded: Binding { review.folded[file.id] ?? (file.startsFolded || review.isSeen(file.file)) } set: { review.folded[file.id] = $0 },
-                                         hangs: hangs, tap: session.canWrite && review.mr?.state == "opened" ? { line in sheet = .line(file.file, old: line.old, new: line.new) } : nil) {
+                                         hangs: hangs, tap: canTalk ? { line in sheet = .line(file.file, old: line.old, new: line.new) } : nil) {
                                 seen(file.file)
                             } under: { key in
-                                VStack(alignment: .leading, spacing: 14) {
-                                    ForEach(threads[key] ?? []) { ThreadView($0, in: review.talk, place: review.place, showsLine: false) }
-                                    ForEach(drafts[key] ?? []) { DraftView(draft: $0, review: review) }
-                                    ForEach(unsent[key] ?? []) { UnsentView(letter: $0, place: review.place) }
-                                }
-                                .padding(13)
+                                under(key, threads, drafts, unsent)
                             }
                             .id(file.id)
                         }
@@ -44,7 +56,7 @@ struct ChangesView: View {
                 }
                 .padding(.bottom, 24)
             }
-            .refreshable { await review.loadFiles() }
+            .refreshable { await review.loadFiles(); await review.loadSince() }
             .splitsDiff()
             .sheet(isPresented: $listing) {
                 FileList(review: review) { id in
@@ -55,7 +67,26 @@ struct ChangesView: View {
             }
         }
         .task(id: review.mr?.sha) { await review.loadFiles() }
+        .task(id: Moment(sha: review.mr?.sha, word: review.lastWord)) { await review.loadSince() }
+        .task(id: Key(files: ((review.since.value ?? nil) ?? []).map { $0.id + String($0.diff.count) }, theme: theme.key)) { await review.paintSince(theme) }
         .task(id: Key(files: (review.files.value ?? []).map { $0.id + String($0.diff.count) }, theme: theme.key)) { await review.paint(theme) }
+    }
+
+    private func under(_ key: LineKey, _ threads: [LineKey: [Discussion]], _ drafts: [LineKey: [DraftNote]], _ unsent: [LineKey: [Letter]]) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            ForEach(threads[key] ?? []) { ThreadView($0, in: review.talk, place: review.place, showsLine: false) }
+            ForEach(drafts[key] ?? []) { DraftView(draft: $0, review: review) }
+            ForEach(unsent[key] ?? []) { UnsentView(letter: $0, place: review.place) }
+        }
+        .padding(13)
+    }
+
+    /// Lines of the newer change that something hangs on, by what they are in the whole one.
+    private func places(_ file: PaintedFile, _ hangs: Set<LineKey>) -> [LineKey: LineKey] {
+        let here = Dictionary(hangs.filter { $0.path == file.file.newPath && $0.new != nil }.map { ($0.new, $0) }) { a, _ in a }
+        var out: [LineKey: LineKey] = [:]
+        if !here.isEmpty { for line in file.diff.hunks.flatMap(\.lines) { if let new = line.new, let key = here[new] { out[LineKey(path: file.file.newPath, old: line.old, new: line.new)] = key } } }
+        return out
     }
 
     private func summary(_ painted: [PaintedFile]) -> some View {

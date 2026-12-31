@@ -283,6 +283,12 @@ struct World: @unchecked Sendable {
             let own = (mr["author"] as? Map)?["username"] as? String == me
             return json(["approvals_required": 1, "approvals_left": who.isEmpty ? 1 : 0, "approved": !who.isEmpty, "user_has_approved": mine, "user_can_approve": !own && !mine, "approved_by": who] as Map)
         case "diffs": return page(list("diffs"), query)
+        // the second push came after the person's own comments
+        case "versions":
+            let refs = mr["diff_refs"] as? Map ?? [:]
+            return page([(2, refs["head_sha"] ?? "", 1.5), (1, String(repeating: "4c8d", count: 10), 26)].map { id, head, hours in
+                ["id": id, "head_commit_sha": head, "base_commit_sha": refs["base_sha"] ?? "", "start_commit_sha": refs["start_sha"] ?? "", "created_at": now.addingTimeInterval(-hours * 3600).formatted(.iso8601), "state": "collected"]
+            }, query)
         case "commits": return page(Array(list("commits").prefix(3)), query)
         case "pipelines": return page(list("flows").filter { ($0["ref"] as? String) == "refs/merge-requests/\(path[3])/head" }.map(pipeline), query)
         case "award_emoji": return reactions(on: full)

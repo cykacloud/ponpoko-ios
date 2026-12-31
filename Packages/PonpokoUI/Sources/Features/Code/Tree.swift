@@ -134,21 +134,10 @@ public struct TreeScreen: View {
                     if session.canWrite { Button { name = path.isEmpty ? "" : path + "/"; asking = .file } label: { Label(T.treeNewFile, .filePlus) } }
                     Button { router.open(.commits(project, ref: path.isEmpty ? whole.ref : whole.ref + "/" + path)) } label: { Label(T.projectCommits, .history) }
                     Button { router.open(.compare(project, from: nil, to: whole.ref)) } label: { Label(T.compareTitle, .compare) }
-                    offline(whole)
+                    TakeItems(whole.project, ref: whole.ref)
                     if Int(project.raw) == nil { Button { UIApplication.shared.open(session.instance.page(project, "-/tree/\(whole.ref)/\(path)")) } label: { Label(T.commonBrowser, .externalLink) } }
                 }
             } label: { Image(icon: .dots) }.accessibilityLabel(T.commonMore)
-        }
-    }
-
-    @ViewBuilder private func offline(_ whole: Whole) -> some View {
-        if session.offline.coming.contains(whole.project) { Label(T.offlineComing, .download) } else {
-            let copy = session.offline.copy(of: whole.project)
-            Button { Task { await work.act(T.offlineTaken) { try await session.offline.take(whole.project, ref: whole.ref) } } } label: {
-                Label(copy == nil ? T.offlineTake : T.offlineRenew, copy == nil ? .download : .refresh)
-                if let copy { Text(T.offlineFrom(time: Ago.words(copy.at))) }
-            }
-            if let copy { Button(role: .destructive) { session.offline.remove(copy) } label: { Label(T.offlineRemove, .trash) } }
         }
     }
 
@@ -236,15 +225,6 @@ extension TreeItem {
 
 extension FoundCode {
     init(_ found: Archive.Found, ref: String) { self.init(path: found.path, ref: ref, startline: found.line, data: found.text) }
-}
-
-/// Said over what comes from the copy on this device.
-struct AwayNote: View {
-    var copy: Library.Copy
-    init(_ copy: Library.Copy) { self.copy = copy }
-    var body: some View {
-        Label(T.offlineShown(time: Ago.words(copy.at)), .offline).font(.subheadline).foregroundStyle(.secondary)
-    }
 }
 
 /// The letter of a changed file, as every editor writes it.

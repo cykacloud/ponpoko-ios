@@ -10,12 +10,16 @@ import Welcome
 @main
 struct PonpokoApp: App {
     @State private var work: Workspace
+    private let speech: Speech
     @UIApplicationDelegateAdaptor private var delegate: Delegate
     @Environment(\.scenePhase) private var phase
 
     init() {
         Typeface.register()
         Launch.prepare()
+        Tongues.here.settle()
+        // not before the launch is prepared: it reads what is chosen
+        speech = .shared
         Here.settle(.shared)
         _work = State(initialValue: .shared)
     }
@@ -23,6 +27,7 @@ struct PonpokoApp: App {
     var body: some Scene {
         WindowGroup(id: Door.window, for: URL.self) { door in
             Root(door: door.wrappedValue.flatMap(Door.init))
+                .id(speech.turn)
                 .environment(work)
                 .preferredColorScheme(work.preferences.look == .system ? nil : work.preferences.look == .dark ? .dark : .light)
                 .environment(\.locale, T.locale)
@@ -32,6 +37,7 @@ struct PonpokoApp: App {
         .commands { Menus(work: work) }
         .onChange(of: phase) {
             Latch.shared.turned(phase)
+            if phase == .active { Task { await Speech.shared.freshen() }; Task { [work] in await work.courier.readPermission(); await Push.shared.settle(work) } }
             if phase == .background { let work = work; Task { await work.leaveBehind() } }
         }
         .backgroundTask(.appRefresh(Courier.look)) { @MainActor in
@@ -68,6 +74,7 @@ enum Launch {
         if arguments.contains("-fresh") {
             try? FileManager.default.removeItem(at: .applicationSupportDirectory.appending(path: "Ponpoko"))
             Keychain().removeAll()
+            try? Tongues.here.choose(nil)
         }
         #endif
     }

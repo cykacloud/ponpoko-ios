@@ -13,22 +13,22 @@ import Vault
 /// A page of the settings. They are opened by value: a link that holds its own view breaks the way when a page under it
 /// opens a person or a project.
 public enum SettingsPage: Hashable {
-    case account, appearance, home, questions, tabs, swipes, code, behaviour, thoughts, notices, outside, storage, news, about, licences, licence(String)
+    case account, appearance, home, questions, tabs, swipes, code, behaviour, language, thoughts, notices, outside, storage, news, about, licences, licence(String)
 
     /// Those that have a row and a name; the rest are inside of them.
-    public static let named: [SettingsPage] = [.account, .appearance, .home, .questions, .tabs, .swipes, .code, .behaviour, .thoughts, .notices, .outside, .storage, .news, .about]
+    public static let named: [SettingsPage] = [.account, .appearance, .home, .questions, .tabs, .swipes, .code, .behaviour, .language, .thoughts, .notices, .outside, .storage, .news, .about]
     public var id: String { "\(self)" }
     // `-page code` at launch is for scripts/shots.sh
     static var asked: SettingsPage? { (UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)["page"] as? String).flatMap { name in named.first { $0.id == name } } }
 
     public var title: String {
-        switch self { case .account: T.profileTitle; case .appearance: T.settingsAppearance; case .home: T.settingsHome; case .questions: T.questionsTitle; case .tabs: T.settingsTabs; case .swipes: T.settingsSwipes; case .code: T.settingsCode; case .behaviour: T.behaviourTitle; case .thoughts: T.pocketTitle; case .notices: T.noticesTitle; case .outside: T.outsideTitle; case .storage: T.settingsStorage; case .news: T.settingsWhatsNew; case .about: T.settingsAboutApp; case .licences: T.aboutLicences; case let .licence(id): id }
+        switch self { case .account: T.profileTitle; case .appearance: T.settingsAppearance; case .home: T.settingsHome; case .questions: T.questionsTitle; case .tabs: T.settingsTabs; case .swipes: T.settingsSwipes; case .code: T.settingsCode; case .behaviour: T.behaviourTitle; case .language: T.settingsLanguage; case .thoughts: T.pocketTitle; case .notices: T.noticesTitle; case .outside: T.outsideTitle; case .storage: T.settingsStorage; case .news: T.settingsWhatsNew; case .about: T.settingsAboutApp; case .licences: T.aboutLicences; case let .licence(id): id }
     }
     public var icon: Icon {
-        switch self { case .account: .userFilled; case .appearance: .appearance; case .home: .home; case .questions: .question; case .tabs: .tabs; case .swipes: .swipe; case .code: .code; case .behaviour: .adjustments; case .thoughts, .news: .sparkles; case .notices: .bell; case .outside: .widget; case .storage: .deviceFloppy; case .about: .infoCircle; case .licences, .licence: .file }
+        switch self { case .account: .userFilled; case .appearance: .appearance; case .home: .home; case .questions: .question; case .tabs: .tabs; case .swipes: .swipe; case .code: .code; case .behaviour: .adjustments; case .language: .language; case .thoughts, .news: .sparkles; case .notices: .bell; case .outside: .widget; case .storage: .deviceFloppy; case .about: .infoCircle; case .licences, .licence: .file }
     }
     public var color: Color {
-        switch self { case .account, .tabs: .indigo; case .appearance, .outside: .blue; case .home: .orange; case .questions: .cyan; case .swipes: .pink; case .code: .teal; case .thoughts, .news: .purple; case .notices: .red; default: .gray }
+        switch self { case .account, .tabs: .indigo; case .appearance, .language, .outside: .blue; case .home: .orange; case .questions: .cyan; case .swipes: .pink; case .code: .teal; case .thoughts, .news: .purple; case .notices: .red; default: .gray }
     }
 }
 
@@ -76,7 +76,7 @@ public struct SettingsScreen<SignIn: View>: View {
             Section {
                 page(.code, value: Look.shared.code.name)
                 page(.behaviour)
-                language
+                page(.language, value: Speech.name(T.language))
                 if Pocket.state != .never { page(.thoughts, value: work.thinks ? T.settingsOn : nil) }
             }
             Section {
@@ -115,20 +115,6 @@ public struct SettingsScreen<SignIn: View>: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// The system keeps the language of every app: here is only the way there.
-    private var language: some View {
-        Button { if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) } } label: {
-            HStack { TileLabel(T.settingsLanguage, .language, .blue, value: Self.languageName); Image(icon: .externalLink).font(.footnote.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true) }
-        }
-        .foregroundStyle(.primary)
-        .accessibilityHint(T.settingsLanguageHint)
-    }
-
-    private static var languageName: String {
-        let own = Locale(identifier: T.language)
-        return (own.localizedString(forLanguageCode: T.language) ?? T.language).capitalized(with: own)
-    }
-
     @ViewBuilder private func view(_ page: SettingsPage) -> some View {
         switch page {
         case .account: ProfileScreen(showsSettings: false, signIn: signIn)
@@ -140,6 +126,7 @@ public struct SettingsScreen<SignIn: View>: View {
         case .questions: QuestionsScreen()
         case .code: CodeSettings().screen(page.title)
         case .behaviour: BehaviourSettings().screen(page.title)
+        case .language: LanguageSettings().screen(page.title)
         case .notices: NoticeSettings().screen(page.title)
         case .outside: OutsideSettings().screen(page.title)
         case .storage: StorageSettings().screen(page.title)
@@ -611,11 +598,11 @@ struct StorageSettings: View {
         Grouped {
             Section {
                 ForEach(session.offline.copies) { copy in
-                    NamedRow(copy.project.split(separator: "/").last.map(String.init) ?? copy.project, "\(copy.ref) · \(Ago.words(copy.at))") { Avatar(copy.project.split(separator: "/").last.map(String.init) ?? "", nil, size: 36, square: true) } trail: { Text(bytes(copy.bytes)).foregroundStyle(.secondary) }
+                    NavigationLink(value: Place.taken(ProjectID(path: copy.project))) { NamedRow(copy.project.split(separator: "/").last.map(String.init) ?? copy.project, "\(copy.ref) · \(Ago.words(copy.at))") { Avatar(copy.project.split(separator: "/").last.map(String.init) ?? "", nil, size: 36, square: true) } trail: { Text(bytes(copy.bytes)).foregroundStyle(.secondary) } }
                         .swipeActions { Button(role: .destructive) { withAnimation { session.offline.remove(copy) } } label: { Label(T.commonDelete, .trash) } }
                 }
                 if session.offline.copies.isEmpty { Text(T.offlineNone).foregroundStyle(.secondary) }
-            } header: { Text(T.offlineTitle) }
+            } header: { Text(T.offlineTitle) } footer: { Text(T.offlineWhat(issues: String(Offline.mostIssues), reviews: String(Offline.mostReviews))) }
             Part(footer: T.storageText) { ValueRow(T.storageKept, size.map(bytes) ?? "…") }
             Section {
                 ShareLink(item: SettingsFile(preferences: work.preferences), preview: SharePreview(T.storageFile)) { Label(T.storageExport, .share) }

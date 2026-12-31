@@ -65,7 +65,7 @@ public final class Session: Identifiable {
         // the demo forgets everything when the app is closed
         desk = Desk(account.demo ? nil : Self.desk(account.id, in: folder))
         post = Post(account.demo ? nil : Self.post(account.id, in: folder), gitlab)
-        offline = Offline(Library(account: account.id, in: folder), gitlab)
+        offline = Offline(Library(account: account.id, in: folder), gitlab, account)
         groundsShelf = account.demo ? nil : Self.grounds(account.id, in: folder)
         grounds = groundsShelf?.read() ?? Grounds()
         // the first is the one that is read, the second is for widgets
@@ -80,7 +80,18 @@ public final class Session: Identifiable {
         Question(id: UUID(uuidString: "0F0F0F0F-0000-4000-8000-000000000001")!, name: "Hoshi bugs", glql: GLQL("type = Issue AND state = opened AND label = ~\"type::bug\"", in: .group("hoshi"))),
     ]
 
-    func kept<A: Codable & Sendable>(_ key: String, as type: A.Type) async -> (A, Date)? { await Self.find(cache, key, id, type) }
+    /// The newest there is: what a screen saw last, or what was taken along with the project.
+    func kept<A: Codable & Sendable>(_ key: String, as type: A.Type) async -> (A, Date)? {
+        let seen = await Self.find(cache, key, id, type)
+        guard let (answers, name) = offline.answers(to: key), let taken = await Self.find(answers, name, id, type), taken.1 > seen?.1 ?? .distantPast else { return seen }
+        return taken
+    }
+    /// The issues and merge requests that came along with a project.
+    public func taken(_ copy: Library.Copy) async -> ([Issue], [Brief]) {
+        let space = Space.project(ProjectID(path: copy.project)), answers = offline.answers(to: Asked.issues(space, "opened"))?.0
+        let issues = await Self.find(answers, Asked.issues(space, "opened"), id, Slice<Issue>.self), reviews = await Self.find(answers, Asked.reviews(space, "opened"), id, Slice<Brief>.self)
+        return (issues?.0.items ?? [], reviews?.0.items ?? [])
+    }
     func keep(_ value: some Codable & Sendable, as key: String) { if let cache { Task { [id] in await Self.put(cache, value, key, id) } } }
 
     @concurrent private static func find<A: Codable & Sendable>(_ cache: Cache?, _ key: String, _ id: UUID, _ type: A.Type) async -> (A, Date)? {
@@ -94,7 +105,7 @@ public final class Session: Identifiable {
     /// GraphQL wants a project's path, and some answers bring only its number.
     public func path(of project: ProjectID) async throws -> String {
         guard let number = Int(project.raw) else { return project.raw }
-        if let known = paths[number] { return known }
+        if let known = paths[number] ?? offline.copies.first(where: { $0.number == number })?.project { return known }
         let path = try await gitlab.get(Calls.project(project)).pathWithNamespace
         paths[number] = path
         return path
@@ -188,7 +199,18 @@ public final class Workspace {
 
     // MARK: accounts
 
+    #if DEBUG
+    /// The demo as it is in a tunnel: `-cut` at launch, for scripts/taps.sh.
+    private struct Tunnel: Transport {
+        func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) { throw Failure.offline }
+        func download(_ request: URLRequest) async throws -> (URL, HTTPURLResponse) { throw Failure.offline }
+    }
+    #endif
+
     public func gitlab(for account: Account) -> GitLab? {
+        #if DEBUG
+        if account.demo, ProcessInfo.processInfo.arguments.contains("-cut") { return GitLab(account.instance, credential: nil, transport: Tunnel()) }
+        #endif
         if account.demo { return GitLab(account.instance, credential: nil, transport: account.instance == Demo.instance ? Demo.shared : Demo.neighbour) }
         guard let credential = keychain.credential(for: account.id) else { return nil }
         return GitLab(account.instance, credential: credential, kept: Kept(keychain, account.id, folder: common?.folder))
@@ -264,6 +286,8 @@ public final class Workspace {
     }
 
     public func leave(_ account: Account) {
+        // with the token that is about to be thrown away
+        if let gitlab = gitlab(for: account) { Push.shared.forget(account, gitlab) }
         if case let .oauth(tokens)? = keychain.credential(for: account.id) {
             Task { await OAuth.revoke(tokens, at: account.instance) }
         }

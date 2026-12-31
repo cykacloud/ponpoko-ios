@@ -7,8 +7,6 @@ import Texts
 
 /// An issue: what it says, who does it and when, what it is made of, what it has to do with, and the talk under it.
 public struct IssueScreen: View {
-    /// What stands around the issue itself; any of it may be missing on a server.
-    nonisolated struct Around: Codable, Sendable { var family: Family?; var links: [LinkedIssue]; var reviews: [MergeRequest]; var standing: Standing? }
     @Environment(\.dismiss) private var dismiss
     @Environment(Router.self) private var router
     @Environment(Session.self) private var session
@@ -23,6 +21,7 @@ public struct IssueScreen: View {
     @State private var sheet: Sheet?
     @State private var deleting = false
     @State private var errand: Errand?
+    @State private var translating = false
     private enum Sheet: String, Identifiable { case comment, title, text, assignees, labels, milestone, iteration, due, weight, time, link, move, branch; var id: String { rawValue } }
 
     public init(_ project: ProjectID, _ iid: Int) { self.project = project; self.iid = iid; _easel = State(initialValue: Easel(project, iid)) }
@@ -41,7 +40,7 @@ public struct IssueScreen: View {
                 .pageHead()
                 Section {
                     if let text = issue.description, !text.allSatisfy(\.isWhitespace) {
-                        ProseView(text, in: place, tick: session.canWrite ? { task, on in Task { await set(["description": .string(Prose.tick(text, task: task, on))]) } } : nil).padding(.vertical, 4)
+                        ProseView(text, in: place, tick: session.canWrite ? { task, on in Task { await set(["description": .string(Prose.tick(text, task: task, on))]) } } : nil).padding(.vertical, 4).translates($translating, text)
                     }
                     if let talk { SubjectCheers(talk).listRowSeparator(.hidden) }
                 }
@@ -157,6 +156,7 @@ public struct IssueScreen: View {
         Menu {
             if let issue = issue.value {
                 if work.thinks { Button { errand = .sum(.issue(project, iid), issue.title, issue.description, talk?.discussions ?? []) } label: { Label(T.pocketSum, .sparkles) } }
+                if issue.description?.isEmpty == false { Button { translating = true } label: { Label(T.pocketTranslate, .language) } }
                 if session.server.duo == true { Button { router.open(.duo(.issue(issue.id))) } label: { Label(T.duoExplain, .duo) } }
             }
             if let url = issue.value.flatMap({ URL(string: $0.webUrl) }) { WebActions(url) }
@@ -212,7 +212,7 @@ public struct IssueScreen: View {
         async let words: Void = talk.load()
         async let rest: Void = loadAround()
         async let designs: Void = easel.load(session)
-        await issue.load("issue \(project.raw)#\(iid)", session) { gitlab in
+        await issue.load(Asked.issue(project, iid), session) { gitlab in
             guard let one = try await gitlab.get(Calls.issue(project, iid)).first else { throw Failure.notFound }
             return one
         }
@@ -230,13 +230,7 @@ public struct IssueScreen: View {
         let (project, iid) = (project, iid)
         guard let path = try? await session.path(of: project) else { return }
         let paid = session.server.enterprise
-        await around.load("around \(project.raw)#\(iid)", session) { gitlab in
-            async let family = try? gitlab.family(path, iid)
-            async let links = try? gitlab.get(Calls.links(project, issue: iid))
-            async let reviews = try? gitlab.get(Calls.mergeRequests(project, issue: iid))
-            async let standing = paid ? try? gitlab.standing(path, iid) : nil
-            return await Around(family: family, links: links ?? [], reviews: reviews ?? [], standing: standing)
-        }
+        await around.load(Asked.around(project, iid), session) { try await $0.around(project, path, iid, paid: paid) }
     }
 
     private func set(_ severity: Severity) async {

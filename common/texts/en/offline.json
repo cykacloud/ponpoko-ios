@@ -7,5 +7,10 @@
   "offline.from": "Downloaded {time}",
   "offline.shown": "You are offline. This is the copy downloaded {time}.",
   "offline.title": "Offline copies",
-  "offline.none": "A project's files can be taken offline from their menu."
+  "offline.none": "A project can be taken offline from its menu.",
+  "offline.hint": "Files, open issues and merge requests",
+  "offline.step": "{done} of {all}",
+  "offline.show": "Show the offline copy",
+  "offline.what": "A copy holds the files of one branch and what is open: up to {issues} issues and {reviews} merge requests changed last, with everything said in them and the changes.",
+  "offline.missing": "This project hasn’t been taken offline."
 }

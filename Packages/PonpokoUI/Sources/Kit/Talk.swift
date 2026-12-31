@@ -32,7 +32,7 @@ public final class Talk {
         return discussions.flatMap(\.notes).filter { !$0.system }.sorted { $0.createdAt > $1.createdAt }.map(\.author).filter { seen.insert($0.username).inserted }
     }
 
-    private var key: String { switch subject { case let .mergeRequest(p, n): "talk \(p.raw)!\(n)"; case let .issue(p, n): "talk \(p.raw)#\(n)"; case let .epic(g, _, n): "talk \(g)&\(n)" } }
+    private var key: String { Asked.talk(subject) }
 
     public func load() async {
         if !asked, discussions.isEmpty, let (old, _) = await session.kept(key, as: [Discussion].self) { discussions = old }
@@ -174,6 +174,7 @@ private struct NoteView: View {
     var edit: () -> Void
     var delete: () -> Void
     @State private var reacting = false
+    @State private var translating = false
     private var gid: String { "gid://gitlab/Note/\(note.id)" }
 
     var body: some View {
@@ -192,6 +193,7 @@ private struct NoteView: View {
                         Button { reacting = true } label: { Label(T.talkReact, .smile) }
                     }
                     Button { UIPasteboard.general.string = note.body } label: { Label(T.commonCopy, .copy) }
+                    if note.author.id != session.me.id { Button { translating = true } label: { Label(T.pocketTranslate, .language) } }
                     if note.author.id == session.me.id, session.canWrite {
                         Button(action: edit) { Label(T.commonEdit, .pencil) }
                         Button(role: .destructive, action: delete) { Label(T.commonDelete, .trash) }
@@ -201,7 +203,7 @@ private struct NoteView: View {
                     .popover(isPresented: $reacting) { EmojiPicker { talk.cheer(gid, note: note.id, $0); reacting = false }.presentationCompactAdaptation(.popover) }
                     .room(38, 34)
             }
-            ProseView(text, in: place)
+            ProseView(text, in: place).translates($translating, text)
             ForEach(note.suggestions ?? []) { SuggestionView(suggestion: $0, path: note.position?.newPath ?? "", talk: talk) }
             if let cheers = talk.cheers?.notes[note.id], !cheers.isEmpty { CheerRow(cheers: cheers, adds: true) { talk.cheer(gid, note: note.id, $0) } }
         }

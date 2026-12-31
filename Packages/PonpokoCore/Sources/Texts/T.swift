@@ -1,19 +1,16 @@
 import Foundation
 import Synchronization
 
-/// The app's words. A text is `T.name`, written by tools/texts.py from common/texts. The language is the one chosen for
-/// the app in the system's settings, or the first of the person's own that the app has.
+/// The app's words. A text is `T.name`, written by tools/texts.py from common/texts. The language is the one chosen in the
+/// app, or the one chosen for it in the system's settings, or the first of the person's own that the app has.
 public enum T {
     private static let state = Mutex(Lexicon(language: Lexicon.preferred()))
 
     public static var language: String { state.withLock { $0.language } }
     public static var locale: Locale { state.withLock { $0.locale } }
 
-    /// A language brought by a file or by the translation site, over what is built in.
-    public static func use(pack: [String: Lexicon.Text], as language: String) {
-        let new = Lexicon(language: language, pack: pack)
-        state.withLock { $0 = new }
-    }
+    /// Everything is said in this from now on. What is on the screen already has to be drawn again.
+    public static func speak(_ lexicon: Lexicon) { state.withLock { $0 = lexicon } }
 
     /// What a quick action does, by its name there: `assign`. Nil for one the app has no words for.
     public static func command(_ name: String) -> String? {
@@ -43,6 +40,12 @@ public struct Lexicon: Sendable {
             case let .plural(f): try c.encode(f)
             }
         }
+
+        /// The names in braces.
+        var holes: Set<String> {
+            let forms = switch self { case let .plain(s): [s]; case let .plural(f): Array(f.values) }
+            return forms.reduce(into: []) { all, s in if s.contains("{") { all.formUnion(s.matches(of: /\{(\w+)\}/).map { String($0.1) }) } }
+        }
     }
 
     public let language: String
@@ -54,15 +57,19 @@ public struct Lexicon: Sendable {
         self.language = language
         // the region stays the person's own: their dates and separators
         locale = Locale(languageCode: Locale.LanguageCode(language), languageRegion: Locale.current.region)
-        texts = Self.load(language).merging(pack) { _, new in new }
-        english = language == "en" ? [:] : Self.load("en")
+        let english = language == "en" ? [:] : Self.load("en")
+        // made for another version of the app, a text may ask for what this one doesn't give it
+        texts = Self.load(language).merging(pack.filter { key, text in english[key].map { text.holes.isSubset(of: $0.holes) } ?? true }) { _, new in new }
+        self.english = english
     }
+
+    public init(_ pack: Pack) { self.init(language: pack.lang, pack: pack.texts) }
 
     public static let builtIn: [String] = (Bundle.module.urls(forResourcesWithExtension: "json", subdirectory: nil) ?? [])
         .map { $0.deletingPathExtension().lastPathComponent }.filter { $0.hasPrefix("texts-") }.map { String($0.dropFirst(6)) }.sorted()
 
     /// The first of the person's languages that the app has.
-    static func preferred(_ wanted: [String] = Locale.preferredLanguages) -> String {
+    public static func preferred(_ wanted: [String] = Locale.preferredLanguages) -> String {
         for w in wanted {
             let code = Locale(identifier: w).language.languageCode?.identifier ?? w
             if builtIn.contains(code) { return code }

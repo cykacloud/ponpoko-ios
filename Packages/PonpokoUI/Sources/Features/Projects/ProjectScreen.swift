@@ -125,6 +125,7 @@ public struct ProjectScreen: View {
             if let url = URL(string: p.webUrl) { WebActions(url) }
             Divider()
             if session.canWrite, p.emptyRepo != true, p.uses(\.repositoryAccessLevel) { Button { forking = true } label: { Label(T.projectFork, .gitFork) } }
+            if p.emptyRepo != true, let ref = p.defaultBranch { TakeItems(p.pathWithNamespace, ref: ref); Divider() }
             if let ssh = p.sshUrlToRepo { Button { UIPasteboard.general.string = ssh; Haptics.tap() } label: { Label(T.projectCopySSH, .terminal2) } }
             if let http = p.httpUrlToRepo { Button { UIPasteboard.general.string = http; Haptics.tap() } label: { Label(T.projectCopyHTTP, .copy) } }
         } label: { Image(icon: .dots) }

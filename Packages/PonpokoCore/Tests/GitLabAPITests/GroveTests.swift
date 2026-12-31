@@ -48,3 +48,17 @@ struct GroveTests {
         #expect(try await names(gitlab.grove(under: group).planted().rows(open: [])) == ["+ Mounts 4", "Camera Driver"])
     }
 }
+
+@Test func whatCameAfterMyReview() async throws {
+    let g = GitLab(Demo.instance, credential: nil, transport: Demo(delay: .zero)), p = ProjectID(path: "hoshi/planetarium")
+    let talk = try await g.all(Calls.discussions(.mergeRequest(p, 214)))
+    let word = try #require(talk.lastWord(of: Demo.me.username))
+    // Mika has only pushed and asked for reviews at first, and then answered
+    #expect(talk.lastWord(of: Demo.me.username, before: word).map { $0 < word } ?? true)
+    #expect(talk.lastWord(of: "nobody") == nil && talk.lastWord(of: "mika")! > word)
+    let versions = try await g.all(Calls.versions(p, 214)), mr = try await g.get(Calls.mergeRequest(p, 214))
+    let then = try #require(versions.standing(at: word))
+    #expect(then.headCommitSha != mr.sha && versions.standing(at: .now)?.headCommitSha == mr.sha && versions.standing(at: .distantPast) == nil)
+    let all = try await g.changes(p, 214), new = try await g.get(Calls.compare(p, from: then.headCommitSha, to: mr.sha!, straight: true)).diffs
+    #expect(!new.isEmpty && new.count < all.count)
+}

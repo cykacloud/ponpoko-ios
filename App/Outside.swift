@@ -28,6 +28,10 @@ final class Delegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterD
         return configuration
     }
 
+    func application(_ app: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken token: Data) { Task { await Push.shared.came(token, .shared) } }
+    // the signature has no right to pushes, and most have none: the app looks for news by itself
+    func application(_ app: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: any Error) {}
+
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions { [.banner, .list, .sound] }
 
     // Not the `async` form: it answers the system from any thread, and UIKit stops the app for that.

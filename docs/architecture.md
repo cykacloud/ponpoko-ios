@@ -72,8 +72,10 @@ the two apart.
 ## Without a connection
 
 Every screen keeps its last answer and shows it at once, with a line saying how old it is. A project can be taken along as
-an archive, read and searched on the device. Comments, reviews and finished to-dos go into the `Outbox` and are sent when there is
-a connection.
+an archive, read and searched on the device, and its open issues and merge requests go into the same bag with their talk and
+changes: `Suitcase` asks the very questions a screen would ask, under the names the screens keep them by (`Asked`), so a
+screen finds them there without knowing about the bag. Comments, reviews and finished to-dos go into the `Outbox` and are
+sent when there is a connection.
 
 ## Outside the app
 
@@ -88,6 +90,16 @@ app wouldn't start.
 
 `Courier` looks for new to-dos when iOS wakes the app, tells about each of them once, and takes back what has been dealt with
 elsewhere. A followed pipeline is asked about for as long as the system lets the app run.
+
+GitLab can also push by itself. That needs a right in the signature and a server that was set up for it, so it is a part of
+its own, off by default: see [pushes.md](pushes.md).
+
+## Languages
+
+English and Russian are in the app. Any other language is a pack from translate.cyka.cloud: a file of texts signed there,
+whose signature is checked before a word of it is used and again each time it is read. `Speech` in `Rounds` keeps it in the
+App Group, so the widgets speak the same language, and what a pack lacks is said in English. See
+[translating.md](translating.md).
 
 ## The model on the device
 

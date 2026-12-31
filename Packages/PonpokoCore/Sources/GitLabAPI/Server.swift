@@ -23,7 +23,7 @@ public struct Server: Codable, Sendable, Hashable {
     }
 
     public enum Feature: String, Sendable, CaseIterable {
-        case draftReviews, live, livePipelines, glql, readConflicts, resolveConflicts, snoozeTodos, workItems, planner, hiddenVariables, duoTalks, hookEvents, bannerColours, designs
+        case draftReviews, live, livePipelines, glql, readConflicts, resolveConflicts, snoozeTodos, workItems, planner, hiddenVariables, duoTalks, hookEvents, bannerColours, designs, pushes
     }
 
     static let since: [Feature: Version] = [
@@ -31,6 +31,8 @@ public struct Server: Codable, Sendable, Hashable {
         .snoozeTodos: "17.9", .workItems: "17.0", .planner: "17.7", .hiddenVariables: "17.6", .duoTalks: "17.10",
         // before it the pictures of designs are only for a browser that is signed in
         .hookEvents: "17.4", .bannerColours: "17.6", .designs: "19.3",
+        // and only where its administrator has switched them on
+        .pushes: "19.3",
     ]
 
     public func has(_ feature: Feature) -> Bool { version >= (Self.since[feature] ?? "0.0") }

@@ -75,6 +75,6 @@ public struct SpaceIssuesScreen: View {
     private func load() async {
         let (space, filter) = (space, filter)
         let plain = filter == IssueFilter(state: filter.state)
-        await pages.load(plain ? "issues \(space.key) \(filter.state)" : nil, session) { try await Slice($0.page(Calls.issues(in: space, filter), Int($1 ?? "1") ?? 1)) }
+        await pages.load(plain ? Asked.issues(space, filter.state) : nil, session) { try await Slice($0.page(Calls.issues(in: space, filter), Int($1 ?? "1") ?? 1)) }
     }
 }

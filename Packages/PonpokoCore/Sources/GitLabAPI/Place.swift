@@ -74,6 +74,8 @@ public enum Place: Sendable, Hashable, Codable {
     case account(String)
     /// GitLab's own assistant, asked about one thing or about anything.
     case duo(Duo.Subject?)
+    /// What of a project was taken along: only on this device.
+    case taken(ProjectID)
 
     /// nil for another host and for pages the app has no screen for: those open in the browser.
     public init?(url: URL, on instance: Instance) {

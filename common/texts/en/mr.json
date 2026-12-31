@@ -1,0 +1,6 @@
+{
+  "mr.allChanges": "All changes",
+  "mr.since": "Since my review",
+  "mr.sinceText": "What was pushed after your last word here, {time}.",
+  "mr.sinceNone": "Only the target branch was merged in since then."
+}

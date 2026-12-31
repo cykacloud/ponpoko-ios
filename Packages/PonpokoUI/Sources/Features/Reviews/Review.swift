@@ -9,7 +9,7 @@ import Vault
 /// One merge request while it is open: what it is, what is said and what was looked at.
 @Observable
 final class Review {
-    nonisolated struct Whole: Codable, Sendable { var mr: MergeRequest; var approvals: Approvals?; var pipelines: [Pipeline] }
+    typealias Whole = Reviewed
 
     let project: ProjectID
     let iid: Int
@@ -18,6 +18,11 @@ final class Review {
     let files = Loaded<[DiffFile]>()
     let commits = Loaded<[Commit]>()
     var painted: [PaintedFile]?
+    /// Files as they changed after the person's last word here; nil inside when nothing did.
+    private(set) var since = Loaded<[DiffFile]?>()
+    private(set) var paintedSince: [PaintedFile]?
+    /// Only that is shown.
+    var showsSince = false
     private(set) var drafts: [DraftNote] = []
     @ObservationIgnored private let kept = Loaded<[DraftNote]>()
     /// Files the person has ticked off, by what was in them: a new push to a file takes its tick away.
@@ -25,6 +30,7 @@ final class Review {
     var folded: [String: Bool] = [:]
     @ObservationIgnored private let session: Session
     @ObservationIgnored private let work: Workspace
+    @ObservationIgnored private let began = Date.now
 
     init(_ project: ProjectID, _ iid: Int, _ session: Session, _ work: Workspace) {
         self.project = project
@@ -59,16 +65,7 @@ final class Review {
     func load() async {
         async let rest: Void = talk.load()
         let (project, iid) = (project, iid)
-        await whole.load("mr \(project.raw)!\(iid)", session) { gitlab in
-            async let mr = gitlab.get(Calls.mergeRequest(project, iid))
-            async let approvals = try? gitlab.get(Calls.approvals(project, iid))
-            async let pipelines = try? gitlab.page(Calls.pipelines(project, mr: iid)).items
-            async let labels = try? gitlab.all(Calls.labels(project))
-            var one = try await mr
-            // the answer about one merge request names its labels without their colours
-            if let known = await labels { one.labels = one.labels?.map { l in known.first { $0.name == l.name } ?? l } }
-            return Whole(mr: one, approvals: await approvals, pipelines: await pipelines ?? [])
-        }
+        await whole.load(Asked.review(project, iid), session) { try await $0.whole(project, iid) }
         await rest
         await loadDrafts()
     }
@@ -84,7 +81,7 @@ final class Review {
 
     func loadFiles() async {
         let (project, iid) = (project, iid)
-        await files.load("diffs \(project.raw)!\(iid) \(mr?.sha ?? "")", session) { try await $0.changes(project, iid) }
+        await files.load(Asked.changes(project, iid, mr?.sha), session) { try await $0.changes(project, iid) }
     }
 
     func paint(_ theme: CodeTheme) async {
@@ -93,9 +90,40 @@ final class Review {
         if !Task.isCancelled { painted = done }
     }
 
+    /// When the person last said something here before they opened it now: a comment on the first of the new lines must not
+    /// take the rest of them away. Nil on what they made themselves.
+    var lastWord: Date? { mr?.author?.username == session.me.username ? nil : talk.discussions.lastWord(of: session.me.username, before: began) }
+
+    /// What was pushed after that. Two versions are put one against the other; what a rebase brought from the target branch
+    /// is in the difference too, and only files of this merge request are taken out of it.
+    func loadSince() async {
+        guard let word = lastWord, let head = mr?.sha else { return since = Loaded() }
+        let (project, iid, base) = (project, iid, mr?.diffRefs?.baseSha)
+        await since.load("since \(project.raw)!\(iid) \(head) \(Int(word.timeIntervalSince1970))", session) { gitlab in
+            guard let then = try await gitlab.all(Calls.versions(project, iid)).standing(at: word), then.headCommitSha != head else { return nil }
+            let new = try await gitlab.get(Calls.compare(project, from: then.headCommitSha, to: head, straight: true)).diffs
+            guard then.baseCommitSha != base else { return new }
+            let mine = Set(try await gitlab.changes(project, iid).flatMap { [$0.oldPath, $0.newPath] })
+            return new.filter { mine.contains($0.newPath) || mine.contains($0.oldPath) }
+        }
+    }
+
+    func paintSince(_ theme: CodeTheme) async {
+        guard let list = since.value ?? nil else { return paintedSince = nil }
+        let done = await PaintedFile.paint(list, theme: theme)
+        if !Task.isCancelled { paintedSince = done }
+    }
+
+    /// Comments hang on lines of the whole change, and a line has another "before" there. One that isn't in the whole change
+    /// can't be spoken of.
+    func spot(_ file: DiffFile, _ new: Int?) -> LineKey? {
+        guard let new, let line = painted?.first(where: { $0.file.newPath == file.newPath })?.diff.hunks.lazy.flatMap(\.lines).first(where: { $0.new == new }) else { return nil }
+        return LineKey(path: file.newPath, old: line.old, new: line.new)
+    }
+
     func loadCommits() async {
         let (project, iid) = (project, iid)
-        await commits.load("commits \(project.raw)!\(iid)", session) { try await $0.all(Calls.commits(project, mr: iid)) }
+        await commits.load(Asked.commits(project, iid), session) { try await $0.all(Calls.commits(project, mr: iid)) }
     }
 
     private func loadDrafts() async {

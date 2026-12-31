@@ -25,5 +25,20 @@
   },
   "offline.none": {
     "about": "Where there are no downloaded repositories"
+  },
+  "offline.hint": {
+    "about": "Second line of the menu item “Take offline”: what comes along"
+  },
+  "offline.step": {
+    "about": "How far a download has come, “12 of 80”"
+  },
+  "offline.show": {
+    "about": "Menu item: opens the list of what was downloaded of a project"
+  },
+  "offline.what": {
+    "about": "Under the list of offline copies in Settings"
+  },
+  "offline.missing": {
+    "about": "In place of the list, when the copy isn't on this device"
   }
 }

@@ -1835,6 +1835,34 @@ extension T {
     public static var keysEmpty: String { say("keys.empty") }
     /// Deploy keys
     public static var keysTitle: String { say("keys.title") }
+    /// Translated by {names}
+    public static func languageBy(names: String) -> String { say("language.by", ["names": names]) }
+    /// This link no longer works. Make a new one on the site.
+    public static var languageGone: String { say("language.gone") }
+    /// Help translate
+    public static var languageHelp: String { say("language.help") }
+    /// Stop looking
+    public static var languageLeave: String { say("language.leave") }
+    /// This is a translation in progress
+    public static var languageLooking: String { say("language.looking") }
+    /// {language}, with everything suggested so far. It goes away when you leave it or close the app.
+    public static func languageLookingText(language: String) -> String { say("language.lookingText", ["language": language]) }
+    /// No other languages yet. Yours may be the first.
+    public static var languageNone: String { say("language.none") }
+    /// Made by people
+    public static var languagePeople: String { say("language.people") }
+    /// Translated at translate.cyka.cloud by those who use the app. What isn’t translated yet is shown in English. A chosen language is brought from there and looked for once a day.
+    public static var languagePeopleText: String { say("language.peopleText") }
+    /// Choose in Settings
+    public static var languageSettings: String { say("language.settings") }
+    /// {percent} translated
+    public static func languageShare(percent: String) -> String { say("language.share", ["percent": percent]) }
+    /// The translation site doesn’t answer
+    public static var languageSilent: String { say("language.silent") }
+    /// As in the system
+    public static var languageSystem: String { say("language.system") }
+    /// This language isn’t signed by the translation site, so it wasn’t taken.
+    public static var languageUnsigned: String { say("language.unsigned") }
     /// Link an issue
     public static var linkAdd: String { say("link.add") }
     /// Blocked by
@@ -2109,6 +2137,8 @@ extension T {
     public static var mrActivity: String { say("mr.activity") }
     /// Add to review
     public static var mrAddToReview: String { say("mr.addToReview") }
+    /// All changes
+    public static var mrAllChanges: String { say("mr.allChanges") }
     /// Approve as well
     public static var mrAndApprove: String { say("mr.andApprove") }
     /// Approval withdrawn
@@ -2263,6 +2293,12 @@ extension T {
     public static func mrSeen(all: String, seen: String) -> String { say("mr.seen", ["all": all, "seen": seen]) }
     /// Show events
     public static var mrShowQuiet: String { say("mr.showQuiet") }
+    /// Since my review
+    public static var mrSince: String { say("mr.since") }
+    /// Only the target branch was merged in since then.
+    public static var mrSinceNone: String { say("mr.sinceNone") }
+    /// What was pushed after your last word here, {time}.
+    public static func mrSinceText(time: String) -> String { say("mr.sinceText", ["time": time]) }
     /// Squash commits into one
     public static var mrSquash: String { say("mr.squash") }
     /// External checks haven't passed.
@@ -2333,6 +2369,10 @@ extension T {
     public static var noticesOther: String { say("notices.other") }
     /// Ponpoko card
     public static var noticesOwn: String { say("notices.own") }
+    /// Pushes from the server
+    public static var noticesPushes: String { say("notices.pushes") }
+    /// This GitLab has taken your device for its own pushes. Only two numbers go through Apple: the text is asked of the server on the device. Whether they are sent is up to its administrator, so the app keeps looking by itself too.
+    public static var noticesPushesAbout: String { say("notices.pushesAbout") }
     /// Review requests
     public static var noticesReviews: String { say("notices.reviews") }
     /// System card
@@ -2343,20 +2383,30 @@ extension T {
     public static var offlineComing: String { say("offline.coming") }
     /// Downloaded {time}
     public static func offlineFrom(time: String) -> String { say("offline.from", ["time": time]) }
-    /// A project's files can be taken offline from their menu.
+    /// Files, open issues and merge requests
+    public static var offlineHint: String { say("offline.hint") }
+    /// This project hasn’t been taken offline.
+    public static var offlineMissing: String { say("offline.missing") }
+    /// A project can be taken offline from its menu.
     public static var offlineNone: String { say("offline.none") }
     /// Remove the offline copy
     public static var offlineRemove: String { say("offline.remove") }
     /// Update the offline copy
     public static var offlineRenew: String { say("offline.renew") }
+    /// Show the offline copy
+    public static var offlineShow: String { say("offline.show") }
     /// You are offline. This is the copy downloaded {time}.
     public static func offlineShown(time: String) -> String { say("offline.shown", ["time": time]) }
+    /// {done} of {all}
+    public static func offlineStep(all: String, done: String) -> String { say("offline.step", ["all": all, "done": done]) }
     /// Take offline
     public static var offlineTake: String { say("offline.take") }
     /// Ready to read offline
     public static var offlineTaken: String { say("offline.taken") }
     /// Offline copies
     public static var offlineTitle: String { say("offline.title") }
+    /// A copy holds the files of one branch and what is open: up to {issues} issues and {reviews} merge requests changed last, with everything said in them and the changes.
+    public static func offlineWhat(issues: String, reviews: String) -> String { say("offline.what", ["issues": issues, "reviews": reviews]) }
     /// Created
     public static var orderCreated: String { say("order.created") }
     /// Due date
@@ -3155,8 +3205,6 @@ extension T {
     public static var settingsIcon: String { say("settings.icon") }
     /// Language
     public static var settingsLanguage: String { say("settings.language") }
-    /// Opens the system’s settings
-    public static var settingsLanguageHint: String { say("settings.languageHint") }
     /// Sign out
     public static var settingsLeave: String { say("settings.leave") }
     /// Sign out of {name}?

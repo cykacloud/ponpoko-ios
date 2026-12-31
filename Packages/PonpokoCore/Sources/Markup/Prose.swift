@@ -97,6 +97,20 @@ public struct Prose: Sendable, Hashable {
         return lines.joined(separator: "\n")
     }
 
+    /// Only what a person wrote, line by line: for a translator, which would make a mess of code and of marks around words.
+    public static func words(_ source: String) -> String {
+        func words(_ i: [Inline]) -> String { i.filter { $0.picture == nil }.map(\.text).joined().trimmingCharacters(in: .whitespaces) }
+        func lines(_ b: Block) -> [String] {
+            switch b {
+            case let .heading(_, i), let .paragraph(i): [words(i)]
+            case let .list(items): items.map { "– " + $0.blocks.flatMap(lines).joined(separator: "\n") }
+            case let .quote(b), let .centered(b), let .details(_, b), let .alert(_, _, b): b.flatMap(lines)
+            default: []
+            }
+        }
+        return Prose(source).blocks.map { lines($0).filter { !$0.isEmpty }.joined(separator: "\n") }.filter { !$0.isEmpty }.joined(separator: "\n\n")
+    }
+
     /// The first words, for a row in a list.
     public static func summary(_ source: String, most: Int = 200) -> String {
         func words(_ i: [Inline]) -> String { i.filter { $0.picture == nil }.map(\.text).joined().trimmingCharacters(in: .whitespaces) }

@@ -74,7 +74,6 @@
   "icon.moss": "Moss",
   "icon.night": "Night",
   "icon.paper": "Paper",
-  "settings.languageHint": "Opens the system’s settings",
   "settings.on": "On",
   "profile.title": "Profile",
   "profile.accounts": "Accounts",
@@ -113,5 +112,19 @@
   "account.twoFactor": "Two-factor sign-in",
   "account.sessions": "Active sessions",
   "account.keys": "SSH keys",
-  "account.emails": "Emails"
+  "account.emails": "Emails",
+  "language.system": "As in the system",
+  "language.settings": "Choose in Settings",
+  "language.people": "Made by people",
+  "language.peopleText": "Translated at translate.cyka.cloud by those who use the app. What isn’t translated yet is shown in English. A chosen language is brought from there and looked for once a day.",
+  "language.share": "{percent} translated",
+  "language.none": "No other languages yet. Yours may be the first.",
+  "language.help": "Help translate",
+  "language.by": "Translated by {names}",
+  "language.silent": "The translation site doesn’t answer",
+  "language.unsigned": "This language isn’t signed by the translation site, so it wasn’t taken.",
+  "language.looking": "This is a translation in progress",
+  "language.lookingText": "{language}, with everything suggested so far. It goes away when you leave it or close the app.",
+  "language.leave": "Stop looking",
+  "language.gone": "This link no longer works. Make a new one on the site."
 }

@@ -22,10 +22,10 @@ SwiftUI, no trackers, no server in between.
 
 | | |
 |---|---|
-| **Merge requests** | read the changes with colours, in one column or two, comment on a line or edit it right there, collect a review and send it whole, even without a connection, start from the project's template, approve, merge, resolve conflicts |
+| **Merge requests** | read the changes with colours, in one column or two, or only what was pushed after your review, comment on a line or edit it right there, collect a review and send it whole, even without a connection, start from the project's template, approve, merge, resolve conflicts |
 | **Code** | browse, search, blame, compare; a real editor that knows over twenty languages and folds what you don't need; a file's past on a slider; changes to many files go out as one commit |
 | **Pipelines** | live jobs and logs that jump to the first error, a failed job next to the last one that passed, retry, run by hand or with variables; results of tests and files the jobs have left; `.gitlab-ci.yml` checked by your GitLab before you commit it |
-| **Inbox** | to-dos with swipes, put off until later or brought back, comments and reactions; one inbox for all your accounts if you like |
+| **Inbox** | to-dos with swipes, put off until later or brought back, comments and reactions, translated on the device if you need; one inbox for all your accounts if you like |
 | **Issues** | statuses, designs with comments on their places, incidents with their timeline, links, subtasks, time, dates and weight, one filter everywhere; `/` in a comment offers the quick actions your GitLab knows; a branch or a merge request started from an issue |
 | **Planning** | boards with dragging, milestones and iterations with a burndown, epics, as far as the group's plan has them |
 | **Shipping** | releases with notes and files, environments with a way back to an earlier version, packages and container images |
@@ -39,8 +39,9 @@ SwiftUI, no trackers, no server in between.
 | **Queries** | GLQL, written by you or started from a ready one; answers stand on the home screen, in a widget and inside pages |
 | **Outside the app** | widgets, a followed pipeline on the lock screen and in the Dynamic Island, notifications you can answer, the share sheet, Siri and Shortcuts, Spotlight, Control Centre |
 | **iPad** | lists with their pages beside them, ⌘K to open anything, menus and hot keys, several windows, links to drag |
-| **Offline** | what you have opened stays readable, a project can be taken along whole, comments and reviews wait for a connection |
+| **Offline** | what you have opened stays readable, a project can be taken along: its files, open issues and merge requests with all that is said in them; comments and reviews wait for a connection |
 | **Yours** | tabs, cards of the home screen, swipes, colours, code fonts and themes, those of VS Code too, app icons; settings travel in a file |
+| **In your language** | English and Russian inside the app, others [translated by people](https://translate.cyka.cloud) and chosen in Settings; no new version is needed for them |
 | **For everybody** | VoiceOver, the largest letters, changes in colours that colour-blind people tell apart |
 
 **Nothing gets overwritten.** Before a commit the app checks whether somebody has
@@ -50,12 +51,14 @@ and asks about the rest.
 **Your token stays with you.** It lives in the Keychain of the device, where only the app,
 its widgets and its share sheet can read it, and goes only to your GitLab. The app has no analytics and no server of ours. Besides your GitLab it
 asks GitHub whether there is a newer version, and loads pictures from where pages and
-avatars point to. Diagrams are drawn by a page of your GitLab, opened without your token. Explanations and summaries are written by Apple's model on the device itself,
+avatars point to. If you choose a language made by people, it comes from translate.cyka.cloud, signed, and the app
+looks there once a day whether it has changed. Diagrams are drawn by a page of your GitLab, opened without your token. Explanations and summaries are written by Apple's model on the device itself,
 and only GitLab Duo, when you ask it, answers on your GitLab.
 
 **Notifications without a server.** Push would need somebody in the middle who sees your
 work. Instead iOS wakes the app now and then, and it asks your GitLab itself. News can
-come late: from minutes to a few hours, as the system decides.
+come late: from minutes to a few hours, as the system decides. If you sign the app with a paid Apple account
+and run your own GitLab 19.3 or later, it can [send pushes itself](docs/pushes.md).
 
 ## Install
 
@@ -106,8 +109,9 @@ app, and work on it, without a GitLab at hand.
 
 ## Languages
 
-English and Russian for now. Texts are plain JSON in [`common/texts`](common/texts), and
-[adding a language](docs/translating.md) takes no Swift.
+English and Russian come with the app. Every other language is made at [translate.cyka.cloud](https://translate.cyka.cloud):
+suggest a text, vote for somebody else's, see your words in the app before anybody approves them.
+Once a language is approved the app downloads it, without waiting for a release. [How it works](docs/translating.md).
 
 ## Licence
 

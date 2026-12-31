@@ -1,6 +1,7 @@
 import Foundation
 import GitLabAPI
 import Texts
+import UserNotifications
 import Vault
 
 /// A pipeline somebody waits for.
@@ -120,5 +121,22 @@ public extension Todo {
         case "member_access_requested": T.todoAccess
         default: actionName.replacing("_", with: " ")
         }
+    }
+}
+
+public extension News {
+    /// As the system takes it: what is on it, and what its buttons and a tap need to know.
+    func fill(_ content: UNMutableNotificationContent, _ todo: Todo) {
+        fill(content)
+        content.userInfo["todo"] = todo.id
+        content.categoryIdentifier = todo.kind == .mentions ? "mention" : "todo"
+    }
+
+    func fill(_ content: UNMutableNotificationContent) {
+        (content.title, content.subtitle, content.body) = (title, subtitle, body)
+        content.threadIdentifier = thread
+        content.sound = .default
+        content.userInfo["account"] = account.uuidString
+        content.userInfo["url"] = address
     }
 }

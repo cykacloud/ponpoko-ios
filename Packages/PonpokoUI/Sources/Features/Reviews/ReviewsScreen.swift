@@ -75,7 +75,7 @@ public struct SpaceReviewsScreen: View {
 
     private func load() async {
         let (state, asked, session, space) = (state, asked, session, space)
-        await pages.load(asked.isEmpty ? "reviews \(space.key) \(state)" : nil, session) { gitlab, after in
+        await pages.load(asked.isEmpty ? Asked.reviews(space, state) : nil, session) { gitlab, after in
             if let project = space.project { return try await gitlab.mergeRequests(in: session.path(of: project), state: state, search: asked.isEmpty ? nil : asked, after: after) }
             if asked.isEmpty { return try await gitlab.mergeRequests(group: space.raw, state: state, after: after) }
             // a group's list in GraphQL can't look for words

@@ -3,6 +3,7 @@ import GitLabAPI
 import Glance
 import Rounds
 import SwiftUI
+import Texts
 import Vault
 import WidgetKit
 
@@ -38,6 +39,7 @@ struct Provider<Setup: WidgetConfigurationIntent, Value: Codable & Sendable>: Ap
     }
 
     private func look(_ setup: Setup) async -> Moment<Setup, Value> {
+        Tongues.here.settle()
         guard let outpost = Outpost() else { return Moment(setup: setup, sight: Sight(trouble: .noGroup)) }
         guard let account = outpost.account(account(setup)) else { return Moment(setup: setup, sight: Sight(trouble: .nobody)) }
         let (found, trouble) = await ask(setup, outpost, account)

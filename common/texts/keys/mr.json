@@ -1,0 +1,14 @@
+{
+  "mr.allChanges": {
+    "about": "Switch over the changes of a merge request: everything it changes"
+  },
+  "mr.since": {
+    "about": "The other side of the switch: only what was pushed after the person's own last comment or approval"
+  },
+  "mr.sinceText": {
+    "about": "Over the changes, when only the new ones are shown"
+  },
+  "mr.sinceNone": {
+    "about": "When nothing in the files of this merge request changed since"
+  }
+}

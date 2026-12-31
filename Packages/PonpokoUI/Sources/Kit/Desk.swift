@@ -85,43 +85,6 @@ public final class Post {
     private func save() { if letters.isEmpty { shelf?.remove() } else { try? shelf?.write(letters) } }
 }
 
-/// Repositories taken along.
-@Observable
-public final class Offline {
-    public private(set) var copies: [Library.Copy]
-    /// Projects on their way here.
-    public private(set) var coming: Set<String> = []
-    @ObservationIgnored private let library: Library?
-    @ObservationIgnored private let gitlab: GitLab
-    @ObservationIgnored private var opened: [String: (Library.Copy, Archive)] = [:]
-
-    init(_ library: Library?, _ gitlab: GitLab) { self.library = library; self.gitlab = gitlab; copies = library?.copies() ?? [] }
-
-    public var bytes: Int { copies.reduce(0) { $0 + $1.bytes } }
-    public func copy(of project: String) -> Library.Copy? { copies.first { $0.project == project } }
-
-    /// `ref` nil: whichever is kept.
-    public func archive(_ project: String, ref: String?) -> (Library.Copy, Archive)? {
-        guard let copy = copy(of: project), ref == nil || ref == copy.ref || ref == copy.sha else { return nil }
-        if let known = opened[project], known.0 == copy { return known }
-        guard let archive = library?.open(copy) else { return nil }
-        opened[project] = (copy, archive)
-        return (copy, archive)
-    }
-
-    public func take(_ project: String, ref: String) async throws {
-        guard let library, !coming.contains(project) else { return }
-        coming.insert(project)
-        defer { coming.remove(project) }
-        let file = try await gitlab.file(Calls.archive(ProjectID(path: project), ref: ref))
-        do { copies = try await Self.keep(library, file, project, ref) } catch { throw Failure.unreadable("\(error)") }
-        opened[project] = nil
-    }
-    @concurrent private static func keep(_ library: Library, _ file: URL, _ project: String, _ ref: String) async throws -> [Library.Copy] { try library.keep(file, project: project, ref: ref) }
-
-    public func remove(_ copy: Library.Copy) { opened[copy.project] = nil; copies = library?.remove(copy) ?? [] }
-}
-
 /// Whether there is a network at all, as the system sees it.
 @Observable
 public final class Reach {

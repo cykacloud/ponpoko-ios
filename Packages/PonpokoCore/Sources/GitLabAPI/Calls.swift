@@ -84,9 +84,12 @@ public enum Calls {
     }
     public static func deleteTag(_ id: ProjectID, _ name: String) -> Endpoint<Nothing> { Endpoint(.delete, ["projects", id.raw, "repository", "tags", name]) }
     /// What `to` has that `from` doesn't, counted from where they parted.
-    public static func compare(_ id: ProjectID, from: String, to: String) -> Endpoint<Comparison> {
-        Endpoint(.get, ["projects", id.raw, "repository", "compare"], query: ["from": from, "to": to])
+    /// `straight`: the two as they are, one against the other.
+    public static func compare(_ id: ProjectID, from: String, to: String, straight: Bool = false) -> Endpoint<Comparison> {
+        Endpoint(.get, ["projects", id.raw, "repository", "compare"], query: ["from": from, "to": to, "straight": straight ? "true" : nil])
     }
+    /// What the merge request was after each push, the newest first.
+    public static func versions(_ id: ProjectID, _ iid: Int) -> Endpoint<[MergeVersion]> { Endpoint(.get, mr(id, iid, "versions")) }
     public static func blame(_ id: ProjectID, _ path: String, ref: String) -> Endpoint<[Blame]> {
         Endpoint(.get, ["projects", id.raw, "repository", "files", path, "blame"], query: ["ref": ref])
     }

@@ -74,7 +74,6 @@
   "icon.moss": "Мох",
   "icon.night": "Ночь",
   "icon.paper": "Бумага",
-  "settings.languageHint": "Откроет настройки iOS",
   "settings.on": "Вкл.",
   "profile.title": "Профиль",
   "profile.accounts": "Аккаунты",
@@ -115,5 +114,19 @@
   "account.twoFactor": "Двухфакторный вход",
   "account.sessions": "Открытые сеансы",
   "account.keys": "SSH-ключи",
-  "account.emails": "Почта"
+  "account.emails": "Почта",
+  "language.system": "Как в системе",
+  "language.settings": "Выбрать в Настройках",
+  "language.people": "Сделали люди",
+  "language.peopleText": "Их переводят на translate.cyka.cloud те, кто пользуется приложением. Что ещё не переведено, показано на английском. Выбранный язык приходит оттуда, и раз в день приложение смотрит, нет ли нового.",
+  "language.share": "Переведено {percent}",
+  "language.none": "Других языков пока нет. Ваш может стать первым.",
+  "language.help": "Помочь с переводом",
+  "language.by": "Перевели: {names}",
+  "language.silent": "Сайт переводов не отвечает",
+  "language.unsigned": "У этого языка нет подписи сайта переводов, поэтому приложение его не взяло.",
+  "language.looking": "Это перевод, над которым ещё работают",
+  "language.lookingText": "{language}, вместе со всем, что пока только предложено. Пропадёт, когда вы выйдете из просмотра или закроете приложение.",
+  "language.leave": "Выйти из просмотра",
+  "language.gone": "Эта ссылка больше не работает. Сделайте новую на сайте."
 }

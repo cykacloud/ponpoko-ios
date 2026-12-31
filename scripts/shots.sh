@@ -30,6 +30,7 @@ screens=(
   "set-home|-section settings -page home"
   "set-appearance|-section settings -page appearance"
   "set-tabs|-section settings -page tabs"
+  "set-language|-section settings -page language"
   "set-questions|-section settings -page questions"
   "set-notices|-section settings -page notices"
   "set-outside|-section settings -page outside"

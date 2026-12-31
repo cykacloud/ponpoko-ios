@@ -209,3 +209,8 @@ public struct SuggestButton: View {
         }
     }
 }
+
+public extension View {
+    /// The system's own translator over the page. It works on the device; a language it doesn't have yet it offers to download.
+    func translates(_ shown: Binding<Bool>, _ source: String) -> some View { translationPresentation(isPresented: shown, text: shown.wrappedValue ? Prose.words(source) : "") }
+}

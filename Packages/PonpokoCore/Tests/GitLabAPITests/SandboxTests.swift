@@ -81,6 +81,13 @@ struct Sandbox {
         mr = try await ready(iid) { $0.sha != refs.headSha }
         #expect(mr.sha != refs.headSha)
 
+        // since the last word only that was pushed, and only the file it is in
+        let versions = try await gitlab.all(Calls.versions(project, iid))
+        let word = try #require(await gitlab.all(Calls.discussions(on)).lastWord(of: me))
+        let then = try #require(versions.standing(at: word))
+        #expect(versions.count == 2 && then.headCommitSha == refs.headSha)
+        #expect(try await gitlab.get(Calls.compare(project, from: then.headCommitSha, to: #require(mr.sha), straight: true)).diffs.map(\.newPath) == ["\(branch).txt"])
+
         // title, draft, closing and opening
         mr = try await gitlab.get(Calls.update(project, mr: iid, ["title": "Draw the sky"]))
         #expect(mr.draft == false)

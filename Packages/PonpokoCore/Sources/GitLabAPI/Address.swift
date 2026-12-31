@@ -60,7 +60,7 @@ public extension Place {
         case let .admin(part): instance.page(.instance, part?.address ?? "")
         case let .account(name): instance.page(.instance, "users/" + name)
         // the web counts pipelines over the whole server, and this place holds a project's own number
-        case .duo, .findings: nil
+        case .duo, .findings, .taken: nil
         }
     }
 
@@ -73,7 +73,7 @@ public extension Place {
     /// Whose it is.
     var space: Space? {
         switch self {
-        case let .project(p), let .mergeRequest(p, _), let .mergeRequestPart(p, _, _), let .mergeRequests(p), let .issue(p, _), let .issues(p), let .pipeline(p, _), let .pipelines(p), let .job(p, _), let .commit(p, _), let .commits(p, _), let .branches(p), let .tags(p), let .compare(p, _, _), let .blame(p, _, _), let .tree(p, _, _), let .file(p, _, _, _), let .releases(p), let .release(p, _), let .environments(p), let .environment(p, _), let .package(p, _), let .image(p, _), let .vulnerability(p, _), let .findings(p, _), let .tests(p, _): .project(p)
+        case let .project(p), let .taken(p), let .mergeRequest(p, _), let .mergeRequestPart(p, _, _), let .mergeRequests(p), let .issue(p, _), let .issues(p), let .pipeline(p, _), let .pipelines(p), let .job(p, _), let .commit(p, _), let .commits(p, _), let .branches(p), let .tags(p), let .compare(p, _, _), let .blame(p, _, _), let .tree(p, _, _), let .file(p, _, _, _), let .releases(p), let .release(p, _), let .environments(p), let .environment(p, _), let .package(p, _), let .image(p, _), let .vulnerability(p, _), let .findings(p, _), let .tests(p, _): .project(p)
         case let .snippets(p), let .snippet(p, _): p.map(Space.project)
         case let .group(g), let .groupIssues(g), let .groupMergeRequests(g), let .epics(g), let .epic(g, _): .group(g)
         case let .board(s, _), let .milestones(s), let .milestone(s, _), let .iterations(s), let .iteration(s, _), let .wiki(s, _), let .packages(s), let .images(s), let .members(s), let .manage(s, _), let .hook(s, _), let .runner(s, _), let .vulnerabilities(s), let .dependencies(s), let .analytics(s): s

@@ -90,7 +90,14 @@ public struct Library: Sendable {
         public var sha: String?
         public var bytes: Int
         public var at: Date
+        /// How many issues and merge requests came along with the files.
+        public var issues: Int?
+        public var reviews: Int?
+        /// The project's number: screens ask by it as often as by the path.
+        public var number: Int?
         var file: String
+        /// The folder with what the server answered about them.
+        var bag: String?
         public var id: String { project }
     }
 
@@ -118,17 +125,41 @@ public struct Library: Sendable {
         #endif
         let size = (try? FileManager.default.attributesOfItem(atPath: place.path)[.size] as? Int) ?? 0
         var all = copies()
-        for old in all where old.project == project { try? FileManager.default.removeItem(at: folder.appending(path: old.file)) }
+        let old = all.first { $0.project == project }
+        if let old { try? FileManager.default.removeItem(at: folder.appending(path: old.file)) }
         all.removeAll { $0.project == project }
-        all.append(Copy(project: project, ref: ref, sha: read.sha, bytes: size, at: Date(), file: name))
+        // what was said stays as it was until it is asked for again
+        all.append(Copy(project: project, ref: ref, sha: read.sha, bytes: size, at: Date(), issues: old?.issues, reviews: old?.reviews, number: old?.number, file: name, bag: old?.bag))
         try shelf.write(all.sorted { $0.project < $1.project })
         return copies()
     }
+
+    /// An empty place for answers of the server. It belongs to no copy until it is packed.
+    public struct Bag: Sendable { let name: String; public let answers: Cache }
+    public func bag() -> Bag? {
+        let name = UUID().uuidString
+        return Cache(file: folder.appending(path: name + "/answers.sqlite")).map { Bag(name: name, answers: $0) }
+    }
+
+    /// The full bag takes the place of the one the copy had. The copy may have been removed in the meantime.
+    public func pack(_ bag: Bag, into project: String, number: Int, issues: Int, reviews: Int) throws -> [Copy] {
+        var all = copies()
+        guard let i = all.firstIndex(where: { $0.project == project }) else { drop(bag); return all }
+        if let old = all[i].bag { try? FileManager.default.removeItem(at: folder.appending(path: old)) }
+        (all[i].bag, all[i].number, all[i].issues, all[i].reviews) = (bag.name, number, issues, reviews)
+        try shelf.write(all)
+        return copies()
+    }
+    public func drop(_ bag: Bag) { try? FileManager.default.removeItem(at: folder.appending(path: bag.name)) }
+
+    /// What the server said about the project when it was taken.
+    public func answers(_ copy: Copy) -> Cache? { copy.bag.flatMap { Cache(file: folder.appending(path: $0 + "/answers.sqlite")) } }
 
     public func open(_ copy: Copy) -> Archive? { Archive(file: folder.appending(path: copy.file)) }
 
     public func remove(_ copy: Copy) -> [Copy] {
         try? FileManager.default.removeItem(at: folder.appending(path: copy.file))
+        if let bag = copy.bag { try? FileManager.default.removeItem(at: folder.appending(path: bag)) }
         try? shelf.write(copies().filter { $0.id != copy.id })
         return copies()
     }

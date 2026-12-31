@@ -98,7 +98,8 @@ public final class Courier {
         var fresh: [Todo] = []
         change { fresh = $0.fresh(waiting.todos, of: account.id); $0.waiting[account.id] = waiting.count }
         if let common = work.common { Glimpses(in: common.folder).keep(waiting, .inbox, of: account.id) }
-        fresh = fresh.filter { work.preferences.news.contains($0.kind) }
+        let told = work.common.map { Pushed.told(account.id, $0) } ?? []
+        fresh = fresh.filter { work.preferences.news.contains($0.kind) && !told.contains($0.id) }
         let hidden = work.preferences.hides
         for todo in fresh.suffix(8) { await show(News(todo, of: account.id, hidden: hidden) { Prose.summary($0, most: 300) }, todo) }
         if fresh.count > 8 {
@@ -118,15 +119,13 @@ public final class Courier {
 
     private func show(_ news: News, _ todo: Todo? = nil, run: Followed? = nil) async {
         let content = UNMutableNotificationContent()
-        content.title = news.title
-        content.subtitle = news.subtitle
-        content.body = news.body
-        content.threadIdentifier = news.thread
-        content.sound = .default
-        var info: [String: Any] = ["account": news.account.uuidString, "url": news.address]
-        if let todo { info["todo"] = todo.id; content.categoryIdentifier = todo.kind == .mentions ? "mention" : "todo" }
-        if let run { info["project"] = run.project; info["pipeline"] = run.pipeline; content.categoryIdentifier = run.status == "failed" ? "failed" : "run"; content.interruptionLevel = .active }
-        content.userInfo = info
+        if let todo { news.fill(content, todo) } else { news.fill(content) }
+        if let run {
+            content.userInfo["project"] = run.project
+            content.userInfo["pipeline"] = run.pipeline
+            content.categoryIdentifier = run.status == "failed" ? "failed" : "run"
+            content.interruptionLevel = .active
+        }
         try? await center.add(UNNotificationRequest(identifier: news.id, content: content, trigger: nil))
     }
 
@@ -164,7 +163,8 @@ public final class Courier {
             text = (response as? UNTextInputNotificationResponse)?.userText
             account = (info["account"] as? String).flatMap(UUID.init)
             url = (info["url"] as? String).flatMap(URL.init)
-            door = (info["door"] as? String).flatMap(URL.init)
+            // a push nobody has read on its way says only that there is something
+            door = (info["door"] as? String).flatMap(URL.init) ?? (info["account"] == nil && Pushed(info) != nil ? Door.section(.inbox, account: nil).url : nil)
             todo = info["todo"] as? Int
             project = info["project"] as? String
             pipeline = info["pipeline"] as? Int

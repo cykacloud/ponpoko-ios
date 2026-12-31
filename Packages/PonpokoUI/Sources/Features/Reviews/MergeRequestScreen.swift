@@ -52,6 +52,7 @@ private struct MergeRequestPage: View {
     @Binding var sheet: MergeRequestSheet?
     @State private var wide = false
     @State private var errand: Errand?
+    @State private var translating = false
 
     private var mr: MergeRequest { whole.mr }
 
@@ -94,7 +95,7 @@ private struct MergeRequestPage: View {
             }
             Section {
                 if let text = mr.description, !text.allSatisfy(\.isWhitespace) {
-                    ProseView(text, in: review.place, tick: session.canWrite ? { task, on in Task { _ = await review.set(["description": .string(Prose.tick(text, task: task, on))]) } } : nil).padding(.vertical, 4)
+                    ProseView(text, in: review.place, tick: session.canWrite ? { task, on in Task { _ = await review.set(["description": .string(Prose.tick(text, task: task, on))]) } } : nil).padding(.vertical, 4).translates($translating, text)
                 }
                 SubjectCheers(review.talk).listRowSeparator(.hidden)
             }
@@ -119,6 +120,7 @@ private struct MergeRequestPage: View {
     private func menu(_ mr: MergeRequest) -> some View {
         Menu {
             if work.thinks { Button { errand = .sum(review.talk.subject, mr.title, mr.description, files: review.files.value ?? [], review.talk.discussions) } label: { Label(T.pocketSum, .sparkles) } }
+            if mr.description?.isEmpty == false { Button { translating = true } label: { Label(T.pocketTranslate, .language) } }
             if session.server.duo == true { NavigationLink(value: Place.duo(.mergeRequest(mr.id))) { Label(T.duoExplain, .duo) } }
             if let url = URL(string: mr.webUrl) { WebActions(url) }
             NavigationLink(value: Place.project(ProjectID(path: review.path))) { Label(T.mrOpenProject, .folders) }

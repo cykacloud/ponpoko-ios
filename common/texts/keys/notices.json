@@ -49,5 +49,11 @@
   },
   "notices.followingAbout": {
     "about": "Under that choice"
+  },
+  "notices.pushes": {
+    "about": "Section in Settings → Notifications: servers that took this device for their own pushes"
+  },
+  "notices.pushesAbout": {
+    "about": "Under that section"
   }
 }

@@ -39,6 +39,7 @@ struct NoticeSettings: View {
                     Toggle(isOn: $work.preferences.badge) { TileLabel(T.noticesBadge, .badge, .red) }
                     ValueRow(T.noticesLooked, courier.memory.looked.map { Ago.words($0) } ?? T.noticesNever)
                 }
+                if !Push.shared.servers.isEmpty { Part(T.noticesPushes, footer: T.noticesPushesAbout) { ForEach(Push.shared.servers.sorted(), id: \.self) { server in Label(URL(string: server)?.host() ?? server, .server) } } }
             }
             Part(T.noticesFollowing, footer: T.noticesFollowingAbout) {
                 // not an inline picker: with one in it the section cuts its own footer short
@@ -67,7 +68,7 @@ struct NoticeSettings: View {
     private func turn(_ on: Bool) async {
         work.preferences.notifies = on
         // the system asks once; after a no the row above says where to change it
-        if on { _ = await work.courier.ask() }
+        if on { _ = await work.courier.ask(); await Push.shared.settle(work) } else { await Push.shared.stop(work) }
         await work.courier.badge(work)
         work.courier.plan(work)
     }

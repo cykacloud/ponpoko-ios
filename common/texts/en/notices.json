@@ -15,5 +15,7 @@
   "notices.following": "Pipelines you follow",
   "notices.system": "System card",
   "notices.own": "Ponpoko card",
-  "notices.followingAbout": "The iOS card keeps moving after you leave the app. The Ponpoko card shows every stage, but once you leave it waits for its Refresh button."
+  "notices.followingAbout": "The iOS card keeps moving after you leave the app. The Ponpoko card shows every stage, but once you leave it waits for its Refresh button.",
+  "notices.pushes": "Pushes from the server",
+  "notices.pushesAbout": "This GitLab has taken your device for its own pushes. Only two numbers go through Apple: the text is asked of the server on the device. Whether they are sent is up to its administrator, so the app keeps looking by itself too."
 }

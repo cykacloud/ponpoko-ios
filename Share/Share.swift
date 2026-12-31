@@ -14,6 +14,7 @@ final class ShareController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        Tongues.here.settle()
         if let name = draft.outpost?.preferences.accent { Paint.shared.accent = .named(name) }
         let host = UIHostingController(rootView: ShareForm(draft: draft) { [weak self] in self?.extensionContext?.completeRequest(returningItems: nil) } cancel: { [weak self] in self?.extensionContext?.cancelRequest(withError: CancellationError()) })
         addChild(host)

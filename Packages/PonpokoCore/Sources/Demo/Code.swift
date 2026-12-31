@@ -44,7 +44,7 @@ extension World {
         case ("tags", _): return page(found(tags), query)
         case ("compare", _):
             let same = query["from"] == query["to"]
-            return json(["commits": same ? [Map]() : Array(list("commits").prefix(3)), "diffs": same ? [Map]() : list("diffs"), "compare_timeout": false, "compare_same_ref": same])
+            return json(["commits": same ? [Map]() : Array(list("commits").prefix(3)), "diffs": same ? [Map]() : query["straight"] == nil ? list("diffs") : Array(list("diffs").prefix(1)), "compare_timeout": false, "compare_same_ref": same])
         case ("commits", "POST"): return commit(project, body)
         case ("commits", _):
             if name.isEmpty { return page(query["path"] == Self.renderer ? growth : list("commits"), query) }

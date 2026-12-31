@@ -147,3 +147,32 @@ private final class Script: Transport {
         #expect(Door(URL(string: "ponpoko://add?url=https://a.b")!) == nil && Door(URL(string: "https://open?url=https://a.b")!) == nil && Door(URL(string: "ponpoko://section?name=nowhere")!) == nil)
     }
 }
+
+@Suite struct PushedTests {
+    private func account(_ host: String, _ id: Int) throws -> Account {
+        let user = try GitLab.read(User.self, from: Data(#"{"id":\#(id),"username":"mira","name":"Mira"}"#.utf8))
+        return Account(instance: Instance(url: URL(string: "https://" + host)!), user: user, server: Demo.server)
+    }
+    private func todo(_ id: Int) -> String { #"{"id":\#(id),"action_name":"assigned","target_type":"Issue","target_url":"https://b.c/g/p/-/issues/4","state":"pending","created_at":"2026-12-26T09:00:00Z","target":{"title":"Rings"}}"# }
+
+    @Test func aPushIsTwoNumbers() {
+        #expect(Pushed(["gitlab": ["version": 1, "type": "todo", "todo_id": 12, "user_id": 3] as [String: Any]]) != nil)
+        #expect(Pushed(["gitlab": ["version": 1, "type": "badge", "user_id": 3] as [String: Any]]) == nil)
+        #expect(Pushed(["account": "x"]) == nil)
+    }
+
+    @Test func itsServerIsTheOneWithTheToDo() async throws {
+        let one = try account("a.b", 3), two = try account("b.c", 3), other = try account("c.d", 4)
+        let push = try #require(Pushed(["gitlab": ["type": "todo", "todo_id": 12, "user_id": 3] as [String: Any]]))
+        let s = Script { [mine = todo(12), theirs = todo(90)] r in (200, "[" + (r.url!.host() == "b.c" ? mine : theirs) + "]", [:]) }
+        let found = await push.find(in: [other, one, two]) { GitLab($0.instance, credential: .token("t"), transport: s) }
+        #expect(found?.0.instance == two.instance && found?.1.target?.title == "Rings")
+        #expect(s.asked.withLock { $0.map { $0.url!.host() } } == ["a.b", "b.c"])
+    }
+
+    @Test func aToDoIsToldOfOnce() {
+        let common = Common(group: "g", folder: .temporaryDirectory.appending(path: UUID().uuidString)), a = UUID()
+        for n in 1...70 { Pushed.tell(n, a, common) }
+        #expect(Pushed.told(a, common).count == 60 && Pushed.told(a, common).contains(70) && Pushed.told(UUID(), common).isEmpty)
+    }
+}

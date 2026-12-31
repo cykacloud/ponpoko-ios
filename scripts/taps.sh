@@ -1,6 +1,8 @@
 #!/bin/bash
 # Goes through the app as a person does, on made-up data, and leaves pictures of every step.
 #   scripts/taps.sh [-d "Ponpoko iPhone"] [-o folder] [Class/testName…]
+# DERIVED is where it builds. Outside the Desktop the app starts even while macOS is asking somebody
+# about another program's access to that folder: until it is answered, nothing opens a file there.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 device="Ponpoko iPhone" out=build/taps
@@ -24,8 +26,11 @@ with open(sys.argv[1], "wb") as f: plistlib.dump(without(screen), f)
 PY
 fi
 log=$(mktemp); trap 'rm -f "$log"' EXIT
-TEST_RUNNER_SHOTS="$PWD/$out" xcodebuild -project Ponpoko.xcodeproj -scheme Taps -destination "platform=iOS Simulator,name=$device" \
-  -derivedDataPath build/derived -configuration "${CONFIGURATION:-Debug}" -skipPackagePluginValidation CODE_SIGN_IDENTITY=- -parallel-testing-enabled NO ${only[@]+"${only[@]}"} test > "$log" 2>&1
+case $out in /*) ;; *) out=$PWD/$out;; esac
+TEST_RUNNER_SHOTS="$out" xcodebuild -project Ponpoko.xcodeproj -scheme Taps -destination "platform=iOS Simulator,name=$device" \
+  -derivedDataPath "${DERIVED:-build/derived}" -configuration "${CONFIGURATION:-Debug}" -skipPackagePluginValidation CODE_SIGN_IDENTITY=- -parallel-testing-enabled NO ${only[@]+"${only[@]}"} test > "$log" 2>&1
 code=$?
 grep -E "^Test Case.*(passed|failed)|: error: |\.swift:[0-9]+:[0-9]+: error" "$log" | sed "s|$PWD/||; s/^Test Case '-\[//; s/\]'//" | sort -u | cut -c1-240
+# when it stops before the first test, the reason is at the end of what was written
+grep -q '^Test Case' "$log" || tail -n 15 "$log" | cut -c1-300
 exit $code

@@ -79,6 +79,34 @@ final class CodeTaps: Taps {
         gone("SkyRenderer.swift")
     }
 
+    /// A project taken along reads without the server: its files, an issue with its talk, a merge request with its changes.
+    func testTakenAlong() {
+        start("-open", "https://gitlab.example/hoshi/planetarium")
+        see("Files")
+        tap("More"); sleep(1); shot("menu"); tap("Take offline")
+        // it is said for two seconds, and a busy computer may look away for that long
+        _ = find("Ready to read offline").waitForExistence(timeout: 25)
+        tap("More"); shot("taken"); tap("Show the offline copy"); sleep(1); shot("copy")
+        app.terminate()
+        start("-cut", "-offline", "-section", "settings", "-page", "storage")
+        tap("planetarium"); sleep(1)
+        reach(app.buttons.matching(NSPredicate(format: "label CONTAINS '#31'")).firstMatch).tap()
+        sleep(1); shot("issue")
+        XCTAssert(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Showing what was here'")).firstMatch.exists)
+        back()
+        reach(app.buttons.matching(NSPredicate(format: "label CONTAINS '!214'")).firstMatch).tap()
+        sleep(1); shot("request")
+        reach(find("Changes", .button)); tap("Changes"); sleep(1); shot("changes")
+        _ = code("tiles")
+        back(); back()
+        app.swipeDown(velocity: .fast); app.swipeDown(velocity: .fast); app.swipeDown(velocity: .fast)
+        reach(find("Files", .button)).tap()
+        see("Sources", .button); shot("files")
+        back()
+        tap("More"); tap("Remove the offline copy")
+        see("This project hasn’t been taken offline.")
+    }
+
     func testBranches() {
         start("-open", "\(web)/branches")
         see("main", .any)

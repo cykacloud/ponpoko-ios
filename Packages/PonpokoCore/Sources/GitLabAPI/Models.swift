@@ -393,6 +393,27 @@ public struct Discussion: Codable, Sendable, Hashable, Identifiable {
     public var resolved: Bool { resolvable && notes.allSatisfy { $0.resolvable != true || $0.resolved == true } }
 }
 
+/// A merge request as one push left it.
+public struct MergeVersion: Codable, Sendable, Hashable, Identifiable {
+    public var id: Int
+    public var headCommitSha: String
+    public var baseCommitSha: String?
+    public var createdAt: Date
+}
+
+public extension [MergeVersion] {
+    /// The one that stood when somebody looked.
+    func standing(at time: Date) -> MergeVersion? { filter { $0.createdAt <= time }.max { $0.createdAt < $1.createdAt } }
+}
+
+public extension [Discussion] {
+    /// When a person last said what they think: a comment, an approval, a request for changes. Everything else GitLab notes
+    /// in their name, a label or a push, says nothing of what they have read.
+    func lastWord(of username: String, before end: Date = .distantFuture) -> Date? {
+        flatMap(\.notes).filter { n in n.author.username == username && n.createdAt < end && (!n.system || ["approved this merge request", "requested changes", "left review comments"].contains { n.body.hasPrefix($0) }) }.map(\.createdAt).max()
+    }
+}
+
 public struct Note: Codable, Sendable, Hashable, Identifiable {
     public var id: Int
     public var body: String

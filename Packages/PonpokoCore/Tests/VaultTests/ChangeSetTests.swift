@@ -128,4 +128,25 @@ import Vault
         #expect(library.open(copies[0])?.read("LICENSE") != nil)
         #expect(library.remove(copies[0]).isEmpty && library.open(copies[0]) == nil)
     }
+
+    @Test func whatWasSaidTravelsWithTheFiles() async throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "ponpoko-" + UUID().uuidString), id = UUID()
+        let library = Library(account: id, in: root)
+        _ = try await library.keep(demo(), project: "hoshi/planetarium", ref: "main")
+        let bag = try #require(library.bag())
+        await bag.answers.keep(Data("said".utf8), as: "talk", of: id)
+        var copies = try library.pack(bag, into: "hoshi/planetarium", number: 77, issues: 3, reviews: 2)
+        #expect(copies[0].issues == 3 && copies[0].reviews == 2 && copies[0].number == 77)
+        #expect(await library.answers(copies[0])?.find("talk", of: id)?.data == Data("said".utf8))
+        // newer files alone leave it where it is
+        copies = try await library.keep(demo(), project: "hoshi/planetarium", ref: "main")
+        #expect(await library.answers(copies[0])?.find("talk", of: id)?.data == Data("said".utf8))
+        // a second bag throws the first one away, and one for a project that was removed meanwhile is thrown away itself
+        copies = try library.pack(try #require(library.bag()), into: "hoshi/planetarium", number: 77, issues: 0, reviews: 0)
+        #expect(await library.answers(copies[0])?.find("talk", of: id) == nil)
+        _ = try library.pack(try #require(library.bag()), into: "hoshi/other", number: 1, issues: 0, reviews: 0)
+        func folders() -> Int { (try? FileManager.default.contentsOfDirectory(at: root.appending(path: "offline/" + id.uuidString), includingPropertiesForKeys: nil).count { $0.hasDirectoryPath }) ?? 0 }
+        #expect(folders() == 1)
+        #expect(library.remove(copies[0]).isEmpty && folders() == 0)
+    }
 }

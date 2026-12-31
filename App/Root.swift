@@ -63,8 +63,18 @@ struct Root: View {
         }
     }
 
-    /// `ponpoko://add?url=…` brings an instance; the rest are doors into the app.
-    private func open(_ url: URL) { if let i = Invitation(url) { invitation = i } else if let to = Door(url) { door = to } }
+    /// `ponpoko://add?url=…` brings an instance, `ponpoko://texts?preview=…` a translation in progress; the rest are doors into the app.
+    private func open(_ url: URL) {
+        if let code = Speech.code(url) { Task { await look(code) }; return }
+        if let i = Invitation(url) { invitation = i } else if let to = Door(url) { door = to }
+    }
+
+    private func look(_ code: String) async {
+        do {
+            try await Speech.shared.look(at: code)
+            work.notice = Notice(T.languageLooking, .language)
+        } catch { work.notice = Notice(error.words, .language, .bad) }
+    }
 }
 
 struct Main: View {
@@ -138,6 +148,15 @@ struct Main: View {
         if windows { helm.newWindow = { openWindow(id: Door.window) }; helm.openWindow = { openWindow(id: Door.window, value: $0.url) } }
         if let place = work.lands { work.lands = nil; if helm.places.contains(place) { helm.tab = .place(place) } }
         enter()
+        if Speech.shared.returns {
+            Speech.shared.returns = false
+            // the page is on the way from the start: one that is put there later would be seen to slide in
+            let over = Helm.Over(place: .settings)
+            over.router.path.append(SettingsPage.language)
+            var still = Transaction()
+            still.disablesAnimations = true
+            withTransaction(still) { helm.over = over }
+        }
         #if DEBUG
         guard !Launch.used else { return }
         Launch.used = true
@@ -259,6 +278,7 @@ enum Destination {
         case let .tests(p, id): TestsScreen(p, id)
         case let .analytics(space): AnalyticsScreen(space)
         case let .duo(subject): DuoScreen(subject)
+        case let .taken(p): TakenScreen(p)
         }
     }
 

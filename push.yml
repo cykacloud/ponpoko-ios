@@ -1,0 +1,36 @@
+# Pushes of GitLab itself, for whoever signs the app with a paid Apple account and has a server of their own. The project
+# takes this in when PUSH is YES in the environment; see docs/pushes.md. A free account has no right to pushes, and one part
+# more in the app would cost everybody else one more of the ten names Apple gives them a week.
+targets:
+  Ponpoko:
+    dependencies:
+      - { target: Notify, embed: true }
+    entitlements: { properties: { aps-environment: development } }
+  Notify:
+    type: app-extension
+    platform: iOS
+    sources: [Notify, { path: Config/PrivacyInfo.xcprivacy, buildPhase: resources }]
+    dependencies:
+      - { package: PonpokoCore, product: PonpokoCore }
+      - { package: PonpokoCore, product: Markup }
+    entitlements:
+      path: Config/Notify.entitlements
+      properties:
+        com.apple.security.application-groups: [group.cloud.cyka.ponpoko]
+    info:
+      path: Notify/Info.plist
+      properties:
+        CFBundleDisplayName: Ponpoko
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, ru]
+        NSAppTransportSecurity: { NSAllowsLocalNetworking: true }
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.usernotifications.service
+          NSExtensionPrincipalClass: NotifyService
+    settings:
+      base: { PRODUCT_BUNDLE_IDENTIFIER: cloud.cyka.ponpoko.notify, SKIP_INSTALL: YES, ENABLE_USER_SCRIPT_SANDBOXING: NO }
+    postBuildScripts:
+      - name: The demo is for the app alone
+        basedOnDependencyAnalysis: false
+        script: 'rm -rf "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/PonpokoCore_Demo.bundle"'

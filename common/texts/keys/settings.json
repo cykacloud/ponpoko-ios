@@ -224,9 +224,6 @@
   "icon.paper": {
     "about": "An app icon"
   },
-  "settings.languageHint": {
-    "about": "said by VoiceOver on the language row: a tap leaves the app"
-  },
   "settings.on": {
     "about": "Next to a row of the settings: this is turned on"
   },
@@ -334,5 +331,47 @@
   },
   "account.emails": {
     "about": "A row that opens a web page"
+  },
+  "language.system": {
+    "about": "The first row of the list of languages: the one chosen in the system"
+  },
+  "language.settings": {
+    "about": "Button: the app's page in the system's Settings"
+  },
+  "language.people": {
+    "about": "Section: languages translated by volunteers on a site"
+  },
+  "language.peopleText": {
+    "about": "Under that section"
+  },
+  "language.share": {
+    "about": "How much of a language is translated: \"86 %\""
+  },
+  "language.none": {
+    "about": "In place of the list, when no language is ready"
+  },
+  "language.help": {
+    "about": "Link to the translation site"
+  },
+  "language.by": {
+    "about": "Who translated the chosen language, names through commas"
+  },
+  "language.silent": {
+    "about": "The translation site didn't answer"
+  },
+  "language.unsigned": {
+    "about": "A downloaded language has no right signature"
+  },
+  "language.looking": {
+    "about": "Said when a translation in progress is opened by a link"
+  },
+  "language.lookingText": {
+    "about": "On the page of languages while that is shown. {language}: Ukrainian"
+  },
+  "language.leave": {
+    "about": "Button: stop looking at a translation in progress"
+  },
+  "language.gone": {
+    "about": "The link to a translation in progress is too old"
   }
 }
