@@ -1,5 +1,29 @@
 [
   {
+    "version": "1.0.2",
+    "date": "2026-12-31",
+    "notes": {
+      "en": [
+        "Put a to-do off: swipe it to the left and choose when it should come back. Those that wait have a page of their own in the inbox, and one marked as done by mistake can be put back.",
+        "What jobs leave behind: a pipeline and a job show their files, with their size and the day GitLab will delete them. Download them, keep them for good or delete them.",
+        "Results of tests in a pipeline: what failed first, what each test wrote, and how often it has failed lately. Its file opens from there.",
+        "A review can be written and sent without a connection: the comments, the last word and the approval go out in their order once you are online.",
+        "A new merge request starts from your project's template, and another one can be picked.",
+        "The account page leads to what GitLab changes only on its own pages: password, two-factor sign-in, sessions, SSH keys, emails.",
+        "Titles of the main pages keep their size while a list moves, the first and the last row have no line at the outer edge, lines in the tree of projects start under the names, and lists end well above the tab bar."
+      ],
+      "ru": [
+        "Дело можно отложить: смахните его влево и выберите, когда ему вернуться. Отложенные лежат во входящих отдельным списком, а отмеченное готовым по ошибке можно вернуть.",
+        "Файлы заданий: пайплайн и задание показывают, что после них осталось, сколько это весит и когда GitLab это удалит. Файлы можно скачать, оставить насовсем или удалить.",
+        "Результаты тестов в пайплайне: сначала упавшие, у каждого видно, что он написал и как часто падал в последнее время. Оттуда же открывается его файл.",
+        "Ревью можно написать и отправить без сети: комментарии, итог и одобрение уйдут по порядку, когда появится связь.",
+        "Новый мердж-реквест начинается с шаблона вашего проекта, можно выбрать и другой.",
+        "Со страницы аккаунта открывается то, что GitLab меняет только у себя: пароль, двухфакторный вход, сеансы, ключи SSH, почта.",
+        "Заголовки главных страниц не меняют размер при прокрутке, у первой и последней строки списка нет лишней линии, линии в дереве проектов начинаются под названиями, а списки заканчиваются заметно выше панели вкладок."
+      ]
+    }
+  },
+  {
     "version": "1.0.1",
     "date": "2026-12-29",
     "notes": {
