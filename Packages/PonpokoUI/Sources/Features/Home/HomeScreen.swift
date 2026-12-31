@@ -69,10 +69,10 @@ public struct HomeScreen: View {
     @ViewBuilder private func card(_ card: Preferences.Card) -> some View {
         switch card {
         case .attention: attention
-        case .reviews: shelf(T.reviewsToReview, reviews.value?.toReview, empty: T.reviewsEmptyReview)
-        case .mine: list(T.homeMine, .reviews, reviews.value?.created, empty: T.reviewsEmptyCreated) { BriefRow($0) }
-        case .issues: list(T.issuesTitle, .issues, issues.value, empty: T.issuesEmptyAssigned) { IssueRow($0) }
-        case .pipelines: list(T.pipelinesTitle, .pipelines, pulses.value, empty: T.pipelinesEmpty, most: 4) { PipelineRow($0.pipeline, project: $0.project, name: $0.name) }
+        case .reviews: shelf(T.reviewsToReview, reviews.value?.toReview, reviews.failure, empty: T.reviewsEmptyReview)
+        case .mine: list(T.homeMine, .reviews, reviews.value?.created, reviews.failure, empty: T.reviewsEmptyCreated) { BriefRow($0) }
+        case .issues: list(T.issuesTitle, .issues, issues.value, issues.failure, empty: T.issuesEmptyAssigned) { IssueRow($0) }
+        case .pipelines: list(T.pipelinesTitle, .pipelines, pulses.value, pulses.failure, empty: T.pipelinesEmpty, most: 4) { PipelineRow($0.pipeline, project: $0.project, name: $0.name) }
         case .projects: icons
         case .activity: week
         // the sidebar of an iPad has them all
@@ -98,11 +98,14 @@ public struct HomeScreen: View {
         .padding(.horizontal, 16)
     }
 
+    /// In place of what neither came nor was kept.
+    private func missing(_ failure: Failure) -> some View { Label(failure.words, failure.icon).foregroundStyle(.secondary) }
+
     /// Cards that go sideways one by one and open out of their place.
-    private func shelf(_ title: String, _ items: [Brief]?, empty: String) -> some View {
+    private func shelf(_ title: String, _ items: [Brief]?, _ failure: Failure?, empty: String) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Heading(title) { sections?(.reviews) }
-            if let items, items.isEmpty { Card { Label(empty, .checks).foregroundStyle(.secondary) }.padding(.horizontal, 16) } else {
+            if let items, items.isEmpty { Card { Label(empty, .checks).foregroundStyle(.secondary) }.padding(.horizontal, 16) } else if items == nil, let failure { Card { missing(failure) }.padding(.horizontal, 16) } else {
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(spacing: 12) {
                         if let items {
@@ -181,13 +184,13 @@ public struct HomeScreen: View {
                     .chartYScale(domain: 0...max(4, days.most))
                     .frame(height: 104)
                     ForEach(events.prefix(3)) { event in Divider().padding(.leading, 44); EventRow(event).buttonStyle(.plain) }
-                } else { Skeleton(rows: 3) }
+                } else if let failure = events.failure ?? days.failure { missing(failure) } else { Skeleton(rows: 3) }
             }
             .padding(.horizontal, 16)
         }
     }
 
-    private func list<Item: Identifiable, Row: View>(_ title: String, _ place: Preferences.Place, _ items: [Item]?, empty: String, most: Int = 3, @ViewBuilder row: @escaping (Item) -> Row) -> some View {
+    private func list<Item: Identifiable, Row: View>(_ title: String, _ place: Preferences.Place, _ items: [Item]?, _ failure: Failure?, empty: String, most: Int = 3, @ViewBuilder row: @escaping (Item) -> Row) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Heading(title) { sections?(place) }
             Card {
@@ -197,7 +200,7 @@ public struct HomeScreen: View {
                         if i > 0 { Divider().padding(.leading, 52) }
                         row(item).buttonStyle(.plain)
                     }
-                } else { Skeleton(rows: 2) }
+                } else if let failure { missing(failure) } else { Skeleton(rows: 2) }
             }
             .padding(.horizontal, 16)
         }
