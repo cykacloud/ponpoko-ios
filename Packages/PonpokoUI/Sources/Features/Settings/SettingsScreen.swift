@@ -10,24 +10,18 @@ import Texts
 import UniformTypeIdentifiers
 import Vault
 
-/// A page of the settings. They are opened by value: a link that holds its own view breaks the way when a page under it
-/// opens a person or a project.
-public enum SettingsPage: Hashable {
-    case account, appearance, home, questions, tabs, swipes, code, behaviour, language, thoughts, notices, outside, storage, news, about, licences, licence(String)
-
+public extension SettingsPage {
     /// Those that have a row and a name; the rest are inside of them.
-    public static let named: [SettingsPage] = [.account, .appearance, .home, .questions, .tabs, .swipes, .code, .behaviour, .language, .thoughts, .notices, .outside, .storage, .news, .about]
-    public var id: String { "\(self)" }
-    // `-page code` at launch is for scripts/shots.sh
-    static var asked: SettingsPage? { (UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)["page"] as? String).flatMap { name in named.first { $0.id == name } } }
+    static let named: [SettingsPage] = [.account, .appearance, .home, .questions, .tabs, .swipes, .code, .behaviour, .language, .thoughts, .notices, .outside, .storage, .news, .about]
+    var id: String { "\(self)" }
 
-    public var title: String {
+    var title: String {
         switch self { case .account: T.profileTitle; case .appearance: T.settingsAppearance; case .home: T.settingsHome; case .questions: T.questionsTitle; case .tabs: T.settingsTabs; case .swipes: T.settingsSwipes; case .code: T.settingsCode; case .behaviour: T.behaviourTitle; case .language: T.settingsLanguage; case .thoughts: T.pocketTitle; case .notices: T.noticesTitle; case .outside: T.outsideTitle; case .storage: T.settingsStorage; case .news: T.settingsWhatsNew; case .about: T.settingsAboutApp; case .licences: T.aboutLicences; case let .licence(id): id }
     }
-    public var icon: Icon {
+    var icon: Icon {
         switch self { case .account: .userFilled; case .appearance: .appearance; case .home: .home; case .questions: .question; case .tabs: .tabs; case .swipes: .swipe; case .code: .code; case .behaviour: .adjustments; case .language: .language; case .thoughts, .news: .sparkles; case .notices: .bell; case .outside: .widget; case .storage: .deviceFloppy; case .about: .infoCircle; case .licences, .licence: .file }
     }
-    public var color: Color {
+    var color: Color {
         switch self { case .account, .tabs: .indigo; case .appearance, .language, .outside: .blue; case .home: .orange; case .questions: .cyan; case .swipes: .pink; case .code: .teal; case .thoughts, .news: .purple; case .notices: .red; default: .gray }
     }
 }
@@ -39,13 +33,10 @@ public struct SettingsScreen<SignIn: View>: View {
     @State private var updates = Updates.shared
     @Environment(\.dynamicTypeSize) private var type
     @Environment(\.pushed) private var pushed
-    @Environment(Router.self) private var router
-    @State private var asked: SettingsPage?
     /// Adding an account is another feature's screen.
     var signIn: (Instance?) -> SignIn
 
-    /// `page` is the one to stand on at once.
-    public init(_ page: SettingsPage? = nil, @ViewBuilder signIn: @escaping (Instance?) -> SignIn) { self.signIn = signIn; _asked = State(initialValue: page ?? .asked) }
+    public init(@ViewBuilder signIn: @escaping (Instance?) -> SignIn) { self.signIn = signIn }
 
     public var body: some View {
         Grouped {
@@ -97,8 +88,6 @@ public struct SettingsScreen<SignIn: View>: View {
         }
         .screen(T.settingsTitle, large: true)
         .task { await updates.check() }
-        .navigationDestination(for: SettingsPage.self, destination: view)
-        .onAppear { if let page = asked { asked = nil; router.path.append(page) } }
     }
 
     private var me: some View {
@@ -115,7 +104,18 @@ public struct SettingsScreen<SignIn: View>: View {
         .accessibilityElement(children: .combine)
     }
 
-    @ViewBuilder private func view(_ page: SettingsPage) -> some View {
+    private func page(_ page: SettingsPage, value: String? = nil) -> some View {
+        NavigationLink(value: page) { TileLabel(page.title, page.icon, page.color, value: value) }
+    }
+}
+
+/// What a page of the settings shows.
+public struct SettingsPageScreen<SignIn: View>: View {
+    var page: SettingsPage
+    var signIn: (Instance?) -> SignIn
+    public init(_ page: SettingsPage, @ViewBuilder signIn: @escaping (Instance?) -> SignIn) { self.page = page; self.signIn = signIn }
+
+    public var body: some View {
         switch page {
         case .account: ProfileScreen(showsSettings: false, signIn: signIn)
         case .appearance: AppearanceSettings().screen(page.title)
@@ -135,10 +135,6 @@ public struct SettingsScreen<SignIn: View>: View {
         case .licences: LicencesScreen().screen(page.title)
         case let .licence(id): LicenceScreen(id: id).screen(page.title)
         }
-    }
-
-    private func page(_ page: SettingsPage, value: String? = nil) -> some View {
-        NavigationLink(value: page) { TileLabel(page.title, page.icon, page.color, value: value) }
     }
 }
 

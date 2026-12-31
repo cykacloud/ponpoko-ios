@@ -25,7 +25,7 @@ final class LanguageTaps: Taps {
         see("As in the system")
         shot("ukrainian")
         back()
-        see("Налаштування")
+        see("Головний екран")
         see("Appearance")
         app.terminate()
         // the site is gone, and the language stays
@@ -36,6 +36,42 @@ final class LanguageTaps: Taps {
         shot("silent")
         tap("English")
         see("Language")
+    }
+
+    /// As a person gets there, and with the languages of the app itself, so that it goes in a Release build too, where no
+    /// argument is heard: the page made anew once was a blank with a yellow sign there and nowhere else.
+    func testThere() {
+        app.launchArguments = ["-demo", "-fresh", "-AppleLanguages", "(en)", "-AppleLocale", "en"]
+        app.launch()
+        func press(_ english: String, _ russian: String) {
+            let it = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@", english, russian)).firstMatch
+            XCTAssert(it.waitForExistence(timeout: 6), english)
+            bring(it)
+            it.tap()
+        }
+        if app.buttons["Look around first"].waitForExistence(timeout: 2) { app.buttons["Look around first"].tap() }
+        press("Profile", "Профиль")
+        press("Settings", "Настройки")
+        press("Language", "Язык")
+        for (lang, title) in [("Русский", "Язык"), ("English", "Language"), ("Русский", "Язык"), ("English", "Language")] {
+            tap(lang)
+            XCTAssert(app.staticTexts[title].waitForExistence(timeout: 6), title)
+            XCTAssert(find(lang, .button).isSelected)
+        }
+        shot("there")
+        // the way there is as it was: the settings, and the person they were opened from
+        back()
+        tap("Appearance")
+        see("App icon")
+        back()
+        // on an iPad the settings are a tab, and nothing is under them
+        guard UIDevice.current.userInterfaceIdiom == .phone else { return }
+        back()
+        see("Accounts")
+        shot("person")
+        tap("Close")
+        tap("Profile")
+        see("Accounts")
     }
 
     func testUnsigned() throws {

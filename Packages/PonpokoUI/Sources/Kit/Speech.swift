@@ -11,10 +11,10 @@ import WidgetKit
 public final class Speech {
     public static let shared = Speech()
 
-    /// Goes up with the language: the screens are made anew, as after a start.
+    /// Goes up with the language: what is on the screens is made anew, and the ways through them and an open sheet stay.
     public private(set) var turn = 0
-    /// The language was changed on its own page, and that is where the screens made anew should lead back to.
-    @ObservationIgnored public var returns = false
+    /// For whoever has to be drawn again with the language.
+    public var locale: Locale { _ = turn; return T.locale }
     /// The language of a translation in progress, while it is looked at.
     public private(set) var looking: String?
     public private(set) var chosen: String?
@@ -120,7 +120,6 @@ public final class Speech {
 
     private func speak() {
         T.speak(tongues.lexicon())
-        returns = true
         turn += 1
         WidgetCenter.shared.reloadAllTimelines()
     }

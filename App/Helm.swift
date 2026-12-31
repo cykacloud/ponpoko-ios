@@ -14,7 +14,13 @@ import Vault
 final class Helm {
     enum Tab: Hashable { case place(Preferences.Place), search }
     /// A section in a sheet of its own.
-    struct Over: Identifiable { let id = UUID(); let place: Preferences.Place; var page: SettingsPage?; let router = Router() }
+    struct Over: Identifiable {
+        let id = UUID()
+        let place: Preferences.Place
+        let router = Router()
+        /// `page` is one of the settings', to stand on at once.
+        init(_ place: Preferences.Place, page: SettingsPage? = nil) { self.place = place; if let page { router.path.append(page) } }
+    }
 
     let session: Session
     let work: Workspace
@@ -50,7 +56,7 @@ final class Helm {
 
     func show(_ place: Preferences.Place) {
         // the person and the settings come over whatever is open, as an account does in the App Store
-        if places.contains(place) { tab = .place(place) } else if place == .settings || place == .profile { over = Over(place: place) } else { router.open(place) }
+        if places.contains(place) { tab = .place(place) } else if place == .settings || place == .profile { over = Over(place) } else { router.open(place) }
     }
 
     /// The open page in the web.
@@ -102,7 +108,7 @@ final class Helm {
         }
         all += work.book.accounts.filter { $0.id != session.id }.map { a in Command("switch account \(a.user.username) \(a.instance.name)", T.menuSwitch(name: "@\(a.user.username) · \(a.instance.name)"), .users, .indigo) { work.open(a) } }
         all.append(Command("add account sign in", T.settingsAdd, .personPlus, .indigo) { work.addsAccount = true })
-        all += SettingsPage.named.filter { $0 != .account && ($0 != .questions || session.server.has(.glql)) }.map { p in Command("settings \(p.id)", T.menuSettingsPage(page: p.title), p.icon, p.color) { self.over = Over(place: .settings, page: p) } }
+        all += SettingsPage.named.filter { $0 != .account && ($0 != .questions || session.server.has(.glql)) }.map { p in Command("settings \(p.id)", T.menuSettingsPage(page: p.title), p.icon, p.color) { self.over = Over(.settings, page: p) } }
         return all
     }
 }

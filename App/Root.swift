@@ -33,16 +33,17 @@ struct Root: View {
     @State private var invitation: Invitation?
 
     var body: some View {
+        let turn = Speech.shared.turn
         ZStack {
             if let session = work.session {
                 Main(session, work, door: $door)
                     .environment(session)
                     // another account is another set of screens
                     .id(session.id)
-            } else { WelcomeScreen() }
+            } else { WelcomeScreen().id(turn) }
         }
         .background { Notices() }
-        .background { Lock() }
+        .background { Lock().id(turn) }
         .onOpenURL(perform: open)
         .onContinueUserActivity(CSSearchableItemActionType) { if let id = $0.userInfo?[CSSearchableItemActivityIdentifier] as? String, let url = URL(string: id) { open(url) } }
         .onContinueUserActivity(Door.activity) { if let url = $0.webpageURL { door = .page(url, account: nil) } }
@@ -94,6 +95,7 @@ struct Main: View {
 
     var body: some View {
         @Bindable var helm = helm
+        let turn = Speech.shared.turn
         TabView(selection: $helm.tab) {
             ForEach(helm.places, id: \.self) { place in
                 SwiftUI.Tab(value: Helm.Tab.place(place)) { Way(helm.router(.place(place)), list: place.isList ? place : nil) { Destination.section(place) } } label: { Label { Text(place.title) } icon: { Image(icon: place.icon) } }
@@ -104,6 +106,8 @@ struct Main: View {
         .tabViewStyle(.sidebarAdaptable)
         .tabBarMinimizeBehavior(work.preferences.folds ? .onScrollDown : .never)
         .modifier(ChangesBar(count: session.desk.count) { helm.showsChanges = true })
+        // another language: the screens are drawn anew under the sheet it was chosen in, and in the sheet, which stays
+        .id(turn)
         .overlay { if helm.seeks { Palette(helm.commands, here: helm.router.here) { helm.router.open($0) } close: { withAnimation(.snappy(duration: 0.2)) { helm.seeks = false } } } }
         .sheet(isPresented: $helm.showsChanges) { ChangesSheet { helm.router.open($0) } }
         .sheet(isPresented: $helm.writesIssue) { NewIssue(project: nil) { helm.router.open(.issue(ProjectID(path: $0.path), $0.iid)) } }
@@ -119,7 +123,8 @@ struct Main: View {
         .sheet(isPresented: Bindable(work).addsAccount) { AddAccount() }
         .sheet(item: $helm.over) { over in
             // the large title stands where a sheet has its cross, and the system would fold the cross into a menu
-            Way(over.router) { Destination.section(over.place, page: over.page).toolbar { ToolbarItem(placement: .topBarTrailing) { CloseButton() } } }
+            Way(over.router) { Destination.section(over.place).toolbar { ToolbarItem(placement: .topBarTrailing) { CloseButton() } } }
+                .id(turn)
                 .environment(\.destinations, Destination.all)
         }
         .onChange(of: width, initial: true) { helm.isWide = width == .regular }
@@ -148,15 +153,6 @@ struct Main: View {
         if windows { helm.newWindow = { openWindow(id: Door.window) }; helm.openWindow = { openWindow(id: Door.window, value: $0.url) } }
         if let place = work.lands { work.lands = nil; if helm.places.contains(place) { helm.tab = .place(place) } }
         enter()
-        if Speech.shared.returns {
-            Speech.shared.returns = false
-            // the page is on the way from the start: one that is put there later would be seen to slide in
-            let over = Helm.Over(place: .settings)
-            over.router.path.append(SettingsPage.language)
-            var still = Transaction()
-            still.disablesAnimations = true
-            withTransaction(still) { helm.over = over }
-        }
         #if DEBUG
         guard !Launch.used else { return }
         Launch.used = true
@@ -165,6 +161,8 @@ struct Main: View {
         if let name = Launch.value("-section") {
             if name == "search" { helm.tab = .search } else if let p = Preferences.Place(rawValue: name) { helm.show(p) }
         }
+        // `-page code` is for scripts/shots.sh
+        if let name = Launch.value("-page"), let page = SettingsPage.named.first(where: { $0.id == name }) { (helm.over?.router ?? helm.router).path.append(page) }
         if Launch.value("-sheet") == "query" { asksQuestion = true }
         if Launch.value("-sheet") == "palette" { helm.seeks = true }
         if Launch.arguments.contains("-news") { Task { try? await Task.sleep(for: .seconds(4)); await work.courier.pretend(work) } }
@@ -221,7 +219,7 @@ extension Router: @retroactive Identifiable {}
 
 /// The one place that knows which feature draws what.
 enum Destination {
-    static let all = Destinations(place: { AnyView(view($0)) }, section: { AnyView(section($0)) }, question: { AnyView(QuestionScreen($0)) })
+    static let all = Destinations(place: { AnyView(view($0)) }, section: { AnyView(section($0)) }, question: { AnyView(QuestionScreen($0)) }, settings: { AnyView(SettingsPageScreen($0) { AddAccount(instance: $0) }) })
 
     @ViewBuilder static func view(_ place: Place) -> some View {
         switch place {
@@ -282,8 +280,7 @@ enum Destination {
         }
     }
 
-    /// `page` is one of the settings'.
-    @ViewBuilder static func section(_ place: Preferences.Place, page: SettingsPage? = nil) -> some View {
+    @ViewBuilder static func section(_ place: Preferences.Place) -> some View {
         switch place {
         case .home: HomeScreen()
         case .inbox: InboxScreen()
@@ -296,7 +293,7 @@ enum Destination {
         case .duo: DuoScreen(nil)
         case .admin: AdminScreen()
         case .profile: ProfileScreen { AddAccount(instance: $0) }
-        case .settings: SettingsScreen(page) { AddAccount(instance: $0) }
+        case .settings: SettingsScreen { AddAccount(instance: $0) }
         }
     }
 }

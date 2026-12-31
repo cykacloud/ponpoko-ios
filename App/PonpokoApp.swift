@@ -27,10 +27,9 @@ struct PonpokoApp: App {
     var body: some Scene {
         WindowGroup(id: Door.window, for: URL.self) { door in
             Root(door: door.wrappedValue.flatMap(Door.init))
-                .id(speech.turn)
                 .environment(work)
                 .preferredColorScheme(work.preferences.look == .system ? nil : work.preferences.look == .dark ? .dark : .light)
-                .environment(\.locale, T.locale)
+                .environment(\.locale, speech.locale)
                 .tint(Theme.accent)
                 .background { WindowTint(color: Theme.accent) }
         }

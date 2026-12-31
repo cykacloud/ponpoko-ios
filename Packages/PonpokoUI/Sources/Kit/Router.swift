@@ -9,6 +9,12 @@ import Vault
 /// Somewhere a way can lead.
 public enum Stop: Hashable { case place(Place), section(Preferences.Place), question(Question) }
 
+/// A page of the settings. They are opened by value: a link that holds its own view breaks the way when a page under it
+/// opens a person or a project.
+public enum SettingsPage: Hashable {
+    case account, appearance, home, questions, tabs, swipes, code, behaviour, language, thoughts, notices, outside, storage, news, about, licences, licence(String)
+}
+
 /// The way through one tab. Features know places, never each other's screens.
 @Observable
 public final class Router {
@@ -71,7 +77,8 @@ public struct Destinations {
     var place: (Place) -> AnyView
     var section: (Preferences.Place) -> AnyView
     var question: (Question) -> AnyView
-    public init(place: @escaping (Place) -> AnyView, section: @escaping (Preferences.Place) -> AnyView, question: @escaping (Question) -> AnyView) { self.place = place; self.section = section; self.question = question }
+    var settings: (SettingsPage) -> AnyView
+    public init(place: @escaping (Place) -> AnyView, section: @escaping (Preferences.Place) -> AnyView, question: @escaping (Question) -> AnyView, settings: @escaping (SettingsPage) -> AnyView) { self.place = place; self.section = section; self.question = question; self.settings = settings }
 }
 
 public extension EnvironmentValues {
@@ -146,6 +153,8 @@ private struct Steps<Root: View>: View {
                 }
                 .navigationDestination(for: Preferences.Place.self) { destinations?.section($0).environment(\.pushed, true) }
                 .navigationDestination(for: Question.self) { destinations?.question($0) }
+                // not by the settings themselves: a way that begins on one of their pages would look for it before they are drawn
+                .navigationDestination(for: SettingsPage.self) { destinations?.settings($0) }
         }
         .onChange(of: router.path.isEmpty) { if router.path.isEmpty { router.first = nil } }
         .environment(router)
