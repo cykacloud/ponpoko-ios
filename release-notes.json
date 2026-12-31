@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.1.1",
+    "date": "2026-12-31",
+    "notes": {
+      "en": [
+        "After choosing a language in Settings the page comes back in that language. It used to turn into an empty one with a yellow sign. Back leads to where you came from."
+      ],
+      "ru": [
+        "После выбора языка в настройках страница открывается уже на нём. Раньше вместо неё появлялась пустая, с жёлтым значком. «Назад» ведёт туда, откуда вы пришли."
+      ]
+    }
+  },
+  {
     "version": "1.1.0",
     "date": "2026-12-31",
     "notes": {
