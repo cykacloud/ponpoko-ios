@@ -139,7 +139,8 @@ public extension Calls {
     static let mood = Endpoint<Mood>(.get, ["user", "status"])
     static func mood(of user: Int) -> Endpoint<Mood> { Endpoint(.get, ["users", String(user), "status"]) }
     /// `span` nil: the end that was set before stays, or there is none.
-    static func set(_ mood: Mood, for span: Mood.Span?) -> Endpoint<Mood> {
+    /// Nothing comes back when it is taken off.
+    static func set(_ mood: Mood, for span: Mood.Span?) -> Endpoint<Mood?> {
         var body: [String: JSON] = ["emoji": .string(mood.emoji ?? ""), "message": .string(mood.message ?? ""), "availability": .string(mood.availability ?? "not_set")]
         if let span { body["clear_status_after"] = .string(span.rawValue) }
         // a PUT takes away what it doesn't name

@@ -65,7 +65,7 @@ public struct MoodSheet: View {
     }
 
     private func save(_ new: Mood, _ span: Mood.Span?) async -> Bool {
-        await work.act(nil) { done(try await session.gitlab.get(Calls.set(new, for: span))); Haptics.done() }
+        await work.act(nil) { done(try await session.gitlab.get(Calls.set(new, for: span)) ?? Mood()); Haptics.done() }
     }
 }
 

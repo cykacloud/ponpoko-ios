@@ -42,6 +42,11 @@ extension World {
                 let known: [String: Double] = ["30_minutes": 0.5, "3_hours": 3, "8_hours": 8, "1_day": 24, "3_days": 72, "7_days": 168, "30_days": 720], hours = known[span] ?? 1
                 own.mood["clear_status_at"] = now.addingTimeInterval(hours * 3600).formatted(.iso8601)
             }
+            // one that is taken off leaves nothing to answer with
+            if (own.mood["message"] as? String ?? "").isEmpty, (own.mood["emoji"] as? String ?? "").isEmpty, own.mood["availability"] as? String != "busy" {
+                own.mood = ["emoji": NSNull(), "message": NSNull(), "availability": NSNull(), "clear_status_at": NSNull()]
+                return Answer(body: Data("null".utf8))
+            }
             return json(own.mood)
         case "keys":
             switch method {
