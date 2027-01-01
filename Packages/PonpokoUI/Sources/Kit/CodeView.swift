@@ -66,12 +66,14 @@ public struct CodeMeasure {
 public struct CodeBlock: View {
     var text: String
     var language: String
-    public init(_ text: String, language: String) { self.text = text; self.language = language }
+    /// The grammar, when what stands over the code says more than that.
+    var paints: String?
+    public init(_ text: String, language: String, paints: String? = nil) { self.text = text; self.language = language; self.paints = paints }
 
     public var body: some View {
         let theme = Look.shared.code
         let lines = text.trimmingCharacters(in: .newlines).split(separator: "\n", omittingEmptySubsequences: false).map { Paint.flat(String($0)) }
-        let painted = Paint.lines(Array(lines.prefix(400)), lang: language, theme: theme)
+        let painted = Paint.lines(Array(lines.prefix(400)), lang: paints ?? language, theme: theme)
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Text(language.isEmpty ? T.commonCode : language).font(.caption.weight(.medium)).foregroundStyle(theme.dim)

@@ -47,7 +47,7 @@ public struct MoodSheet: View {
                 HStack(spacing: 12) {
                     Button { writing = false; picking = true } label: { Text(mood.emoji.flatMap(Emoji.named) ?? "💬").font(.title2).frame(width: 40, height: 40).background(Color(uiColor: .tertiarySystemFill), in: .circle) }
                         .buttonStyle(Pressed()).accessibilityLabel(T.talkReact).accessibilityValue(mood.emoji ?? "")
-                        .popover(isPresented: $picking) { EmojiPicker { mood.emoji = $0; picking = false }.presentationCompactAdaptation(.popover) }
+                        .popover(isPresented: $picking) { EmojiPicker(own: false) { mood.emoji = $0; picking = false }.presentationCompactAdaptation(.popover) }
                     // GitLab takes a hundred letters
                     TextField(T.moodMessage, text: Binding { mood.message ?? "" } set: { mood.message = String($0.prefix(100)) }, axis: .vertical).lineLimit(1...3).focused($writing).submitLabel(.done)
                 }

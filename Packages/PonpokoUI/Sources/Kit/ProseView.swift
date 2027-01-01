@@ -18,7 +18,7 @@ public struct Whereabouts: Hashable, Sendable {
 
     func link(_ raw: String, on instance: Instance) -> URL? {
         if let url = URL(string: raw), url.scheme != nil { return url }
-        if raw.hasPrefix("#") { return nil }
+        if raw.hasPrefix("#") { return URL(string: "ponpoko-spot:" + Self.escape(raw.dropFirst().removingPercentEncoding ?? String(raw.dropFirst()))) }
         if let wiki, !raw.hasPrefix("/uploads/") {
             var slug = resolve(String(raw.split(separator: "#").first ?? "")).removingPercentEncoding ?? raw
             if slug.hasSuffix(".md") { slug.removeLast(3) }
@@ -35,7 +35,7 @@ public struct Whereabouts: Hashable, Sendable {
     }
 
     /// A picture is asked of the API, which takes the token; the site itself would want a browser's session.
-    func picture(_ raw: String, on instance: Instance) -> URL? {
+    public func picture(_ raw: String, on instance: Instance) -> URL? {
         if let url = URL(string: raw), url.scheme != nil { return url }
         guard let project else { return URL(string: raw, relativeTo: instance.url)?.absoluteURL }
         let api = instance.url.absoluteString + "/api/v4/projects/" + Self.escape(project)
@@ -73,6 +73,7 @@ extension EnvironmentValues {
     /// How wide the text around is: a picture may ask for a part of it.
     @Entry var proseWidth: CGFloat = 360
     @Entry var proseCentered = false
+    @Entry var proseSmall = false
 }
 
 /// GitLab's Markdown, drawn with the app's own views.
@@ -81,28 +82,105 @@ public struct ProseView: View {
     var place: Whereabouts
     /// Ticks a task; without it the boxes only show.
     var tick: ((Int, Bool) -> Void)?
+    /// Told what headings there are, by a page that leads to them itself.
+    var found: (([Prose.Heading]) -> Void)?
+    @Environment(\.openURL) private var openURL
     @State private var prose: Prose?
     @State private var width: CGFloat = 360
+    @State private var own = Spots()
+    @State private var note: Note?
+    private var spots: Spots?
 
-    public init(_ source: String, in place: Whereabouts, tick: ((Int, Bool) -> Void)? = nil) { self.source = source; self.place = place; self.tick = tick }
+    private struct Note: Identifiable { var id: Int; var blocks: [Prose.Block] }
+
+    public init(_ source: String, in place: Whereabouts, spots: Spots? = nil, found: (([Prose.Heading]) -> Void)? = nil, tick: ((Int, Bool) -> Void)? = nil) { self.source = source; self.place = place; self.spots = spots; self.found = found; self.tick = tick }
 
     public var body: some View {
         // a short text is read at once: a row must not change its height after it is shown
         let ready = prose ?? (source.utf8.count < 6000 ? Prose(source) : nil)
         VStack(alignment: .leading, spacing: 12) {
-            if let ready { Blocks(blocks: ready.blocks, place: place, tick: tick) } else { ProgressView().frame(maxWidth: .infinity) }
+            if let ready {
+                Blocks(blocks: ready.blocks, place: place, tick: tick).environment(\.proseHeadings, ready.headings)
+                if !ready.notes.isEmpty { Notes(notes: ready.notes, place: place) }
+            } else { ProgressView().frame(maxWidth: .infinity) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .environment(\.proseWidth, width)
-        .task(id: source) { prose = await Self.read(source) }
+        .environment(\.proseSpots, spots ?? own)
+        // what leads inside this text is known here, everything else to those around
+        .environment(\.openURL, OpenURLAction { url in
+            switch url.scheme {
+            case "ponpoko-spot": (spots ?? own).go(to: String(url.absoluteString.dropFirst(13)))
+            case "ponpoko-note": if let ready, let n = Int(url.absoluteString.dropFirst(13)), ready.notes.indices.contains(n - 1) { note = Note(id: n, blocks: ready.notes[n - 1]) }
+            default: openURL(url)
+            }
+            return .handled
+        })
+        .sheet(item: $note) { n in
+            NavigationStack {
+                ScrollView { VStack(alignment: .leading, spacing: 12) { Blocks(blocks: n.blocks, place: place) }.frame(maxWidth: .infinity, alignment: .leading).padding(20) }
+                    .navigationTitle(T.proseNote(n: String(n.id))).navigationBarTitleDisplayMode(.inline)
+                    .toolbar { ToolbarItem(placement: .topBarLeading) { CloseButton() } }
+            }
+            .presentationDetents([.medium, .large])
+        }
+        .task(id: source) { prose = await Self.read(source); if let prose { found?(prose.headings) } }
     }
 
     @concurrent private static func read(_ source: String) async -> Prose { Prose(source) }
 }
 
+/// What the small numbers in the text stand for, all of them at its end.
+private struct Notes: View {
+    var notes: [[Prose.Block]]
+    var place: Whereabouts
+    var body: some View {
+        Divider().padding(.top, 8)
+        VStack(alignment: .leading, spacing: 8) {
+            ForEach(Array(notes.enumerated()), id: \.offset) { n, blocks in
+                HStack(alignment: .firstTextBaseline, spacing: 9) {
+                    Text("\(n + 1)").font(.caption.weight(.semibold)).monospacedDigit().foregroundStyle(Theme.accent)
+                    VStack(alignment: .leading, spacing: 6) { Blocks(blocks: blocks, place: place) }
+                }
+            }
+        }
+        .environment(\.proseSmall, true)
+        .accessibilityElement(children: .contain).accessibilityLabel(T.proseNotes)
+    }
+}
+
+/// The headings of the text as a list that leads to them.
+private struct Contents: View {
+    @Environment(\.proseHeadings) private var headings
+    @Environment(\.proseSpots) private var spots
+    var body: some View {
+        let least = headings.map(\.level).min() ?? 1
+        // a title over everything says nothing about what is where
+        let shown = headings.filter { $0.level == least }.count == 1 && headings.count > 2 ? headings.filter { $0.level > least } : headings
+        let first = shown.map(\.level).min() ?? 1
+        if !shown.isEmpty {
+            Unfold(title: T.proseContents, open: shown.count <= 12) {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(shown, id: \.anchor) { h in
+                        Button { spots?.go(to: h.anchor) } label: {
+                            Text(h.text).font(h.level == first ? .subheadline.weight(.medium) : .subheadline).foregroundStyle(h.level == first ? Theme.text : Theme.text2).multilineTextAlignment(.leading)
+                                .padding(.leading, CGFloat(min(h.level - first, 4)) * 16).padding(.vertical, 7).frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
+                        }
+                        .buttonStyle(Pressed())
+                    }
+                }
+            }
+            .padding(14)
+            .background(Theme.surface2, in: .rect(cornerRadius: 14, style: .continuous))
+        }
+    }
+}
+
 private struct Blocks: View {
     @Environment(Session.self) private var session
+    @Environment(\.proseSpots) private var spots
+    @Environment(\.proseSmall) private var small
     var blocks: [Prose.Block]
     var place: Whereabouts
     var tick: ((Int, Bool) -> Void)?
@@ -113,17 +191,19 @@ private struct Blocks: View {
 
     @ViewBuilder private func view(_ block: Prose.Block) -> some View {
         switch block {
-        case let .heading(level, inlines):
+        case let .heading(level, inlines, anchor):
             Passage(inlines: inlines, place: place)
                 .font(level == 1 ? Font.title2.weight(.bold) : level == 2 ? Font.title3.weight(.bold) : Font.headline)
                 .padding(.top, level < 3 ? 8 : 4)
                 .accessibilityAddTraits(.isHeader)
+                .background(alignment: .top) { if let spots { Spot(anchor: anchor, spots: spots).frame(height: 1) } }
         case let .paragraph(inlines):
-            Passage(inlines: inlines, place: place).font(.body)
+            Passage(inlines: inlines, place: place).font(small ? .footnote : .body)
         case let .centered(inside):
             VStack(spacing: 12) { Blocks(blocks: inside, place: place, tick: tick) }.frame(maxWidth: .infinity).environment(\.proseCentered, true)
         case let .code("glql", text): QuestionBlock(text: text, place: place)
         case let .code("mermaid", text): DiagramBlock(text: text)
+        case let .code(language, text) where Prose.drawn.contains(language): DiagramBlock(text: text, language: language, project: place.project)
         case let .code(language, text): CodeBlock(text, language: language)
         case let .list(items):
             VStack(alignment: .leading, spacing: 7) {
@@ -144,6 +224,7 @@ private struct Blocks: View {
         case let .details(summary, inside):
             Unfold(title: summary) { VStack(alignment: .leading, spacing: 12) { Blocks(blocks: inside, place: place, tick: tick) } }
         case let .formula(text): FormulaBlock(text: text)
+        case .contents: Contents()
         case .rule: Divider().padding(.vertical, 4)
         }
     }
@@ -188,12 +269,12 @@ struct Words: View {
     }
 
     private var text: Text {
-        guard inlines.contains(where: { $0.picture != nil || formulas[$0.text] != nil && $0.marks.contains(.formula) }) else { return Text(string(inlines[...])) }
+        guard !pictures.isEmpty || inlines.contains(where: { $0.picture != nil || formulas[$0.text] != nil && $0.marks.contains(.formula) }) else { return Text(string(inlines[...])) }
         var out = Text(verbatim: "")
         var from = 0
         for (i, piece) in inlines.enumerated() {
             let formula = piece.marks.contains(.formula) ? formulas[piece.text] : nil
-            guard piece.picture != nil || formula != nil else { continue }
+            guard piece.picture != nil || formula != nil || piece.emoji != nil && pictures[i] != nil else { continue }
             let before = Text(string(inlines[from..<i]))
             if let formula, let cg = formula.image.cgImage {
                 out = Text("\(out)\(before)\(Text(Image(cg, scale: formula.image.scale, label: Text(piece.text)).renderingMode(.template)).baselineOffset(-formula.depth))")
@@ -216,12 +297,25 @@ struct Words: View {
                 s.font = Mono.body
                 s.backgroundColor = Theme.text.opacity(0.075)
             }
+            if i.marks.contains(.added) { s.backgroundColor = Theme.ok.opacity(0.2) } else if i.marks.contains(.removed) { s.backgroundColor = Theme.bad.opacity(0.18); s.strikethroughStyle = .single }
+            if i.marks.contains(.high) || i.marks.contains(.low) || i.note != nil {
+                let size = (font ?? .body).resolve(in: context).pointSize
+                s.font = .system(size: size * 0.7, weight: i.note != nil ? .semibold : .regular)
+                s.baselineOffset = i.marks.contains(.low) ? -size * 0.14 : size * 0.36
+            }
+            if let n = i.note { s.link = URL(string: "ponpoko-note:\(n)"); s.accessibilityTextCustom = [T.proseNote(n: String(n))] }
             if let link = i.link { s.link = place.link(link, on: session.instance) } else if let r = i.reference {
                 s.link = place.address(of: r, on: session.instance)
                 s.foregroundColor = Theme.accent
                 if r.kind == .person, r.name == session.me.username { s.backgroundColor = Theme.accent.opacity(0.16) }
             }
             out += s
+            if let shade = i.shade {
+                var chip = AttributedString("\u{2009}●")
+                chip.foregroundColor = Color(.sRGB, red: shade.red, green: shade.green, blue: shade.blue, opacity: shade.alpha)
+                chip.backgroundColor = Theme.text.opacity(0.075)
+                out += chip
+            }
         }
     }
 
@@ -235,28 +329,32 @@ struct Words: View {
 
 /// A paragraph: words, rows of pictures as the badges on top of a readme, or words with small pictures among them.
 private struct Passage: View {
-    private enum Piece { case words([Prose.Inline]), pictures([Prose.Inline]) }
+    private enum Piece { case words([Prose.Inline]), pictures([Prose.Inline]), clip(Prose.Inline) }
+    @Environment(Session.self) private var session
     @Environment(\.proseCentered) private var centered
     var inlines: [Prose.Inline]
     var place: Whereabouts
 
     var body: some View {
-        if inlines.contains(where: { $0.picture != nil }) {
+        if inlines.contains(where: { $0.picture != nil || $0.emoji.map { session.emoji.url($0) != nil } == true }) {
             VStack(alignment: centered ? .center : .leading, spacing: 8) {
                 ForEach(Array(Self.pieces(inlines).enumerated()), id: \.offset) { _, piece in
                     switch piece {
-                    case let .words(w): if w.contains(where: { $0.picture != nil }) { Mixed(inlines: w, place: place) } else { Words(w, place) }
+                    case let .words(w): if w.contains(where: { $0.picture != nil || $0.emoji != nil }) { Mixed(inlines: w, place: place) } else { Words(w, place) }
+                    case let .clip(c): Clip(c.picture!, name: c.text, place: place, on: session.instance)
                     case let .pictures(p): Flow(spacing: 6, centered: centered) { ForEach(Array(p.enumerated()), id: \.offset) { _, i in Shown(inline: i, place: place) } }
                     }
                 }
             }
-        } else { Words(inlines, place) }
+        } else if inlines.contains(where: { $0.emoji != nil }) { Words(inlines, place).task { await session.emoji.look(in: place) } } else { Words(inlines, place) }
     }
 
     /// Line by line: a line of pictures only is a row of them, lines with words stay one text.
     private static func pieces(_ inlines: [Prose.Inline]) -> [Piece] {
         var lines: [[Prose.Inline]] = [[]]
         for i in inlines {
+            // a film never stands inside a line
+            if i.picture.map({ $0.medium != .picture }) == true { lines += [[i], []]; continue }
             guard i.picture == nil, i.text.contains("\n") else { lines[lines.count - 1].append(i); continue }
             for (n, part) in i.text.split(separator: "\n", omittingEmptySubsequences: false).enumerated() {
                 if n > 0 { lines.append([]) }
@@ -269,7 +367,7 @@ private struct Passage: View {
         for line in lines {
             let solid = line.filter { $0.picture != nil || !$0.text.allSatisfy(\.isWhitespace) }
             if solid.isEmpty { continue }
-            if solid.allSatisfy({ $0.picture != nil }) { out.append(.pictures(solid)) } else if case let .words(before) = out.last { out[out.count - 1] = .words(before + [Prose.Inline("\n")] + line) } else { out.append(.words(line)) }
+            if solid.count == 1, let medium = solid[0].picture?.medium, medium != .picture { out.append(.clip(solid[0])) } else if solid.allSatisfy({ $0.picture != nil }) { out.append(.pictures(solid)) } else if case let .words(before) = out.last { out[out.count - 1] = .words(before + [Prose.Inline("\n")] + line) } else { out.append(.words(line)) }
         }
         return out
     }
@@ -301,6 +399,10 @@ private struct Mixed: View {
         Words(inlines, place, pictures: images)
             .task(id: "\(scheme) \(Int(room))") {
                 for (i, inline) in inlines.enumerated() {
+                    if let name = inline.emoji, let url = session.emoji.url(name), let image = await Pictures.shared.picture(url, side: 64, gitlab: session.gitlab), let cg = image.cgImage {
+                        images[i] = UIImage(cgImage: cg, scale: CGFloat(cg.height) / 20, orientation: image.imageOrientation)
+                        continue
+                    }
                     guard let p = inline.picture, let url = place.picture(scheme == .dark ? p.dark ?? p.source : p.source, on: session.instance),
                           let image = await Pictures.shared.picture(url, side: 700, dark: scheme == .dark, gitlab: session.gitlab), let cg = image.cgImage else { continue }
                     images[i] = UIImage(cgImage: cg, scale: CGFloat(cg.width) / p.width(of: image, in: room), orientation: image.imageOrientation)
@@ -318,6 +420,8 @@ private struct Shown: View {
     var inline: Prose.Inline
     var place: Whereabouts
     @State private var image: UIImage?
+    @State private var film: Film?
+    @State private var runs = Film.runsByItself
     @State private var failed = false
     @State private var whole = false
 
@@ -328,14 +432,17 @@ private struct Shown: View {
         SwiftUI.Group {
             if let image {
                 let width = picture.width(of: image, in: room), large = width > 140
-                let drawn = Image(uiImage: image).resizable().scaledToFit().frame(maxWidth: width, maxHeight: large ? 560 : nil).clipShape(.rect(cornerRadius: large ? 8 : 0))
+                let drawn = Image(uiImage: image).resizable().opacity(film == nil ? 1 : 0).overlay { if let film { FilmView(film: film, still: image, runs: runs && !whole) } }
+                    .scaledToFit().frame(maxWidth: width, maxHeight: large ? 560 : nil).clipShape(.rect(cornerRadius: large ? 8 : 0))
                 if let link = inline.link.flatMap({ place.link($0, on: session.instance) }) {
                     Button { openURL(link) } label: { drawn }.buttonStyle(.plain)
                 } else if large {
-                    Button { whole = true } label: { drawn }.buttonStyle(.plain).fullScreenCover(isPresented: $whole) { WholePicture(image: image, about: inline.text) }
+                    Button { whole = true } label: { drawn }.buttonStyle(.plain).fullScreenCover(isPresented: $whole) { WholePicture(image: image, about: inline.text, film: film) }
+                        .overlay(alignment: .bottomTrailing) { if film != nil { RunButton(runs: $runs) } }
                 } else { drawn }
-            } else if failed, Pictures.shared.isOff, let url {
-                Button { failed = false; Task { image = await Pictures.shared.picture(url, side: 700, dark: scheme == .dark, asked: true, gitlab: session.gitlab); failed = image == nil } } label: { Pill(inline.text.isEmpty ? T.behaviourShowPicture : inline.text, .download) }.buttonStyle(.plain)
+            } else if failed, let url, Pictures.shared.isOff || weight != nil {
+                let name = inline.text.isEmpty ? T.behaviourShowPicture : inline.text
+                Button { failed = false; Task { await load(url, asked: true) } } label: { Pill(weight.map { "\(name), \(bytes($0))" } ?? name, .download) }.buttonStyle(.plain)
             } else if failed {
                 if !inline.text.isEmpty {
                     let pill = Pill(inline.text, .photo)
@@ -347,12 +454,17 @@ private struct Shown: View {
                 RoundedRectangle(cornerRadius: 6).fill(Theme.surface2).frame(width: wide, height: picture.height.map { min($0, 320) } ?? (wide > 140 ? wide * 0.4 : 20))
             }
         }
-        .accessibilityElement().accessibilityLabel(inline.text.isEmpty ? T.commonPicture : inline.text)
-        .task(id: url) {
-            guard let url else { failed = true; return }
-            image = await Pictures.shared.picture(url, side: 700, dark: scheme == .dark, gitlab: session.gitlab)
-            failed = image == nil
-        }
+        .accessibilityElement(children: film == nil ? .ignore : .contain).accessibilityLabel(inline.text.isEmpty ? T.commonPicture : inline.text)
+        .task(id: url) { if let url { await load(url) } else { failed = true } }
+    }
+
+    /// How much it weighs, when that is why it isn't here.
+    private var weight: Int? { url.flatMap { Pictures.shared.weight($0, dark: scheme == .dark) } }
+
+    private func load(_ url: URL, asked: Bool = false) async {
+        image = await Pictures.shared.picture(url, side: 700, dark: scheme == .dark, asked: asked, gitlab: session.gitlab)
+        film = Pictures.shared.film(url, dark: scheme == .dark)
+        failed = image == nil
     }
 }
 
@@ -387,8 +499,8 @@ private struct AlertBox<Content: View>: View {
 public struct Unfold<Content: View>: View {
     var title: String
     var content: Content
-    @State private var open = false
-    public init(title: String, @ViewBuilder content: () -> Content) { self.title = title; self.content = content() }
+    @State private var open: Bool
+    public init(title: String, open: Bool = false, @ViewBuilder content: () -> Content) { self.title = title; self.content = content(); _open = State(initialValue: open) }
     public var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Button { withAnimation(.snappy) { open.toggle() } } label: {

@@ -85,15 +85,15 @@ final class PeopleTaps: Taps {
     /// Only what was pushed after the person's own comments, and a comment on it.
     func testSinceMyReview() {
         start("-open", "\(web)/merge_requests/214/diffs")
-        see("4 files"); shot("all")
-        tap("Since my review"); gone("4 files"); shot("since")
+        see("5 files"); shot("all")
+        tap("Since my review"); gone("5 files"); shot("since")
         XCTAssert(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'What was pushed after your last word here'")).firstMatch.exists)
         code("tiles").tap(); sleep(1); shot("line")
         app.typeText("Good")
         tap("Send"); sleep(1); shot("said")
         XCTAssert(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Good'")).firstMatch.exists)
         // what was new stays there to be read on
-        gone("4 files")
+        gone("5 files")
     }
 
     /// Without a connection a review is written and sent all the same, and waits in the post.

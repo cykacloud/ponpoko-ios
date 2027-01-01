@@ -179,19 +179,22 @@ struct FormulaBlock: View {
     }
 }
 
-/// A Mermaid diagram: as wide as the text, and whole under a tap.
+/// A diagram: as wide as the text, and whole under a tap. Mermaid is drawn here; what needs a server of diagrams is drawn by
+/// the one this GitLab has, and it is asked through GitLab, so that the text goes nowhere else.
 struct DiagramBlock: View {
     @Environment(Session.self) private var session
     @Environment(\.colorScheme) private var scheme
     @Environment(\.proseWidth) private var room
     var text: String
-    @State private var print: Press.Print?
+    var language = "mermaid"
+    var project: String?
+    @State private var image: UIImage?
     @State private var trouble: String?
     @State private var whole = false
 
     var body: some View {
         SwiftUI.Group {
-            if let image = print?.image {
+            if let image {
                 Button { whole = true } label: {
                     Image(uiImage: image).resizable().scaledToFit().frame(maxWidth: min(image.size.width, room - 24), maxHeight: 560).padding(12).frame(maxWidth: .infinity).background(Theme.surface, in: .rect(cornerRadius: 12, style: .continuous))
                         .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.border, lineWidth: 0.5) }
@@ -201,18 +204,30 @@ struct DiagramBlock: View {
                 .accessibilityLabel(T.proseDiagram).accessibilityValue(text)
             } else {
                 VStack(alignment: .leading, spacing: 8) {
-                    CodeBlock(text, language: "mermaid")
+                    CodeBlock(text, language: language)
                     if let trouble { Text(trouble).font(.footnote).foregroundStyle(.secondary) } else { ProgressView().controlSize(.small) }
                 }
             }
         }
         .contextMenu {
             Button { UIPasteboard.general.string = text; Haptics.tap() } label: { Label(T.proseDiagramCopy, .copy) }
-            if let image = print?.image { ShareLink(item: Image(uiImage: image), preview: SharePreview(T.proseDiagram, image: Image(uiImage: image))) }
+            if let image { ShareLink(item: Image(uiImage: image), preview: SharePreview(T.proseDiagram, image: Image(uiImage: image))) }
         }
         .task(id: "\(scheme) \(text)") {
             trouble = nil
-            do { print = try await Press.shared.diagram(text, dark: scheme == .dark, on: session.instance, drawn: session.account.demo ? Demo.diagram(text, dark: scheme == .dark) : nil) } catch is CancellationError {} catch Press.Trouble.broken { trouble = T.proseDiagramBroken } catch { trouble = T.proseDiagramClosed }
+            guard language == "mermaid" else { await ask(); return }
+            do { image = try await Press.shared.diagram(text, dark: scheme == .dark, on: session.instance, drawn: session.account.demo ? Demo.diagram(text, dark: scheme == .dark) : nil).image } catch is CancellationError {} catch Press.Trouble.broken { trouble = T.proseDiagramBroken } catch { trouble = T.proseDiagramClosed }
         }
+    }
+
+    private func ask() async {
+        do {
+            let html = try await session.gitlab.get(Calls.rendered("```\(language)\n\(text)\n```", in: project)).html
+            // the picture comes later in a browser, so its address stands beside a tiny empty one
+            guard let tag = html.firstMatch(of: /<img\b[^>]*>/)?.0, let raw = (tag.firstMatch(of: /\bdata-src="([^"]+)"/) ?? tag.firstMatch(of: /\bsrc="([^"]+)"/))?.1, !raw.hasPrefix("data:"),
+                  let url = session.instance.resolve(String(raw).replacing("&amp;", with: "&")) else { trouble = T.proseDrawnAway; return }
+            image = await Pictures.shared.picture(url, side: 1400, asked: true, gitlab: session.gitlab)
+            if image == nil { trouble = T.proseDrawnAway }
+        } catch is CancellationError {} catch { trouble = (error as? Failure)?.words ?? T.proseDrawnAway }
     }
 }

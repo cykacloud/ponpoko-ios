@@ -104,6 +104,7 @@ public struct DiffFileView<Under: View, Trailing: View>: View {
     var under: (LineKey) -> Under
     @Environment(\.horizontalSizeClass) private var wide
     @Environment(\.splitsDiff) private var splits
+    @Environment(\.versions) private var versions
     @Environment(\.dynamicTypeSize) private var type
     @State private var slide = Slide()
 
@@ -163,11 +164,15 @@ public struct DiffFileView<Under: View, Trailing: View>: View {
         let measure = CodeMeasure()
         Section {
             if !folded {
-                if painted.diff.hunks.isEmpty {
+                let pictured = PictureChange.shows(painted.file) ? versions : nil
+                // a picture kept apart with LFS has a text here that says only where it lies
+                let drawn = pictured != nil && !painted.file.newPath.lowercased().hasSuffix(".svg")
+                if let pictured { PictureChange(file: painted.file, versions: pictured) }
+                if drawn { EmptyView() } else if painted.diff.hunks.isEmpty {
                     Text(painted.file.tooLarge == true ? T.diffTooLarge : painted.file.renamedFile ? T.diffOnlyRenamed : T.diffNoText)
                         .font(.subheadline).foregroundStyle(Theme.text2).frame(maxWidth: .infinity).padding(20).background(theme.paper).lit(by: theme)
                 }
-                ForEach(pieces) { piece in
+                ForEach(drawn ? [] : pieces) { piece in
                     switch piece {
                     case let .title(hunk): title(hunk, theme)
                     case let .lines(lines): if wraps { wrapped(lines[0], theme, measure) } else { sideways(lines, theme, measure) }

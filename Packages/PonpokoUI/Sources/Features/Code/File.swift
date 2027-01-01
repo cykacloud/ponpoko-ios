@@ -27,6 +27,8 @@ public struct FileScreen: View {
     @State private var showsChanges = false
     @State private var checks = false
     @State private var travels = false
+    @State private var spots = Spots()
+    @State private var headings: [Prose.Heading] = []
 
     public init(_ project: ProjectID, ref: String, path: String, line: Int?) { place = .file(project, ref: ref, path: path, line: line); self.project = project }
 
@@ -36,7 +38,10 @@ public struct FileScreen: View {
     private var editing: Bool { source?.isEditable == true }
     private var original: String? { whole.value?.file.data.flatMap { $0.prefix(8000).contains(0) ? nil : String(data: $0, encoding: .utf8) } }
     private var text: String? { change?.after ?? original }
-    private var showsPage: Bool { FileKind.isProse(name) && !raw && !editing && asked.line == nil }
+    private var show: FileKind.Show? { FileKind.show(name) }
+    /// Both a text and something to look at: the menu turns from one to the other.
+    private var hasTwoSides: Bool { switch show { case .drawing, .sheet, .notebook, .prose: text != nil; default: false } }
+    private var showsPage: Bool { hasTwoSides && !raw && !editing && asked.line == nil }
     /// A commit's own number instead of a branch: nothing can be written there.
     private var fixed: Bool { (whole.value?.ref ?? asked.ref).wholeMatch(of: /[0-9a-f]{40}/) != nil }
 
@@ -62,15 +67,22 @@ public struct FileScreen: View {
     }
 
     @ViewBuilder private func content(_ whole: Whole) -> some View {
-        if FileKind.isPicture(name), let image = whole.file.data.flatMap(UIImage.init(data:)) {
-            ZoomPicture(image: image).ignoresSafeArea().background { Backdrop() }
+        let here = Whereabouts(project: project.raw, ref: whole.ref, folder: whole.file.filePath.split(separator: "/").dropLast().joined(separator: "/"))
+        if show == .picture, let data = whole.file.data, let image = UIImage(data: data) {
+            PictureFile(image: image, data: data)
+        } else if show == .paper, let data = whole.file.data, !data.isEmpty {
+            PaperFile(data: data).ignoresSafeArea(edges: .bottom)
+        } else if show == .film || show == .sound, let url = here.picture("/" + whole.file.filePath, on: session.instance) {
+            ScrollView { Clip(name: name, at: url, sound: show == .sound).padding(20).page() }.background { Backdrop() }
+        } else if let text, showsPage {
+            switch show {
+            case .drawing: DrawingFile(text: text)
+            case .sheet: SheetFile(text: text, tabs: name.lowercased().hasSuffix(".tsv"))
+            case .notebook: NotebookFile(text: text, place: here)
+            default: ScrollView { ProseView(text, in: here, spots: spots) { headings = $0 }.padding(20).page() }.background(Color(uiColor: .systemBackground))
+            }
         } else if text != nil {
-            if showsPage {
-                ScrollView {
-                    ProseView(text ?? "", in: Whereabouts(project: project.raw, ref: whole.ref, folder: whole.file.filePath.split(separator: "/").dropLast().joined(separator: "/"))).padding(20).page()
-                }
-                .background(Color(uiColor: .systemBackground))
-            } else if let source, source.grammar.colours || editing {
+            if let source, source.grammar.colours || editing {
                 SourceView(source)
                     .underBar()
                     .overlay { if !source.ready { ProgressView().controlSize(.large) } }
@@ -103,6 +115,9 @@ public struct FileScreen: View {
         } else {
             if text != nil, session.canWrite, !fixed { ToolbarItem { Button(T.commonEdit, action: edit) } }
             ToolbarSpacer(.fixed)
+            if showsPage, headings.count > 2 {
+                ToolbarItem { ContentsMenu(headings, spots) }
+            }
             ToolbarItem { more }
         }
     }
@@ -129,7 +144,7 @@ public struct FileScreen: View {
                         }
                     }
                 }
-                if FileKind.isProse(name), !editing { Button { raw.toggle() } label: { Label(raw ? T.filePage : T.fileSource, raw ? .eye : .code) } }
+                if hasTwoSides, !editing { Button { raw.toggle() } label: { Label(raw ? T.filePage : T.fileSource, raw ? .eye : .code) } }
                 if text != nil, !showsPage { Toggle(isOn: Bindable(work).preferences.codeWraps) { Label(T.fileWrap, .wrap) } }
                 Divider()
                 if !editing {
@@ -218,6 +233,8 @@ public struct FileScreen: View {
         await whole.load("file \(project.raw) \(ref) \(path)", session) { gitlab in
             let name = (try? await session.path(of: project)) ?? project.raw
             let change = session.desk.set(name, ref)[path]
+            // a film is fetched when it is started, and never as a text inside JSON
+            if FileKind.show(path) == .film || FileKind.show(path) == .sound, change == nil { return Whole(file: RepositoryFile(path: path, data: Data([0]), ref: ref), project: name, ref: ref) }
             if let change, change.was == nil { return Whole(file: RepositoryFile(path: path, data: Data((change.after ?? "").utf8), ref: ref), project: name, ref: ref) }
             do {
                 do {

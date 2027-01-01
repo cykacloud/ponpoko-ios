@@ -247,7 +247,10 @@ enum FileKind {
     static func icon(_ name: String) -> Icon {
         switch end(name) {
         case "md", "txt", "rst", "adoc", "license": .fileText
-        case "png", "jpg", "jpeg", "gif", "webp", "heic", "svg", "ico", "avif": .photo
+        case "png", "jpg", "jpeg", "gif", "webp", "apng", "heic", "svg", "ico", "avif": .photo
+        case "mp4", "mov", "m4v", "webm", "mp3", "m4a", "wav", "ogg", "flac": .playerPlay
+        case "csv", "tsv": .layoutGrid
+        case "ipynb": .book
         case "zip", "gz", "tar", "xz", "7z", "jar": .archive
         case "lock", "pem", "key": .lock
         case "yml", "yaml", "toml", "ini", "conf", "env", "plist": .settings
@@ -255,6 +258,19 @@ enum FileKind {
         default: name.contains(".") ? .fileCode : .file
         }
     }
-    static func isPicture(_ name: String) -> Bool { ["png", "jpg", "jpeg", "gif", "webp", "heic", "ico", "avif", "bmp"].contains(end(name)) }
-    static func isProse(_ name: String) -> Bool { ["md", "markdown", "mdown"].contains(end(name)) }
+    /// What the file is shown as, besides its text.
+    enum Show { case picture, drawing, paper, film, sound, sheet, notebook, prose }
+    static func show(_ name: String) -> Show? {
+        switch end(name) {
+        case "png", "jpg", "jpeg", "gif", "webp", "apng", "heic", "ico", "avif", "bmp": .picture
+        case "svg": .drawing
+        case "pdf": .paper
+        case "mp4", "mov", "m4v", "webm": .film
+        case "mp3", "m4a", "wav", "aac", "flac", "ogg", "oga": .sound
+        case "csv", "tsv": .sheet
+        case "ipynb": .notebook
+        case "md", "markdown", "mdown": .prose
+        default: nil
+        }
+    }
 }

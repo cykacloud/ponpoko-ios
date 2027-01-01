@@ -242,6 +242,8 @@ public struct CompareScreen: View {
     @State private var found = Loaded<Comparison>()
     @State private var part = Part.commits
     @State private var choosing: Side?
+    /// The commit both grew from: what is compared with the second one.
+    @State private var root: String?
 
     public init(_ project: ProjectID, from: String?, to: String?) { self.project = project; _from = State(initialValue: from); _to = State(initialValue: to) }
 
@@ -260,7 +262,7 @@ public struct CompareScreen: View {
                                 }
                             }
                             .background(Theme.surface, in: .rect(cornerRadius: 24, style: .continuous)).padding(.horizontal, 16)
-                        } else { DiffList(c.diffs) }
+                        } else { DiffList(c.diffs).environment(\.versions, Versions(project, old: root ?? from, new: to)) }
                     }
                 } else if let failure = found.failure, !found.busy { Trouble(failure, retry: load).padding(.top, 40) } else if from != nil, to != nil { ProgressView().controlSize(.large).frame(maxWidth: .infinity).padding(60) }
             }
@@ -303,5 +305,6 @@ public struct CompareScreen: View {
         found.value = nil
         let project = project
         await found.load("compare \(project.raw) \(from) \(to)", session) { try await $0.get(Calls.compare(project, from: from, to: to)) }
+        root = try? await session.gitlab.get(Calls.root(project, of: from, and: to)).id
     }
 }

@@ -69,7 +69,7 @@ public struct CommitScreen: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
                     head(whole).padding(.horizontal, 20).padding(.vertical, 16)
-                    DiffList(whole.files)
+                    DiffList(whole.files).environment(\.versions, Versions(project, old: whole.commit.parentIds?.first, new: whole.commit.id))
                 }
                 .padding(.bottom, 24)
                 .page(1100)

@@ -68,6 +68,8 @@ private struct PageScreen: View {
     @Environment(Router.self) private var router
     var space: Space
     var slug: String
+    @State private var spots = Spots()
+    @State private var headings: [Prose.Heading] = []
     @State private var page = Loaded<WikiPage>()
     @State private var writing: Draft?
     @State private var deleting = false
@@ -86,7 +88,7 @@ private struct PageScreen: View {
                         VStack(alignment: .leading, spacing: 20) {
                             OldNote(from: self.page.from, failure: self.page.failure)
                             Text(page.title).font(.largeTitle.weight(.bold)).textSelection(.enabled).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
-                            ProseView(page.format == "markdown" ? WikiText.plain(page.content ?? "") : page.content ?? "", in: place)
+                            ProseView(page.format == "markdown" ? WikiText.plain(page.content ?? "") : page.content ?? "", in: place, spots: spots) { headings = $0 }
                         }
                         .padding(20).page()
                     }
@@ -99,6 +101,7 @@ private struct PageScreen: View {
         .visited(.wiki(space, slug), page.value?.title)
         .toolbar {
             if session.canWrite, let page = page.value, page.format == "markdown" { ToolbarItem { Button { writing = Draft(slug: page.slug, title: page.slug, text: page.content ?? "", format: page.format) } label: { Image(icon: .pencil) }.accessibilityLabel(T.commonEdit) } }
+            if headings.count > 2 { ToolbarItem { ContentsMenu(headings, spots) } }
             ToolbarItem {
                 Menu {
                     WebActions(web)

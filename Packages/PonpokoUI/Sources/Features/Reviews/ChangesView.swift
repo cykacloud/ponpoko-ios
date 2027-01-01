@@ -48,6 +48,7 @@ struct ChangesView: View {
                             } under: { key in
                                 under(key, threads, drafts, unsent)
                             }
+                            .environment(\.versions, Versions(review.project, old: review.mr?.diffRefs?.baseSha, new: review.mr?.diffRefs?.headSha))
                             .id(file.id)
                         }
                     } else if let failure = review.files.failure, !review.files.busy { Trouble(failure, retry: review.loadFiles).padding(.top, 60) } else {

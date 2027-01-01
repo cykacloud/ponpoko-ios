@@ -10,8 +10,15 @@ import Vault
 public final class Pictures {
     public static let shared = Pictures()
     private let memory = NSCache<NSString, UIImage>()
-    private var asking: [String: Task<UIImage?, Never>] = [:]
+    private var asking: [String: Task<Found?, Never>] = [:]
     private var missing: [String: Date] = [:]
+    /// Of the pictures in memory, those that move.
+    private var films: [String: Film] = [:]
+    /// What was left where it is, for its weight: it moves, and the connection is paid for.
+    private var weights: [String: Int] = [:]
+    private nonisolated struct Found: @unchecked Sendable { var image: UIImage; var film: Film? }
+    /// A picture heavier than this waits to be asked for on a paid connection.
+    private static let heavy = 3_000_000
 
     private init() { memory.countLimit = 400 }
 
@@ -24,6 +31,11 @@ public final class Pictures {
 
     public func ready(_ url: URL, dark: Bool = false) -> UIImage? { memory.object(forKey: key(url, dark) as NSString) }
 
+    /// The whole of a picture that moves; what `picture` gives is its beginning.
+    func film(_ url: URL, dark: Bool = false) -> Film? { films[key(url, dark)] }
+    /// How much a picture weighs that wasn't fetched because of that.
+    func weight(_ url: URL, dark: Bool = false) -> Int? { weights[key(url, dark)] }
+
     /// `side` in points: a large picture is made small once, not on every frame.
     /// `asked`: the person wants this one, whatever the settings say.
     public func picture(_ url: URL, side: CGFloat, dark: Bool = false, asked: Bool = false, gitlab: GitLab) async -> UIImage? {
@@ -31,23 +43,34 @@ public final class Pictures {
         if let ready = memory.object(forKey: key as NSString) { return ready }
         // what didn't come may come later: the connection was lost, or the server was busy
         if !asked, let at = missing[key], at.timeIntervalSinceNow > -60 { return nil }
-        if let task = asking[key] { return await task.value }
-        let task = Task { await Self.load(url, side: side * 3, dark: dark, net: net, gitlab) }
+        if let task = asking[key] { return await task.value?.image }
+        let most = !asked && side > 200 && Reach.shared.dear ? Self.heavy : nil
+        let task = Task { await Self.load(url, side: side * 3, dark: dark, net: net, most: most, gitlab) { self.weights[key] = $0 } }
         asking[key] = task
-        let image = await task.value
+        let found = await task.value
         asking[key] = nil
-        if let image { memory.setObject(image, forKey: key as NSString) } else if net { missing[key] = .now }
-        return image
+        if let found { weights[key] = nil; films[key] = found.film; memory.setObject(found.image, forKey: key as NSString) } else if net { missing[key] = .now }
+        return found?.image
     }
 
     private nonisolated static let folder = URL.cachesDirectory.appending(path: "Ponpoko/pictures")
 
-    @concurrent private static func load(_ url: URL, side: CGFloat, dark: Bool, net: Bool, _ gitlab: GitLab) async -> UIImage? {
+    /// Where a film or a sound that was started is kept: the player wants a file with its own ending.
+    nonisolated static func clip(_ url: URL, ending: String) -> URL {
+        folder.appending(path: SHA256.hash(data: Data(url.absoluteString.utf8)).map { String(format: "%02x", $0) }.joined() + "." + ending)
+    }
+
+    @concurrent private static func load(_ url: URL, side: CGFloat, dark: Bool, net: Bool, most: Int?, _ gitlab: GitLab, heavy: @MainActor @escaping (Int) -> Void) async -> Found? {
         let name = SHA256.hash(data: Data("\(url.absoluteString) \(Int(side))".utf8)).map { String(format: "%02x", $0) }.joined()
         let file = folder.appending(path: name), drawn = folder.appending(path: name + (dark ? "-dark" : "-light"))
-        if let data = try? Data(contentsOf: file), let image = UIImage(data: data) { return image.preparingForDisplay() ?? image }
-        if let data = try? Data(contentsOf: drawn), let image = UIImage(data: data, scale: Drawing.scale) { return image.preparingForDisplay() ?? image }
+        let whole = folder.appending(path: name + "-film")
+        if let data = try? Data(contentsOf: file), let image = UIImage(data: data) { return Found(image: image.preparingForDisplay() ?? image, film: side > 600 ? Film(whole) : nil) }
+        if let data = try? Data(contentsOf: drawn), let image = UIImage(data: data, scale: Drawing.scale) { return Found(image: image.preparingForDisplay() ?? image) }
         guard net else { return nil }
+        if let most, url.absoluteString.range(of: #"\.(gif|webp|apng|avif)\b"#, options: [.regularExpression, .caseInsensitive]) != nil, let weight = await gitlab.weight(gitlab.instance.viaAPI(url) ?? url), weight > most {
+            await heavy(weight)
+            return nil
+        }
         var data: Data?
         // the site itself answers with a sign-in page, or with nothing
         if let api = gitlab.instance.viaAPI(url) { data = try? await gitlab.bytes(api) }
@@ -56,14 +79,19 @@ public final class Pictures {
         if Drawing.isDrawing(data) {
             guard let image = await Drawing.shared.picture(data, dark: dark) else { return nil }
             keep(image, drawn)
-            return image
+            return Found(image: image)
         }
-        guard let whole = UIImage(data: data) else { return nil }
-        let k = side / max(whole.size.width * whole.scale, whole.size.height * whole.scale, 1)
-        let image = k < 1 ? whole.preparingThumbnail(of: CGSize(width: whole.size.width * whole.scale * k, height: whole.size.height * whole.scale * k)) ?? whole : whole
+        guard let first = UIImage(data: data) else { return nil }
+        let k = side / max(first.size.width * first.scale, first.size.height * first.scale, 1)
+        let image = k < 1 ? first.preparingThumbnail(of: CGSize(width: first.size.width * first.scale * k, height: first.size.height * first.scale * k)) ?? first : first
         keep(image, file)
-        return image.preparingForDisplay() ?? image
+        // a face doesn't move, however it was made
+        let moves = side > 600 && Film.moves(data) && (try? data.write(to: whole, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])) != nil
+        return Found(image: image.preparingForDisplay() ?? image, film: moves ? Film(whole) : nil)
     }
+
+    /// A drawing whose text is already here.
+    public static func drawn(_ svg: Data, dark: Bool) async -> UIImage? { await Drawing.shared.picture(svg, dark: dark) }
 
     private nonisolated static func keep(_ image: UIImage, _ file: URL) {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -71,7 +99,7 @@ public final class Pictures {
     }
 
     /// Nothing of an account that has left stays: neither on the disk nor here.
-    func empty() { memory.removeAllObjects(); missing = [:]; Self.forget() }
+    func empty() { memory.removeAllObjects(); (missing, films, weights) = ([:], [:], [:]); Self.forget() }
     public nonisolated static func forget() { try? FileManager.default.removeItem(at: folder) }
 }
 
@@ -135,17 +163,22 @@ public struct Faces: View {
 
 /// One picture over the whole screen.
 struct WholePicture: View {
-    @Environment(\.dismiss) private var dismiss
     var image: UIImage
     var about: String
+    var film: Film?
+    @State private var runs = true
 
     var body: some View {
         NavigationStack {
-            ZoomView(image)
+            ZoomView(image, film: film, runs: runs)
                 .background(Theme.bg)
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) { CloseButton() }
-                    ToolbarItem { ShareLink(item: Image(uiImage: image), preview: SharePreview(about.isEmpty ? T.commonPicture : about, image: Image(uiImage: image))) { Image(icon: .share) } }
+                    if film != nil { ToolbarItem { Button { Haptics.tap(); runs.toggle() } label: { Image(icon: runs ? .pause : .play) }.accessibilityLabel(runs ? T.commonPause : T.commonPlay) }; ToolbarSpacer(.fixed) }
+                    ToolbarItem {
+                        let preview = SharePreview(about.isEmpty ? T.commonPicture : about, image: Image(uiImage: image))
+                        if let film, let moving = film.named(about) { ShareLink(item: moving, preview: preview) { Image(icon: .share) } } else { ShareLink(item: Image(uiImage: image), preview: preview) { Image(icon: .share) } }
+                    }
                 }
         }
     }
@@ -154,6 +187,8 @@ struct WholePicture: View {
 /// A picture under two fingers. What lies on it grows with its place, not in itself.
 public struct ZoomView<Over: View>: View {
     var image: UIImage
+    var film: Film?
+    var runs: Bool
     /// Seen from edge to edge both ways, and not only across.
     var whole: Bool
     /// Where on the picture a finger has come down, as parts of its sides. Nil: a tap means nothing.
@@ -162,7 +197,7 @@ public struct ZoomView<Over: View>: View {
     @State private var scale = 1.0
     @GestureState private var pinch = 1.0
 
-    public init(_ image: UIImage, whole: Bool = false, touched: ((CGPoint) -> Void)? = nil, @ViewBuilder over: @escaping (CGSize) -> Over = { _ in EmptyView() }) { self.image = image; self.whole = whole; self.touched = touched; self.over = over }
+    public init(_ image: UIImage, film: Film? = nil, runs: Bool = true, whole: Bool = false, touched: ((CGPoint) -> Void)? = nil, @ViewBuilder over: @escaping (CGSize) -> Over = { _ in EmptyView() }) { self.image = image; self.film = film; self.runs = runs; self.whole = whole; self.touched = touched; self.over = over }
 
     public var body: some View {
         GeometryReader { g in
@@ -170,7 +205,7 @@ public struct ZoomView<Over: View>: View {
             let k = (whole ? min(across, g.size.height / max(own.height, 1)) : across) * scale * pinch
             let size = CGSize(width: own.width * k, height: own.height * k)
             ScrollView([.horizontal, .vertical]) {
-                Image(uiImage: image).resizable().frame(width: size.width, height: size.height)
+                SwiftUI.Group { if let film { FilmView(film: film, still: image, runs: runs) } else { Image(uiImage: image).resizable() } }.frame(width: size.width, height: size.height)
                     .contentShape(.rect)
                     .onTapGesture(count: 2) { withAnimation(.snappy) { scale = scale > 1 ? 1 : 2.5 } }
                     .gesture(SpatialTapGesture().onEnded { touched?(CGPoint(x: $0.location.x / size.width, y: $0.location.y / size.height)) }, isEnabled: touched != nil)
