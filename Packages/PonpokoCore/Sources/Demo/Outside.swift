@@ -10,7 +10,7 @@ extension World {
         var day = before.addingTimeInterval(-86400)
         let author = person(me)
         while day > after {
-            let n = Int(day.timeIntervalSince1970 / 86400), weekend = [2, 3].contains(n % 7), mess = (n &* 2_654_435_761) >> 7 & 0xFFFF
+            let n = Int(day.timeIntervalSince1970 / 86400), weekend = [2, 3].contains(n % 7), mess = Int((UInt32(n) &* 2_654_435_761) >> 7 & 0xFFFF)
             let count = weekend ? (mess % 5 == 0 ? mess % 4 : 0) : mess % 11 == 0 ? 0 : 1 + mess % 13
             for i in 0..<count { events.append(["id": n * 100 + i, "action_name": "pushed to", "created_at": day.addingTimeInterval(Double(9 + i % 10) * 3600).formatted(.iso8601), "author": author]) }
             day.addTimeInterval(-86400)

@@ -26,10 +26,10 @@ jobs:
           echo "version=$version" >> "$GITHUB_ENV"
       - run: brew install xcodegen
       - run: scripts/test.sh
-      - run: scripts/ipa.sh
+      - run: WATCH=YES scripts/ipa.sh
       - name: What goes with it
         run: |
-          mkdir out && mv "build/Ponpoko-$version.ipa" out/
+          mkdir out && mv "build/Ponpoko-$version.ipa" "build/Ponpoko-$version-watch.ipa" out/
           python3 tools/notes.py "$version" > notes.md
           # the list keeps the versions before this one
           gh release download --pattern source.json --output last.json --repo "$GITHUB_REPOSITORY" || echo "the first release"
