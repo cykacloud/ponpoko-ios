@@ -24,5 +24,8 @@
   "talk.attach": "Attach",
   "talk.attachPhoto": "Photo or video",
   "talk.attachFile": "File",
-  "talk.field": "Comment…"
+  "talk.field": "Comment…",
+  "talk.forAll": "For everyone",
+  "talk.inside": "Internal note",
+  "talk.insideText": "Only members of the project will see it."
 }

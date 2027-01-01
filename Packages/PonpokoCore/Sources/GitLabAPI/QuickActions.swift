@@ -25,16 +25,8 @@ public struct QuickAction: Codable, Sendable, Hashable, Identifiable {
 
     /// For a server that doesn't tell what it has: those every GitLab since 17.0 knows.
     public static func usual(_ subject: Calls.Subject) -> [QuickAction] {
-        let all: [QuickAction] = [
-            .init("assign", "@user"), .init("unassign", "@user"), .init("label", "~label", aliases: ["labels"]), .init("unlabel", "~label", aliases: ["remove_label"]), .init("relabel", "~label"), .init("milestone", "%milestone"), .init("remove_milestone"),
-            .init("close"), .init("reopen"), .init("title", "<New title>"), .init("estimate", "<1w 3d 2h 14m>", aliases: ["estimate_time"]), .init("spend", "<1h 30m>", aliases: ["spent", "spend_time"]), .init("todo"), .init("done"),
-            .init("subscribe"), .init("unsubscribe"), .init("react", ":emoji:", aliases: ["award"]), .init("lock"), .init("unlock"), .init("copy_metadata", "#issue | !merge_request"), .init("shrug"), .init("tableflip"),
-        ]
-        return switch subject {
-        case .issue: all + [.init("due", "<in 2 days | this Friday | December 31st>"), .init("remove_due_date"), .init("confidential"), .init("relate", "#issue"), .init("duplicate", "#issue"), .init("move", "path/to/project"), .init("clone", "path/to/project"), .init("create_merge_request", "<branch name>")]
-        case .mergeRequest: all + [.init("approve"), .init("unapprove"), .init("merge"), .init("draft"), .init("ready"), .init("rebase"), .init("request_review", "@user", aliases: ["assign_reviewer", "reviewer"]), .init("unassign_reviewer", "@user", aliases: ["remove_reviewer"]), .init("target_branch", "<Local branch name>")]
-        case .epic: all.filter { !["milestone", "remove_milestone", "estimate", "spend", "copy_metadata"].contains($0.name) } + [.init("confidential")]
-        }
+        let ground: Ground = switch subject { case .issue: .issue; case .mergeRequest: .mergeRequest; case .epic: .epic }
+        return known.filter { $0.on.contains(ground) }.map(\.action)
     }
 }
 

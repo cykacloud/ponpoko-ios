@@ -56,5 +56,13 @@
   "machine.open": "Open this version",
   "machine.restore": "Bring this version back",
   "machine.restored": "It is among your changes now",
-  "diff.hunk": "Changed from line {line}"
+  "diff.hunk": "Changed from line {line}",
+  "file.broken": "This file can't be read",
+  "file.emptySheet": "An empty table",
+  "file.sheetMore": "The first {n} rows of {all} are shown",
+  "picture.beside": "Side by side",
+  "picture.curtain": "Swipe",
+  "picture.through": "Overlay",
+  "picture.before": "Before",
+  "picture.after": "After"
 }

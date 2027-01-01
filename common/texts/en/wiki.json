@@ -17,5 +17,13 @@
   "prose.diagram": "Diagram",
   "prose.diagramCopy": "Copy the diagram's text",
   "prose.diagramClosed": "This GitLab doesn't draw diagrams for apps, so here is its text.",
-  "prose.diagramBroken": "Mermaid can't read this."
+  "prose.diagramBroken": "Mermaid can't read this.",
+  "prose.contents": "Contents",
+  "prose.note": "Footnote {n}",
+  "prose.notes": "Footnotes",
+  "prose.video": "Video",
+  "prose.audio": "Audio",
+  "prose.clipBroken": "iPhone can't play this format.",
+  "prose.clipShare": "Open in another app",
+  "prose.drawnAway": "This GitLab doesn't draw such diagrams, so here is the text."
 }

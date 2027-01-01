@@ -1,0 +1,13 @@
+{
+  "watch.signIn": "Войдите на айфоне",
+  "watch.signInText": "Аккаунт сам появится здесь.",
+  "watch.away": "Айфона нет рядом",
+  "watch.awayText": "Он нужен, чтобы войти здесь. Откройте на нём Ponpoko и попробуйте ещё раз.",
+  "watch.account": "Аккаунт",
+  "watch.files": {
+    "one": "{count} файл",
+    "few": "{count} файла",
+    "many": "{count} файлов",
+    "other": "{count} файла"
+  }
+}

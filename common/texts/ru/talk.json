@@ -24,5 +24,8 @@
   "talk.attach": "Вложить",
   "talk.attachPhoto": "Фото или видео",
   "talk.attachFile": "Файл",
-  "talk.field": "Комментарий…"
+  "talk.field": "Комментарий…",
+  "talk.forAll": "Для всех",
+  "talk.inside": "Заметка для своих",
+  "talk.insideText": "Увидят только участники проекта."
 }

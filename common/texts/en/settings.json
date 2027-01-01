@@ -126,5 +126,11 @@
   "language.looking": "This is a translation in progress",
   "language.lookingText": "{language}, with everything suggested so far. It goes away when you leave it or close the app.",
   "language.leave": "Stop looking",
-  "language.gone": "This link no longer works. Make a new one on the site."
+  "language.gone": "This link no longer works. Make a new one on the site.",
+  "storage.cloud": "Sync with iCloud",
+  "storage.cloudText": "Appearance, tabs, the home screen, queries and filters are the same on all your devices. Accounts and tokens never leave this one; the lock, the icon and notifications are set on each.",
+  "outside.files": "In the Files app",
+  "outside.filesAbout": "Repositories appear as folders under Browse, read only. A file is downloaded when you open it. The first time, Files asks whether to turn Ponpoko on.",
+  "outside.filesNone": "To add a project, open its menu and choose “Show in Files”.",
+  "outside.filesOpen": "Open Files"
 }

@@ -1,0 +1,58 @@
+{
+  "code": [
+    {"id": "xcode", "name": "Xcode",
+     "light": {"paper": "#FFFFFF", "ink": "#1F1F24", "dim": "#8A8F98", "comment": "#5D6C79", "string": "#C41A16", "number": "#1C00CF", "word": "#9B2393", "type": "#3900A0", "function": "#326D74", "tag": "#AD3DA4"},
+     "dark": {"paper": "#1C1C1E", "ink": "#F2F2F5", "dim": "#7C8088", "comment": "#8A97A6", "string": "#FC6A5D", "number": "#D0BF69", "word": "#FC5FA3", "type": "#D0A8FF", "function": "#67B7A4", "tag": "#FC5FA3"}},
+    {"id": "ponpoko", "name": "Ponpoko",
+     "light": {"paper": "#FFFFFF", "ink": "#1B1922", "dim": "#7A7587", "comment": "#716C7D", "string": "#15803D", "number": "#A14E00", "word": "#7E22CE", "type": "#0E7490", "function": "#1D4ED8", "tag": "#B91C1C"},
+     "dark": {"paper": "#15141A", "ink": "#EDECF1", "dim": "#85808F", "comment": "#8D8898", "string": "#8FD9A3", "number": "#F5B36B", "word": "#CDA6FF", "type": "#7DD3E0", "function": "#93B8FB", "tag": "#F59A92"}},
+    {"id": "github", "name": "GitHub",
+     "light": {"paper": "#FFFFFF", "ink": "#1F2328", "dim": "#6E7781", "comment": "#59636E", "string": "#0A3069", "number": "#0550AE", "word": "#CF222E", "type": "#953800", "function": "#6639BA", "tag": "#116329"},
+     "dark": {"paper": "#0D1117", "ink": "#E6EDF3", "dim": "#7D8590", "comment": "#9198A1", "string": "#A5D6FF", "number": "#79C0FF", "word": "#FF7B72", "type": "#FFA657", "function": "#D2A8FF", "tag": "#7EE787"}},
+    {"id": "solarized", "name": "Solarized",
+     "light": {"paper": "#FDF6E3", "ink": "#586E75", "dim": "#7B8A8B", "comment": "#7B8A8B", "string": "#1F7A74", "number": "#B52A72", "word": "#657300", "type": "#946C00", "function": "#1F6FA8", "tag": "#B8410F"},
+     "dark": {"paper": "#002B36", "ink": "#93A1A1", "dim": "#6C858D", "comment": "#6C858D", "string": "#2AA198", "number": "#E4569C", "word": "#9AAF00", "type": "#C99A15", "function": "#4AA3E0", "tag": "#E0652F"}},
+    {"id": "monokai", "name": "Monokai",
+     "light": {"paper": "#FAF9F5", "ink": "#2D2A2E", "dim": "#7C777D", "comment": "#7C777D", "string": "#8A6D00", "number": "#7A45C9", "word": "#C9184A", "type": "#0F7D92", "function": "#4B7A0C", "tag": "#C9184A"},
+     "dark": {"paper": "#272822", "ink": "#F8F8F2", "dim": "#90908A", "comment": "#9A957F", "string": "#E6DB74", "number": "#BE95FF", "word": "#FF6A9B", "type": "#66D9EF", "function": "#A6E22E", "tag": "#FF6A9B"}},
+    {"id": "nord", "name": "Nord",
+     "light": {"paper": "#F4F6FA", "ink": "#2E3440", "dim": "#6B7588", "comment": "#6B7588", "string": "#4B7336", "number": "#8A4B80", "word": "#3E659B", "type": "#2B7672", "function": "#2F6E8C", "tag": "#A8404A"},
+     "dark": {"paper": "#2E3440", "ink": "#E5E9F0", "dim": "#8894AB", "comment": "#8F9BB3", "string": "#A3BE8C", "number": "#C9A0C2", "word": "#81A1C1", "type": "#8FBCBB", "function": "#88C0D0", "tag": "#E08790"}},
+    {"id": "dracula", "name": "Dracula",
+     "light": {"paper": "#F8F8FC", "ink": "#282A36", "dim": "#6E7394", "comment": "#656B8E", "string": "#7A6A00", "number": "#6E3FC4", "word": "#B92A7F", "type": "#0C7787", "function": "#1E7D3A", "tag": "#B92A7F"},
+     "dark": {"paper": "#282A36", "ink": "#F8F8F2", "dim": "#8A93BB", "comment": "#8A93BB", "string": "#F1FA8C", "number": "#BD93F9", "word": "#FF79C6", "type": "#8BE9FD", "function": "#50FA7B", "tag": "#FF79C6"}}
+  ],
+  "diff": {
+    "added": {"light": "#1A9E4B", "dark": "#2EA85A"}, "removed": {"light": "#D92D2D", "dark": "#E5534B"},
+    "addedDistinct": {"light": "#1A6FD4", "dark": "#4A9BF5"}, "removedDistinct": {"light": "#DB7100", "dark": "#F08C2E"}
+  },
+  "terminal": [
+    {"light": "#3B3846", "dark": "#8E8A9A"},
+    {"light": "#B91C1C", "dark": "#FB8A8A"},
+    {"light": "#15803D", "dark": "#5CD98A"},
+    {"light": "#9A5B00", "dark": "#F8BE4A"},
+    {"light": "#1D5FD1", "dark": "#86B4FF"},
+    {"light": "#9D2FB0", "dark": "#E79BF3"},
+    {"light": "#0E7490", "dark": "#6FD6E5"},
+    {"light": "#55515F", "dark": "#D8D6DF"},
+    {"light": "#6E6A79", "dark": "#ABA7B6"},
+    {"light": "#D12C2C", "dark": "#FFA5A5"},
+    {"light": "#1B8F47", "dark": "#7EE8A4"},
+    {"light": "#A96700", "dark": "#FFD27A"},
+    {"light": "#2F72EA", "dark": "#A9CAFF"},
+    {"light": "#B23FC6", "dark": "#F2B9FA"},
+    {"light": "#11869F", "dark": "#97E7F2"},
+    {"light": "#1B1922", "dark": "#FFFFFF"}
+  ],
+  "initials": ["#6D2FDB", "#BE185D", "#C2410C", "#2F7A1F", "#0B7285", "#1D5FD1", "#9A5B00", "#4F46A5"],
+  "icons": [
+    {"id": null, "top": "#FFA25C", "bottom": "#7A3BE8", "sign": "#FFFFFF"},
+    {"id": "Ember", "top": "#FF8A4C", "bottom": "#B3202A", "sign": "#FFFFFF"},
+    {"id": "Rose", "top": "#FF9EC6", "bottom": "#C2185B", "sign": "#FFFFFF"},
+    {"id": "Violet", "top": "#B794FF", "bottom": "#5B21B6", "sign": "#FFFFFF"},
+    {"id": "Ocean", "top": "#5CC8FF", "bottom": "#1746D1", "sign": "#FFFFFF"},
+    {"id": "Moss", "top": "#9BE38C", "bottom": "#12713A", "sign": "#FFFFFF"},
+    {"id": "Night", "top": "#34343E", "bottom": "#08080B", "sign": "#FFFFFF"},
+    {"id": "Paper", "top": "#FFFFFF", "bottom": "#ECECF2", "sign": "#6D3BE0"}
+  ]
+}

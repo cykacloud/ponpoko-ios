@@ -1,18 +1,11 @@
 """The other app icons: the same sign on other grounds. Writes App/Icons/<Name>.icon next to the main App/AppIcon.icon.
 
-The colours are the same as in Design/AppIcons.swift, which draws them in the settings."""
+The colours are in common/colors.json, from which the settings draw them too."""
 import json, pathlib, re, shutil
 
 root = pathlib.Path(__file__).resolve().parents[1] / "App"
-icons = {  # top and bottom of the ground, and the sign when it isn't white
-    "Ember": ("FF8A4C", "B3202A", None),
-    "Rose": ("FF9EC6", "C2185B", None),
-    "Violet": ("B794FF", "5B21B6", None),
-    "Ocean": ("5CC8FF", "1746D1", None),
-    "Moss": ("9BE38C", "12713A", None),
-    "Night": ("34343E", "08080B", None),
-    "Paper": ("FFFFFF", "ECECF2", "6D3BE0"),
-}
+icons = {i["id"]: (i["top"][1:], i["bottom"][1:], None if i["sign"] == "#FFFFFF" else i["sign"][1:])  # top and bottom of the ground, and the sign when it isn't white
+         for i in json.loads((root.parent / "common/colors.json").read_text())["icons"] if i["id"]}
 
 def color(hex): return "srgb:" + ",".join(f"{int(hex[i:i + 2], 16) / 255:.5f}" for i in (0, 2, 4)) + ",1.00000"
 

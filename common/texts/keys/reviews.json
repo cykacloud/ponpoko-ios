@@ -337,5 +337,80 @@
   },
   "owners.role": {
     "about": "An owner that is a role and not a person. {name} is a role in the project"
+  },
+  "train.title": {
+    "about": "Name of the page: merge requests waiting one after another to go into a branch (GitLab's \"merge train\")"
+  },
+  "train.waiting": {
+    "about": "Tab: those still waiting in the merge train"
+  },
+  "train.gone": {
+    "about": "Tab: those the merge train has merged already"
+  },
+  "train.empty": {
+    "about": "Nobody waits in the merge train"
+  },
+  "train.emptyText": {
+    "about": "Under it: what the merge train is for"
+  },
+  "train.noneGone": {
+    "about": "Nothing was merged by the train yet"
+  },
+  "train.merging": {
+    "about": "State of a place in the train: being merged right now"
+  },
+  "train.stale": {
+    "about": "State of a place in the train: its pipeline starts again because something ahead has changed"
+  },
+  "train.passed": {
+    "about": "State of a place in the train: merged at once, past everybody who waited"
+  },
+  "train.leave": {
+    "about": "Button: take a merge request out of the train"
+  },
+  "train.leaveAsk": {
+    "about": "Question before that"
+  },
+  "train.leaveText": {
+    "about": "Under the question"
+  },
+  "train.left": {
+    "about": "Notice: it was taken out"
+  },
+  "train.first": {
+    "about": "Row of a merge request: it is the first in the train"
+  },
+  "train.ahead": {
+    "about": "Row of a merge request: how many are ahead of it in the train"
+  },
+  "train.others": {
+    "about": "Row of a merge request that isn't in the train: how many are there"
+  },
+  "train.place": {
+    "about": "Headline: the place of a merge request in the train"
+  },
+  "train.into": {
+    "about": "Under the headline: which branch it goes into"
+  },
+  "train.join": {
+    "about": "Button: put the merge request into the train"
+  },
+  "train.joinLater": {
+    "about": "Button: the same, but only once its own pipeline passes"
+  },
+  "train.boarded": {
+    "about": "Notice: it is in the train now"
+  },
+  "train.later": {
+    "about": "Notice: it will join the train after its pipeline"
+  },
+  "train.pass": {
+    "about": "A switch: merge right now, without waiting for the train"
+  },
+  "train.passText": {
+    "about": "Under the switch when it is on"
+  },
+  "train.text": {
+    "about": "Under the switch when it is off"
   }
 }

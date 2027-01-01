@@ -39,7 +39,7 @@ public struct Tongues: Sendable {
 
     private struct Choice: Codable { var lang: String? }
     private var choice: URL { folder.appending(path: "choice.json") }
-    private func file(_ lang: String) -> URL { folder.appending(path: "pack-\(lang).json") }
+    public func file(_ lang: String) -> URL { folder.appending(path: "pack-\(lang).json") }
 
     /// Nil: as in the system.
     public var chosen: String? { (try? Data(contentsOf: choice)).flatMap { try? JSONDecoder().decode(Choice.self, from: $0) }?.lang }

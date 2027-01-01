@@ -439,5 +439,131 @@
   },
   "flag.deleteText": {
     "about": "Under the question"
+  },
+  "freezes.title": {
+    "about": "Name of the page: times when the project isn't deployed"
+  },
+  "freezes.empty": {
+    "about": "No such times are set"
+  },
+  "freezes.about": {
+    "about": "What they are for"
+  },
+  "freeze.new": {
+    "about": "Button and title: a new freeze"
+  },
+  "freeze.deleteAsk": {
+    "about": "Question before deleting a freeze"
+  },
+  "freeze.now": {
+    "about": "Mark on a freeze that holds now"
+  },
+  "freeze.next": {
+    "about": "When the freeze starts next"
+  },
+  "freeze.starts": {
+    "about": "Part: the beginning of a freeze"
+  },
+  "freeze.ends": {
+    "about": "Part: the end of a freeze"
+  },
+  "pace.year": {
+    "about": "How often: every year"
+  },
+  "places.title": {
+    "about": "Name of the page: environments only some may deploy to"
+  },
+  "places.empty": {
+    "about": "There are none"
+  },
+  "places.about": {
+    "about": "What they are for"
+  },
+  "place.new": {
+    "about": "Button and title: protect an environment"
+  },
+  "place.pick": {
+    "about": "Button: choose among the project's environments"
+  },
+  "place.removeText": {
+    "about": "Under the question before the protection is taken off"
+  },
+  "place.deploys": {
+    "about": "Who may deploy"
+  },
+  "place.agrees": {
+    "about": "Who has to approve"
+  },
+  "place.needs": {
+    "about": "How many people have to approve a deployment"
+  },
+  "place.needsText": {
+    "about": "Under it"
+  },
+  "mirrors.title": {
+    "about": "Name of the page: the same repository in other places"
+  },
+  "mirrors.empty": {
+    "about": "There are none"
+  },
+  "mirrors.about": {
+    "about": "What they are for"
+  },
+  "mirror.new": {
+    "about": "Button and title: a new mirror"
+  },
+  "mirror.deleteAsk": {
+    "about": "Question before deleting a mirror"
+  },
+  "mirror.deleteText": {
+    "about": "Under it"
+  },
+  "mirror.from": {
+    "about": "Row: this project itself is taken from that address"
+  },
+  "mirror.off": {
+    "about": "State of a mirror: switched off"
+  },
+  "mirror.going": {
+    "about": "State of a mirror: being updated right now"
+  },
+  "mirror.failed": {
+    "about": "State of a mirror: the last update failed"
+  },
+  "mirror.updated": {
+    "about": "When it was last updated successfully"
+  },
+  "mirror.never": {
+    "about": "It has never been updated"
+  },
+  "mirror.onlyProtected": {
+    "about": "Mark and switch: only protected branches are sent"
+  },
+  "mirror.onlyText": {
+    "about": "Under the switch"
+  },
+  "mirror.now": {
+    "about": "Button: update the mirror now"
+  },
+  "mirror.started": {
+    "about": "Notice: the update has started"
+  },
+  "mirror.user": {
+    "about": "Field: the name to sign in there with"
+  },
+  "mirror.secret": {
+    "about": "Field: the password or the token to sign in there with"
+  },
+  "mirror.secretText": {
+    "about": "Under the fields"
+  },
+  "mirror.on": {
+    "about": "A switch: the mirror works"
+  },
+  "mirror.keeps": {
+    "about": "A switch: branches that have gone their own way there stay"
+  },
+  "mirror.keepsText": {
+    "about": "Under the switch"
   }
 }

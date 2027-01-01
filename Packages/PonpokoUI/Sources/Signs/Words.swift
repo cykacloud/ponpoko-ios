@@ -233,7 +233,7 @@ public struct LabelChip: View {
     public var body: some View {
         // `scope::value` is one of several that exclude each other
         let parts = label.name.components(separatedBy: "::")
-        let color = Color(css: label.color) ?? Theme.text3
+        let color = Color(css: label.color) ?? Color.secondary.opacity(0.6)
         HStack(spacing: 5) {
             Circle().fill(color).frame(width: 8, height: 8)
             if parts.count > 1 { Text(parts.dropLast().joined(separator: "::")).foregroundStyle(.secondary) }

@@ -184,5 +184,29 @@
   },
   "common.choose": {
     "about": "On an iPad: the empty half of the screen beside a list"
+  },
+  "common.play": {
+    "about": "A button that starts a film, a sound or a moving picture"
+  },
+  "common.pause": {
+    "about": "The same button while it plays"
+  },
+  "files.show": {
+    "about": "Menu of a project: puts its repository into the system's Files app"
+  },
+  "files.hint": {
+    "about": "Under \"Show in Files\" in a menu"
+  },
+  "files.hide": {
+    "about": "Menu of a project: takes it out of the system's Files app"
+  },
+  "files.shown": {
+    "about": "Short notice: the project can now be found in the system's Files app"
+  },
+  "files.hidden": {
+    "about": "Short notice: the project was taken out of the system's Files app"
+  },
+  "files.full": {
+    "about": "Error: no more projects fit into the Files app. {count} is the limit"
   }
 }

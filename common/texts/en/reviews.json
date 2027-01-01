@@ -138,5 +138,36 @@
   },
   "owners.about": "Read from CODEOWNERS on {branch}. Whether GitLab waits for these approvals depends on its plan and the branch rules.",
   "owners.none": "Nobody owns these files",
-  "owners.role": "Anyone who is {name}"
+  "owners.role": "Anyone who is {name}",
+  "train.title": "Merge train",
+  "train.waiting": "Waiting",
+  "train.gone": "Merged",
+  "train.empty": "Nobody is waiting",
+  "train.emptyText": "Merge requests added to the train are checked together with everything ahead of them and go in one by one.",
+  "train.noneGone": "Nothing merged yet",
+  "train.merging": "Merging",
+  "train.stale": "Starting over",
+  "train.passed": "Skipped the train",
+  "train.leave": "Remove from train",
+  "train.leaveAsk": "Remove from the merge train?",
+  "train.leaveText": "Everyone behind it will be checked again.",
+  "train.left": "Removed from the train",
+  "train.first": "First in the train",
+  "train.ahead": {
+    "one": "{count} ahead in the train",
+    "other": "{count} ahead in the train"
+  },
+  "train.others": {
+    "one": "{count} in the merge train",
+    "other": "{count} in the merge train"
+  },
+  "train.place": "Number {n} in the merge train",
+  "train.into": "Goes into {branch} when its turn comes",
+  "train.join": "Add to merge train",
+  "train.joinLater": "Add to train when it passes",
+  "train.boarded": "Added to the merge train",
+  "train.later": "Joins the train after the pipeline",
+  "train.pass": "Merge now, past the train",
+  "train.passText": "Everyone in the train will be checked again.",
+  "train.text": "The merge request is checked together with everything ahead of it, then merged."
 }

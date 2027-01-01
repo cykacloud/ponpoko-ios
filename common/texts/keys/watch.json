@@ -1,0 +1,20 @@
+{
+  "watch.signIn": {
+    "about": "Apple Watch, when nobody is signed in: what to do"
+  },
+  "watch.signInText": {
+    "about": "Apple Watch, under \"Sign in on iPhone\""
+  },
+  "watch.away": {
+    "about": "Apple Watch, when the key has to come from the phone and the phone isn't near"
+  },
+  "watch.awayText": {
+    "about": "Apple Watch, under \"iPhone isn't nearby\""
+  },
+  "watch.account": {
+    "about": "Apple Watch, title of the list where the account is chosen"
+  },
+  "watch.files": {
+    "about": "Apple Watch, merge request: how many files it changes"
+  }
+}

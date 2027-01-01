@@ -77,5 +77,48 @@
   "deployment.waits": {
     "one": "Needs {count} approval",
     "other": "Needs {count} approvals"
-  }
+  },
+  "release.fromChangelog": "Build from changelog",
+  "release.changelogText": "The changelog is built from commits that have a Changelog: line. You can edit the text before publishing.",
+  "release.noChangelog": "No commits with a Changelog: line",
+  "place.title": "Protected",
+  "place.approvals": {
+    "one": "{count} from {who}",
+    "other": "{count} from {who}"
+  },
+  "place.whoDeploys": "Who can deploy",
+  "place.whoAgrees": "Who approves",
+  "freeze.until": "Deploys are frozen until {time}",
+  "freeze.from": "Deploys freeze from {time}",
+  "freeze.text": "Jobs that respect the freeze won’t run.",
+  "fault.over": "Resolved",
+  "fault.ignored": "Ignored",
+  "fault.open": "Unresolved",
+  "faults.title": "Errors",
+  "faults.empty": "No errors",
+  "faults.emptyText": "Whatever breaks in the running app will show up here.",
+  "faults.search": "Search errors",
+  "faults.recent": "Recent",
+  "faults.often": "Frequent",
+  "faults.new": "New",
+  "fault.times": {
+    "one": "{count} time",
+    "other": "{count} times"
+  },
+  "fault.people": {
+    "one": "{count} user",
+    "other": "{count} users"
+  },
+  "fault.title": "Error",
+  "fault.count": "Times",
+  "fault.who": "Users",
+  "fault.day": "Last 24 hours",
+  "fault.last": "Last seen",
+  "fault.first": "First seen",
+  "fault.since": "Since release",
+  "fault.upTo": "Latest release",
+  "fault.where": "Where",
+  "fault.issue": "Issue",
+  "fault.way": "Stack trace",
+  "fault.makeIssue": "Create issue"
 }

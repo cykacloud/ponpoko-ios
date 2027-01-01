@@ -693,8 +693,12 @@ extension T {
     public static var commonOn: String { say("common.on") }
     /// Unfolded
     public static var commonOpened: String { say("common.opened") }
+    /// Pause
+    public static var commonPause: String { say("common.pause") }
     /// Picture
     public static var commonPicture: String { say("common.picture") }
+    /// Play
+    public static var commonPlay: String { say("common.play") }
     /// Previous
     public static var commonPrevious: String { say("common.previous") }
     /// Try again
@@ -891,6 +895,26 @@ extension T {
     public static var designTalk: String { say("design.talk") }
     /// Designs
     public static var designTitle: String { say("design.title") }
+    /// Write to
+    public static var deskAddress: String { say("desk.address") }
+    /// Reply by email
+    public static var deskAnswer: String { say("desk.answer") }
+    /// Address copied
+    public static var deskCopied: String { say("desk.copied") }
+    /// No letters
+    public static var deskEmpty: String { say("desk.empty") }
+    /// When someone writes to the project by email, the letter appears here as an issue.
+    public static var deskEmptyText: String { say("desk.emptyText") }
+    /// Will be emailed to {address}
+    public static func deskGoes(address: String) -> String { say("desk.goes", ["address": address]) }
+    /// By email
+    public static var deskLetter: String { say("desk.letter") }
+    /// Search letters
+    public static var deskSearch: String { say("desk.search") }
+    /// Service Desk
+    public static var deskTitle: String { say("desk.title") }
+    /// No answer yet
+    public static var deskUnanswered: String { say("desk.unanswered") }
     /// Changed from line {line}
     public static func diffHunk(line: String) -> String { say("diff.hunk", ["line": line]) }
     /// Line {line}: {text}
@@ -1175,6 +1199,54 @@ extension T {
     public static func eventPushed(count: Int, branch: String) -> String { say("event.pushed", count: count, ["branch": branch]) }
     /// Reopened
     public static var eventReopened: String { say("event.reopened") }
+    /// Times
+    public static var faultCount: String { say("fault.count") }
+    /// Last 24 hours
+    public static var faultDay: String { say("fault.day") }
+    /// First seen
+    public static var faultFirst: String { say("fault.first") }
+    /// Ignored
+    public static var faultIgnored: String { say("fault.ignored") }
+    /// Issue
+    public static var faultIssue: String { say("fault.issue") }
+    /// Last seen
+    public static var faultLast: String { say("fault.last") }
+    /// Create issue
+    public static var faultMakeIssue: String { say("fault.makeIssue") }
+    /// Unresolved
+    public static var faultOpen: String { say("fault.open") }
+    /// Resolved
+    public static var faultOver: String { say("fault.over") }
+    /// {count} users
+    public static func faultPeople(count: Int) -> String { say("fault.people", count: count, [:]) }
+    /// Since release
+    public static var faultSince: String { say("fault.since") }
+    /// {count} times
+    public static func faultTimes(count: Int) -> String { say("fault.times", count: count, [:]) }
+    /// Error
+    public static var faultTitle: String { say("fault.title") }
+    /// Latest release
+    public static var faultUpTo: String { say("fault.upTo") }
+    /// Stack trace
+    public static var faultWay: String { say("fault.way") }
+    /// Where
+    public static var faultWhere: String { say("fault.where") }
+    /// Users
+    public static var faultWho: String { say("fault.who") }
+    /// No errors
+    public static var faultsEmpty: String { say("faults.empty") }
+    /// Whatever breaks in the running app will show up here.
+    public static var faultsEmptyText: String { say("faults.emptyText") }
+    /// New
+    public static var faultsNew: String { say("faults.new") }
+    /// Frequent
+    public static var faultsOften: String { say("faults.often") }
+    /// Recent
+    public static var faultsRecent: String { say("faults.recent") }
+    /// Search errors
+    public static var faultsSearch: String { say("faults.search") }
+    /// Errors
+    public static var faultsTitle: String { say("faults.title") }
     /// Large files are kept apart from the code.
     public static var featureLFS: String { say("feature.LFS") }
     /// Analytics
@@ -1201,10 +1273,14 @@ extension T {
     public static var fileBinary: String { say("file.binary") }
     /// Blame
     public static var fileBlame: String { say("file.blame") }
+    /// This file can't be read
+    public static var fileBroken: String { say("file.broken") }
     /// Copy contents
     public static var fileCopy: String { say("file.copy") }
     /// Edited, not committed
     public static var fileEdited: String { say("file.edited") }
+    /// An empty table
+    public static var fileEmptySheet: String { say("file.emptySheet") }
     /// History
     public static var fileHistory: String { say("file.history") }
     /// Only files in a branch can be edited.
@@ -1219,10 +1295,24 @@ extension T {
     public static var fileRevertAsk: String { say("file.revertAsk") }
     /// Share file
     public static var fileShare: String { say("file.share") }
+    /// The first {n} rows of {all} are shown
+    public static func fileSheetMore(all: String, n: String) -> String { say("file.sheetMore", ["all": all, "n": n]) }
     /// Show source
     public static var fileSource: String { say("file.source") }
     /// Wrap lines
     public static var fileWrap: String { say("file.wrap") }
+    /// Files can hold up to {count} projects
+    public static func filesFull(count: Int) -> String { say("files.full", count: count, [:]) }
+    /// Removed from Files
+    public static var filesHidden: String { say("files.hidden") }
+    /// Remove from Files
+    public static var filesHide: String { say("files.hide") }
+    /// Read only, downloaded as you open it
+    public static var filesHint: String { say("files.hint") }
+    /// Show in Files
+    public static var filesShow: String { say("files.show") }
+    /// Now in the Files app
+    public static var filesShown: String { say("files.shown") }
     /// Anyone
     public static var filterAnybody: String { say("filter.anybody") }
     /// Assignee
@@ -1367,6 +1457,30 @@ extension T {
     public static var followStop: String { say("follow.stop") }
     /// Waiting for a runner
     public static var followWaiting: String { say("follow.waiting") }
+    /// Delete this freeze?
+    public static var freezeDeleteAsk: String { say("freeze.deleteAsk") }
+    /// Ends
+    public static var freezeEnds: String { say("freeze.ends") }
+    /// Deploys freeze from {time}
+    public static func freezeFrom(time: String) -> String { say("freeze.from", ["time": time]) }
+    /// New freeze
+    public static var freezeNew: String { say("freeze.new") }
+    /// Starts {time}
+    public static func freezeNext(time: String) -> String { say("freeze.next", ["time": time]) }
+    /// On until {time}
+    public static func freezeNow(time: String) -> String { say("freeze.now", ["time": time]) }
+    /// Starts
+    public static var freezeStarts: String { say("freeze.starts") }
+    /// Jobs that respect the freeze won’t run.
+    public static var freezeText: String { say("freeze.text") }
+    /// Deploys are frozen until {time}
+    public static func freezeUntil(time: String) -> String { say("freeze.until", ["time": time]) }
+    /// During a freeze GitLab sets $CI_DEPLOY_FREEZE, and jobs can skip themselves.
+    public static var freezesAbout: String { say("freezes.about") }
+    /// No freezes
+    public static var freezesEmpty: String { say("freezes.empty") }
+    /// Deploy freezes
+    public static var freezesTitle: String { say("freezes.title") }
     /// Group created
     public static var groupMade: String { say("group.made") }
     /// New group
@@ -2299,6 +2413,50 @@ extension T {
     public static var milestonesSearch: String { say("milestones.search") }
     /// Milestones
     public static var milestonesTitle: String { say("milestones.title") }
+    /// Delete the mirror at {place}?
+    public static func mirrorDeleteAsk(place: String) -> String { say("mirror.deleteAsk", ["place": place]) }
+    /// The repository there stays as it is.
+    public static var mirrorDeleteText: String { say("mirror.deleteText") }
+    /// Failed
+    public static var mirrorFailed: String { say("mirror.failed") }
+    /// Pulled from {place}
+    public static func mirrorFrom(place: String) -> String { say("mirror.from", ["place": place]) }
+    /// Updating
+    public static var mirrorGoing: String { say("mirror.going") }
+    /// Keep diverged branches
+    public static var mirrorKeeps: String { say("mirror.keeps") }
+    /// If a branch there has commits of its own, it isn’t overwritten.
+    public static var mirrorKeepsText: String { say("mirror.keepsText") }
+    /// Not updated yet
+    public static var mirrorNever: String { say("mirror.never") }
+    /// New mirror
+    public static var mirrorNew: String { say("mirror.new") }
+    /// Update now
+    public static var mirrorNow: String { say("mirror.now") }
+    /// Off
+    public static var mirrorOff: String { say("mirror.off") }
+    /// Keep updated
+    public static var mirrorOn: String { say("mirror.on") }
+    /// Only protected branches
+    public static var mirrorOnlyProtected: String { say("mirror.onlyProtected") }
+    /// Other branches stay here.
+    public static var mirrorOnlyText: String { say("mirror.onlyText") }
+    /// Password or token
+    public static var mirrorSecret: String { say("mirror.secret") }
+    /// GitLab keeps the password and never shows it again.
+    public static var mirrorSecretText: String { say("mirror.secretText") }
+    /// Update started
+    public static var mirrorStarted: String { say("mirror.started") }
+    /// Updated {time}
+    public static func mirrorUpdated(time: String) -> String { say("mirror.updated", ["time": time]) }
+    /// Username
+    public static var mirrorUser: String { say("mirror.user") }
+    /// After every change GitLab pushes the repository to these addresses.
+    public static var mirrorsAbout: String { say("mirrors.about") }
+    /// No mirrors
+    public static var mirrorsEmpty: String { say("mirrors.empty") }
+    /// Mirrors
+    public static var mirrorsTitle: String { say("mirrors.title") }
     /// Busy
     public static var moodBusy: String { say("mood.busy") }
     /// Others see that you may be slow to answer, and are told so when they pick you as a reviewer.
@@ -2617,6 +2775,14 @@ extension T {
     public static var orderTitle: String { say("order.title") }
     /// Updated
     public static var orderUpdated: String { say("order.updated") }
+    /// In the Files app
+    public static var outsideFiles: String { say("outside.files") }
+    /// Repositories appear as folders under Browse, read only. A file is downloaded when you open it. The first time, Files asks whether to turn Ponpoko on.
+    public static var outsideFilesAbout: String { say("outside.filesAbout") }
+    /// To add a project, open its menu and choose “Show in Files”.
+    public static var outsideFilesNone: String { say("outside.filesNone") }
+    /// Open Files
+    public static var outsideFilesOpen: String { say("outside.filesOpen") }
     /// Hold the Home Screen, tap Edit, then Add Widget, and find Ponpoko.
     public static var outsideHow: String { say("outside.how") }
     /// Widgets can't see your account
@@ -2741,6 +2907,8 @@ extension T {
     public static var paceTime: String { say("pace.time") }
     /// Every week
     public static var paceWeek: String { say("pace.week") }
+    /// Every year
+    public static var paceYear: String { say("pace.year") }
     /// Broken
     public static var packageBroken: String { say("package.broken") }
     /// Delete this version
@@ -2789,6 +2957,16 @@ extension T {
     public static var partsTitle: String { say("parts.title") }
     /// Project
     public static var pickProject: String { say("pick.project") }
+    /// After
+    public static var pictureAfter: String { say("picture.after") }
+    /// Before
+    public static var pictureBefore: String { say("picture.before") }
+    /// Side by side
+    public static var pictureBeside: String { say("picture.beside") }
+    /// Swipe
+    public static var pictureCurtain: String { say("picture.curtain") }
+    /// Overlay
+    public static var pictureThrough: String { say("picture.through") }
     /// Add a variable
     public static var pipelineAddVariable: String { say("pipeline.addVariable") }
     /// Branch or tag
@@ -2831,6 +3009,34 @@ extension T {
     public static var pipelinesTab: String { say("pipelines.tab") }
     /// Pipelines
     public static var pipelinesTitle: String { say("pipelines.title") }
+    /// Approve: {who}
+    public static func placeAgrees(who: String) -> String { say("place.agrees", ["who": who]) }
+    /// {count} from {who}
+    public static func placeApprovals(count: Int, who: String) -> String { say("place.approvals", count: count, ["who": who]) }
+    /// Deploy: {who}
+    public static func placeDeploys(who: String) -> String { say("place.deploys", ["who": who]) }
+    /// Approvals required
+    public static var placeNeeds: String { say("place.needs") }
+    /// With approvals a deployment waits until enough people agree.
+    public static var placeNeedsText: String { say("place.needsText") }
+    /// Protect environment
+    public static var placeNew: String { say("place.new") }
+    /// Choose an environment
+    public static var placePick: String { say("place.pick") }
+    /// Everyone who can push will be able to deploy there.
+    public static var placeRemoveText: String { say("place.removeText") }
+    /// Protected
+    public static var placeTitle: String { say("place.title") }
+    /// Who approves
+    public static var placeWhoAgrees: String { say("place.whoAgrees") }
+    /// Who can deploy
+    public static var placeWhoDeploys: String { say("place.whoDeploys") }
+    /// Only the chosen people can deploy to a protected environment.
+    public static var placesAbout: String { say("places.about") }
+    /// No protected environments
+    public static var placesEmpty: String { say("places.empty") }
+    /// Protected environments
+    public static var placesTitle: String { say("places.title") }
     /// Apple’s model works right on this device. Nothing you or your projects write is sent anywhere. It is small and can be wrong.
     public static var pocketAbout: String { say("pocket.about") }
     /// Try again
@@ -2963,6 +3169,14 @@ extension T {
     public static var projectsStarred: String { say("projects.starred") }
     /// Projects
     public static var projectsTitle: String { say("projects.title") }
+    /// Audio
+    public static var proseAudio: String { say("prose.audio") }
+    /// iPhone can't play this format.
+    public static var proseClipBroken: String { say("prose.clipBroken") }
+    /// Open in another app
+    public static var proseClipShare: String { say("prose.clipShare") }
+    /// Contents
+    public static var proseContents: String { say("prose.contents") }
     /// Diagram
     public static var proseDiagram: String { say("prose.diagram") }
     /// Mermaid can't read this.
@@ -2971,8 +3185,16 @@ extension T {
     public static var proseDiagramClosed: String { say("prose.diagramClosed") }
     /// Copy the diagram's text
     public static var proseDiagramCopy: String { say("prose.diagramCopy") }
+    /// This GitLab doesn't draw such diagrams, so here is the text.
+    public static var proseDrawnAway: String { say("prose.drawnAway") }
     /// Formula: {text}
     public static func proseFormula(text: String) -> String { say("prose.formula", ["text": text]) }
+    /// Footnote {n}
+    public static func proseNote(n: String) -> String { say("prose.note", ["n": n]) }
+    /// Footnotes
+    public static var proseNotes: String { say("prose.notes") }
+    /// Video
+    public static var proseVideo: String { say("prose.video") }
     /// Their answers stand on the home screen and in widgets.
     public static var questionsAbout: String { say("questions.about") }
     /// Answer
@@ -3091,6 +3313,8 @@ extension T {
     public static var reasonTests: String { say("reason.tests") }
     /// Not applicable
     public static var reasonUnrelated: String { say("reason.unrelated") }
+    /// The changelog is built from commits that have a Changelog: line. You can edit the text before publishing.
+    public static var releaseChangelogText: String { say("release.changelogText") }
     /// Files
     public static var releaseCode: String { say("release.code") }
     /// Release published
@@ -3111,6 +3335,8 @@ extension T {
     public static var releaseEdit: String { say("release.edit") }
     /// {count} files
     public static func releaseFiles(count: Int) -> String { say("release.files", count: count, [:]) }
+    /// Build from changelog
+    public static var releaseFromChangelog: String { say("release.fromChangelog") }
     /// List commits since the last release
     public static var releaseFromCommits: String { say("release.fromCommits") }
     /// Latest
@@ -3125,6 +3351,8 @@ extension T {
     public static var releaseLinkRemove: String { say("release.linkRemove") }
     /// New release
     public static var releaseNew: String { say("release.new") }
+    /// No commits with a Changelog: line
+    public static var releaseNoChangelog: String { say("release.noChangelog") }
     /// No commits since the last release
     public static var releaseNoCommits: String { say("release.noCommits") }
     /// What's new
@@ -3801,6 +4029,10 @@ extension T {
     public static var statusWaiting: String { say("status.waiting") }
     /// Clear
     public static var storageClear: String { say("storage.clear") }
+    /// Sync with iCloud
+    public static var storageCloud: String { say("storage.cloud") }
+    /// Appearance, tabs, the home screen, queries and filters are the same on all your devices. Accounts and tokens never leave this one; the lock, the icon and notifications are set on each.
+    public static var storageCloudText: String { say("storage.cloudText") }
     /// Export settings
     public static var storageExport: String { say("storage.export") }
     /// Everything you have set, your own code themes too. Accounts and tokens stay out of the file.
@@ -3893,6 +4125,12 @@ extension T {
     public static var talkEmojiSearch: String { say("talk.emojiSearch") }
     /// Comment…
     public static var talkField: String { say("talk.field") }
+    /// For everyone
+    public static var talkForAll: String { say("talk.forAll") }
+    /// Internal note
+    public static var talkInside: String { say("talk.inside") }
+    /// Only members of the project will see it.
+    public static var talkInsideText: String { say("talk.insideText") }
     /// Internal
     public static var talkInternal: String { say("talk.internal") }
     /// Italic
@@ -4063,6 +4301,56 @@ extension T {
     public static func tokenUsed(time: String) -> String { say("token.used", ["time": time]) }
     /// Token
     public static var tokenWord: String { say("token.word") }
+    /// {count} ahead in the train
+    public static func trainAhead(count: Int) -> String { say("train.ahead", count: count, [:]) }
+    /// Added to the merge train
+    public static var trainBoarded: String { say("train.boarded") }
+    /// Nobody is waiting
+    public static var trainEmpty: String { say("train.empty") }
+    /// Merge requests added to the train are checked together with everything ahead of them and go in one by one.
+    public static var trainEmptyText: String { say("train.emptyText") }
+    /// First in the train
+    public static var trainFirst: String { say("train.first") }
+    /// Merged
+    public static var trainGone: String { say("train.gone") }
+    /// Goes into {branch} when its turn comes
+    public static func trainInto(branch: String) -> String { say("train.into", ["branch": branch]) }
+    /// Add to merge train
+    public static var trainJoin: String { say("train.join") }
+    /// Add to train when it passes
+    public static var trainJoinLater: String { say("train.joinLater") }
+    /// Joins the train after the pipeline
+    public static var trainLater: String { say("train.later") }
+    /// Remove from train
+    public static var trainLeave: String { say("train.leave") }
+    /// Remove from the merge train?
+    public static var trainLeaveAsk: String { say("train.leaveAsk") }
+    /// Everyone behind it will be checked again.
+    public static var trainLeaveText: String { say("train.leaveText") }
+    /// Removed from the train
+    public static var trainLeft: String { say("train.left") }
+    /// Merging
+    public static var trainMerging: String { say("train.merging") }
+    /// Nothing merged yet
+    public static var trainNoneGone: String { say("train.noneGone") }
+    /// {count} in the merge train
+    public static func trainOthers(count: Int) -> String { say("train.others", count: count, [:]) }
+    /// Merge now, past the train
+    public static var trainPass: String { say("train.pass") }
+    /// Everyone in the train will be checked again.
+    public static var trainPassText: String { say("train.passText") }
+    /// Skipped the train
+    public static var trainPassed: String { say("train.passed") }
+    /// Number {n} in the merge train
+    public static func trainPlace(n: String) -> String { say("train.place", ["n": n]) }
+    /// Starting over
+    public static var trainStale: String { say("train.stale") }
+    /// The merge request is checked together with everything ahead of it, then merged.
+    public static var trainText: String { say("train.text") }
+    /// Merge train
+    public static var trainTitle: String { say("train.title") }
+    /// Waiting
+    public static var trainWaiting: String { say("train.waiting") }
     /// The folder is empty
     public static var treeEmpty: String { say("tree.empty") }
     /// Repository
@@ -4195,6 +4483,18 @@ extension T {
     public static var variablesEmpty: String { say("variables.empty") }
     /// Variables
     public static var variablesTitle: String { say("variables.title") }
+    /// Account
+    public static var watchAccount: String { say("watch.account") }
+    /// iPhone isn’t nearby
+    public static var watchAway: String { say("watch.away") }
+    /// It’s needed to sign in here. Open Ponpoko on it and try again.
+    public static var watchAwayText: String { say("watch.awayText") }
+    /// {count} files
+    public static func watchFiles(count: Int) -> String { say("watch.files", count: count, [:]) }
+    /// Sign in on iPhone
+    public static var watchSignIn: String { say("watch.signIn") }
+    /// Your account will appear here by itself.
+    public static var watchSignInText: String { say("watch.signInText") }
     /// Comment, if needed
     public static var weaknessComment: String { say("weakness.comment") }
     /// Confirm

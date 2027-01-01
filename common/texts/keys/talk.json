@@ -76,5 +76,14 @@
   },
   "talk.field": {
     "about": "Looks like an empty text field at the foot of an issue or a merge request; a tap opens the editor"
+  },
+  "talk.forAll": {
+    "about": "Choice over a comment: everybody who sees the issue will see it"
+  },
+  "talk.inside": {
+    "about": "Choice over a comment: only the project's own people will see it"
+  },
+  "talk.insideText": {
+    "about": "What an internal note is"
   }
 }

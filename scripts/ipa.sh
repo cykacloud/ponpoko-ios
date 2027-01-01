@@ -9,6 +9,7 @@ out=${3:-build/Ponpoko-$version.ipa}
 
 mkdir -p build "$(dirname "$out")"
 python3 tools/texts.py > /dev/null
+python3 tools/common.py > /dev/null
 xcodegen generate --quiet
 app=build/release/Build/Products/Release-iphoneos/Ponpoko.app
 # the app itself is made from scratch, the packages are not

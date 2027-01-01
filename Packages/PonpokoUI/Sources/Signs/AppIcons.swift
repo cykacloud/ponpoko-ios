@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The icons to choose from on the Home Screen. The files are made by tools/app_icons.py from the same colours.
+/// The icons to choose from on the Home Screen. Their colours are in common/colors.json, and tools/app_icons.py makes the files from the same place.
 public struct AppIcon: Identifiable, Sendable, Hashable {
     /// The file's name; nil is the app's main icon.
     public var id: String?
@@ -8,12 +8,7 @@ public struct AppIcon: Identifiable, Sendable, Hashable {
     public var bottom: UInt32
     public var sign: UInt32 = 0xFFFFFF
 
-    public static let sunset = AppIcon(id: nil, top: 0xFFA25C, bottom: 0x7A3BE8)
-    public static let all = [
-        sunset, AppIcon(id: "Ember", top: 0xFF8A4C, bottom: 0xB3202A), AppIcon(id: "Rose", top: 0xFF9EC6, bottom: 0xC2185B), AppIcon(id: "Violet", top: 0xB794FF, bottom: 0x5B21B6),
-        AppIcon(id: "Ocean", top: 0x5CC8FF, bottom: 0x1746D1), AppIcon(id: "Moss", top: 0x9BE38C, bottom: 0x12713A), AppIcon(id: "Night", top: 0x34343E, bottom: 0x08080B),
-        AppIcon(id: "Paper", top: 0xFFFFFF, bottom: 0xECECF2, sign: 0x6D3BE0),
-    ]
+    public static let sunset = all[0]
 }
 
 /// The app's sign: a branch and its merge, the same as on the icon.

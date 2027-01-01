@@ -58,5 +58,13 @@
   "machine.open": "Открыть эту версию",
   "machine.restore": "Вернуть эту версию",
   "machine.restored": "Теперь она среди ваших изменений",
-  "diff.hunk": "Изменено со строки {line}"
+  "diff.hunk": "Изменено со строки {line}",
+  "file.broken": "Файл не читается",
+  "file.emptySheet": "Пустая таблица",
+  "file.sheetMore": "Показаны первые {n} строк из {all}",
+  "picture.beside": "Рядом",
+  "picture.curtain": "Шторка",
+  "picture.through": "Наложение",
+  "picture.before": "Было",
+  "picture.after": "Стало"
 }

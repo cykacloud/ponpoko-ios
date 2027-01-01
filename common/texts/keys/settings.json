@@ -373,5 +373,23 @@
   },
   "language.gone": {
     "about": "The link to a translation in progress is too old"
+  },
+  "storage.cloud": {
+    "about": "A switch: settings are the same on all the person's devices"
+  },
+  "storage.cloudText": {
+    "about": "Under that switch"
+  },
+  "outside.files": {
+    "about": "Settings, heading of the projects shown in the system's Files app"
+  },
+  "outside.filesAbout": {
+    "about": "Settings, under the list of projects shown in the Files app. \"Browse\" is the tab of Apple's Files app"
+  },
+  "outside.filesNone": {
+    "about": "Settings, when no project is shown in the Files app yet. The quoted words are the menu item"
+  },
+  "outside.filesOpen": {
+    "about": "Settings, button that opens the system's Files app"
   }
 }

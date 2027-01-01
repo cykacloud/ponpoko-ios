@@ -313,5 +313,35 @@
   },
   "issue.iteration": {
     "about": "the stretch of time an issue is planned for"
+  },
+  "desk.title": {
+    "about": "Name of the page: emails people without an account have sent to the project (GitLab's Service Desk)"
+  },
+  "desk.address": {
+    "about": "Over the address people write to"
+  },
+  "desk.copied": {
+    "about": "Notice: the address was copied"
+  },
+  "desk.search": {
+    "about": "In the search field of that page"
+  },
+  "desk.empty": {
+    "about": "No letters"
+  },
+  "desk.emptyText": {
+    "about": "Under it"
+  },
+  "desk.unanswered": {
+    "about": "Mark on a letter nobody has answered"
+  },
+  "desk.letter": {
+    "about": "Mark on an issue that came by email"
+  },
+  "desk.answer": {
+    "about": "Choice over a comment: it will be sent to the person by email"
+  },
+  "desk.goes": {
+    "about": "What will become of the comment: it goes to this address"
   }
 }

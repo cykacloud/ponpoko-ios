@@ -55,5 +55,29 @@
   },
   "prose.diagramBroken": {
     "about": "Under the text of a diagram with a mistake in it"
+  },
+  "prose.contents": {
+    "about": "Heading of the list of headings inside a document"
+  },
+  "prose.note": {
+    "about": "Spoken name of a small number in a text that opens a footnote. {n} is the number"
+  },
+  "prose.notes": {
+    "about": "Heading over the footnotes at the end of a document, for VoiceOver"
+  },
+  "prose.video": {
+    "about": "Spoken name of a film inside a text"
+  },
+  "prose.audio": {
+    "about": "Spoken name of a sound inside a text"
+  },
+  "prose.clipBroken": {
+    "about": "Under a film of a format iPhone can't play, such as WebM. Next to it is a button that hands the file to another app"
+  },
+  "prose.clipShare": {
+    "about": "A button that hands such a file to another app"
+  },
+  "prose.drawnAway": {
+    "about": "Under the text of a PlantUML or Kroki diagram when the server has these turned off"
   }
 }

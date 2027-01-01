@@ -217,5 +217,107 @@
   },
   "deployment.waits": {
     "about": "How many people still have to agree"
+  },
+  "release.fromChangelog": {
+    "about": "Button: let the server put the release text together out of the commits' changelog lines"
+  },
+  "release.changelogText": {
+    "about": "Under both buttons"
+  },
+  "release.noChangelog": {
+    "about": "Notice: no commit has such a line"
+  },
+  "place.title": {
+    "about": "Part of an environment's page: who may deploy and who has to agree"
+  },
+  "place.approvals": {
+    "about": "How many people of whom have to agree: \"2 from Maintainers\""
+  },
+  "place.whoDeploys": {
+    "about": "Who may deploy to the environment"
+  },
+  "place.whoAgrees": {
+    "about": "Who has to approve a deployment"
+  },
+  "freeze.until": {
+    "about": "Deployments are frozen until this moment"
+  },
+  "freeze.from": {
+    "about": "Deployments will be frozen from this moment"
+  },
+  "freeze.text": {
+    "about": "Under the line that deployments are frozen"
+  },
+  "fault.over": {
+    "about": "State of an error: mended"
+  },
+  "fault.ignored": {
+    "about": "State of an error: nobody looks at it"
+  },
+  "fault.open": {
+    "about": "State of an error: it still happens"
+  },
+  "faults.title": {
+    "about": "Name of the page with errors of the running program"
+  },
+  "faults.empty": {
+    "about": "No errors"
+  },
+  "faults.emptyText": {
+    "about": "Under it"
+  },
+  "faults.search": {
+    "about": "In the search field of that page"
+  },
+  "faults.recent": {
+    "about": "Order: the last seen first"
+  },
+  "faults.often": {
+    "about": "Order: the most frequent first"
+  },
+  "faults.new": {
+    "about": "Order: the newest first"
+  },
+  "fault.times": {
+    "about": "How many times an error has happened"
+  },
+  "fault.people": {
+    "about": "How many people have met an error"
+  },
+  "fault.title": {
+    "about": "Name of the page of one error"
+  },
+  "fault.count": {
+    "about": "Under the number: how many times it has happened"
+  },
+  "fault.who": {
+    "about": "Under the number: how many people have met it"
+  },
+  "fault.day": {
+    "about": "Over the chart"
+  },
+  "fault.last": {
+    "about": "When it happened last"
+  },
+  "fault.first": {
+    "about": "When it happened first"
+  },
+  "fault.since": {
+    "about": "The first release that has it"
+  },
+  "fault.upTo": {
+    "about": "The last release that has it"
+  },
+  "fault.where": {
+    "about": "The place in the program"
+  },
+  "fault.issue": {
+    "about": "Row: the issue made of this error"
+  },
+  "fault.way": {
+    "about": "The calls that led to the error, the last one first"
+  },
+  "fault.makeIssue": {
+    "about": "Menu: make an issue of this error"
   }
 }

@@ -10,7 +10,7 @@ while getopts d:o: o; do case $o in d) device=$OPTARG;; o) out=$OPTARG;; *) exit
 shift $((OPTIND - 1))
 rm -rf "$out"; mkdir -p "$out"
 only=(); for t in "$@"; do only+=("-only-testing:Taps/$t"); done
-python3 tools/texts.py > /dev/null && xcodegen generate --quiet || exit 1
+python3 tools/texts.py > /dev/null && python3 tools/common.py > /dev/null && xcodegen generate --quiet || exit 1
 # widgets an earlier run has put on the home screen stand where this one wants to press
 id=$(xcrun simctl list devices -j | jq -r --arg name "$device" '[.devices[][] | select(.name == $name)][0].udid')
 screen="$HOME/Library/Developer/CoreSimulator/Devices/$id/data/Library/SpringBoard/IconState.plist"

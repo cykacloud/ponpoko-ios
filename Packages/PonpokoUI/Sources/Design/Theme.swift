@@ -12,7 +12,7 @@ public final class Look {
     public var exactDates: Bool { get { Paint.shared.exactDates } set { Paint.shared.exactDates = newValue } }
     public var glow = true
     public var compact = false
-    public var code = CodeTheme.xcode
+    public var code = CodeTheme.usual
     public var codeFace = CodeFace.jetbrains
     public var codeSize = 12.0
     public var codeWraps = false

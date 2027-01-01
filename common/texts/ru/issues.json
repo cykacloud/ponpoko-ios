@@ -108,5 +108,15 @@
   "design.deleteAsk": "Удалить этот дизайн?",
   "design.deleted": "Дизайн удалён",
   "issue.status": "Статус",
-  "issue.iteration": "Итерация"
+  "issue.iteration": "Итерация",
+  "desk.title": "Письма",
+  "desk.address": "Куда писать",
+  "desk.copied": "Адрес скопирован",
+  "desk.search": "Поиск по письмам",
+  "desk.empty": "Писем нет",
+  "desk.emptyText": "Когда кто-то напишет проекту на почту, письмо появится здесь как задача.",
+  "desk.unanswered": "Без ответа",
+  "desk.letter": "Письмо",
+  "desk.answer": "Ответ письмом",
+  "desk.goes": "Уйдёт письмом на {address}"
 }

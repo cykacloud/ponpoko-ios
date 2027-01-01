@@ -1,0 +1,20 @@
+{
+  "oldest": "17.0",
+  "features": {
+    "draftReviews": {"since": "15.10", "about": "a review written as drafts and sent at once"},
+    "live": {"since": "17.0", "about": "changes pushed over a websocket"},
+    "livePipelines": {"since": "17.10", "about": "pipelines pushed over the same websocket"},
+    "glql": {"since": "18.7", "about": "queries over issues and merge requests: glql blocks and saved ones"},
+    "readConflicts": {"since": "19.4", "about": "what is in conflict, file by file"},
+    "resolveConflicts": {"since": "19.6", "about": "conflicts settled through GraphQL"},
+    "snoozeTodos": {"since": "17.9", "about": "a to-do put off until later"},
+    "workItems": {"since": "17.0", "about": "issues and epics as one thing"},
+    "planner": {"since": "17.7", "about": "the Planner role"},
+    "hiddenVariables": {"since": "17.6", "about": "a CI variable whose value is never shown again"},
+    "duoTalks": {"since": "17.10", "about": "talks with GitLab Duo that are kept"},
+    "hookEvents": {"since": "17.4", "about": "what a webhook has sent"},
+    "bannerColours": {"since": "17.6", "about": "colours of messages to everybody"},
+    "designs": {"since": "19.3", "about": "pictures of designs by a token; before it only a browser that is signed in gets them"},
+    "pushes": {"since": "19.3", "about": "pushes to phones, where the administrator has switched them on"}
+  }
+}

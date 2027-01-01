@@ -1,0 +1,11 @@
+{
+  "watch.signIn": "Sign in on iPhone",
+  "watch.signInText": "Your account will appear here by itself.",
+  "watch.away": "iPhone isn’t nearby",
+  "watch.awayText": "It’s needed to sign in here. Open Ponpoko on it and try again.",
+  "watch.account": "Account",
+  "watch.files": {
+    "one": "{count} file",
+    "other": "{count} files"
+  }
+}

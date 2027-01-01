@@ -163,5 +163,29 @@
   },
   "diff.hunk": {
     "about": "Where a changed place of a file starts, said by VoiceOver"
+  },
+  "file.broken": {
+    "about": "A drawing or a notebook whose file is damaged. The menu still shows its text"
+  },
+  "file.emptySheet": {
+    "about": "A CSV file without a single line"
+  },
+  "file.sheetMore": {
+    "about": "Under a long table. {n} rows are shown of {all}"
+  },
+  "picture.beside": {
+    "about": "A way to compare two versions of a picture: next to each other"
+  },
+  "picture.curtain": {
+    "about": "A way to compare: one picture over the other, a line between them is moved with a finger"
+  },
+  "picture.through": {
+    "about": "A way to compare: one picture through the other, a slider says how much of each"
+  },
+  "picture.before": {
+    "about": "Under the old version of a picture, and at the left end of the slider"
+  },
+  "picture.after": {
+    "about": "Under the new version of a picture, and at the right end of the slider"
   }
 }

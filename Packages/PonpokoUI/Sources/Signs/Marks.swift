@@ -62,7 +62,6 @@ public struct IconDisc: View {
 
 /// What stands for somebody without a picture.
 public enum Initials {
-    private static let colors: [UInt32] = [0x6D2FDB, 0xBE185D, 0xC2410C, 0x2F7A1F, 0x0B7285, 0x1D5FD1, 0x9A5B00, 0x4F46A5]
     /// The same on every launch, which `hashValue` isn't.
     public static func color(of name: String) -> Color { Color(hex: colors[name.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0xFFFFFF } % colors.count]) }
     public static func of(_ name: String, one: Bool = false) -> String {

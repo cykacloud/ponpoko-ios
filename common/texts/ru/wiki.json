@@ -17,5 +17,13 @@
   "prose.diagram": "Схема",
   "prose.diagramCopy": "Скопировать текст схемы",
   "prose.diagramClosed": "Этот GitLab не рисует схемы для приложений, поэтому здесь её текст.",
-  "prose.diagramBroken": "Mermaid не понимает этот текст."
+  "prose.diagramBroken": "Mermaid не понимает этот текст.",
+  "prose.contents": "Содержание",
+  "prose.note": "Сноска {n}",
+  "prose.notes": "Сноски",
+  "prose.video": "Видео",
+  "prose.audio": "Аудио",
+  "prose.clipBroken": "iPhone не воспроизводит этот формат.",
+  "prose.clipShare": "Открыть в другом приложении",
+  "prose.drawnAway": "Этот GitLab не рисует такие схемы, поэтому здесь текст."
 }

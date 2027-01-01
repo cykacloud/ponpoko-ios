@@ -106,5 +106,15 @@
   "design.deleteAsk": "Delete this design?",
   "design.deleted": "Design deleted",
   "issue.status": "Status",
-  "issue.iteration": "Iteration"
+  "issue.iteration": "Iteration",
+  "desk.title": "Service Desk",
+  "desk.address": "Write to",
+  "desk.copied": "Address copied",
+  "desk.search": "Search letters",
+  "desk.empty": "No letters",
+  "desk.emptyText": "When someone writes to the project by email, the letter appears here as an issue.",
+  "desk.unanswered": "No answer yet",
+  "desk.letter": "By email",
+  "desk.answer": "Reply by email",
+  "desk.goes": "Will be emailed to {address}"
 }

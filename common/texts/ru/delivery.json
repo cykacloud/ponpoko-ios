@@ -81,5 +81,54 @@
     "few": "Нужно {count} одобрения",
     "many": "Нужно {count} одобрений",
     "other": "Нужно {count} одобрения"
-  }
+  },
+  "release.fromChangelog": "Собрать из журнала изменений",
+  "release.changelogText": "Журнал собирается из коммитов со строкой Changelog:. Текст можно поправить до публикации.",
+  "release.noChangelog": "Нет коммитов со строкой Changelog:",
+  "place.title": "Защита",
+  "place.approvals": {
+    "one": "{count} от: {who}",
+    "few": "{count} от: {who}",
+    "many": "{count} от: {who}",
+    "other": "{count} от: {who}"
+  },
+  "place.whoDeploys": "Кто выкладывает",
+  "place.whoAgrees": "Кто одобряет",
+  "freeze.until": "Выкладка закрыта до {time}",
+  "freeze.from": "Выкладка закроется {time}",
+  "freeze.text": "Задачи, которые учитывают заморозку, не запустятся.",
+  "fault.over": "Исправлена",
+  "fault.ignored": "Не следим",
+  "fault.open": "Не исправлена",
+  "faults.title": "Ошибки",
+  "faults.empty": "Ошибок нет",
+  "faults.emptyText": "Здесь появится всё, что сломается в работающем приложении.",
+  "faults.search": "Поиск по ошибкам",
+  "faults.recent": "Недавние",
+  "faults.often": "Частые",
+  "faults.new": "Новые",
+  "fault.times": {
+    "one": "{count} раз",
+    "few": "{count} раза",
+    "many": "{count} раз",
+    "other": "{count} раза"
+  },
+  "fault.people": {
+    "one": "{count} человек",
+    "few": "{count} человека",
+    "many": "{count} человек",
+    "other": "{count} человека"
+  },
+  "fault.title": "Ошибка",
+  "fault.count": "Раз",
+  "fault.who": "Людей",
+  "fault.day": "За сутки",
+  "fault.last": "В последний раз",
+  "fault.first": "Впервые",
+  "fault.since": "С релиза",
+  "fault.upTo": "Последний релиз",
+  "fault.where": "Где",
+  "fault.issue": "Задача",
+  "fault.way": "Стек вызовов",
+  "fault.makeIssue": "Завести задачу"
 }

@@ -66,5 +66,16 @@
   "rank.maintainers": "Maintainers and up",
   "rank.owners": "Owners",
   "rank.admins": "Administrators",
-  "common.choose": "Choose something in the list"
+  "common.choose": "Choose something in the list",
+  "common.play": "Play",
+  "common.pause": "Pause",
+  "files.show": "Show in Files",
+  "files.hint": "Read only, downloaded as you open it",
+  "files.hide": "Remove from Files",
+  "files.shown": "Now in the Files app",
+  "files.hidden": "Removed from Files",
+  "files.full": {
+    "one": "Files can hold {count} project",
+    "other": "Files can hold up to {count} projects"
+  }
 }

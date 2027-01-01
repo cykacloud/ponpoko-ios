@@ -20,19 +20,22 @@ public struct Accent: Sendable, Hashable, Identifiable {
     public static let indigo = Accent(id: "indigo", color: .indigo)
     public static let all: [Accent] = [
         indigo, Accent(id: "blue", color: .blue), Accent(id: "purple", color: .purple), Accent(id: "pink", color: .pink), Accent(id: "red", color: .red),
-        Accent(id: "orange", color: .orange), Accent(id: "green", color: .green), Accent(id: "teal", color: .teal), Accent(id: "graphite", color: Color(uiColor: .systemGray)),
+        Accent(id: "orange", color: .orange), Accent(id: "green", color: .green), Accent(id: "teal", color: .teal), Accent(id: "graphite", color: .gray),
     ]
     public static func named(_ id: String) -> Accent { all.first { $0.id == id } ?? indigo }
 }
 
 /// The system's colours by what they mean here.
 public enum Theme {
+    #if !os(watchOS)
     public nonisolated static func dynamic(_ light: UInt32, _ dark: UInt32, alpha: CGFloat = 1, darkAlpha: CGFloat? = nil) -> UIColor {
         UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: dark, alpha: darkAlpha ?? alpha) : UIColor(hex: light, alpha: alpha) }
     }
 
+    #endif
     public static var accent: Color { Paint.shared.accent.color }
 
+    #if !os(watchOS)
     /// Behind grouped lists and cards.
     public static let bg = Color(uiColor: .systemGroupedBackground)
     /// A card, a row of a grouped list.
@@ -43,6 +46,7 @@ public enum Theme {
     public static let text = Color(uiColor: .label)
     public static let text2 = Color(uiColor: .secondaryLabel)
     public static let text3 = Color(uiColor: .tertiaryLabel)
+    #endif
 
     public static let ok = Color.green
     public static let warn = Color.orange
@@ -60,10 +64,16 @@ public extension UIColor {
 public extension Color {
     // Lists are drawn away from the main thread as they slide, and ask there for a colour: these two may not belong to it.
 
+    #if os(watchOS)
+    // it is always dark there, and has one shade of each
+    nonisolated var ink: Color { self }
+    nonisolated var deep: Color { self }
+    #else
     /// For small letters: on light ground the darker shade the system keeps for people who need contrast.
     nonisolated var ink: Color { let base = UIColor(self); return Color(uiColor: UIColor { base.resolvedColor(with: $0.userInterfaceStyle == .dark ? $0 : $0.modifyingTraits { $0.accessibilityContrast = .high }) }) }
     /// Under white letters: the same shade, by day and by night.
     nonisolated var deep: Color { let base = UIColor(self); return Color(uiColor: UIColor { base.resolvedColor(with: $0.modifyingTraits { $0.accessibilityContrast = .high; $0.userInterfaceStyle = .light }) }) }
+    #endif
 
     nonisolated init(hex: UInt32) { self.init(uiColor: UIColor(hex: hex)) }
 
