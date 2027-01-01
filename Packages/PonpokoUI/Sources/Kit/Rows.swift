@@ -100,7 +100,7 @@ public struct Mark: View {
     var color: Color
     public init(_ text: String, _ icon: Icon, _ color: Color) { self.text = text; self.icon = icon; self.color = color }
     public var body: some View {
-        HStack(spacing: 4) { Image(icon: icon).imageScale(.small).foregroundStyle(color); Text(text).foregroundStyle(.secondary).lineLimit(1) }
+        HStack(alignment: .firstTextBaseline, spacing: 4) { Image(icon: icon).imageScale(.small).foregroundStyle(color); Text(text).foregroundStyle(.secondary).brief() }
             .font(.footnote).accessibilityElement(children: .combine)
     }
 }

@@ -112,15 +112,22 @@ public struct Pill: View {
     }
 }
 
+/// One line, and with the largest letters as many as the words need: what is cut there can't be read at all.
+private struct Brief: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var type
+    func body(content: Content) -> some View { content.lineLimit(type.isAccessibilitySize ? 3 : 1) }
+}
+public extension View { func brief() -> some View { modifier(Brief()) } }
+
 /// Icon and words side by side, quiet: a row's second line.
 public struct Meta: View {
     var icon: Icon?
     var text: String
     public init(_ text: String, _ icon: Icon? = nil) { self.text = text; self.icon = icon }
     public var body: some View {
-        HStack(spacing: 4) {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
             if let icon { Image(icon: icon).imageScale(.small).accessibilityHidden(true) }
-            Text(text).lineLimit(1)
+            Text(text).brief()
         }
         .font(.footnote)
         .foregroundStyle(.secondary)

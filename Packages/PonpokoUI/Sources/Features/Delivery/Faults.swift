@@ -56,6 +56,7 @@ public struct FaultsScreen: View {
 /// One of them: how it goes, and the way the program has come to it.
 public struct FaultScreen: View {
     @Environment(Session.self) private var session
+    @Environment(\.dynamicTypeSize) private var type
     @Environment(Router.self) private var router
     var project: ProjectID
     var id: Int
@@ -117,7 +118,7 @@ public struct FaultScreen: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(T.faultDay).font(.footnote).foregroundStyle(.secondary)
             Chart(beats, id: \.at) { BarMark(x: .value("", $0.at, unit: .hour), y: .value("", $0.count)).foregroundStyle(Theme.bad.gradient).cornerRadius(2) }
-                .chartXAxis { AxisMarks(values: .stride(by: .hour, count: 6)) { AxisGridLine(); AxisValueLabel(format: .dateTime.hour().minute().locale(T.locale)) } }
+                .chartXAxis { AxisMarks(values: .stride(by: .hour, count: type.isAccessibilitySize ? 12 : 6)) { AxisGridLine(); AxisValueLabel(format: .dateTime.hour().minute().locale(T.locale)) } }
                 .chartYAxis { AxisMarks(values: .automatic(desiredCount: 3)) }
                 .frame(height: 110)
         }
