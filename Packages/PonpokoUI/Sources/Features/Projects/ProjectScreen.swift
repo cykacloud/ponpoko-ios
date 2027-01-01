@@ -2,6 +2,7 @@ import Design
 import GitLabAPI
 import Kit
 import Markup
+import Rounds
 import SwiftUI
 import Texts
 
@@ -16,6 +17,9 @@ public struct ProjectScreen: View {
     @State private var starred: Bool?
     @State private var isGroup = false
     @State private var forking = false
+    /// What is asked for after the page: it isn't worth waiting for.
+    @State private var extras = Loaded<Extras>()
+    nonisolated struct Extras: Codable, Sendable { var letters: Int; var tracks: Bool }
 
     public init(_ id: ProjectID) { self.id = id }
 
@@ -40,7 +44,9 @@ public struct ProjectScreen: View {
                 }
                 Section {
                     if p.mergeRequestsEnabled != false { DoorRow(T.reviewsTitle, .gitPullRequest, .purple, to: .mergeRequests(pid)) }
+                    if p.mergeTrainsEnabled == true { DoorRow(T.trainTitle, .train, .indigo, to: .train(pid, branch: nil)) }
                     if p.issuesEnabled != false { DoorRow(T.issuesTitle, .circleDot, .green, value: p.openIssuesCount.flatMap { $0 > 0 ? String($0) : nil }, to: .issues(pid)) }
+                    if p.serviceDeskEnabled == true, let n = extras.value?.letters, n > 0 { DoorRow(T.deskTitle, .desk, .teal, value: String(n), to: .desk(pid)) }
                     if p.issuesEnabled != false {
                         DoorRow(T.boardsTitle, .board, .cyan, to: .board(.project(pid), nil))
                         DoorRow(T.milestonesTitle, .flag, .red, to: .milestones(.project(pid)))
@@ -66,6 +72,7 @@ public struct ProjectScreen: View {
                         DoorRow(T.weaknessesTitle, .shieldAlert, .red, value: weak.all > 0 ? String(weak.all) : nil, to: .vulnerabilities(.project(pid)))
                         DoorRow(T.dependenciesTitle, .blocks, .brown, to: .dependencies(.project(pid)))
                     }
+                    if extras.value?.tracks == true { DoorRow(T.faultsTitle, .bugReport, .red, to: .faults(pid)) }
                     if p.emptyRepo != true { DoorRow(T.analyticsTitle, .chart, .indigo, to: .analytics(.project(pid))) }
                 }
                 Section {
@@ -125,11 +132,24 @@ public struct ProjectScreen: View {
             if let url = URL(string: p.webUrl) { WebActions(url) }
             Divider()
             if session.canWrite, p.emptyRepo != true, p.uses(\.repositoryAccessLevel) { Button { forking = true } label: { Label(T.projectFork, .gitFork) } }
-            if p.emptyRepo != true, let ref = p.defaultBranch { TakeItems(p.pathWithNamespace, ref: ref); Divider() }
+            if p.emptyRepo != true, let ref = p.defaultBranch { TakeItems(p.pathWithNamespace, ref: ref); inFiles(p); Divider() }
             if let ssh = p.sshUrlToRepo { Button { UIPasteboard.general.string = ssh; Haptics.tap() } label: { Label(T.projectCopySSH, .terminal2) } }
             if let http = p.httpUrlToRepo { Button { UIPasteboard.general.string = http; Haptics.tap() } label: { Label(T.projectCopyHTTP, .copy) } }
         } label: { Image(icon: .dots) }
             .accessibilityLabel(T.commonMore)
+    }
+
+    /// The system's Files: the repository as a folder there.
+    @ViewBuilder private func inFiles(_ p: Project) -> some View {
+        if work.drawers.serves(session.account) {
+            if work.drawers.holds(p.id, of: session.id) {
+                Button { work.drawers.take(p.id, of: session.id); work.notice = Notice(T.filesHidden, .check, .good) } label: { Label(T.filesHide, .folder) }
+            } else {
+                Button {
+                    do { try work.drawers.put(p, of: session.id); work.notice = Notice(T.filesShown, .folder, .good) } catch { work.notice = Notice(T.filesFull(count: Drawer.most), .alertTriangle, .bad) }
+                } label: { Label(T.filesShow, .folder); Text(T.filesHint) }
+            }
+        }
     }
 
     private func star(_ p: Project) async {
@@ -149,6 +169,13 @@ public struct ProjectScreen: View {
             var readme: String?
             if let path = p.readmePath, let branch = p.defaultBranch, let file = try? await gitlab.get(Calls.file(id, path, ref: branch)), let data = file.data { readme = String(decoding: data, as: UTF8.self) }
             return Whole(project: p, pipeline: await runs, readme: readme, level: await level ?? p.permissions?.level, weak: await weak ?? nil, iterates: await iterates)
+        }
+        if let p = whole.value?.project, whole.value?.level ?? 0 >= 20 {
+            await extras.load("extras \(id.raw)", session) { [session] gitlab in
+                async let tracks = session.tracks(id)
+                let letters = p.serviceDeskEnabled == true ? try? await gitlab.page(Calls.letters(in: id, state: "opened", search: ""), 1, size: 1) : nil
+                return await Extras(letters: letters?.total ?? letters?.items.count ?? 0, tracks: tracks)
+            }
         }
         // an address with several words may be a group's
         if whole.value == nil, whole.failure == .notFound, id.raw.contains("/"), (try? await session.gitlab.get(Endpoint<GitLabAPI.Namespace>(.get, ["namespaces", id.raw])).kind) == "group" { isGroup = true }

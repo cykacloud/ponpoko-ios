@@ -195,6 +195,9 @@ struct ReleaseEditor: View {
     @State private var milestones: [String]
     @State private var picking: Field?
     @State private var gathering = false
+    @State private var logging = false
+    /// The text opens as it will be read: it has just been put together.
+    @State private var shows = false
 
     init(project: ProjectID, release: Release?, done: @escaping (Release) -> Void) {
         self.project = project
@@ -225,8 +228,9 @@ struct ReleaseEditor: View {
             }
             Section {
                 Button { picking = .text } label: { Label(T.issueWriteLarge, .edit) }
-                Button { Task { await gather() } } label: { HStack { Label(T.releaseFromCommits, .gitCommit); Spacer(); if gathering { ProgressView() } } }.disabled(gathering)
-            }
+                Button { Task { await gather() } } label: { HStack { Label(T.releaseFromCommits, .gitCommit); Spacer(); if gathering { ProgressView() } } }.disabled(gathering || logging)
+                Button { Task { await log() } } label: { HStack { Label(T.releaseFromChangelog, .journal); Spacer(); if logging { ProgressView() } } }.disabled(gathering || logging || word.isEmpty)
+            } footer: { Text(T.releaseChangelogText) }
             Section {
                 Button { picking = .milestone } label: { TileLabel(T.mrMilestone, .flag, .red, value: milestones.isEmpty ? T.commonNone : milestones.joined(separator: ", ")).contentShape(.rect) }.foregroundStyle(.primary)
             }
@@ -239,7 +243,8 @@ struct ReleaseEditor: View {
                     NamedRow(t.name, t.commit?.title ?? "") { IconView(.tag, size: 24) }
                 }
             case .from: BranchPicker(T.branchSource, project: project, chosen: from) { from = $0 }
-            case .text: Composer(T.releaseNotes, start: text, place: Whereabouts(project: project.raw)) { text = $0; return true }
+            case .text: Composer(T.releaseNotes, start: text, place: Whereabouts(project: project.raw), previews: shows) { text = $0; return true }
+                .onDisappear { shows = false }
             case .milestone: MilestonePicker(in: .project(project), chosen: milestones.first) { milestones = $0.map { [$0.title] } ?? []; return true }
             }
         }
@@ -258,6 +263,20 @@ struct ReleaseEditor: View {
             let lines = commits.map { $0.title ?? "" }.filter { !$0.isEmpty && !$0.hasPrefix("Merge ") }.map { "- " + $0 }
             guard !lines.isEmpty else { work.notice = Notice(T.releaseNoCommits, .gitCommit, .plain); return }
             text += (text.isEmpty ? "" : "\n\n") + lines.joined(separator: "\n")
+        }
+    }
+
+    /// What the commits say of themselves for the changelog, in the words and the order the project has set. It is shown before anybody else sees it.
+    private func log() async {
+        logging = true
+        defer { logging = false }
+        await work.act {
+            let number = word.hasPrefix("v") ? String(word.dropFirst()) : word
+            let words = try await session.gitlab.get(Calls.changelog(project, version: number, to: known || release != nil ? word : from)).words
+            guard !words.isEmpty else { work.notice = Notice(T.releaseNoChangelog, .journal, .plain); return }
+            text += (text.isEmpty ? "" : "\n\n") + words
+            shows = true
+            picking = .text
         }
     }
 

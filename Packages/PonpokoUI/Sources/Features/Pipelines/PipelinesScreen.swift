@@ -79,11 +79,13 @@ struct RunSheet: View {
     var done: () async -> Void
     @State private var ref = ""
     @State private var variables: [Variable] = []
+    @State private var freezes: [Freeze] = []
     @State private var busy = false
 
     var body: some View {
         NavigationStack {
             Grouped {
+                FrostNote(freezes, project, leads: false)
                 Part(T.pipelineBranch) { TextField("main", text: $ref).font(Mono.body).textInputAutocapitalization(.never).autocorrectionDisabled() }
                 VariablesPart(variables: $variables)
             }
@@ -94,6 +96,7 @@ struct RunSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
+        .watches(freezes: $freezes, of: project)
         .task { if ref.isEmpty, let branch = try? await session.gitlab.get(Calls.project(project)).defaultBranch { ref = branch } }
     }
 

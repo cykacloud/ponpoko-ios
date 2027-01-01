@@ -20,6 +20,7 @@ public struct PipelineScreen: View {
     /// The jobs that have left files.
     @State private var files: [Job] = []
     @State private var ended = -1
+    @State private var freezes: [Freeze] = []
 
     public init(_ project: ProjectID, _ id: Int) { self.project = project; self.id = id }
 
@@ -32,6 +33,8 @@ public struct PipelineScreen: View {
                     if flow.going { follow(flow) }
                 }
                 .pageHead()
+                // a job waits for a hand, and the hand should know that it isn't the time
+                if flow.stages.contains(where: { $0.jobs.contains(where: \.playable) }) { FrostNote(freezes, project) }
                 ForEach(flow.stages) { stage in StagePart(stage: stage, project: ProjectID(path: path ?? project.raw)) { job, action in await act(job, action) } }
                 if let tests { Section { DoorRow(T.testsTitle, .checklist, tests.bad > 0 ? .red : .green, value: tests.bad > 0 ? T.testsFailedCount(count: tests.bad) : T.testsPassedCount(count: tests.total.success ?? tests.total.count), to: .tests(ProjectID(path: path ?? project.raw), id)) } }
                 FilesPart(project: ProjectID(path: path ?? project.raw), jobs: files)
@@ -62,6 +65,7 @@ public struct PipelineScreen: View {
             }
         }
         .ownBar()
+        .watches(freezes: $freezes, of: project)
         .screen("#\(id)")
         .visited(.pipeline(path.map(ProjectID.init(path:)) ?? project, id), path == nil ? nil : flow.value.map { T.mrPipeline + " #\(id)" + ($0.pipeline.ref.map { " · " + Ref.short($0) } ?? "") })
         .navigationSubtitle(path?.split(separator: "/").last.map(String.init) ?? "")

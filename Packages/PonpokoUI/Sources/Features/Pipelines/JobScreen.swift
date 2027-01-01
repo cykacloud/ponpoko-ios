@@ -171,7 +171,7 @@ public struct JobScreen: View {
             if log.asked, let job = job.value, UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)["sheet"] as? String == "explain" { errand = .explain(job, log: log.excerpt) }
         }
         .sheet(isPresented: $files) { if let job = job.value { FilesSheet(project: project, job: job) { await load() } } }
-        .sheet(isPresented: $playing) { PlaySheet { variables in await act(.play, variables) } }
+        .sheet(isPresented: $playing) { PlaySheet(project: project) { variables in await act(.play, variables) } }
         .keeping([.job(id)], every: going ? 4 : nil) { await load() }
     }
 
@@ -339,12 +339,14 @@ private struct LogLine: View {
 
 private struct PlaySheet: View {
     @Environment(\.dismiss) private var dismiss
+    var project: ProjectID
     var run: ([(String, String)]) async -> Void
     @State private var variables: [Variable] = []
+    @State private var freezes: [Freeze] = []
     @State private var busy = false
     var body: some View {
         NavigationStack {
-            Grouped { VariablesPart(variables: $variables) }
+            Grouped { FrostNote(freezes, project, leads: false); VariablesPart(variables: $variables) }
                 .screen(T.jobPlay)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { CloseButton() }
@@ -352,5 +354,6 @@ private struct PlaySheet: View {
                 }
         }
         .presentationDetents([.medium, .large])
+        .watches(freezes: $freezes, of: project)
     }
 }

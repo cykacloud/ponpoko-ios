@@ -14,6 +14,7 @@ public struct EnvironmentsScreen: View {
     @State private var search = ""
     @State private var asked = ""
     @State private var writing = false
+    @State private var freezes: [Freeze] = []
 
     public init(_ project: ProjectID) { self.project = project }
     private nonisolated struct Key: Hashable { var stopped: Bool; var asked: String; var changes: Int }
@@ -23,6 +24,7 @@ public struct EnvironmentsScreen: View {
         let folders = Dictionary(grouping: pages.items) { $0.folder ?? "" }
         Feed {
             OldNote(from: pages.from, failure: pages.failure)
+            FrostNote(freezes, project, apart: false)
             ForEach(folders[""] ?? []) { EnvironmentRow(environment: $0, project: project) }
             ForEach(folders.keys.filter { !$0.isEmpty }.sorted(), id: \.self) { name in
                 Section(name) { ForEach(folders[name] ?? []) { EnvironmentRow(environment: $0, project: project) } }
@@ -30,6 +32,7 @@ public struct EnvironmentsScreen: View {
             ListEnd(pages, retry: load) { if asked.isEmpty, !stopped { Blank(.server, T.environmentsEmpty, T.environmentsEmptyText) } else { Blank(.server, T.searchNothing) } }
         }
         .refreshable { await load() }
+        .watches(freezes: $freezes, of: project)
         .looks(for: $search, prompt: T.environmentsSearch, $asked)
         .topBar { Segments($stopped, [(false, T.environmentActive), (true, T.environmentStopped)]) }
         .screen(T.environmentsTitle)
@@ -81,7 +84,7 @@ struct EnvironmentRow: View {
 
 /// An environment: its address, and everything that was ever put there. Any of it can be put there again.
 public struct EnvironmentScreen: View {
-    nonisolated struct Whole: Codable, Sendable { var environment: DeployEnvironment; var deployments: [Deployment] }
+    nonisolated struct Whole: Codable, Sendable { var environment: DeployEnvironment; var deployments: [Deployment]; var guarded: ProtectedEnvironment? }
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @Environment(Session.self) private var session
@@ -91,6 +94,7 @@ public struct EnvironmentScreen: View {
     @State private var whole = Loaded<Whole>()
     @State private var editing = false
     @State private var asks: Asks?
+    @State private var freezes: [Freeze] = []
     private enum Asks: Hashable { case stop, force, delete, again(Deployment) }
 
     public init(_ project: ProjectID, _ id: Int) { self.project = project; self.id = id }
@@ -107,7 +111,14 @@ public struct EnvironmentScreen: View {
                     header(e)
                 }
                 .pageHead()
+                FrostNote(freezes, project)
                 if let about = e.description, !about.allSatisfy(\.isWhitespace) { Section { ProseView(about, in: Whereabouts(project: project.raw)).padding(.vertical, 4) } }
+                if let g = whole.guarded {
+                    Part(T.placeTitle) {
+                        LabeledContent(T.placeWhoDeploys) { Text(g.who).multilineTextAlignment(.trailing) }
+                        if let judges = g.judges { LabeledContent(T.placeWhoAgrees) { Text(judges).multilineTextAlignment(.trailing) } }
+                    }
+                }
                 Part(T.deploymentsTitle, footer: session.canWrite && whole.deployments.count > 1 ? T.deploymentsHint : nil) {
                     ForEach(whole.deployments) { row($0) }
                     if whole.deployments.isEmpty { Text(T.environmentNever).foregroundStyle(.secondary) }
@@ -134,7 +145,7 @@ public struct EnvironmentScreen: View {
         case .stop: (T.environmentStopAsk, T.environmentStopText)
         case .force: (T.environmentStopAsk, T.environmentForceText)
         case .delete: (T.environmentDeleteAsk, T.commonNoReturn)
-        case let .again(d): (d.id == current?.id ? T.deploymentAgainAsk : T.deploymentBackAsk(commit: d.deployable?.commit?.title ?? String((d.sha ?? "").prefix(8))), T.deploymentBackText)
+        case let .again(d): (d.id == current?.id ? T.deploymentAgainAsk : T.deploymentBackAsk(commit: d.deployable?.commit?.title ?? String((d.sha ?? "").prefix(8))), [freezes.end().map { T.freezeUntil(time: Ago.exact($0)) + "." }, T.deploymentBackText].compactMap(\.self).joined(separator: " "))
         case nil: ("", "")
         }
     }
@@ -202,8 +213,11 @@ public struct EnvironmentScreen: View {
         let (project, id) = (project, id)
         await whole.load("environment \(project.raw) \(id)", session) { gitlab in
             let e = try await gitlab.get(Calls.environment(project, id))
-            return try await Whole(environment: e, deployments: gitlab.page(Calls.deployments(project, environment: e.name), 1, size: 40).items)
+            // 404 says it isn't protected, or that there is nothing of the kind here
+            async let guarded = try? gitlab.get(Calls.protectedEnvironment(project, e.name))
+            return try await Whole(environment: e, deployments: gitlab.page(Calls.deployments(project, environment: e.name), 1, size: 40).items, guarded: guarded)
         }
+        freezes = await session.freezes(in: project)
     }
 
     private func again(_ d: Deployment) async {

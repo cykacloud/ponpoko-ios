@@ -67,7 +67,7 @@ final class Review {
     func load() async {
         async let rest: Void = talk.load()
         let (project, iid) = (project, iid)
-        await whole.load(Asked.review(project, iid), session) { try await $0.whole(project, iid) }
+        await whole.load(Asked.review(project, iid), session) { [session] in try await $0.whole(project, iid, trains: session.rides(in: project)) }
         await rest
         await loadDrafts()
     }
@@ -235,6 +235,13 @@ final class Review {
         return await change(later ? T.mrWillMerge : T.mrMergedDone) { _ = try await $0.run(Calls.merge(project, iid, sha: sha, squash: squash, removeBranch: removeBranch, whenPipelineSucceeds: later)) }
     }
 
+    /// Into the queue instead of into the branch.
+    func board(squash: Bool, later: Bool) async -> Bool {
+        guard let sha = mr?.sha else { return false }
+        let (project, iid) = (project, iid)
+        return await change(later ? T.trainLater : T.trainBoarded) { _ = try await $0.run(Calls.board(project, iid, sha: sha, squash: squash, later: later)) }
+    }
+    func leaveTrain() async { let (project, iid) = (project, iid); await change(T.trainLeft) { _ = try await $0.run(Calls.cancelAutoMerge(project, iid)) } }
     func cancelAutoMerge() async { let (project, iid) = (project, iid); await change(nil) { _ = try await $0.run(Calls.cancelAutoMerge(project, iid)) } }
     func rebase() async { let (project, iid) = (project, iid); if await change(T.mrRebasing, { _ = try await $0.run(Calls.rebase(project, iid)) }) { await settle() } }
 

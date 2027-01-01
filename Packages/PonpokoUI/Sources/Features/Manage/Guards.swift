@@ -5,8 +5,6 @@ import SwiftUI
 import Texts
 
 extension [ProtectedBranch.Step] {
-    /// "Maintainers", "Maintainers, 2 more"
-    var words: String { isEmpty ? T.rankNobody : map { $0.isNamed ? $0.accessLevelDescription ?? "" : $0.accessLevel.map(Rank.many) ?? $0.accessLevelDescription ?? "" }.joined(separator: ", ") }
     var level: Int { first { !$0.isNamed }?.accessLevel ?? 0 }
 }
 

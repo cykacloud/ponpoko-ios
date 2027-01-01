@@ -60,6 +60,9 @@ public extension Place {
         case .snippet, .snippets: .snippet
         case .board: .board
         case .milestone, .milestones: .flag
+        case .train: .train
+        case .desk: .desk
+        case .fault, .faults: .bugReport
         case .iteration, .iterations: .iteration
         case .file, .blame, .tree: .fileCode
         case .commit, .commits, .compare: .gitCommit

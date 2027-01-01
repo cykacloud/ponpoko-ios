@@ -219,7 +219,7 @@ private struct WeekRow: View {
     }
 }
 
-private struct ZonePicker: View {
+struct ZonePicker: View {
     @Environment(\.dismiss) private var dismiss
     var chosen: String
     var choose: (String) -> Void

@@ -50,7 +50,9 @@ public final class Post {
 
     init(_ shelf: Shelf<[Letter]>?, _ gitlab: GitLab) { self.shelf = shelf; self.gitlab = gitlab; letters = shelf?.read() ?? [] }
 
-    public func waiting(on subject: Calls.Subject, thread: String?) -> [Letter] { letters.filter { if case let .comment(on, t, _) = $0.what { on == subject && t == thread } else { false } } }
+    public func waiting(on subject: Calls.Subject, thread: String?) -> [Letter] {
+        letters.filter { switch $0.what { case let .comment(on, t, _): on == subject && t == thread; case let .aside(on, _): on == subject && thread == nil; default: false } }
+    }
 
     /// The end of a review: its comments going out, and its approval.
     public func ends(of subject: Calls.Subject) -> [Letter] {

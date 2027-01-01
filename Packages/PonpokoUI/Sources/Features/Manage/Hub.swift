@@ -24,13 +24,16 @@ extension ManagePart {
         case .flags: T.flagsTitle
         case .terraform: T.statesTitle
         case .pages: T.sitesTitle
+        case .freezes: T.freezesTitle
+        case .environments: T.placesTitle
+        case .mirrors: T.mirrorsTitle
         }
     }
     var icon: Icon {
-        switch self { case .general: .settings; case .features: .layoutGrid; case .merging: .gitMerge; case .ci: .rocket; case .variables: .codeBlock; case .schedules: .calendarDue; case .triggers: .bolt; case .runners: .runner; case .branches: .shieldCheck; case .tags: .tag; case .hooks: .hook; case .deployKeys: .key; case .deployTokens: .ticket; case .accessTokens: .keyCard; case .flags: .toggle; case .terraform: .blocks; case .pages: .browser }
+        switch self { case .general: .settings; case .features: .layoutGrid; case .merging: .gitMerge; case .ci: .rocket; case .variables: .codeBlock; case .schedules: .calendarDue; case .triggers: .bolt; case .runners: .runner; case .branches: .shieldCheck; case .tags: .tag; case .hooks: .hook; case .deployKeys: .key; case .deployTokens: .ticket; case .accessTokens: .keyCard; case .flags: .toggle; case .terraform: .blocks; case .pages: .browser; case .freezes: .snow; case .environments: .server; case .mirrors: .mirror }
     }
     var color: Color {
-        switch self { case .general: .gray; case .features: .blue; case .merging: .purple; case .ci: .teal; case .variables: .indigo; case .schedules: .orange; case .triggers: .yellow; case .runners: .green; case .branches: .pink; case .tags: .brown; case .hooks: .cyan; case .deployKeys: .gray; case .deployTokens: .mint; case .accessTokens: .orange; case .flags: .green; case .terraform: .purple; case .pages: .blue }
+        switch self { case .general: .gray; case .features: .blue; case .merging: .purple; case .ci: .teal; case .variables: .indigo; case .schedules: .orange; case .triggers: .yellow; case .runners: .green; case .branches: .pink; case .tags: .brown; case .hooks: .cyan; case .deployKeys: .gray; case .deployTokens: .mint; case .accessTokens: .orange; case .flags: .green; case .terraform: .purple; case .pages: .blue; case .freezes: .cyan; case .environments: .green; case .mirrors: .mint }
     }
     /// The rights it takes, in a project and in a group.
     func least(_ space: Space) -> Int { if space.isGroup { return self == .runners ? 40 : 50 }; return [.schedules, .flags, .terraform].contains(self) ? 30 : 40 }
@@ -63,6 +66,9 @@ public struct ManageScreen: View {
         case (.flags, let id?): FlagsScreen(project: id)
         case (.terraform, let id?): StatesScreen(project: id)
         case (.pages, let id?): SiteScreen(project: id)
+        case (.freezes, let id?): FreezesScreen(project: id)
+        case (.environments, let id?): GuardedEnvironmentsScreen(project: id)
+        case (.mirrors, let id?): MirrorsScreen(project: id)
         default: Hub(space: space)
         }
     }
@@ -79,12 +85,12 @@ private struct Hub: View {
             Grouped {
                 OldNote(from: self.whole.from, failure: self.whole.failure)
                 part(whole, [.general, .features, .merging])
-                part(whole, [.ci, .variables, .schedules, .triggers, .runners], T.manageRuns)
+                part(whole, [.ci, .variables, .schedules, .triggers, .runners, .freezes], T.manageRuns)
                 Part(T.manageAccess) {
                     DoorRow(T.membersTitle, .users, .blue, to: .members(space))
-                    rows(whole, [.branches, .tags, .deployKeys, .deployTokens, .accessTokens])
+                    rows(whole, [.branches, .tags, .environments, .deployKeys, .deployTokens, .accessTokens])
                 }
-                part(whole, [.hooks, .flags, .terraform, .pages], T.manageTools)
+                part(whole, [.hooks, .mirrors, .flags, .terraform, .pages], T.manageTools)
             }
             .refreshable { await load() }
         }
@@ -108,10 +114,12 @@ private struct Hub: View {
                 let level = (try? await gitlab.level(in: space, path: p.pathWithNamespace)) ?? p.permissions?.level ?? 0
                 var hidden: [ManagePart] = []
                 if p.mergeRequestsEnabled == false { hidden.append(.merging) }
-                if p.jobsEnabled == false { hidden += [.ci, .variables, .schedules, .triggers, .runners] }
+                if p.jobsEnabled == false { hidden += [.ci, .variables, .schedules, .triggers, .runners, .freezes, .environments] }
                 if !p.uses(\.featureFlagsAccessLevel) { hidden.append(.flags) }
                 if !p.uses(\.infrastructureAccessLevel) { hidden.append(.terraform) }
                 if !p.uses(\.pagesAccessLevel) { hidden.append(.pages) }
+                // a paid tier's: the server is asked whether it has them
+                if level >= 40, !hidden.contains(.environments), (try? await gitlab.page(Calls.protectedEnvironments(id), 1, size: 1)) == nil { hidden.append(.environments) }
                 return Whole(name: p.name, path: p.pathWithNamespace, level: level, hidden: hidden)
             }
             let g = try await gitlab.get(Calls.settings(space))

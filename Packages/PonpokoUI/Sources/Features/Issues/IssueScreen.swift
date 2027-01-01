@@ -78,12 +78,13 @@ public struct IssueScreen: View {
             Flow(spacing: 8) {
                 issue.state == "opened" ? StatePill(T.stateOpen, .circleDot, Theme.ok) : StatePill(T.stateClosed, .circleCheckFilled, Theme.merged)
                 if issue.issueType == "incident" { StatePill(T.typeIncident, .alertTriangle, Theme.bad) }
+                if issue.serviceDeskReplyTo != nil { StatePill(T.deskLetter, .mail, .teal) }
                 if issue.confidential == true { StatePill(T.issueConfidential, .eyeOff, Theme.warn) }
             }
             Text(issue.title).font(.title.weight(.bold)).textSelection(.enabled).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
             HStack(spacing: 8) {
-                Avatar(issue.author, size: 28)
-                Text("\(Text(issue.author?.name ?? "").foregroundStyle(.primary).fontWeight(.medium)) · \(Ago.words(issue.createdAt))").font(.subheadline).foregroundStyle(.secondary)
+                if let letter = issue.serviceDeskReplyTo { Avatar(letter, nil, size: 28) } else { Avatar(issue.author, size: 28) }
+                Text("\(Text(issue.serviceDeskReplyTo ?? issue.author?.name ?? "").foregroundStyle(.primary).fontWeight(.medium)) · \(Ago.words(issue.createdAt))").font(.subheadline).foregroundStyle(.secondary)
             }
             .accessibilityElement(children: .combine)
             if let labels = issue.labels, !labels.isEmpty { Flow { ForEach(labels, id: \.name) { LabelChip($0) } } }
@@ -182,7 +183,7 @@ public struct IssueScreen: View {
     @ViewBuilder private func sheets(_ sheet: Sheet) -> some View {
         let value = issue.value
         switch sheet {
-        case .comment: Composer(T.talkComment, key: "comment \(project.raw)#\(iid)", place: place, talk: talk) { await talk?.say($0) ?? false }
+        case .comment: Composer(T.talkComment, key: "comment \(project.raw)#\(iid)", place: place, talk: talk, inside: { await talk?.say($0, inside: true) ?? false }) { await talk?.say($0) ?? false }
         case .title: LineEditor(title: T.mrEditTitle, text: value?.title ?? "") { await set(["title": .string($0)]) }
         case .text: Composer(T.mrEditDescription, start: value?.description ?? "", place: place) { await set(["description": .string($0)]) }
         case .assignees: PeoplePicker(T.mrAssignees, project: project, chosen: value?.assignees ?? []) { await set(["assignee_ids": .list($0.map { .int($0.id) })]) }
@@ -216,6 +217,7 @@ public struct IssueScreen: View {
             guard let one = try await gitlab.get(Calls.issue(project, iid)).first else { throw Failure.notFound }
             return one
         }
+        talk.letter = issue.value?.serviceDeskReplyTo
         await loadStory()
         _ = await (words, rest, designs)
     }

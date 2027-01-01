@@ -23,7 +23,12 @@ public nonisolated enum Asked {
 /// What stands around an issue; any of it may be missing on a server.
 public nonisolated struct Around: Codable, Sendable { public var family: Family?; public var links: [LinkedIssue]; public var reviews: [MergeRequest]; public var standing: GitLabAPI.Standing? }
 /// A merge request with everything its first page shows.
-public nonisolated struct Reviewed: Codable, Sendable { public var mr: MergeRequest; public var approvals: Approvals?; public var pipelines: [Pipeline] }
+public nonisolated struct Reviewed: Codable, Sendable { public var mr: MergeRequest; public var approvals: Approvals?; public var pipelines: [Pipeline]
+    /// Everybody on the way into the same branch, when it takes them one after another.
+    public var train: [TrainCar]?
+    /// Its place among them.
+    public var car: (place: Int, car: TrainCar)? { train?.firstIndex { $0.mergeRequest.id == mr.id }.map { ($0 + 1, train![$0]) } }
+}
 
 /// What a server may not have, or may choke on, is left out. Without the server itself there is nothing to leave out of.
 nonisolated func ifThere<A: Sendable>(_ ask: () async throws -> A) async throws -> A? {
@@ -41,8 +46,8 @@ public extension GitLab {
         return try await Around(family: family, links: links ?? [], reviews: reviews ?? [], standing: standing)
     }
 
-    /// `labels` are asked for when nobody has them yet.
-    nonisolated func whole(_ project: ProjectID, _ iid: Int, labels: [Label]? = nil) async throws -> Reviewed {
+    /// `labels` are asked for when nobody has them yet, and a train only where there are trains.
+    nonisolated func whole(_ project: ProjectID, _ iid: Int, labels: [Label]? = nil, trains: Bool = false) async throws -> Reviewed {
         async let mr = get(Calls.mergeRequest(project, iid))
         async let approvals = try? get(Calls.approvals(project, iid))
         async let pipelines = try? page(Calls.pipelines(project, mr: iid)).items
@@ -50,7 +55,8 @@ public extension GitLab {
         var one = try await mr
         // the answer about one merge request names its labels without their colours
         if let known = await asked { one.labels = one.labels?.map { l in known.first { $0.name == l.name } ?? l } }
-        return Reviewed(mr: one, approvals: await approvals, pipelines: await pipelines ?? [])
+        let train = trains && one.state == "opened" ? try? await page(Calls.train(project, one.targetBranch), size: 100).items : nil
+        return Reviewed(mr: one, approvals: await approvals, pipelines: await pipelines ?? [], train: train)
     }
 }
 

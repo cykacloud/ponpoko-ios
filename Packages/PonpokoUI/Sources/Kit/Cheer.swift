@@ -19,7 +19,7 @@ struct CheerRow: View {
             ForEach(cheers) { one in
                 let mine = one.people.contains(session.me.username)
                 Button { Haptics.tap(); toggle(one.name) } label: {
-                    HStack(spacing: 4) { Text(Emoji.named(one.name) ?? ":\(one.name):"); Text(one.people.count.formatted(.number.locale(T.locale))).font(.footnote.weight(.semibold)).monospacedDigit().foregroundStyle(mine ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.secondary)).contentTransition(.numericText()) }
+                    HStack(spacing: 4) { EmojiSign(one.name); Text(one.people.count.formatted(.number.locale(T.locale))).font(.footnote.weight(.semibold)).monospacedDigit().foregroundStyle(mine ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.secondary)).contentTransition(.numericText()) }
                         .font(.subheadline).padding(.horizontal, 10).frame(height: 32)
                         .background(mine ? Theme.accent.opacity(0.16) : Color(uiColor: .tertiarySystemFill), in: .capsule)
                         .contentShape(.capsule)
@@ -39,20 +39,26 @@ struct CheerRow: View {
 
 /// The usual ones at once, all of them by a word.
 struct EmojiPicker: View {
+    @Environment(Session.self) private var session
+    var own = true
     var pick: (String) -> Void
     @State private var search = ""
     private static let usual = ["thumbsup", "thumbsdown", "heart", "tada", "rocket", "eyes", "laughing", "thinking", "fire", "clap", "pray", "100", "white_check_mark", "x", "bug", "sparkles", "cry", "coffee"]
 
-    private var shown: [String] { search.isEmpty ? Self.usual : Emoji.all(matching: search.lowercased(), most: 48) }
+    /// A group's own come first: they were made to be used.
+    private var shown: [String] { (own ? session.emoji.names(matching: search.lowercased()) : []) + (search.isEmpty ? Self.usual : Emoji.all(matching: search.lowercased(), most: 48)) }
 
     var body: some View {
         VStack(spacing: 12) {
             TextField(T.talkEmojiSearch, text: $search).textInputAutocapitalization(.never).autocorrectionDisabled().padding(.horizontal, 14).frame(height: 40).background(Color(uiColor: .tertiarySystemFill), in: .capsule)
-            LazyVGrid(columns: Array(repeating: GridItem(.fixed(44), spacing: 0), count: 6), spacing: 4) {
-                ForEach(shown, id: \.self) { name in
-                    Button { Haptics.tap(); pick(name) } label: { Text(Emoji.named(name) ?? "").font(.title2).frame(width: 44, height: 44) }.buttonStyle(Pressed()).accessibilityLabel(name)
+            ScrollView {
+                LazyVGrid(columns: Array(repeating: GridItem(.fixed(44), spacing: 0), count: 6), spacing: 4) {
+                    ForEach(shown, id: \.self) { name in
+                        Button { Haptics.tap(); pick(name) } label: { EmojiSign(name, side: 27).font(.title2).lineLimit(1).frame(width: 44, height: 44) }.buttonStyle(Pressed()).accessibilityLabel(name)
+                    }
                 }
             }
+            .frame(height: min(400, CGFloat((shown.count + 5) / 6) * 48)).scrollBounceBehavior(.basedOnSize)
         }
         .padding(16)
         .frame(width: 296)
@@ -104,7 +110,7 @@ struct WaitingLetters: View {
     public init(_ talk: Talk, place: Whereabouts) { self.talk = talk; self.place = place }
     public var body: some View {
         ForEach(session.post.waiting(on: talk.subject, thread: nil)) { letter in
-            if case let .comment(_, _, text) = letter.what { Section { LetterView(letter: letter, text: text, place: place).padding(.vertical, 4) }.listSectionSpacing(12) }
+            if let text = letter.words { Section { LetterView(letter: letter, text: text, place: place).padding(.vertical, 4) }.listSectionSpacing(12) }
         }
         // the server may refuse them later, and that has to be seen
         ForEach(session.post.ends(of: talk.subject)) { letter in Section { LetterView(letter: letter, text: { if case .approve = letter.what { T.mrApprove } else { T.mrFinish } }(), place: place).padding(.vertical, 4) }.listSectionSpacing(12) }

@@ -153,6 +153,20 @@ struct OutsideSettings: View {
                 }
                 .foregroundStyle(.primary)
             } footer: { Text(T.outsideSiriAbout) }
+            if work.drawers.serves(session.account) {
+                let mine = work.drawers.all.filter { $0.account == session.id }
+                Part(T.outsideFiles, footer: mine.isEmpty ? T.outsideFilesNone : T.outsideFilesAbout) {
+                    ForEach(mine) { d in
+                        NavigationLink(value: Place.project(ProjectID(path: d.path))) { VStack(alignment: .leading, spacing: 2) { Text(d.name); Text(d.path).font(.footnote).foregroundStyle(.secondary) } }
+                            .swipeActions { Button(T.filesHide, role: .destructive) { work.drawers.take(d.project, of: session.id) } }
+                    }
+                    // the address of the system's Files
+                    Button { if let url = URL(string: "shareddocuments://") { UIApplication.shared.open(url) } } label: {
+                        HStack { TileLabel(T.outsideFilesOpen, .folder, .blue); Image(icon: .externalLink).font(.footnote.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true) }
+                    }
+                    .foregroundStyle(.primary)
+                }
+            }
             Section { Toggle(isOn: $work.preferences.searchable) { TileLabel(T.outsideSearch, .search, .gray) } } footer: { Text(T.outsideSearchAbout) }
         }
         .task { await load() }

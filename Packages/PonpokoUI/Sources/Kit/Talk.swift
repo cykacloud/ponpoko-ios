@@ -15,6 +15,8 @@ public final class Talk {
     public private(set) var cheers: Cheers?
     /// How many comments were written here since the page opened: each brings the page to its end.
     public private(set) var written = 0
+    /// Somebody without an account wrote it by email, and every answer but an internal one goes to them.
+    public var letter: String?
     @ObservationIgnored private let session: Session
     @ObservationIgnored private let work: Workspace
 
@@ -43,6 +45,7 @@ public final class Talk {
         } catch is CancellationError { return } catch { failure = error as? Failure ?? .unreadable("\(error)") }
         asked = true
         if let found = try? await session.gitlab.cheers(home(), subject) { cheers = found }
+        if case let .epic(group, _, _) = subject { await session.emoji.look(in: group) } else if let path = try? await home() { await session.emoji.look(in: Whereabouts(project: path)) }
     }
 
     /// Shown at once, then as the server has it.
@@ -63,16 +66,16 @@ public final class Talk {
     }
 
     /// True when it was sent, or left to be sent when there is a connection.
-    public func say(_ text: String, in thread: Discussion? = nil) async -> Bool {
+    public func say(_ text: String, in thread: Discussion? = nil, inside: Bool = false) async -> Bool {
         if !Reach.shared.online {
-            session.post.leave(.comment(on: subject, thread: thread?.id, text: text))
+            session.post.leave(inside ? .aside(on: subject, text: text) : .comment(on: subject, thread: thread?.id, text: text))
             work.notice = Notice(T.postLater, .wifiOff)
             if thread == nil { written += 1 }
             return true
         }
         var words: String?
         let sent = await change { [subject, gitlab = session.gitlab] in
-            words = if let thread { try await gitlab.get(Calls.reply(subject, thread.id, text)).words } else { try await gitlab.get(Calls.comment(subject, text)).words }
+            words = if let thread { try await gitlab.get(Calls.reply(subject, thread.id, text)).words } else { try await gitlab.get(Calls.comment(subject, text, inside: inside)).words }
         }
         if sent, thread == nil, words == nil { written += 1 }
         if sent { obeyed(text, words) }
@@ -146,7 +149,7 @@ public struct ThreadView: View {
                 if session.canWrite { actions }
             }
         }
-        .sheet(isPresented: $replying) { Composer(T.talkReply, key: "reply \(thread.id)", place: place, talk: talk) { await talk.say($0, in: thread) } }
+        .sheet(isPresented: $replying) { Composer(T.talkReply, key: "reply \(thread.id)", place: place, talk: talk, quiet: thread.notes.first?.internal == true) { await talk.say($0, in: thread) } }
         .sheet(item: $editing) { note in Composer(T.talkEdit, start: note.body, place: place, talk: talk) { await talk.edit(note, $0) } }
         .confirmationDialog(T.talkDeleteAsk, isPresented: Binding { deleting != nil } set: { if !$0 { deleting = nil } }, titleVisibility: .visible, presenting: deleting) { note in
             Button(T.commonDelete, role: .destructive) { Task { await talk.delete(note) } }
@@ -296,12 +299,15 @@ public struct Composer: View {
     /// Something else to do with what is commented on.
     var aside: (String, () -> Void)?
     @State private var text: String
-    @State private var preview = false
+    @State private var preview: Bool
     @State private var busy = false
+    /// Sends it to the people of the project only; without this there is nobody to choose.
+    var inside: ((String) async -> Bool)?
+    @State private var within: Bool
     private let key: String?
     private static var drafts: [String: String] = [:]
 
-    public init(_ title: String, start: String = "", key: String? = nil, place: Whereabouts, talk: Talk? = nil, other: (String, (String) async -> Bool)? = nil, aside: (String, () -> Void)? = nil, send: @escaping (String) async -> Bool) {
+    public init(_ title: String, start: String = "", key: String? = nil, place: Whereabouts, talk: Talk? = nil, other: (String, (String) async -> Bool)? = nil, aside: (String, () -> Void)? = nil, inside: ((String) async -> Bool)? = nil, quiet: Bool = false, previews: Bool = false, send: @escaping (String) async -> Bool) {
         self.title = title
         self.place = place
         self.talk = talk
@@ -309,6 +315,9 @@ public struct Composer: View {
         self.send = send
         self.other = other
         self.key = key
+        self.inside = inside
+        _within = State(initialValue: quiet)
+        _preview = State(initialValue: previews)
         _text = State(initialValue: key.flatMap { Self.drafts[$0] } ?? start)
     }
 
@@ -319,18 +328,37 @@ public struct Composer: View {
             Scribe($text, preview: preview, place: place, talk: talk) {
                 if let other { Button { go(other.1) } label: { Label(other.0, .checklist).frame(maxWidth: .infinity) }.softButton(.large).disabled(empty || busy).padding(.horizontal, 16) }
             }
+            .safeAreaBar(edge: .top) { readers }
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { CloseButton() }
                 if let aside { ToolbarItem { Button(action: aside.1) { Image(icon: .cursor) }.accessibilityLabel(aside.0) } }
                 ToolbarItem { Button { preview.toggle() } label: { Image(icon: preview ? .pencil : .eye) }.accessibilityLabel(preview ? T.commonEdit : T.talkPreview).disabled(empty) }
-                ToolbarItem(placement: .confirmationAction) { ConfirmButton(T.talkSend, busy: busy) { go(send) }.disabled(empty) }
+                ToolbarItem(placement: .confirmationAction) { ConfirmButton(T.talkSend, busy: busy) { go(within ? inside ?? send : send) }.disabled(empty) }
             }
         }
         .presentationDetents(other == nil ? [.medium, .large] : [.large])
         .interactiveDismissDisabled(busy)
         .onChange(of: text) { if let key { Self.drafts[key] = text } }
+    }
+
+    /// Who will read it: an email can't be taken back, and what is meant for one's own people must not become one.
+    @ViewBuilder private var readers: some View {
+        if inside != nil || within || talk?.letter != nil {
+            VStack(spacing: 8) {
+                if inside != nil { Segments($within.animation(.snappy), [(false, talk?.letter == nil ? T.talkForAll : T.deskAnswer), (true, T.talkInside)]) }
+                if within { reader(T.talkInsideText, .eyeOff, Theme.warn) } else if let letter = talk?.letter { reader(T.deskGoes(address: letter), .mail, Theme.accent) }
+            }
+            .padding(.bottom, 8)
+        }
+    }
+
+    private func reader(_ words: String, _ icon: Icon, _ color: Color) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) { Image(icon: icon).foregroundStyle(color); Text(words).frame(maxWidth: .infinity, alignment: .leading) }
+            .font(.footnote.weight(.medium)).padding(.horizontal, 12).padding(.vertical, 9)
+            .background(color.opacity(0.16), in: .rect(cornerRadius: 12)).padding(.horizontal, 16)
+            .accessibilityElement(children: .combine)
     }
 
     private func go(_ how: @escaping (String) async -> Bool) {
@@ -401,7 +429,11 @@ private struct ThreadSection: View {
     public init(_ thread: Discussion, in talk: Talk, place: Whereabouts, showsAll: Bool) { self.thread = thread; self.talk = talk; self.place = place; self.showsAll = showsAll }
     public var body: some View {
         if let first = thread.notes.first {
-            if !first.system { Section { ThreadView(thread, in: talk, place: place).padding(.vertical, 4) }.listSectionSpacing(12) } else if showsAll {
+            if !first.system {
+                // what only one's own people read must not be taken for what everybody does
+                let paper = first.internal == true ? Theme.warn.opacity(0.14) : nil
+                Section { ThreadView(thread, in: talk, place: place).padding(.vertical, 4) }.listSectionSpacing(12).listRowBackground(paper.map { $0.background(Color(uiColor: .secondarySystemGroupedBackground)) })
+            } else if showsAll {
                 Section { SystemLine(first) }.listRowBackground(Color.clear).listRowInsets(.init(top: 0, leading: 4, bottom: 0, trailing: 4)).listSectionSpacing(12)
             }
         }

@@ -629,6 +629,9 @@ struct StorageSettings: View {
                 if session.offline.copies.isEmpty { Text(T.offlineNone).foregroundStyle(.secondary) }
             } header: { Text(T.offlineTitle) } footer: { Text(T.offlineWhat(issues: String(Offline.mostIssues), reviews: String(Offline.mostReviews))) }
             Part(footer: T.storageText) { ValueRow(T.storageKept, size.map(bytes) ?? "…") }
+            if work.cloud.isThere {
+                Section { Toggle(T.storageCloud, isOn: Binding { work.preferences.syncs } set: { on in withAnimation { if on { work.cloud.begin() } else { work.preferences.syncs = false } } }) } footer: { Text(T.storageCloudText) }
+            }
             Section {
                 ShareLink(item: SettingsFile(preferences: work.preferences), preview: SharePreview(T.storageFile)) { Label(T.storageExport, .share) }
                 Button { brings = true } label: { Label(T.storageImport, .download) }

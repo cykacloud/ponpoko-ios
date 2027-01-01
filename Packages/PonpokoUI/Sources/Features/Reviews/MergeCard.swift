@@ -13,6 +13,7 @@ struct MergePart: View {
     var whole: Review.Whole
     var merge: () -> Void
     @State private var busy = false
+    @State private var leaving = false
 
     private var mr: MergeRequest { whole.mr }
     private var status: String { mr.detailedMergeStatus ?? "" }
@@ -22,7 +23,7 @@ struct MergePart: View {
     private var canMergeNow: Bool { ready || running && status == "ci_must_pass" }
     private var canRebase: Bool { status == "need_rebase" || (mr.divergedCommitsCount ?? 0) > 0 && !ready && mr.hasConflicts != true }
     private var hasButtons: Bool {
-        session.canWrite && (mr.user?.canMerge != false || status == "need_rebase") && (mr.mergeWhenPipelineSucceeds == true || canMergeNow || status == "draft_status" || canRebase)
+        session.canWrite && (mr.user?.canMerge != false || status == "need_rebase") && (whole.car != nil || mr.mergeWhenPipelineSucceeds == true || canMergeNow || status == "draft_status" || canRebase)
     }
 
     var body: some View {
@@ -36,6 +37,13 @@ struct MergePart: View {
             }
             .padding(.vertical, 4)
             .accessibilityElement(children: .combine)
+            if let (place, car) = whole.car {
+                NavigationLink(value: Place.train(ProjectID(path: review.path), branch: mr.targetBranch)) {
+                    row(place == 1 ? T.trainFirst : T.trainAhead(count: place - 1), Ago.words(car.createdAt)) { IconView(.train, size: 24).foregroundStyle(Theme.run) }
+                }
+            } else if let waiting = whole.train?.count, waiting > 0 {
+                NavigationLink(value: Place.train(ProjectID(path: review.path), branch: mr.targetBranch)) { row(T.trainOthers(count: waiting)) { IconView(.train, size: 24).foregroundStyle(.secondary) } }
+            }
             if let p = mr.headPipeline ?? whole.pipelines.first {
                 NavigationLink(value: Place.pipeline(ProjectID(path: review.path), p.id)) { row(T.mrPipeline, Status(p.status).word) { StatusMark(Status(p.status), size: 24) } }
             }
@@ -60,14 +68,17 @@ struct MergePart: View {
             if hasButtons { buttons.listRowSeparator(.hidden).listRowInsets(.init(top: 4, leading: 16, bottom: 16, trailing: 16)) }
         }
         .animation(.snappy, value: status)
+        .confirmationDialog(T.trainLeaveAsk, isPresented: $leaving, titleVisibility: .visible) { Button(T.trainLeave, role: .destructive) { go { await review.leaveTrain() } } } message: { Text(T.trainLeaveText) }
     }
 
     private var buttons: some View {
         VStack(spacing: 8) {
-            if mr.mergeWhenPipelineSucceeds == true {
+            if whole.car != nil {
+                Button { leaving = true } label: { wide(T.trainLeave) }.softButton(.large, bad: true)
+            } else if mr.mergeWhenPipelineSucceeds == true {
                 Button { go { await review.cancelAutoMerge() } } label: { wide(T.mrCancelAuto) }.softButton(.large)
             } else if canMergeNow {
-                Button(action: merge) { wide(running ? T.mrMergeLater : T.mrMerge) }.mainButton()
+                Button(action: merge) { wide(whole.train != nil ? (running ? T.trainJoinLater : T.trainJoin) : running ? T.mrMergeLater : T.mrMerge) }.mainButton()
             } else if status == "draft_status" {
                 Button { go { await review.setDraft(false) } } label: { wide(T.mrReady) }.softButton(.large)
             }
@@ -94,6 +105,7 @@ struct MergePart: View {
     }
 
     private var look: (Icon, Color) {
+        if whole.car != nil { return (.train, Theme.run) }
         if mr.mergeWhenPipelineSucceeds == true { return (.clock, Theme.run) }
         switch status {
         case "mergeable": return (.circleCheckFilled, Theme.ok)
@@ -105,6 +117,7 @@ struct MergePart: View {
 
     private var headline: String {
         if mr.rebaseInProgress == true { return T.mrRebasing }
+        if let (place, _) = whole.car { return T.trainPlace(n: String(place)) }
         if mr.mergeWhenPipelineSucceeds == true { return T.mrWillMerge }
         switch status {
         case "mergeable": return T.mrCanMerge
@@ -122,7 +135,8 @@ struct MergePart: View {
     }
 
     private var more: String? {
-        switch status {
+        if whole.car != nil { return T.trainInto(branch: mr.targetBranch) }
+        return switch status {
         case "conflict": T.mrHasConflictsText(branch: mr.targetBranch)
         case "mergeable" where mr.user?.canMerge == false: T.mrNoRight
         case "need_rebase": T.mrNeedRebaseText(branch: mr.targetBranch)
@@ -141,8 +155,11 @@ struct MergeSheet: View {
     var review: Review
     @State private var squash = false
     @State private var remove = true
+    /// Goes in at once, before everybody who waits.
+    @State private var passes = false
     @State private var busy = false
 
+    private var rides: Bool { review.whole.value?.train != nil }
     private var later: Bool { (review.mr?.headPipeline ?? review.whole.value?.pipelines.first).map { Status($0.status).going } ?? false }
 
     var body: some View {
@@ -158,17 +175,22 @@ struct MergeSheet: View {
                 }
                 Section {
                     Toggle(T.mrSquash, isOn: $squash)
-                    Toggle(T.mrRemoveBranch, isOn: $remove)
+                    // the queue takes the branch away by what its merge request says of it
+                    if !rides || passes { Toggle(T.mrRemoveBranch, isOn: $remove) }
                 }
+                if rides, !later { Section { Toggle(T.trainPass, isOn: $passes.animation(.snappy)) } footer: { Text(passes ? T.trainPassText : T.trainText) } }
             }
             .screen(T.mrMerge)
             .toolbar { ToolbarItem(placement: .cancellationAction) { CloseButton() } }
             .safeAreaBar(edge: .bottom) {
                 Button {
                     busy = true
-                    Task { if await review.merge(squash: squash, removeBranch: remove, later: later) { dismiss() }; busy = false }
+                    Task {
+                        if rides && !passes ? await review.board(squash: squash, later: later) : await review.merge(squash: squash, removeBranch: remove, later: later) { dismiss() }
+                        busy = false
+                    }
                 } label: {
-                    if busy { ProgressView().frame(maxWidth: .infinity) } else { Text(later ? T.mrMergeLater : T.mrMerge).frame(maxWidth: .infinity) }
+                    if busy { ProgressView().frame(maxWidth: .infinity) } else { Text(rides && !passes ? (later ? T.trainJoinLater : T.trainJoin) : later ? T.mrMergeLater : T.mrMerge).frame(maxWidth: .infinity) }
                 }
                 .mainButton().disabled(busy).padding(.horizontal, 20).padding(.bottom, 8)
             }
