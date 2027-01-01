@@ -68,6 +68,10 @@ public enum Calls {
     public static func file(_ id: ProjectID, _ path: String, ref: String) -> Endpoint<RepositoryFile> {
         Endpoint(.get, ["projects", id.raw, "repository", "files", path], query: ["ref": ref])
     }
+    /// A file as it is, and not the note that stands in the repository for a big one.
+    public static func raw(_ id: ProjectID, _ path: String, ref: String) -> Endpoint<Data> {
+        Endpoint(.get, ["projects", id.raw, "repository", "files", path, "raw"], query: ["ref": ref, "lfs": "true"])
+    }
     /// The whole repository in one file, without history.
     public static func archive(_ id: ProjectID, ref: String) -> Endpoint<Data> { Endpoint(.get, ["projects", id.raw, "repository", "archive.tar"], query: ["sha": ref]) }
     public static func branches(_ id: ProjectID, search: String? = nil) -> Endpoint<[Branch]> {
@@ -88,6 +92,8 @@ public enum Calls {
     public static func compare(_ id: ProjectID, from: String, to: String, straight: Bool = false) -> Endpoint<Comparison> {
         Endpoint(.get, ["projects", id.raw, "repository", "compare"], query: ["from": from, "to": to, "straight": straight ? "true" : nil])
     }
+    /// The last commit two branches have in common.
+    public static func root(_ id: ProjectID, of a: String, and b: String) -> Endpoint<Commit> { Endpoint(.get, ["projects", id.raw, "repository", "merge_base"], query: ["refs[]": a, "refs[]": b]) }
     /// What the merge request was after each push, the newest first.
     public static func versions(_ id: ProjectID, _ iid: Int) -> Endpoint<[MergeVersion]> { Endpoint(.get, mr(id, iid, "versions")) }
     public static func blame(_ id: ProjectID, _ path: String, ref: String) -> Endpoint<[Blame]> {
@@ -177,7 +183,8 @@ public enum Calls {
     }
 
     public static func discussions(_ on: Subject) -> Endpoint<[Discussion]> { Endpoint(.get, on.path + ["discussions"]) }
-    public static func comment(_ on: Subject, _ body: String) -> Endpoint<Spoken<Note>> { Endpoint(.post, on.path + ["notes"], body: ["body": .string(body)]) }
+    /// `inside`: read only by the people of the project.
+    public static func comment(_ on: Subject, _ body: String, inside: Bool = false) -> Endpoint<Spoken<Note>> { Endpoint(.post, on.path + ["notes"], body: inside ? ["body": .string(body), "internal": true] : ["body": .string(body)]) }
     public static func discuss(_ on: Subject, _ body: String, at position: Position?) -> Endpoint<Spoken<Discussion>> {
         Endpoint(.post, on.path + ["discussions"], body: position.map { ["body": .string(body), "position": $0.json] } ?? ["body": .string(body)])
     }
@@ -193,6 +200,11 @@ public enum Calls {
         // here an epic goes by its number in the group
         if case let .epic(g, _, iid) = on { return Endpoint(.get, ["groups", g, "epics", String(iid), "award_emoji"]) }
         return Endpoint(.get, on.path + ["award_emoji"])
+    }
+    public struct Rendered: Decodable, Sendable { public var html: String }
+    /// A text as GitLab itself draws it: what it does with a server of diagrams is seen only there.
+    public static func rendered(_ text: String, in project: String?) -> Endpoint<Rendered> {
+        Endpoint(.post, ["markdown"], body: ["text": .string(text), "gfm": .bool(true)].merging(project.map { ["project": .string($0)] } ?? [:]) { a, _ in a })
     }
     public static func apply(suggestion id: Int) -> Endpoint<Nothing> { Endpoint(.put, ["suggestions", String(id), "apply"]) }
 

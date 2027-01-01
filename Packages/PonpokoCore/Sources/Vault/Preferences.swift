@@ -90,6 +90,8 @@ public struct Preferences: Codable, Sendable, Hashable {
     public var staysInside = false
     public var squash = Habit.asked
     public var removesBranch = Habit.asked
+    /// The settings are the same on all the person's devices, through iCloud.
+    public var syncs = false
 
     public init() {}
 
@@ -99,6 +101,13 @@ public struct Preferences: Codable, Sendable, Hashable {
         new.locked = locked
         new.shows = shows
         new.notifies = notifies
+        new.syncs = syncs
+        return new
+    }
+    /// The same through iCloud, by itself: changing the icon makes the system say so aloud, so that stays with the device too.
+    public func arrived(from other: Preferences) -> Preferences {
+        var new = brought(from: other)
+        new.icon = icon
         return new
     }
 
@@ -106,7 +115,7 @@ public struct Preferences: Codable, Sendable, Hashable {
 
     enum CodingKeys: String, CodingKey {
         case look, accent, glow, density, haptics, codeTheme, codeFace, codeSize, codeWraps, ligatures, tabs, cards, start, leading, trailing, locked, icon, known, notifies, thinks, news, badge, following, searchable, shows, folds
-        case splits, distinct, ownThemes, indent, invisibles, numbers, exactDates, allInboxes, pictures, staysInside, squash, removesBranch, watchesMain, quiet
+        case splits, distinct, ownThemes, indent, invisibles, numbers, exactDates, allInboxes, pictures, staysInside, squash, removesBranch, watchesMain, quiet, syncs
     }
 
     public init(from decoder: any Decoder) throws {
@@ -118,7 +127,7 @@ public struct Preferences: Codable, Sendable, Hashable {
         read(.notifies, &notifies); read(.badge, &badge); read(.following, &following); read(.searchable, &searchable); read(.thinks, &thinks); read(.shows, &shows); read(.folds, &folds)
         read(.splits, &splits); read(.distinct, &distinct); read(.ownThemes, &ownThemes); read(.indent, &indent); read(.invisibles, &invisibles); read(.numbers, &numbers)
         read(.exactDates, &exactDates); read(.allInboxes, &allInboxes); read(.pictures, &pictures); read(.staysInside, &staysInside); read(.squash, &squash); read(.removesBranch, &removesBranch)
-        read(.watchesMain, &watchesMain); read(.quiet, &quiet)
+        read(.watchesMain, &watchesMain); read(.quiet, &quiet); read(.syncs, &syncs)
         if let raw = try? c.decode([String].self, forKey: .news) { news = Self.unique(raw.compactMap(Todo.Kind.init(rawValue:))) }
         icon = try? c.decodeIfPresent(String.self, forKey: .icon)
         // a list keeps the entries this version knows

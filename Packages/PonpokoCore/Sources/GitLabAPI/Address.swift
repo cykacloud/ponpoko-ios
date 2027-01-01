@@ -17,7 +17,11 @@ public extension Place {
         case let .mergeRequestPart(p, iid, .owners): page(p, "-/merge_requests/\(iid)")
         case let .mergeRequestPart(p, iid, part): page(p, "-/merge_requests/\(iid)/\(part.rawValue)")
         case let .mergeRequests(p): page(p, "-/merge_requests")
+        case let .train(p, branch): branch.flatMap { b in page(p, "-/merge_trains").map { $0.appending(queryItems: [URLQueryItem(name: "target_branch", value: b)]) } } ?? page(p, "-/merge_trains")
         case let .issue(p, iid): page(p, "-/issues/\(iid)")
+        case let .desk(p): page(p, "-/issues/service_desk")
+        case let .faults(p): page(p, "-/error_tracking")
+        case let .fault(p, id): page(p, "-/error_tracking/\(id)/details")
         case let .issues(p): page(p, "-/issues")
         case let .groupIssues(g): instance.page(.group(g), "-/issues")
         case let .groupMergeRequests(g): instance.page(.group(g), "-/merge_requests")
@@ -76,7 +80,7 @@ public extension Place {
     /// Whose it is.
     var space: Space? {
         switch self {
-        case let .project(p), let .taken(p), let .mergeRequest(p, _), let .mergeRequestPart(p, _, _), let .mergeRequests(p), let .issue(p, _), let .issues(p), let .pipeline(p, _), let .pipelines(p), let .job(p, _), let .commit(p, _), let .commits(p, _), let .branches(p), let .tags(p), let .compare(p, _, _), let .blame(p, _, _), let .tree(p, _, _), let .file(p, _, _, _), let .releases(p), let .release(p, _), let .environments(p), let .environment(p, _), let .package(p, _), let .image(p, _), let .vulnerability(p, _), let .findings(p, _), let .tests(p, _): .project(p)
+        case let .project(p), let .taken(p), let .mergeRequest(p, _), let .mergeRequestPart(p, _, _), let .mergeRequests(p), let .train(p, _), let .issue(p, _), let .issues(p), let .desk(p), let .faults(p), let .fault(p, _), let .pipeline(p, _), let .pipelines(p), let .job(p, _), let .commit(p, _), let .commits(p, _), let .branches(p), let .tags(p), let .compare(p, _, _), let .blame(p, _, _), let .tree(p, _, _), let .file(p, _, _, _), let .releases(p), let .release(p, _), let .environments(p), let .environment(p, _), let .package(p, _), let .image(p, _), let .vulnerability(p, _), let .findings(p, _), let .tests(p, _): .project(p)
         case let .snippets(p), let .snippet(p, _): p.map(Space.project)
         case let .group(g), let .groupIssues(g), let .groupMergeRequests(g), let .epics(g), let .epic(g, _): .group(g)
         case let .board(s, _), let .milestones(s), let .milestone(s, _), let .iterations(s), let .iteration(s, _), let .wiki(s, _), let .packages(s), let .images(s), let .members(s), let .manage(s, _), let .hook(s, _), let .runner(s, _), let .vulnerabilities(s), let .dependencies(s), let .analytics(s): s

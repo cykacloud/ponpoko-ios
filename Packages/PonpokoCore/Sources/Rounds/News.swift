@@ -160,8 +160,9 @@ public extension Todo {
     var pass: Quiet.Pass? { switch kind { case .mentions: .mentions; case .reviews: .reviews; default: nil } }
 
     /// What happened, in the app's words.
-    var phrase: String {
-        switch actionName {
+    var phrase: String { Self.phrase(actionName) }
+    static func phrase(_ action: String) -> String {
+        switch action {
         case "assigned": T.todoAssigned
         case "mentioned": T.todoMentioned
         case "directly_addressed": T.todoAddressed
@@ -173,7 +174,7 @@ public extension Todo {
         case "merge_train_removed": T.todoTrain
         case "marked": T.todoMarked
         case "member_access_requested": T.todoAccess
-        default: actionName.replacing("_", with: " ")
+        default: action.replacing("_", with: " ")
         }
     }
 }

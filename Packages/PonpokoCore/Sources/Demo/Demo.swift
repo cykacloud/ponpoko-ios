@@ -67,6 +67,8 @@ struct World: @unchecked Sendable {
     /// Jobs whose files were deleted, and those whose files stay for good.
     var gone: Set<String> = []
     var stays: Set<String> = []
+    /// A picture as it was before the merge request that changes it.
+    var before: Map?
     var next = 90000
     var tokenEnds = Date.now.addingTimeInterval(9 * 86400).formatted(.iso8601.year().month().day())
     let now: Date
@@ -78,6 +80,8 @@ struct World: @unchecked Sendable {
         all = Self.dated(raw, now) as! Map
         tags = firstTags()
         ahead = firstAhead()
+        addExtra()
+        addNewer()
     }
 
     var me: String { all["me"] as! String }
@@ -114,7 +118,7 @@ struct World: @unchecked Sendable {
             if let type = request.value(forHTTPHeaderField: "Content-Type"), type.hasPrefix("multipart/"), let form = request.httpBody { return addDesign(form, type) }
             return graph(body)
         }
-        if let picture = design(at: parts.path) { return picture }
+        if let picture = design(at: parts.path) ?? drawing(at: parts.path) { return picture }
         if parts.path.hasPrefix("/uploads/-/me/"), let me = own.avatar { return Answer(body: me) }
         guard let range = parts.percentEncodedPath.range(of: "/api/v4/") else { return .nothing }
         let path = parts.percentEncodedPath[range.upperBound...].split(separator: "/").map { String($0).removingPercentEncoding ?? String($0) }
@@ -125,6 +129,7 @@ struct World: @unchecked Sendable {
         if let answer = own(method, path, body, request) { return answer }
         switch path.first {
         case "user": return path.count > 1 ? json(["id": 15, "token": "glrt-" + String(repeating: "demo", count: 4)]) : json(person(me).merging(["email": "sora@hoshi.example", "public_email": "", "commit_email": "sora@hoshi.example"]) { a, _ in a })
+        case "markdown": return rendered(body["text"] as? String ?? "")
         case "runners": return runner(method, path, query, body)
         case "registry": return image(path)
         case "avatar": return json(["avatar_url": NSNull()])
@@ -240,6 +245,8 @@ struct World: @unchecked Sendable {
             if method == "POST" { return createMergeRequest(p, body) }
             return page(sifted(list("mrs").filter { $0["project_id"] as? Int == id }, query), query)
         case "merge_requests": return mergeRequest(method, name, path, query, body)
+        case "merge_trains": return train(method, name, path, query, body)
+        case "mirror": return source(method, name)
         case "issues", "issues_statistics", "milestones", "wikis": return planning(method, p, path, query, body)
         case "snippets": return snippet(method, id, Array(path.dropFirst(3)), query, body)
         case "pipelines", "pipeline": return pipelines(method, id, name, path, query)
@@ -280,7 +287,10 @@ struct World: @unchecked Sendable {
             }
             return json(mr)
         case "merge": return edit("mrs", full) { $0["state"] = "merged"; $0["detailed_merge_status"] = "not_open" }
-        case "rebase", "cancel_merge_when_pipeline_succeeds": return json(Map())
+        case "rebase": return json(Map())
+        case "cancel_merge_when_pipeline_succeeds":
+            leaveTrain(path[3])
+            return edit("mrs", full) { $0["merge_when_pipeline_succeeds"] = false }
         case "approve": return edit("mrs", full) { $0["_mine"] = true; $0["_approved"] = true; if $0["detailed_merge_status"] as? String == "not_approved" { $0["detailed_merge_status"] = "mergeable" } }
         case "unapprove": return edit("mrs", full) { $0["_mine"] = false; $0["_approved"] = false; if $0["detailed_merge_status"] as? String == "mergeable" { $0["detailed_merge_status"] = "not_approved" } }
         case "approvals":
@@ -330,6 +340,7 @@ struct World: @unchecked Sendable {
         func note(_ resolvable: Bool) -> Map {
             var n: Map = ["id": next, "body": body["body"] ?? "", "author": person(me), "created_at": time, "updated_at": time, "system": false, "resolvable": resolvable, "resolved": false]
             if let position = body["position"], !(position is NSNull) { n["position"] = position }
+            if body["internal"] as? Bool == true { n["internal"] = true }
             return n
         }
         next += 1
@@ -454,6 +465,7 @@ struct World: @unchecked Sendable {
         let query = body["query"] as? String ?? "", variables = body["variables"] as? Map ?? [:]
         let name = query.split(whereSeparator: { " ({".contains($0) }).dropFirst().first ?? ""
         let mrs = list("mrs"), open = mrs.filter { $0["state"] as? String == "opened" }
+        if let answer = broken(String(name), variables) { return answer }
         switch name {
         case "Reviews":
             func nodes(_ keep: (Map) -> Bool) -> Map { ["nodes": open.filter(keep).map(row)] }
@@ -516,6 +528,7 @@ struct World: @unchecked Sendable {
         case "Typical":
             let times: Map = ["nodes": [["duration": 412], ["duration": 388], ["duration": 431]]]
             return json(["data": ["project": ["own": times, "all": times]]])
+        case "OwnEmoji": return json(["data": ["group": (variables["path"] as? String ?? "").hasPrefix("hoshi") ? ["customEmoji": ["nodes": Self.emoji.sorted { $0.key < $1.key }.map { ["name": $0.key, "url": $0.value] }]] as Any : NSNull()]])
         case "Cheers":
             if query.contains("epic(iid") { return json(["data": ["group": ["epic": cheers("\(variables["path"] ?? "")&\(variables["iid"] ?? "")", "Epic")]]]) }
             let issue = query.contains("issue(iid"), full = "\(variables["path"] ?? "")\(issue ? "#" : "!")\(variables["iid"] ?? "")"

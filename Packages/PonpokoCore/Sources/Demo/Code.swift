@@ -22,6 +22,9 @@ extension World {
         case ("tree", _) where query["recursive"] == "true": return page((all["trees"] as! [String: [Map]]).filter { [path = query["path"] ?? ""] in path.isEmpty || $0.key == path || $0.key.hasPrefix(path + "/") }.sorted { $0.key < $1.key }.flatMap(\.value), query)
         case ("tree", _): return (all["trees"] as! [String: [Map]])[query["path"] ?? ""].map { page($0, query) } ?? .nothing
         case ("files", _) where path.last == "blame": return blame(name)
+        case ("files", _) where path.last == "raw": return raw(name, at: query["ref"] ?? "")
+        case ("changelog", _): return changelog(project, query)
+        case ("merge_base", _): return json(list("commits")[3])
         case ("files", _):
             if let i = growth.firstIndex(where: { $0["id"] as? String == query["ref"] }), let text = grown(name, i) { return json(["encoding": "base64", "file_path": name, "file_name": name, "ref": query["ref"]!, "blob_id": "", "commit_id": "", "last_commit_id": query["ref"]!, "size": text.utf8.count, "content": Data(text.utf8).base64EncodedString()] as Map) }
             guard query["ref"] == Self.changed, let text = ahead[name] else { return files[name].map { json($0) } ?? .nothing }
@@ -149,7 +152,7 @@ extension World {
         return json(new)
     }
 
-    private func trees(_ paths: [String]) -> [String: [Map]] {
+    func trees(_ paths: [String]) -> [String: [Map]] {
         var out: [String: [Map]] = ["": []]
         for path in paths {
             let words = path.split(separator: "/").map(String.init)

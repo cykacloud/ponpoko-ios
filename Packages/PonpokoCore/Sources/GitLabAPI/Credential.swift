@@ -16,6 +16,14 @@ public enum Credential: Codable, Sendable, Equatable, CustomStringConvertible, C
 
     public var debugDescription: String { description }
 
+    /// For the watch. A refresh token is taken by GitLab once, so two devices can't share it: the watch asks the phone again.
+    public var lent: Credential {
+        switch self {
+        case .token: self
+        case let .oauth(o): .oauth(OAuthTokens(access: o.access, refresh: "", expires: o.expires, client: "", redirect: ""))
+        }
+    }
+
     var header: (name: String, value: String) {
         switch self {
         case let .token(t): ("PRIVATE-TOKEN", t)

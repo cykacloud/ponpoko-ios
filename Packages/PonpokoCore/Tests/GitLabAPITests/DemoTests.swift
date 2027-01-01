@@ -17,7 +17,7 @@ import Testing
         #expect(try await gitlab.flow("hoshi/planetarium", pipeline: 9215).stages.map(\.status) == ["success", "failed", "skipped"])
         #expect(try await gitlab.mergeRequests(in: "hoshi/planetarium", state: "merged").items.count == 1)
         #expect(try await gitlab.get(Calls.mergeRequest(sky, 214)).labels?.count == 3)
-        #expect(try await gitlab.all(Calls.diffs(sky, 214)).count == 4)
+        #expect(try await gitlab.all(Calls.diffs(sky, 214)).count == 5)
         #expect(try await gitlab.all(Calls.discussions(.mergeRequest(sky, 214))).filter(\.resolvable).count == 3)
         #expect(try await gitlab.get(Calls.issue(sky, 31)).first?.title.contains("satellites") == true)
         #expect(try await gitlab.page(Calls.issues(.assigned, IssueFilter())).items.count == 3)
@@ -75,7 +75,7 @@ import Testing
         ]))
         #expect(commit.title == "add the moon")
         #expect(try await gitlab.page(Calls.commits(sky, ref: "moon")).items.count == before + 1)
-        #expect(try await gitlab.all(Calls.tree(sky, path: "", ref: "moon")).map(\.name) == [".gitlab-ci.yml", "CHANGELOG.md", "README.md", "Sources", "Tests", "tools"])
+        #expect(try await gitlab.all(Calls.tree(sky, path: "", ref: "moon")).map(\.name) == [".gitlab-ci.yml", "CHANGELOG.md", "README.md", "Sources", "Tests", "data", "docs", "notebooks", "tools"])
         let file = try await gitlab.get(Calls.file(sky, "Sources/Moon/Moon.swift", ref: "moon"))
         #expect(file.data == Data("struct Moon {}\n".utf8) && file.lastCommitId == commit.id)
         #expect(try await gitlab.get(Calls.branch(sky, "moon")).commit?.id == commit.id)
@@ -85,7 +85,7 @@ import Testing
 
     @Test func hasARepositoryToLookAt() async throws {
         #expect(try await gitlab.page(Calls.tags(sky)).items.count == 3)
-        #expect(try await gitlab.get(Calls.compare(sky, from: "main", to: "sky-tiles")).diffs.count == 4)
+        #expect(try await gitlab.get(Calls.compare(sky, from: "main", to: "sky-tiles")).diffs.count == 5)
         #expect(try await gitlab.get(Calls.blame(sky, "README.md", ref: "main")).count > 2)
         #expect(try await gitlab.get(Calls.lint(sky, "a: 1")).valid == false)
         let cheers = try await gitlab.cheers("hoshi/planetarium", .mergeRequest(sky, 214))
@@ -99,6 +99,23 @@ import Testing
         #expect(conflicts.status == "has_conflicts" && conflicts.files.map { $0.places?.count } == [2, 1])
         try await gitlab.resolve("hoshi/website", 41, conflicts.files.map { f in (f, .sides(f.places!.map { ($0.id, true) })) }, message: nil)
         #expect(try await gitlab.conflicts("hoshi/website", 41).files.isEmpty)
+    }
+
+    @Test func givesWhatATextNeeds() async throws {
+        #expect(try await gitlab.emoji(of: "hoshi").keys.sorted() == ["comet-go", "telescope-sky"])
+        #expect(try await gitlab.emoji(of: "sora").isEmpty)
+        #expect(try await gitlab.get(Calls.rendered("```plantuml\nA -> B\n```", in: "hoshi/planetarium")).html.contains("data-src=\"https://gitlab.example/demo/sequence.svg\""))
+    }
+
+    @Test func givesFilesAsTheyAre() async throws {
+        func raw(_ path: String, _ ref: String) async throws -> Data { try await gitlab.bytes(#require(URL(string: "https://gitlab.example/api/v4/projects/hoshi%2Fplanetarium/repository/files/\(path)/raw?ref=\(ref)"))) }
+        #expect(try await raw("docs%2Ftour.webp", "main").starts(with: Data("RIFF".utf8)))
+        let new = try await raw("docs%2Fcover.webp", "main")
+        let root = try await gitlab.get(Calls.root(sky, of: "main", and: "sky-tiles")).id
+        let old = try await raw("docs%2Fcover.webp", root)
+        #expect(old != new)
+        let request = try gitlab.request(Calls.root(sky, of: "a", and: "b/c"))
+        #expect(request.url?.query(percentEncoded: false) == "refs[]=a&refs[]=b/c")
     }
 
     @Test func narrowsAListOfIssues() async throws {
@@ -391,5 +408,90 @@ extension DemoTests {
 
     @Test func plainWordsOfAnEvent() {
         #expect(GitLab.words("<p><span class=\"x\">a &amp; b</span> label <a href=\"\">was</a> added</p>") == "a & b label was added")
+    }
+}
+
+/// What came with 1.3: trains, letters, freezes, mirrors and errors.
+extension DemoTests {
+    @Test func queuesMergeRequests() async throws {
+        let p: ProjectID = "hoshi/ephemeris"
+        #expect(try await gitlab.get(Calls.project(p)).mergeTrainsEnabled == true)
+        #expect(try await gitlab.page(Calls.train(p, "main"), 1).items.map(\.mergeRequest.iid) == [74, 75, 77])
+        #expect(try await gitlab.page(Calls.train(p, nil, gone: true), 1).items.allSatisfy { $0.status == "merged" && $0.duration != nil })
+        try await gitlab.run(Calls.board(p, 78, sha: "1", squash: false, later: false))
+        #expect(try await gitlab.page(Calls.train(p, "main"), 1).items.last?.mergeRequest.iid == 78)
+        try await gitlab.run(Calls.cancelAutoMerge(p, 75))
+        #expect(try await gitlab.page(Calls.train(p, "main"), 1).items.map(\.mergeRequest.iid) == [74, 77, 78])
+        await #expect(throws: Failure.self) { try await gitlab.page(Calls.train(sky, "main"), 1) }
+    }
+
+    @Test func answersLetters() async throws {
+        let p: ProjectID = "hoshi/website"
+        let letters = try await gitlab.page(Calls.letters(in: p, state: "opened", search: ""), 1).items
+        #expect(letters.map(\.iid) == [23, 22] && letters.first?.serviceDeskReplyTo == "amara@school.example")
+        #expect(try await gitlab.get(Calls.project(p)).serviceDeskAddress?.contains("issue-@") == true)
+        #expect(try await gitlab.page(Calls.letters(in: p, state: "all", search: "book"), 1).items.map(\.iid) == [22])
+        _ = try await gitlab.get(Calls.comment(.issue(p, 23), "only for us", inside: true))
+        _ = try await gitlab.get(Calls.comment(.issue(p, 23), "for everybody"))
+        #expect(try await gitlab.all(Calls.discussions(.issue(p, 23))).compactMap { $0.notes.first?.internal == true } == [false, true, true, false])
+    }
+
+    @Test func putsAReleaseTextTogether() async throws {
+        #expect(try await gitlab.get(Calls.changelog(sky, version: "3.2.0", to: nil)).words.hasPrefix("### Added"))
+        #expect(try await gitlab.get(Calls.changelog("hoshi/ephemeris", version: "1.0.0", to: "main")).words.isEmpty)
+    }
+
+    @Test func knowsWhereAndWhenItIsPutToWork() async throws {
+        #expect(try await gitlab.all(Calls.freezes(sky)).end() == nil)
+        #expect(try await gitlab.all(Calls.freezes("hoshi/ephemeris")).end() != nil)
+        let made = try await gitlab.get(Calls.freeze(sky, nil, from: "0 0 20 12 *", to: "0 0 5 1 *", zone: "UTC"))
+        #expect(try await gitlab.get(Calls.freeze(sky, made.id, from: "0 0 21 12 *", to: "0 0 5 1 *", zone: "UTC")).freezeStart == "0 0 21 12 *")
+        try await gitlab.run(Calls.delete(sky, freeze: made.id))
+
+        let place = try await gitlab.get(Calls.protectedEnvironment(sky, "production"))
+        #expect(place.deployAccessLevels?.map(\.accessLevel) == [40] && place.approvalRules?.count == 2)
+        // the step changes, and the person who was named stays
+        let then = try await gitlab.get(Calls.protect(sky, environment: "production", place, deploy: 30, approve: 40, approvals: 2))
+        #expect(then.deployAccessLevels?.map(\.accessLevel) == [30] && then.approvalRules?.first { $0.isNamed }?.userId == 5 && then.approvalRules?.first { !$0.isNamed }?.requiredApprovals == 2)
+        #expect(try await gitlab.get(Calls.protect(sky, environment: "production", then, deploy: 30, approve: 40, approvals: 0)).approvalRules?.map(\.isNamed) == [true])
+
+        let mirrors = try await gitlab.all(Calls.mirrors(sky))
+        #expect(mirrors.map(\.hasFailed) == [false, true])
+        try await gitlab.run(Calls.sync(sky, mirror: 82))
+        #expect(try await gitlab.all(Calls.mirrors(sky)).last?.isGoing == true)
+        #expect(try await gitlab.get(Calls.addMirror(sky, ["url": "https://me:secret@code.example/a.git", "enabled": true])).url?.contains("secret") == false)
+        #expect(try await gitlab.get(Calls.source("hoshi/star-catalog")).place == "code.example/stars/catalog.git")
+    }
+
+    @Test func countsWhatBreaks() async throws {
+        #expect(try await gitlab.faults(sky.raw).items.map(\.id) == [501, 503, 502, 504])
+        #expect(try await gitlab.faults(sky.raw, search: "telescope", by: .frequency).items.map(\.people) == [312])
+        await #expect(throws: Failure.self) { try await gitlab.faults("hoshi/ephemeris") }
+        let one = try await gitlab.fault(sky.raw, 501)
+        // the last call comes first, and the line it stood on is among those around it
+        #expect(one.fault.pace.count == 24 && one.firstRelease == "3.1.0" && one.calls.first?.function == "SkyRenderer.visible(_:)" && one.calls.first?.lines.contains { $0.number == one.calls.first?.line } == true)
+    }
+}
+
+/// What the watch asks for.
+extension DemoTests {
+    @Test func fitsOnAWrist() async throws {
+        let errands = try await gitlab.page(Calls.errands()).items
+        #expect(errands.count == 7 && errands.contains { $0.review != nil })
+        try await gitlab.run(Calls.done(errand: errands[0].id))
+        #expect(try await gitlab.page(Calls.errands()).items.count == 6)
+        let mr = try await gitlab.get(Calls.look(sky, 214))
+        #expect(mr.sha != nil && mr.headPipeline != nil && mr.author != nil)
+        let beats = try await gitlab.beats()
+        #expect(beats.first?.project == "hoshi/ephemeris")
+        let course = try await gitlab.course(beats.first { $0.project == sky.raw }!)
+        #expect(!course.stages.isEmpty && course.stages.allSatisfy { !$0.jobs.isEmpty })
+    }
+
+    /// Numbers of gitlab.com, which don't fit into 32 bits.
+    @Test func countsFar() throws {
+        let text = #"[{"id":9007199254,"action_name":"mentioned","target_type":"Issue","body":"x","created_at":"2026-12-26T10:00:00Z","author":{"id":1,"username":"a","name":"A"},"project":{"id":1,"name":"p","path_with_namespace":"g/p"},"target":{"id":99007199254,"iid":4,"title":"T"}}]"#
+        let it = try #require(GitLab.read([Wrist.Errand].self, from: Data(text.utf8)).first)
+        #expect(it.id == 9_007_199_254 && it.title == "T" && it.review == nil)
     }
 }

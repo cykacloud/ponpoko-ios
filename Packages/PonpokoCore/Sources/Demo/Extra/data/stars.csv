@@ -1,0 +1,18 @@
+name,constellation,magnitude,distance_ly,colour
+Sirius,Canis Major,-1.46,8.6,white
+Canopus,Carina,-0.74,310,yellow-white
+Arcturus,Boötes,-0.05,36.7,orange
+Vega,Lyra,0.03,25.0,white
+Capella,Auriga,0.08,42.9,yellow
+Rigel,Orion,0.13,860,blue-white
+Procyon,Canis Minor,0.34,11.5,yellow-white
+Betelgeuse,Orion,0.50,548,red
+Altair,Aquila,0.76,16.7,white
+Aldebaran,Taurus,0.86,65.3,orange
+Antares,Scorpius,0.96,554,red
+Spica,Virgo,0.97,250,blue
+Pollux,Gemini,1.14,33.8,orange
+Fomalhaut,Piscis Austrinus,1.16,25.1,white
+Deneb,Cygnus,1.25,2615,blue-white
+Regulus,Leo,1.40,79.3,blue-white
+Polaris,Ursa Minor,1.98,433,yellow

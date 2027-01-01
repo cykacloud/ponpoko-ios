@@ -226,6 +226,7 @@ import Testing
             .blame(p, ref: "main", path: "a b/c#.swift"), .tree(p, ref: "main", path: ""), .tree(p, ref: "main", path: "Sources"), .file(p, ref: "main", path: "Sources/Имя.swift", line: 12), .releases(p), .release(p, "v1.0"), .environments(p), .environment(p, 1),
             .packages(project), .package(p, 1), .images(project), .images(group), .image(p, 1), .members(project), .members(group), .hook(project, 1), .hook(.instance, 1), .runner(project, 1), .runner(.instance, 1),
             .manage(project, .general), .manage(group, .general), .manage(project, .hooks), .manage(project, .flags), .manage(.instance, .runners),
+            .manage(project, .freezes), .manage(project, .environments), .manage(project, .mirrors), .train(p, branch: nil), .train(p, branch: "feature/one"), .desk(p), .faults(p), .fault(p, 7),
             .vulnerabilities(project), .vulnerabilities(group), .vulnerability(p, 1), .dependencies(project), .analytics(project), .analytics(group), .admin(nil), .admin(.users), .admin(.settings), .admin(.audit), .account("mika"),
         ]
         for instance in [lab, try! Instance(typed: "https://example.org/git")] {

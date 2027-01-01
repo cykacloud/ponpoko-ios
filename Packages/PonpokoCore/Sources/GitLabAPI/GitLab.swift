@@ -83,6 +83,15 @@ public final class GitLab: Sendable {
         return data
     }
 
+    /// How many bytes stand behind an address, without fetching them. Nil when the server doesn't say.
+    @concurrent public func weight(_ url: URL) async -> Int? {
+        var request = URLRequest(url: url)
+        request.httpMethod = "HEAD"
+        if url.host() == instance.url.host(), url.port == instance.url.port, url.scheme == instance.url.scheme { guard let signed = try? await keeper.signed(request) else { return nil }; request = signed }
+        guard let (_, response) = try? await transport.send(request), response.statusCode == 200 else { return nil }
+        return (response.value(forHTTPHeaderField: "X-Gitlab-Size") ?? response.value(forHTTPHeaderField: "Content-Length")).flatMap(Int.init)
+    }
+
     /// Puts a file into a project's uploads. What comes back goes into a text as it is: a picture or a link.
     @concurrent public func upload(_ file: Data, name: String, type: String, to project: ProjectID) async throws -> Upload {
         try await form([:], file: file, field: "file", name: name, type: type) { try self.request(Endpoint<Upload>(.post, ["projects", project.raw, "uploads"])) }
@@ -130,6 +139,12 @@ public final class GitLab: Sendable {
     func header() async throws -> (name: String, value: String)? {
         await keeper.reread()
         return try await keeper.fresh()?.header
+    }
+
+    /// A key for the watch: fresh, and without what renews it.
+    public func lent() async throws -> Credential? {
+        await keeper.reread()
+        return try await keeper.fresh()?.lent
     }
 
     // MARK: inside
@@ -275,6 +290,8 @@ actor Keeper {
                     if found.expires.timeIntervalSinceNow > 60 { return await self.hold(.oauth(found)) }
                     last = found
                 }
+                // a borrowed key is renewed by whoever lent it
+                guard !last.refresh.isEmpty else { throw Failure.signedOut }
                 // no second attempt: GitLab takes a refresh token once, and a repeated one signs the person out everywhere
                 let new = try await OAuth.refresh(last, at: instance, through: transport)
                 await kept?.write(.oauth(new))

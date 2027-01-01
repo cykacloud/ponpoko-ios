@@ -362,6 +362,15 @@ public extension GitLab {
                       notes: Dictionary((found.notes?.nodes ?? []).filter { $0.awardEmoji?.nodes.isEmpty == false }.map { (Graph.number($0.id), Cheers.gathered(pairs($0.awardEmoji))) }) { a, _ in a })
     }
 
+    /// The pictures a group and those over it have made into emoji, by name.
+    @concurrent func emoji(of group: String) async throws -> [String: String] {
+        struct One: Decodable, Sendable { var name: String; var url: String }
+        struct G: Decodable, Sendable { var customEmoji: Graph.Nodes<One>? }
+        struct Answer: Decodable, Sendable { var group: G? }
+        let a = try await graphQL("query OwnEmoji($path: ID!) { group(fullPath: $path) { customEmoji(includeAncestorGroups: true, first: 100) { nodes { name url } } } }", ["path": .string(group)], as: Answer.self)
+        return Dictionary((a.group?.customEmoji?.nodes ?? []).map { ($0.name, $0.url) }) { a, _ in a }
+    }
+
     /// Puts an emoji, or takes it back.
     @concurrent func cheer(_ thing: String, _ name: String) async throws {
         struct Answer: Decodable, Sendable { var awardEmojiToggle: Said?; struct Said: Decodable, Sendable { var errors: [String] } }

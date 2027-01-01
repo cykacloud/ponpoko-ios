@@ -1,3 +1,4 @@
+import Demo
 import Foundation
 import GitLabAPI
 import Testing
@@ -116,4 +117,55 @@ private func user(_ id: Int) throws -> User { try GitLab.read(User.self, from: D
     let letters = [Letter(.draft("hoshi/planetarium", 214, at: place, thread: nil, text: "why?")), Letter(.drafts("hoshi/planetarium", 214)), Letter(.approve("hoshi/planetarium", 214, sha: "c"))]
     try shelf.write(letters)
     #expect(shelf.read() == letters)
+}
+
+/// Two devices of one person, with a dictionary between them.
+@Test func settingsGoBetweenDevices() throws {
+    final class Post: Carrier {
+        var all: [String: Data] = [:], written = 0
+        func data(forKey key: String) -> Data? { all[key] }
+        func set(_ data: Data?, forKey key: String) { all[key] = data; written += 1 }
+    }
+    let post = Post(), parcel = Parcel(post)
+    #expect(parcel.preferences == nil)
+    var phone = Preferences()
+    (phone.accent, phone.locked, phone.icon, phone.notifies, phone.syncs, phone.tabs) = ("rose", true, "Moss", true, true, [.place(.inbox), .place(.issues)])
+    parcel.give(phone)
+    parcel.give(phone)
+    #expect(post.written == 1)
+    var pad = Preferences()
+    (pad.syncs, pad.icon, pad.shows) = (true, "Night", true)
+    pad = pad.arrived(from: try #require(parcel.preferences))
+    // the look and the tabs have come; the lock, the icon and the notices are this device's own
+    #expect(pad.accent == "rose" && pad.tabs == phone.tabs && !pad.locked && pad.icon == "Night" && !pad.notifies && pad.shows && pad.syncs)
+    parcel.give(pad)
+    #expect(post.written == 1)
+
+    func user(_ name: String) throws -> User { try JSONDecoder().decode(User.self, from: Data(#"{"id":1,"username":"\#(name)","name":"Mira"}"#.utf8)) }
+    let one = Account(instance: try Instance(typed: "https://git.example.org"), user: try user("Mira"), server: Demo.server)
+    let same = Account(instance: try Instance(typed: "https://git.example.org/"), user: try user("mira"), server: Demo.server)
+    let question = Question(name: "Bugs", glql: GLQL("state = opened", in: nil))
+    parcel.give([question], of: one)
+    #expect(parcel.questions(of: same) == [question] && parcel.sieves(of: one) == nil)
+    #expect(Parcel.joined([question], [question, Question(name: "B", glql: question.glql)]).map(\.name) == ["Bugs", "B"])
+    // nothing in it says whose it is or where it is from
+    let words = post.all.map { $0.key + String(decoding: $0.value, as: UTF8.self) }.joined().lowercased()
+    #expect(!words.contains("mira") && !words.contains("git.example") && !words.contains("token"))
+}
+
+@Suite struct RosterTests {
+    private let account = Account(instance: Instance(url: URL(string: "https://git.example.org")!), user: Demo.me, server: Demo.server)
+
+    @Test func carriesNoKey() throws {
+        let r = Roster(accounts: [account], open: account.id, accent: "teal", language: "uk")
+        #expect(Roster(r.parcel) == r && Roster([:]) == nil)
+        #expect(Roster.asked(Roster.ask(account.id)) == account.id && Roster.key(in: Roster.answer(nil)) == nil)
+    }
+
+    @Test func aLentKeyCantBeRenewed() {
+        let key = Credential.oauth(OAuthTokens(access: "a", refresh: "r", expires: .now, client: "c", redirect: "x:/"))
+        guard case let .oauth(o)? = Roster.key(in: Roster.answer(key.lent)) else { Issue.record("no key"); return }
+        #expect(o.access == "a" && o.refresh.isEmpty && o.client.isEmpty)
+        #expect(Roster.key(in: Roster.answer(Credential.token("t").lent)) == .token("t"))
+    }
 }

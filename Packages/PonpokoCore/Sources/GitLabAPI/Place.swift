@@ -12,8 +12,12 @@ public enum Place: Sendable, Hashable, Codable {
     /// One of the pages of a merge request: what it changes, its commits, its pipelines.
     case mergeRequestPart(ProjectID, Int, MergeRequestPart)
     case mergeRequests(ProjectID)
+    /// Those on their way into a branch one after another; without one, into every branch that takes them so.
+    case train(ProjectID, branch: String?)
     case issue(ProjectID, Int)
     case issues(ProjectID)
+    /// Letters from people without an account: each has become an issue.
+    case desk(ProjectID)
     case groupIssues(String)
     case groupMergeRequests(String)
     /// Without a number: all the boards, or the only one.
@@ -49,6 +53,9 @@ public enum Place: Sendable, Hashable, Codable {
     case release(ProjectID, String)
     case environments(ProjectID)
     case environment(ProjectID, Int)
+    /// What breaks in the program itself while people use it.
+    case faults(ProjectID)
+    case fault(ProjectID, Int)
     case packages(Space)
     case package(ProjectID, Int)
     case images(Space)
@@ -155,7 +162,10 @@ public enum Place: Sendable, Hashable, Codable {
             // `#note_12` under the changes is a comment, and those are read on the first page
             let part = rest.count > 2 && url.fragment()?.hasPrefix("note_") != true ? MergeRequestPart(rawValue: rest[2]).flatMap { $0 == .owners ? nil : $0 } : nil
             self = part.map { .mergeRequestPart(project, number, $0) } ?? .mergeRequest(project, number)
+        case "issues" where rest[1] == "service_desk": self = .desk(project)
         case "issues", "work_items": guard let number else { return nil }; self = .issue(project, number)
+        case "merge_trains": self = .train(project, branch: URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "target_branch" }?.value)
+        case "error_tracking": self = number.map { .fault(project, $0) } ?? .faults(project)
         case "pipelines": guard let number else { return nil }; self = rest.last == "test_report" ? .tests(project, number) : .pipeline(project, number)
         case "jobs": guard let number else { return nil }; self = .job(project, number)
         case "releases" where rest.count == 1: self = .releases(project)
@@ -216,8 +226,8 @@ public enum Place: Sendable, Hashable, Codable {
         case "settings":
             switch rest.count > 1 ? rest[1] : "" {
             // one page of the web is several screens here, and the part of it that is meant comes after `#`
-            case "ci_cd": return .manage(space, ["js-general-pipeline-settings": .ci, "js-pipeline-triggers": .triggers, "js-runners-settings": .runners][fragment ?? ""] ?? .variables)
-            case "repository": return .manage(space, space.isGroup ? .deployTokens : ["js-protected-tags-settings": .tags, "js-deploy-tokens": .deployTokens, "js-deploy-keys-settings": .deployKeys][fragment ?? ""] ?? .branches)
+            case "ci_cd": return .manage(space, ["js-general-pipeline-settings": .ci, "js-pipeline-triggers": .triggers, "js-runners-settings": .runners, "js-deploy-freeze-settings": .freezes, "js-protected-environments-settings": .environments][fragment ?? ""] ?? .variables)
+            case "repository": return .manage(space, space.isGroup ? .deployTokens : ["js-protected-tags-settings": .tags, "js-deploy-tokens": .deployTokens, "js-deploy-keys-settings": .deployKeys, "js-push-remote-settings": .mirrors][fragment ?? ""] ?? .branches)
             case "access_tokens": return .manage(space, .accessTokens)
             case "merge_requests": return .manage(space, .merging)
             default: return .manage(space, nil)
@@ -263,17 +273,17 @@ public enum AdminPart: String, Sendable, Hashable, Codable, CaseIterable {
 
 /// The parts of what a project and a group are set up with.
 public enum ManagePart: String, Sendable, Hashable, Codable, CaseIterable {
-    case general, features, merging, ci, variables, schedules, triggers, runners, branches, tags, hooks, deployKeys, deployTokens, accessTokens, flags, terraform, pages
+    case general, features, merging, ci, variables, schedules, triggers, runners, branches, tags, hooks, deployKeys, deployTokens, accessTokens, flags, terraform, pages, freezes, environments, mirrors
     /// The page of the web with the same.
     public func address(_ space: Space) -> String {
         if space == .instance { return self == .variables ? "application_settings/ci_cd" : rawValue }
         return switch self {
         case .general, .features: space.isGroup ? "-/edit" : "edit"
         case .merging: "-/settings/merge_requests"
-        case .ci, .variables, .triggers: "-/settings/ci_cd"
+        case .ci, .variables, .triggers, .freezes, .environments: "-/settings/ci_cd"
         case .runners: space.isGroup ? "-/runners" : "-/settings/ci_cd"
         case .schedules: "-/pipeline_schedules"
-        case .branches, .tags, .deployKeys, .deployTokens: "-/settings/repository"
+        case .branches, .tags, .deployKeys, .deployTokens, .mirrors: "-/settings/repository"
         case .hooks: "-/hooks"
         case .accessTokens: "-/settings/access_tokens"
         case .flags: "-/feature_flags"

@@ -16,6 +16,7 @@ extension World {
         "releases": ("releases", "tag_name"), "environments": ("environments", "id"), "packages": ("packages", "id"), "variables": ("variables", "key"), "pipeline_schedules": ("schedules", "id"), "triggers": ("triggers", "id"),
         "runners": ("runners", "id"), "protected_branches": ("protected_branches", "name"), "protected_tags": ("protected_tags", "name"), "hooks": ("hooks", "id"), "deploy_keys": ("deploy_keys", "id"), "deploy_tokens": ("deploy_tokens", "id"),
         "access_tokens": ("access_tokens", "id"), "feature_flags": ("flags", "name"), "invitations": ("invitations", "invite_email"), "access_requests": ("askers", "id"),
+        "freeze_periods": ("freezes", "id"), "protected_environments": ("protected_environments", "name"), "remote_mirrors": ("mirrors", "id"),
     ]
 
     /// nil: not about any of this.
@@ -66,6 +67,8 @@ extension World {
             case "allowed_to_push", "push_access_level": m["push_access_levels"] = level(v)
             case "allowed_to_merge", "merge_access_level": m["merge_access_levels"] = level(v)
             case "create_access_level": m["create_access_levels"] = level(v)
+            case "deploy_access_levels", "approval_rules": m[k] = steps(v, over: m[k])
+            case "url" where kind == "mirrors": m[k] = (v as? String)?.replacing(/\/\/[^\/@]+@/, with: "//*****:*****@")
             case "strategies":
                 m[k] = (v as? [Map] ?? []).filter { $0["_destroy"] == nil }.enumerated().map { i, s in s.merging(["id": s["id"] ?? 500 + i]) { a, _ in a } }
             case "ref" where kind == "schedules": m[k] = "refs/heads/\(v)"
@@ -113,6 +116,7 @@ extension World {
                 m["assets"] = assets
             }
             return json(link)
+        case ("mirrors", _): _ = change(kind, mine) { $0["update_status"] = "started"; $0["last_error"] = NSNull() }; return Answer(status: 204)
         case ("environments", "stop"): return change(kind, mine) { $0["state"] = "stopped" }
         case ("packages", "package_files"):
             let files = (setup["package_files"] as? [Map] ?? [])

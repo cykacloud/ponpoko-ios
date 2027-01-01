@@ -79,6 +79,11 @@ public struct Project: Codable, Sendable, Hashable, Identifiable {
     public var containerRegistryEnabled: Bool?
     public var sharedWithGroups: [SharedGroup]?
     public var markedForDeletionOn: String?
+    /// A paid tier's: merge requests go in one after another.
+    public var mergeTrainsEnabled: Bool?
+    public var serviceDeskEnabled: Bool?
+    /// Where to write to, for somebody without an account.
+    public var serviceDeskAddress: String?
 
     /// A server that doesn't say hasn't switched it off either.
     public func uses(_ level: KeyPath<Project, String?>) -> Bool { self[keyPath: level] != "disabled" }
@@ -282,6 +287,8 @@ public struct Issue: Codable, Sendable, Hashable, Identifiable {
     public var issueType: String?
     /// Of an incident; everything else says `UNKNOWN`.
     public var severity: String?
+    /// The address of whoever has written it by email.
+    public var serviceDeskReplyTo: String?
     /// Weights are of a paid tier.
     public var weight = Known<Int>()
     public var startDate: String?
