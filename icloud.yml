@@ -1,0 +1,5 @@
+# The same settings on every device, through iCloud's small store. The project takes this in when ICLOUD is YES in the
+# environment: only a paid Apple account may have this right, and with any other the app wouldn't be signed at all.
+targets:
+  Ponpoko:
+    entitlements: { properties: { com.apple.developer.ubiquity-kvstore-identifier: $(TeamIdentifierPrefix)$(CFBundleIdentifier) } }

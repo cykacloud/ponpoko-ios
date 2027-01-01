@@ -46,5 +46,5 @@ Build the app with it:
 PUSH=YES xcodegen generate && open Ponpoko.xcodeproj
 ```
 
-Choose your team for all four targets and run it. Turn on Settings → Notifications: when the server takes the device, it is named
+Choose your team for every target and run it. Turn on Settings → Notifications: when the server takes the device, it is named
 there under "Pushes from the server".

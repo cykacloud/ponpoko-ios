@@ -1,5 +1,35 @@
 [
   {
+    "version": "1.3.0",
+    "date": "2027-01-01",
+    "notes": {
+      "en": [
+        "Pages come alive. Animated WebP, GIF, APNG and AVIF pictures play in READMEs, wikis and comments, and so do videos and sound. Tap a picture to see it full screen and pause it. If Reduce Motion is on, pictures stay still until you press play.",
+        "More of what GitLab can draw: a table of contents, footnotes, colour swatches, tables made from JSON, your group's own emoji, PlantUML and Kroki diagrams where your server allows them. SVG, PDF, CSV and Jupyter notebooks open as they look, not as code.",
+        "Changed pictures in a merge request: before and after side by side, under a curtain you drag, or one over the other.",
+        "Merge trains. See your place in the queue and who is ahead, join or leave. Every branch has a page with its whole train.",
+        "Releases and deploys. Build a release's text from commits and edit it before publishing. See deploy freezes before you run a job, who may deploy to a protected environment, and how the repository's mirrors are doing.",
+        "Service Desk: letters from people in a list of their own. An answer goes out as an email, and an internal note looks clearly different from it.",
+        "Errors of your running app, from GitLab's error tracking: how often, for how many people, and an issue made from one in a tap. GitLab lets you mark an error resolved only on its site, so the app opens it there.",
+        "Repositories in the Files app. Open a project's menu and press Show in Files: it becomes a folder, for reading only, and a file is downloaded when you open it. The first time, Files asks whether to turn Ponpoko on.",
+        "Ponpoko on Apple Watch: to-dos, reviews with an Approve button, pipelines. It takes the account from your iPhone. For the watch, take the separate file with “watch” in its name; not every signing tool can install it.",
+        "The command palette opens without a keyboard: hold the search tab. If you build the app yourself with a paid Apple account, settings can move between your devices through iCloud; the README says how. Accounts and tokens aren't part of it."
+      ],
+      "ru": [
+        "Страницы ожили. Анимированные WebP, GIF, APNG и AVIF играют в ридми, wiki и комментариях, видео и звук тоже. Коснитесь картинки, чтобы открыть её на весь экран и поставить на паузу. Если включено «Уменьшение движения», картинки стоят, пока вы сами не нажмёте «играть».",
+        "Больше того, что умеет рисовать GitLab: оглавление, сноски, кружки цвета, таблицы из JSON, эмодзи вашей группы, диаграммы PlantUML и Kroki, если их разрешает сервер. SVG, PDF, CSV и блокноты Jupyter открываются в готовом виде, а не кодом.",
+        "Изменённые картинки в мердж-реквесте: было и стало рядом, под шторкой, которую двигаете пальцем, или одно поверх другого.",
+        "Очереди слияния. Видно ваше место и кто впереди, можно встать в очередь или выйти. У каждой ветки есть страница со всей очередью.",
+        "Релизы и выкладка. Текст релиза собирается из коммитов, и его можно поправить до публикации. Заморозку выкладки видно до запуска джоба, ещё видно, кто может выкладывать в защищённое окружение и как поживают зеркала репозитория.",
+        "Service Desk: письма от людей отдельным списком. Ответ уходит письмом, а внутренняя заметка заметно от него отличается.",
+        "Ошибки вашего приложения из error tracking: как часто, у скольких людей, и задача из ошибки в одно касание. Отметить ошибку решённой GitLab даёт только на сайте, поэтому приложение откроет её там.",
+        "Репозитории в приложении «Файлы». Откройте меню проекта и нажмите «Показать в „Файлах“»: он станет папкой только для чтения, а файл скачается, когда вы его откроете. В первый раз «Файлы» спросят, включить ли Ponpoko.",
+        "Ponpoko на Apple Watch: входящие, ревью с кнопкой «Одобрить», пайплайны. Аккаунт часы берут с айфона. Для часов есть отдельный файл со словом watch в имени, и ставить его умеют не все программы для подписи.",
+        "Палитра команд открывается без клавиатуры: удерживайте вкладку поиска. Если собираете приложение сами и аккаунт Apple у вас платный, настройки могут переезжать между устройствами через iCloud, как это включить, написано в README. Аккаунты и токены туда не попадают."
+      ]
+    }
+  },
+  {
     "version": "1.2.0",
     "date": "2026-12-31",
     "notes": {

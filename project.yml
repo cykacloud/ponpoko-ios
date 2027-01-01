@@ -4,6 +4,7 @@ include:
   - { path: push.yml, enable: "${PUSH}" }
   # the app on the watch, see the file too
   - { path: watch.yml, enable: "${WATCH}" }
+  - { path: icloud.yml, enable: "${ICLOUD}" }
 options:
   bundleIdPrefix: cloud.cyka
   deploymentTarget: { iOS: "26.0" }
@@ -23,8 +24,8 @@ settings:
     TARGETED_DEVICE_FAMILY: "1,2"
     CODE_SIGN_STYLE: Automatic
     ENABLE_USER_SCRIPT_SANDBOXING: YES
-    MARKETING_VERSION: 1.2.0
-    CURRENT_PROJECT_VERSION: "12"
+    MARKETING_VERSION: 1.3.0
+    CURRENT_PROJECT_VERSION: "13"
 targets:
   Ponpoko:
     type: application

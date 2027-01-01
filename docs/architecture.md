@@ -1,11 +1,13 @@
 # How it is built
 
-Two local packages, a thin app around them and two extensions beside it.
+Two local packages, a thin app around them, three extensions and an app for the watch beside it.
 
 ```
 App                      Root.swift: tabs, and which feature draws which place
 Widgets                  widgets, the followed pipeline's card, buttons of Control Centre
 Share                    the form in the system's share sheet
+Files                    a project as a folder in the system's Files
+Watch                    the app on the watch, built when WATCH is YES
 Shared                   what the app and the extensions both compile: names in intents, texts the system reads itself
 Packages/PonpokoUI       screens (iOS only)
   Signs, Glance          icons, colours and small views light enough for an extension
@@ -19,6 +21,7 @@ Packages/PonpokoCore     no screens; builds and tests on a Mac in seconds
   Vault                  accounts, the Keychain, kept screens, change sets, copies of projects, the outbox
   Rounds                 what happens outside the app: news, glimpses for widgets, the way back into a screen
   Markup                 Markdown, diffs, code colours, what folds, logs, three-way merge
+  Folders                what the system's Files asks for, answered from Rounds
   Texts                  generated from common/texts
   Demo                   a made-up GitLab that answers in place of a server
 ```
@@ -103,6 +106,29 @@ background knows it too.
 GitLab can also push by itself. That needs a right in the signature and a server that was set up for it, so it is a part of
 its own, off by default: see [pushes.md](pushes.md).
 
+`Folders` is a replicated file provider. A `Cabinet` in `Rounds` answers it: what lies in a folder is one request for a tree,
+and a file is asked for only when somebody opens it. The app says only which projects stand there (`Drawer`); everything is for
+reading, so nothing ever goes back.
+
+## The watch
+
+Its app asks GitLab by itself, without the phone. The phone tells it who is signed in, the colour and the language
+(`Roster` in `Vault`), and lends a key when the watch asks for one. A key goes only as an answer to a message between the
+two devices, so none of them waits in a queue, and a sign-in through the browser is lent without the part that renews it: two
+devices renewing one would sign each other out. Half of the watches count in 32 bits and the numbers on gitlab.com have long
+outgrown them, so the watch has small models of its own (`Wrist`).
+
+## What an app for Android would share
+
+`common/` holds what isn't Swift: texts, the quick actions of comments, which version of GitLab can do what, and colours.
+`tools/common.py` writes it out as code, and CI refuses a change made on one side only.
+
+## Settings between devices
+
+`Cloud` in `Kit` keeps the look, tabs, the home screen, queries and filters in iCloud's small store. It needs a right that only a
+paid Apple account has, so the `.ipa` comes without it and the switch isn't there. Build the app with `ICLOUD=YES xcodegen generate` and
+your own team to have it. Accounts, keys, the lock and notifications are never put in it.
+
 ## Languages
 
 English and Russian are in the app. Any other language is a pack from translate.cyka.cloud: a file of texts signed there,
@@ -122,7 +148,13 @@ log can hold anything, so nothing the model says is ever run or sent by itself.
 A formula becomes MathML (`Formula` in `Markup`), and `Press` in `Kit` prints it into a picture with a web view nobody
 sees. A Mermaid diagram is drawn by the page that GitLab itself keeps for that, `/-/sandbox/mermaid`: it is opened without a
 token and with nothing kept on the disk, and the app takes the finished drawing out of it. Mermaid is therefore not in the
-download.
+download. PlantUML and Kroki are drawn by the server, if its administrator has switched them on.
+
+## Pictures that move
+
+WebP, GIF, APNG and AVIF are played frame by frame from the file (`Film` in `Kit`) and only while they are on the screen: a film of
+five hundred frames would take gigabytes of memory unpacked. Reduce Motion and the system's switch for animated images
+leave the first frame and a button.
 
 ## Speed
 

@@ -2170,7 +2170,7 @@
 "status.waiting": "Waiting",
 "storage.clear": "Clear",
 "storage.cloud": "Sync with iCloud",
-"storage.cloudText": "Appearance, tabs, the home screen, queries and filters are the same on all your devices. Accounts and tokens never leave this one; the lock, the icon and notifications are set on each.",
+"storage.cloudText": "Appearance, tabs, the home screen, queries and filters are the same on all your devices. Accounts and tokens aren't synced; the lock, the icon and notifications are set on each.",
 "storage.export": "Export settings",
 "storage.exportText": "Everything you have set, your own code themes too. Accounts and tokens stay out of the file.",
 "storage.file": "Ponpoko settings",

@@ -4031,7 +4031,7 @@ extension T {
     public static var storageClear: String { say("storage.clear") }
     /// Sync with iCloud
     public static var storageCloud: String { say("storage.cloud") }
-    /// Appearance, tabs, the home screen, queries and filters are the same on all your devices. Accounts and tokens never leave this one; the lock, the icon and notifications are set on each.
+    /// Appearance, tabs, the home screen, queries and filters are the same on all your devices. Accounts and tokens aren't synced; the lock, the icon and notifications are set on each.
     public static var storageCloudText: String { say("storage.cloudText") }
     /// Export settings
     public static var storageExport: String { say("storage.export") }
