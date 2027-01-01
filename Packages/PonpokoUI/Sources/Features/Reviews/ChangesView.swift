@@ -63,7 +63,7 @@ struct ChangesView: View {
                 FileList(review: review) { id in
                     listing = false
                     review.folded[id] = false
-                    withAnimation { proxy.scrollTo(id, anchor: .top) }
+                    proxy.scrollTo(id, anchor: .top)
                 }
             }
         }
