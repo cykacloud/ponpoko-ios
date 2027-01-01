@@ -36,7 +36,7 @@ struct PonpokoApp: App {
         .commands { Menus(work: work) }
         .onChange(of: phase) {
             Latch.shared.turned(phase)
-            if phase == .active { Task { await Speech.shared.freshen() }; Task { [work] in await work.courier.readPermission(); await Push.shared.settle(work) } }
+            if phase == .active { Task { await Speech.shared.freshen() }; Task { [work] in await work.courier.readPermission(); await Push.shared.settle(work); await work.drawers.settle(work.book.accounts) } }
             if phase == .background { let work = work; work.settleFocus(); Task { await work.leaveBehind() } }
         }
         .backgroundTask(.appRefresh(Courier.look)) { @MainActor in
@@ -44,6 +44,7 @@ struct PonpokoApp: App {
             // asked for again first: a look that is cut short must not be the last
             work.courier.plan(work)
             await work.courier.round(work)
+            await work.drawers.settle(work.book.accounts)
         }
     }
 }

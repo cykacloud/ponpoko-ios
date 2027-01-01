@@ -122,6 +122,7 @@ public final class Speech {
         T.speak(tongues.lexicon())
         turn += 1
         WidgetCenter.shared.reloadAllTimelines()
+        Workspace.shared.wrist.tell()
     }
 
     private func get(_ name: String, known: String? = nil) async -> (Data, Int)? {

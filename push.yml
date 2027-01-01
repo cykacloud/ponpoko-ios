@@ -33,4 +33,6 @@ targets:
     postBuildScripts:
       - name: The demo is for the app alone
         basedOnDependencyAnalysis: false
+        # so that Xcode copies it first and doesn't meet this halfway
+        inputFiles: [$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/PonpokoCore_Demo.bundle]
         script: 'rm -rf "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/PonpokoCore_Demo.bundle"'

@@ -36,18 +36,24 @@ public final class Session: Identifiable {
     public let post: Post
     public let offline: Offline
     @ObservationIgnored let authors = Authors()
+    public let emoji: OwnEmoji
     /// Questions in GLQL the person keeps: cards of the home screen and widgets.
-    public var questions: [Question] { didSet { if questions != oldValue { keepQuestions() } } }
+    public var questions: [Question] { didSet { if questions != oldValue { keepQuestions(); carry?(self) } } }
     @ObservationIgnored private let questionShelves: [Shelf<[Question]>]
     /// Filters the person has saved: cards of the home screen, tabs and widgets.
-    public var sieves: [Sieve] { didSet { if sieves != oldValue { sieveShelves.forEach { try? $0.write(sieves) } } } }
+    public var sieves: [Sieve] { didSet { if sieves != oldValue { sieveShelves.forEach { try? $0.write(sieves) }; carry?(self) } } }
     @ObservationIgnored private let sieveShelves: [Shelf<[Sieve]>]
+    /// Takes questions and filters to the person's other devices.
+    @ObservationIgnored var carry: ((Session) -> Void)?
     /// How the person has left the tree of groups.
     public var grounds: Grounds { didSet { if grounds != oldValue { try? groundsShelf?.write(grounds) } } }
     @ObservationIgnored private let groundsShelf: Shelf<Grounds>?
     @ObservationIgnored private let cache: Cache?
     @ObservationIgnored private var paths: [Int: String] = [:]
     @ObservationIgnored private var turns: [String: Bool] = [:]
+    /// When projects are frozen, by the time it was asked, and what had been changed by then.
+    @ObservationIgnored var frost: [String: (Date, [Freeze])] = [:]
+    @ObservationIgnored var frostAt = 0
 
     public nonisolated let id: UUID
     public var me: User { account.user }
@@ -66,6 +72,7 @@ public final class Session: Identifiable {
         self.gitlab = gitlab
         self.cache = account.demo ? nil : cache
         live = Live(gitlab)
+        emoji = OwnEmoji(gitlab)
         // the demo forgets everything when the app is closed
         desk = Desk(account.demo ? nil : Self.desk(account.id, in: folder))
         post = Post(account.demo ? nil : Self.post(account.id, in: folder), gitlab)
@@ -134,6 +141,22 @@ public final class Session: Identifiable {
         return turns[space.key]
     }
 
+    /// Whether merge requests go into the branches of a project one after another: a paid tier has it, and it is switched on by hand. Asked once.
+    public func rides(in project: ProjectID) async -> Bool {
+        guard server.enterprise else { return false }
+        if let known = turns["train " + project.raw] { return known }
+        guard let one = try? await gitlab.get(Calls.project(project)) else { return false }
+        turns["train " + project.raw] = one.mergeTrainsEnabled == true
+        return one.mergeTrainsEnabled == true
+    }
+
+    /// Whether a project counts what breaks in it. Only asking for one of them tells. Asked once.
+    public func tracks(_ project: ProjectID) async -> Bool {
+        if let known = turns["faults " + project.raw] { return known }
+        do { turns["faults " + project.raw] = try await !gitlab.faults(path(of: project), first: 1).items.isEmpty } catch Failure.offline { return false } catch is CancellationError { return false } catch { turns["faults " + project.raw] = false }
+        return turns["faults " + project.raw] ?? false
+    }
+
     /// Asks how many to-dos wait: the header of a page of one says it.
     public func count() async {
         guard let page = try? await gitlab.page(Calls.todos(), 1, size: 1), let total = page.total else { return }
@@ -147,7 +170,7 @@ public final class Session: Identifiable {
 public final class Workspace {
     public private(set) var book: AccountBook
     public private(set) var session: Session?
-    public var preferences: Preferences { didSet { if preferences != oldValue { apply(); try? preferencesShelf.write(preferences); mirror() } } }
+    public var preferences: Preferences { didSet { if preferences != oldValue { apply(); try? preferencesShelf.write(preferences); mirror(); cloud.give(preferences) } } }
     /// A word at the foot of the screen that goes by itself.
     public var notice: Notice?
     /// Where a link, a widget, a notification or Siri wants to go. The open screen takes it from here.
@@ -169,6 +192,12 @@ public final class Workspace {
     @ObservationIgnored public let common = Common.shared
     /// What is asked for while nobody looks: news and pipelines that are followed.
     public let courier: Courier
+    /// Between this device and the person's others.
+    public let cloud = Cloud()
+    /// What stands in the system's Files.
+    public let drawers: Drawers
+    /// To the app on the watch.
+    public let wrist = WatchLink()
 
     /// One for the whole app: a widget's button or a shortcut can wake it without any window.
     public static let shared = Workspace()
@@ -179,6 +208,7 @@ public final class Workspace {
         preferencesShelf = Shelf("preferences", in: folder)
         keychain.gather()
         courier = Courier(Shelf("memory", in: folder))
+        drawers = Drawers(common)
         cache = Cache(file: caches.appending(path: "answers.sqlite"))
         var kept = bookShelf.read() ?? AccountBook()
         // the demo's server is this app itself, so what it can do comes with the version
@@ -188,6 +218,8 @@ public final class Workspace {
         apply()
         open(book.open)
         mirror()
+        cloud.serve(self)
+        wrist.serve(self)
         if let cache { Task { await cache.trim() } }
     }
 
@@ -234,7 +266,10 @@ public final class Workspace {
         session?.desk.save()
         guard let account else { session = nil; return }
         sides[account.id] = nil
-        session = made(account)
+        let new = made(account)
+        cloud.open(new)
+        new.carry = { [cloud] in cloud.give($0) }
+        session = new
         if book.current != account.id { book.current = account.id; save() }
     }
 
@@ -327,6 +362,7 @@ public final class Workspace {
         for place in [folder, common?.folder].compactMap(\.self) { Question.shelf(account.id, in: place).remove(); Sieve.shelf(account.id, in: place).remove() }
         if let common { Glimpses(in: common.folder).forget(account.id) }
         courier.forget(account.id)
+        drawers.forget(account.id)
         Finder.forget(account.id)
         Pictures.shared.empty()
         let wasOpen = session?.id == account.id
@@ -379,6 +415,7 @@ public final class Workspace {
 
     /// The parts of the app that run apart from it read copies: the app's own files stay with it, whatever happens to the group.
     private func mirror() {
+        wrist.tell()
         guard let common else { return }
         try? Shelf<AccountBook>("accounts", in: common.folder).write(book)
         try? Shelf<Preferences>("preferences", in: common.folder).write(preferences)

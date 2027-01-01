@@ -25,11 +25,13 @@ let grammars = ["Bash", "C", "CPP", "CSharp", "CSS", "Go", "HTML", "Java", "Java
 let package = Package(
     name: "PonpokoUI",
     defaultLocalization: "en",
-    platforms: [.iOS(.v26)],
+    platforms: [.iOS(.v26), .watchOS(.v26)],
     products: [
         .library(name: "PonpokoUI", targets: ["Design", "Kit", "Glance"] + features),
         // for the parts of the app that run apart from it and have little memory
         .library(name: "Glance", targets: ["Signs", "Glance"]),
+        // the only one the watch takes
+        .library(name: "Signs", targets: ["Signs"]),
     ],
     dependencies: [
         .package(path: "../PonpokoCore"),

@@ -110,6 +110,7 @@ struct Main: View {
         }
         .tabViewStyle(.sidebarAdaptable)
         .tabBarMinimizeBehavior(work.preferences.folds ? .onScrollDown : .never)
+        .background { if !helm.isWide { SearchHold { withAnimation(.snappy(duration: 0.2)) { helm.seeks = true } } } }
         .modifier(ChangesBar(count: session.desk.count) { helm.showsChanges = true })
         // another language: the screens are drawn anew under the sheet it was chosen in, and in the sheet, which stays
         .id(turn)
@@ -241,8 +242,12 @@ enum Destination {
         case let .mergeRequestPart(p, iid, part): MergeRequestScreen(p, iid, part)
         case let .mergeRequests(p): SpaceReviewsScreen(.project(p))
         case let .groupMergeRequests(g): SpaceReviewsScreen(.group(g))
+        case let .train(p, branch): TrainScreen(p, branch)
         case let .issue(p, iid): IssueScreen(p, iid)
         case let .issues(p): SpaceIssuesScreen(.project(p))
+        case let .desk(p): DeskScreen(p)
+        case let .faults(p): FaultsScreen(p)
+        case let .fault(p, id): FaultScreen(p, id)
         case let .groupIssues(g): SpaceIssuesScreen(.group(g))
         case let .epics(g): EpicsScreen(g)
         case let .epic(g, iid): EpicScreen(g, iid)

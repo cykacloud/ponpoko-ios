@@ -2,6 +2,8 @@ name: Ponpoko
 include:
   # pushes of GitLab itself: not for everybody, see the file
   - { path: push.yml, enable: "${PUSH}" }
+  # the app on the watch, see the file too
+  - { path: watch.yml, enable: "${WATCH}" }
 options:
   bundleIdPrefix: cloud.cyka
   deploymentTarget: { iOS: "26.0" }
@@ -41,6 +43,7 @@ targets:
       - { package: PonpokoCore, product: PonpokoCore, embed: true }
       - { target: Widgets, embed: true }
       - { target: Share, embed: true }
+      - { target: Files, embed: true }
     entitlements: &group
       path: Config/App.entitlements
       properties:
@@ -72,8 +75,9 @@ targets:
         CFBundleURLTypes: [{ CFBundleURLName: cloud.cyka.ponpoko, CFBundleURLSchemes: [ponpoko] }]
         ITSAppUsesNonExemptEncryption: false
         NSSupportsLiveActivities: true
-        # a look for news now and then, and a pipeline that is followed after the app is left
-        UIBackgroundModes: [fetch, processing]
+        # a look for news now and then, and a pipeline that is followed after the app is left;
+        # a film from a text goes on in a small window of its own when the app is left
+        UIBackgroundModes: [audio, fetch, processing]
         BGTaskSchedulerPermittedIdentifiers: [ponpoko.look, "$(PRODUCT_BUNDLE_IDENTIFIER).follow.*"]
     settings:
       base:
@@ -110,6 +114,8 @@ targets:
     postBuildScripts: &without
       - name: The demo is for the app alone
         basedOnDependencyAnalysis: false
+        # so that Xcode copies it first and doesn't meet this halfway
+        inputFiles: [$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/PonpokoCore_Demo.bundle]
         script: 'rm -rf "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/PonpokoCore_Demo.bundle"'
   Share:
     type: app-extension
@@ -140,6 +146,35 @@ targets:
     settings:
       base: { PRODUCT_BUNDLE_IDENTIFIER: cloud.cyka.ponpoko.share, SKIP_INSTALL: YES, ENABLE_USER_SCRIPT_SANDBOXING: NO }
     postBuildScripts: *without
+  Files:
+    type: app-extension
+    platform: iOS
+    sources: [Files, *privacy]
+    dependencies:
+      - { package: PonpokoCore, product: PonpokoCore }
+    entitlements: { <<: *group, path: Config/Files.entitlements }
+    info:
+      path: Files/Info.plist
+      properties:
+        CFBundleDisplayName: Ponpoko
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, ru]
+        NSAppTransportSecurity: { NSAllowsLocalNetworking: true }
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.fileprovider-nonui
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).Provider
+          NSExtensionFileProviderDocumentGroup: group.cloud.cyka.ponpoko
+          NSExtensionFileProviderSupportsEnumeration: true
+    settings:
+      base: { PRODUCT_BUNDLE_IDENTIFIER: cloud.cyka.ponpoko.files, SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated, SKIP_INSTALL: YES, ENABLE_USER_SCRIPT_SANDBOXING: NO }
+    postBuildScripts:
+      - name: The demo is for the app alone
+        basedOnDependencyAnalysis: false
+        # so that Xcode copies it first and doesn't meet this halfway
+        inputFiles: [$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/PonpokoCore_Demo.bundle]
+        # the taps look at made-up repositories in Files too
+        script: '[ "$CONFIGURATION" = Debug ] || rm -rf "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/PonpokoCore_Demo.bundle"'
   Taps:
     type: bundle.ui-testing
     platform: iOS
