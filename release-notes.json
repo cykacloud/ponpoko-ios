@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.3.1",
+    "date": "2027-01-02",
+    "notes": {
+      "en": [
+        "Long animated WebP pictures play at their own speed. On iOS 26 every frame took longer than the one before it, so a recording of a few hundred frames slowed to a crawl. Now all frames cost the same, and the battery is spared."
+      ],
+      "ru": [
+        "Длинные анимированные WebP играют с нормальной скоростью. На iOS 26 каждый кадр готовился дольше предыдущего, и запись в несколько сотен кадров еле ползла. Теперь все кадры обходятся одинаково, и батарея тратится меньше."
+      ]
+    }
+  },
+  {
     "version": "1.3.0",
     "date": "2027-01-01",
     "notes": {

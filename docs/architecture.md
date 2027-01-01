@@ -154,7 +154,8 @@ download. PlantUML and Kroki are drawn by the server, if its administrator has s
 
 WebP, GIF, APNG and AVIF are played frame by frame from the file (`Film` in `Kit`) and only while they are on the screen: a film of
 five hundred frames would take gigabytes of memory unpacked. Reduce Motion and the system's switch for animated images
-leave the first frame and a button.
+leave the first frame and a button. WebP is taken apart by ourselves (`WebPFilm` in `Markup`): in iOS 26 the system draws every
+frame of it from the very first one, so a long film grows slower as it goes.
 
 ## Speed
 

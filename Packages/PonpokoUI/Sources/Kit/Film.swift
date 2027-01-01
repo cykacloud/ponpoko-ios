@@ -1,6 +1,7 @@
 import Accessibility
 import Design
 import ImageIO
+import Markup
 import SwiftUI
 import Texts
 import UIKit
@@ -50,6 +51,8 @@ nonisolated final class Reel: @unchecked Sendable {
     private let source: CGImageSource
     private let count: Int
     private let side: Int
+    /// The system grows slower with every frame of a WebP, so these are read by ourselves.
+    private let webp: WebPFilm?
     /// How many times it is to be shown; nil is without an end.
     private var turns: Int?
     private var at = 0
@@ -57,6 +60,7 @@ nonisolated final class Reel: @unchecked Sendable {
     init?(_ film: Film, side: CGFloat) {
         guard let source = CGImageSourceCreateWithURL(film.file as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary) else { return nil }
         self.source = source
+        webp = (try? Data(contentsOf: film.file, options: .mappedIfSafe)).flatMap { WebPFilm($0) }
         count = CGImageSourceGetCount(source)
         self.side = Int(side)
         let about = CGImageSourceCopyProperties(source, nil) as? [CFString: Any] ?? [:]
@@ -79,6 +83,7 @@ nonisolated final class Reel: @unchecked Sendable {
 
     /// The next frame, ready to be shown, and its time. Nil after the last turn.
     @concurrent func next() async -> (image: CGImage, seconds: Double)? {
+        if let webp { return webp.next() }
         if at == count { at = 0; if let left = turns { turns = left - 1 } }
         if let turns, turns <= 0 { return nil }
         defer { at += 1 }
