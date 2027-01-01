@@ -87,9 +87,10 @@ enum Dollars {
 
     /// The text as it was written.
     static func back(_ s: String) -> String {
-        guard s.unicodeScalars.contains(where: { $0 == open || $0.value >= shift }) else { return s }
+        guard s.unicodeScalars.contains(where: { $0 == open || $0 == "\u{E002}" || $0.value >= shift }) else { return s }
         var out = String.UnicodeScalarView()
-        for c in s.unicodeScalars where c != open && c != close { out.append(c.value >= shift && c.value < shift + 0xFFFE ? Unicode.Scalar(c.value - shift) ?? c : c) }
+        // the mark of a footnote is taken out the same way, where it turned out to be in code
+        for c in s.unicodeScalars where c != open && c != close { if c == "\u{E002}" { out.append(contentsOf: "[^".unicodeScalars) } else if c == "\u{E003}" { out.append("]") } else { out.append(c.value >= shift && c.value < shift + 0xFFFE ? Unicode.Scalar(c.value - shift) ?? c : c) } }
         return String(out)
     }
 

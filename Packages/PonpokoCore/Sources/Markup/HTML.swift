@@ -108,8 +108,10 @@ struct Run {
     private var links: [String] = []
     private var dark: String?
     private var light: String?
+    /// A film or a sound whose tag is open: where it lies may be said by a tag inside.
+    private var film: (tag: HTML.Tag, source: String?, at: Int)?
 
-    private static let looks: [String: Prose.Inline.Marks] = ["b": .bold, "strong": .bold, "th": .bold, "dt": .bold, "i": .italic, "em": .italic, "cite": .italic, "var": .italic, "s": .struck, "del": .struck, "strike": .struck, "code": .code, "tt": .code, "samp": .code, "kbd": .key]
+    private static let looks: [String: Prose.Inline.Marks] = ["b": .bold, "strong": .bold, "th": .bold, "dt": .bold, "i": .italic, "em": .italic, "cite": .italic, "var": .italic, "s": .struck, "del": .struck, "strike": .struck, "code": .code, "tt": .code, "samp": .code, "kbd": .key, "sub": .low, "sup": .high]
 
     mutating func add(_ text: String, _ own: Prose.Inline.Marks = [], _ link: String? = nil, picture: Prose.Picture? = nil) {
         out.append(Prose.Inline(text, marks.reduce(own) { $0.union($1.1) }, link: link ?? links.last, picture: picture))
@@ -123,6 +125,8 @@ struct Run {
         case "a":
             if t.closes { _ = links.popLast() } else if let to = t["href"] { links.append(to) }
         case "picture": (dark, light) = (nil, nil)
+        case "source" where film != nil:
+            if film?.source == nil { film?.source = t["src"] }
         case "source":
             guard let set = t["srcset"], let first = set.split(whereSeparator: { $0 == "," || $0.isWhitespace }).first.map(String.init) else { break }
             let media = t["media"] ?? ""
@@ -131,8 +135,9 @@ struct Run {
             guard let source = light ?? t["src"] ?? t["data-src"], !source.isEmpty else { break }
             add(t["alt"] ?? "", picture: Prose.Picture(source, dark: dark, width: Self.width(t["width"] ?? t.style("width")), height: Self.points(t["height"] ?? t.style("height"))))
         case "video", "audio":
-            if !t.closes, let source = t["src"] { add(source.split(separator: "/").last.map(String.init) ?? source, link: source) }
-        case "span", "font", "small", "big", "sub", "sup", "u", "ins", "mark", "abbr", "label", "input", "wbr", "bdi", "q", "time": break
+            roll()
+            if !t.closes { film = (t, t["src"], out.count) }
+        case "span", "font", "small", "big", "u", "ins", "mark", "abbr", "label", "input", "wbr", "bdi", "q", "time": break
         default:
             guard let look = Self.looks[t.name], t.name != "th", t.name != "dt" else { return false }
             if t.closes { if let i = marks.lastIndex(where: { $0.0 == t.name }) { marks.remove(at: i) } } else { marks.append((t.name, look)) }
@@ -140,10 +145,18 @@ struct Run {
         return true
     }
 
-    private mutating func add(_ text: String, link: String) { out.append(Prose.Inline(text, link: link)) }
+    /// Puts the film that is open where its tag stood. The words inside were for a browser that can't play it.
+    mutating func roll() {
+        guard let open = film else { return }
+        film = nil
+        guard let source = open.source, !source.isEmpty else { return }
+        out.removeSubrange(min(open.at, out.count)...)
+        let name = source.prefix { $0 != "?" && $0 != "#" }.split(separator: "/").last.map { $0.removingPercentEncoding ?? String($0) } ?? ""
+        add(open.tag["title"] ?? name, picture: Prose.Picture(source, width: Self.width(open.tag["width"] ?? open.tag.style("width")), height: Self.points(open.tag["height"] ?? open.tag.style("height")), medium: open.tag.name == "audio" ? .audio : .video, poster: open.tag["poster"]))
+    }
 
-    private static func points(_ s: String?) -> Double? { s.flatMap { $0.hasSuffix("%") ? nil : Double($0.lowercased().replacing("px", with: "").trimmingCharacters(in: .whitespaces)) }.flatMap { $0 > 0 ? $0 : nil } }
-    private static func width(_ s: String?) -> Prose.Picture.Width? {
+    static func points(_ s: String?) -> Double? { s.flatMap { $0.hasSuffix("%") ? nil : Double($0.lowercased().replacing("px", with: "").trimmingCharacters(in: .whitespaces)) }.flatMap { $0 > 0 ? $0 : nil } }
+    static func width(_ s: String?) -> Prose.Picture.Width? {
         guard let s else { return nil }
         if s.hasSuffix("%") { return Double(s.dropLast()).map { .share(min(1, max(0.02, $0 / 100))) } }
         return points(s).map { .points($0) }
@@ -250,6 +263,7 @@ struct Page {
     }
 
     private mutating func flush() {
+        run.roll()
         var words = run.out
         run.out = []
         while let last = words.last, last.picture == nil, last.text.allSatisfy(\.isWhitespace) { words.removeLast() }
@@ -307,12 +321,12 @@ struct Page {
             for b in blocks {
                 switch b {
                 case let .paragraph(i): put(i)
-                case let .heading(_, i): put(i.map { var c = $0; c.marks.insert(.bold); return c })
+                case let .heading(_, i, _): put(i.map { var c = $0; c.marks.insert(.bold); return c })
                 case let .centered(b), let .quote(b), let .details(_, b), let .alert(_, _, b): walk(b)
                 case let .list(items): for i in items { put([Prose.Inline("• ")]); let n = out.count; walk(i.blocks); if out.count > n, out[n].text == "\n" { out.remove(at: n) } }
                 case let .code(_, text): put([Prose.Inline(text, .code)])
                 case let .formula(text): put([Prose.Inline(text, .formula)])
-                case .table, .rule: break
+                case .table, .contents, .rule: break
                 }
             }
         }

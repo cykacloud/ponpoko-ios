@@ -160,7 +160,7 @@ struct Texts {
     @Test func blocks() {
         let p = Prose("# Title\n\nHello **bold** `code`\n\n- [ ] one\n- [x] two\n  1. in\n\n| a | b |\n|:-:|--:|\n| 1 | 2 |\n\n```swift title=x\nlet a = 1\n```\n\n---\n")
         #expect(p.blocks.count == 6 && p.tasks == 2)
-        #expect(p.blocks[0] == .heading(1, [.init("Title")]))
+        #expect(p.blocks[0] == .heading(1, [.init("Title")], anchor: "title"))
         #expect(p.blocks[1] == .paragraph([.init("Hello "), .init("bold", .bold), .init(" "), .init("code", .code)]))
         guard case let .list(items) = p.blocks[2] else { Issue.record("no list"); return }
         #expect(items.map(\.marker) == [.box(false), .box(true)] && items.map(\.task) == [1, 2])
@@ -214,7 +214,7 @@ struct Texts {
             .table(columns: [.center, .center], head: [[.init("A")], [.init("B")]], rows: [[[.init("1", .bold)], [.init("", picture: .init("p.png")), .init("\ntwo")]]]),
             .list([.init(marker: .dot, blocks: [.paragraph([.init("one")])]), .init(marker: .dot, blocks: [.paragraph([.init("two "), .init("x", .code)])])]),
         ])
-        #expect(Prose("<h1 align=\"center\">Big &#128512;</h1>\n<p>words<!-- no --></p><script>no()</script>").blocks == [.centered([.heading(1, [.init("Big 😀")])]), .paragraph([.init("words")])])
+        #expect(Prose("<h1 align=\"center\">Big &#128512;</h1>\n<p>words<!-- no --></p><script>no()</script>").blocks == [.centered([.heading(1, [.init("Big 😀")], anchor: "big-")]), .paragraph([.init("words")])])
         #expect(Prose.summary("<p align=\"center\"><img src=\"a.png\" alt=\"logo\"></p>\n\nWhat it is") == "What it is")
     }
 
@@ -254,7 +254,7 @@ struct Texts {
 }
 
 @Test func aWikisLinksBecomeOrdinaryOnes() {
-    #expect(WikiText.plain("[[_TOC_]]\nSee [[Home]] and [[the lens|guide/my lens]].") == "See [Home](</Home>) and [the lens](</guide/my-lens>).")
+    #expect(WikiText.plain("[[_TOC_]]\nSee [[Home]] and [[the lens|guide/my lens]].") == "[[_TOC_]]\nSee [Home](</Home>) and [the lens](</guide/my-lens>).")
     #expect(WikiText.plain("`[[Home]]` [[a|https://b.example/c]]\n```\n[[Home]]\n```") == "`[[Home]]` [a](<https://b.example/c>)\n```\n[[Home]]\n```")
     #expect(WikiText.slug("guide/my lens") == "guide/my-lens" && WikiText.title("guide/my-lens") == "my lens")
 }
@@ -287,5 +287,71 @@ struct Texts {
         let diff = Diff(patch: "@@ -1,5 +1,5 @@\n one\n-two\n-three\n+2\n four\n+five\n-six\n")
         let rows = diff.hunks[0].pairs.map { "\($0.left?.text ?? "") | \($0.right?.text ?? "")" }
         #expect(rows == ["one | one", "two | 2", "three | ", "four | four", " | five", "six | "])
+    }
+}
+
+struct Reading {
+    private func first(_ s: String) -> [Prose.Inline] { if case let .paragraph(i)? = Prose(s).blocks.first { i } else { [] } }
+
+    @Test func footnotes() {
+        let p = Prose("# Top[^b]\n\nOne[^b], two[^a] and `[^a]`, [^none].\n\n[^a]: The **first**\n    goes on\n\n    - with a list\n[^b]: See [^a]\nand #12\n\nafter\n\n[^unused]: x")
+        #expect(p.blocks.count == 3 && p.blocks.last == .paragraph([.init("after")]))
+        #expect(p.blocks[1] == .paragraph([.init("One"), .init("1", note: 1), .init(", two"), .init("2", note: 2), .init(" and "), .init("[^a]", .code), .init(", [^none].")]))
+        #expect(p.headings == [.init(level: 1, text: "Top", anchor: "top")])
+        #expect(p.notes.count == 2)
+        #expect(p.notes[0] == [.paragraph([.init("See "), .init("2", note: 2), .init(" and "), .init("#12", reference: .init(kind: .issue, project: nil, name: "12"))])])
+        #expect(p.notes[1] == [.paragraph([.init("The "), .init("first", .bold), .init(" goes on")]), .list([.init(marker: .dot, blocks: [.paragraph([.init("with a list")])])])])
+        // not a note: a list of letters in code, and a text without any
+        #expect(Prose("```\n[^1]: a\n```\nx[^1]").blocks == [.code(language: "", text: "[^1]: a"), .paragraph([.init("x[^1]")])])
+        #expect(Prose.summary("Ready[^1]\n\n[^1]: no") == "Ready")
+    }
+
+    @Test func contentsAndAnchors() {
+        let p = Prose("[[_TOC_]]\n\n## Как начать: шаг 1\n### C++ & `make -j`\n## How  to\n## How to\n<details><summary>s</summary>\n\n# Hidden\n\n</details>\n\n<h2 align=center>Ends</h2>")
+        #expect(p.blocks.first == .contents)
+        #expect(p.headings.map(\.anchor) == ["как-начать-шаг-1", "c-make-j", "how-to", "how-to-1", "ends"] && p.headings.map(\.level) == [2, 3, 2, 2, 2])
+        #expect(Prose("[TOC]").blocks == [.contents] && Prose("see [TOC] there").blocks != [.contents])
+    }
+
+    @Test func filmsAndSounds() {
+        #expect(first("![clip](/uploads/1/a.mov)").first?.picture?.medium == .video && first("![](talk.mp3?x=1)").first?.picture?.medium == .audio && first("![](a.webp)").first?.picture?.medium == .picture)
+        let film = Prose.Inline("film.mp4", picture: .init("docs/film.mp4", width: .points(640), medium: .video, poster: "p.png"))
+        #expect(Prose("<video controls width=\"640\" poster=\"p.png\">\n<source src=\"docs/film.mp4\" type=\"video/mp4\">\nYour browser can't.\n</video>\n\nafter").blocks == [.paragraph([film]), .paragraph([.init("after")])])
+        #expect(first("see <video src=\"docs/film.mp4\" width=640 poster=p.png></video> here") == [.init("see "), film, .init(" here")])
+        #expect(Prose("<p align=center><video src=\"docs/film.mp4\" width=640 poster=p.png controls></p>").blocks == [.centered([.paragraph([film])])])
+        #expect(first("![a](b.png){width=600 height=\"400\"} c") == [.init("a", picture: .init("b.png", width: .points(600), height: 400)), .init(" c")])
+        #expect(first("![a](b.png){width=75%}") == [.init("a", picture: .init("b.png", width: .share(0.75)))])
+    }
+
+    @Test func marksOfGitLab() {
+        #expect(first("H<sub>2</sub>O m<sup>2</sup>") == [.init("H"), .init("2", .low), .init("O m"), .init("2", .high)])
+        #expect(first("was {- ten -} {+ **no** +} [+ eleven +], [- x] {-}") == [.init("was "), .init("ten", .removed), .init(" {+ "), .init("no", .bold), .init(" +} "), .init("eleven", .added), .init(", [- x] {-}")])
+        #expect(first("so :tada: :party-parrot: at 10:30:45 a:zz:c") == [.init("so 🎉 "), .init(":party-parrot:", emoji: "party-parrot"), .init(" at 10:30:45 a:zz:c")])
+        #expect(first("`#1f6feb`").first?.shade == Shade("#1F6FEB") && first("`#12`").first?.shade == nil && first("#123").first?.shade == nil)
+        #expect(Shade("RGB(255, 0, 51)") == Shade("#f03") && Shade("rgba(0,255,0,0.3)")?.alpha == 0.3 && Shade("HSL(540,70%,50%)") == nil && Shade("rgb(300,0,0)") == nil)
+        let green = Shade("hsl(120, 100%, 50%)")
+        #expect(green.map { [$0.red, $0.green, $0.blue] } == [0, 1, 0])
+    }
+
+    @Test func tablesOfData() {
+        let t = Prose("```json:table\n{\"items\":[{\"name\":\"Moon\",\"far_km\":384400,\"ok\":true},{\"name\":\"Sun\"}],\"caption\":\"Sky\"}\n```").blocks
+        #expect(t == [.table(columns: [.leading, .leading, .leading], head: [[.init("Name")], [.init("Far km")], [.init("Ok")]], rows: [[[.init("Moon")], [.init("384400")], [.init("true")]], [[.init("Sun")], [], []]]), .paragraph([.init("Sky", .italic)])])
+        let m = Prose("```json:table\n{\"fields\":[{\"key\":\"a\",\"label\":\"AA\",\"sortable\":true},\"b\"],\"items\":[{\"b\":\"[x](y)\",\"a\":\"**1**\"}],\"markdown\":true}\n```").blocks
+        #expect(m == [.table(columns: [.leading, .leading], head: [[.init("AA")], [.init("B")]], rows: [[[.init("1", .bold)], [.init("x", link: "y")]]])])
+        #expect(Prose("```json:table\n{broken\n```").blocks == [.code(language: "json", text: "{broken")])
+
+        #expect(Sheet(csv: "a,b\r\n\"x, \"\"y\"\"\",\"two\nlines\"\r\n\r\n1,\n").rows == [["a", "b"], ["x, \"y\"", "two\nlines"], ["1", ""]])
+        #expect(Sheet(csv: "a;b,c;d\n1;2;3").rows == [["a", "b,c", "d"], ["1", "2", "3"]] && Sheet(csv: "a\tb").rows == [["a", "b"]])
+        let long = Sheet(csv: (1...50).map { "\($0),x" }.joined(separator: "\n"), most: 10)
+        #expect(long.rows.count == 10 && long.whole == 50 && long.width == 2)
+    }
+
+    @Test func notebooks() throws {
+        let source = ##"{"nbformat":4,"metadata":{"language_info":{"name":"python"}},"cells":[{"cell_type":"markdown","source":["# Sky\n","one"]},{"cell_type":"code","execution_count":3,"source":"1/0","outputs":[{"output_type":"stream","text":["a\n","b\n"]},{"output_type":"display_data","data":{"text/plain":"<Figure>","image/png":"aGk=\n"}},{"output_type":"error","ename":"E","evalue":"v","traceback":["\u001b[0;31mE\u001b[0m: v"]}]},{"cell_type":"code","source":[],"outputs":[]}]}"##
+        let n = try #require(Notebook(Data(source.utf8)))
+        #expect(n.language == "python" && n.cells.count == 2)
+        #expect(n.cells[0] == .init(kind: .markdown, text: "# Sky\none", count: nil, outputs: []))
+        #expect(n.cells[1] == .init(kind: .code, text: "1/0", count: 3, outputs: [.text("a\nb"), .picture(Data("hi".utf8)), .trouble("E: v")]))
+        #expect(Notebook(Data("{}".utf8)) == nil)
     }
 }

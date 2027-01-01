@@ -1,11 +1,12 @@
 import Foundation
 import Markdown
 
-/// GitLab's Markdown as a tree a screen can draw: what CommonMark has, tables, task lists, alerts, folded parts, and
-/// links to people, issues and merge requests written the short way.
+/// GitLab's Markdown as a tree a screen can draw: what CommonMark has, tables, task lists, alerts, folded parts, footnotes,
+/// films, and links to people, issues and merge requests written the short way.
 public struct Prose: Sendable, Hashable {
     public indirect enum Block: Sendable, Hashable {
-        case heading(Int, [Inline])
+        /// `anchor` is what a link to it says after `#`.
+        case heading(Int, [Inline], anchor: String = "")
         case paragraph([Inline])
         case code(language: String, text: String)
         case list([Item])
@@ -15,6 +16,8 @@ public struct Prose: Sendable, Hashable {
         case details(summary: String, [Block])
         case centered([Block])
         case formula(String)
+        /// `[[_TOC_]]`: the list of headings stands here.
+        case contents
         case rule
     }
 
@@ -34,6 +37,8 @@ public struct Prose: Sendable, Hashable {
             public let rawValue: Int
             public init(rawValue: Int) { self.rawValue = rawValue }
             public static let bold = Marks(rawValue: 1), italic = Marks(rawValue: 2), struck = Marks(rawValue: 4), code = Marks(rawValue: 8), formula = Marks(rawValue: 16), key = Marks(rawValue: 32)
+            /// H₂O and m², and what `{+ … +}` and `{- … -}` say was added and taken away.
+            public static let low = Marks(rawValue: 64), high = Marks(rawValue: 128), added = Marks(rawValue: 256), removed = Marks(rawValue: 512)
         }
         public var text: String
         public var marks: Marks = []
@@ -41,24 +46,49 @@ public struct Prose: Sendable, Hashable {
         public var reference: Reference?
         /// Not text but a picture inside a line; the text is what it shows.
         public var picture: Picture?
+        /// A footnote's number: the text is the same number.
+        public var note: Int?
+        /// `:name:` that is no emoji everybody has: the group may have a picture for it.
+        public var emoji: String?
+        /// The colour a piece of code names.
+        public var shade: Shade? { marks.contains(.code) ? Shade(text) : nil }
 
-        public init(_ text: String, _ marks: Marks = [], link: String? = nil, reference: Reference? = nil, picture: Picture? = nil) {
+        public init(_ text: String, _ marks: Marks = [], link: String? = nil, reference: Reference? = nil, picture: Picture? = nil, note: Int? = nil, emoji: String? = nil) {
             self.text = text
             self.marks = marks
             self.link = link
             self.reference = reference
             self.picture = picture
+            self.note = note
+            self.emoji = emoji
         }
+        /// Only words, and not something that stands among them.
+        var isPlain: Bool { reference == nil && picture == nil && note == nil && emoji == nil }
     }
 
     public struct Picture: Sendable, Hashable {
         public enum Width: Sendable, Hashable { case points(Double), share(Double) }
+        /// GitLab writes films and sounds the way it writes pictures, and tells them by the end of the name.
+        public enum Medium: Sendable, Hashable {
+            case picture, video, audio
+            public init(_ source: String) {
+                let name = source.prefix { $0 != "?" && $0 != "#" }
+                self = switch name.split(separator: "/").last?.split(separator: ".").last?.lowercased() {
+                case "mp4", "m4v", "mov", "webm", "ogv": .video
+                case "mp3", "oga", "ogg", "spx", "wav", "m4a", "flac": .audio
+                default: .picture
+                }
+            }
+        }
+        public var medium: Medium
         public var source: String
         /// The same picture for a dark screen, when a `<picture>` has one.
         public var dark: String?
         public var width: Width?
         public var height: Double?
-        public init(_ source: String, dark: String? = nil, width: Width? = nil, height: Double? = nil) { self.source = source; self.dark = dark; self.width = width; self.height = height }
+        /// What a film shows before it is started.
+        public var poster: String?
+        public init(_ source: String, dark: String? = nil, width: Width? = nil, height: Double? = nil, medium: Medium? = nil, poster: String? = nil) { self.source = source; self.dark = dark; self.width = width; self.height = height; self.medium = medium ?? Medium(source); self.poster = poster }
     }
 
     /// `@mira`, `#12`, `team/app!34`, `~bug`, `%"1.0"`, `&5`
@@ -70,14 +100,31 @@ public struct Prose: Sendable, Hashable {
         public var name: String
     }
 
+    public struct Heading: Sendable, Hashable { public var level: Int; public var text: String; public var anchor: String }
+
     public var blocks: [Block]
     public var tasks: Int
+    /// What the footnotes say: the first is number one.
+    public var notes: [[Block]]
+    /// The headings that are in sight, for a table of contents.
+    public var headings: [Heading]
 
     public init(_ source: String) {
         var reader = Reader()
-        blocks = reader.read(source)
+        let (text, notes) = Footnotes.taken(source)
+        var anchors = Anchors()
+        blocks = anchors.put(reader.read(text))
         tasks = reader.tasks
+        headings = anchors.headings
+        self.notes = notes.map { reader.read($0) }
     }
+
+    /// What a heading of these words is called in links.
+    public static func anchor(_ words: String) -> String { Anchors.anchor(words) }
+
+    /// Languages of code that GitLab can draw with a server of its own beside it: PlantUML and everything Kroki knows.
+    public static let drawn: Set = ["plantuml", "puml", "actdiag", "blockdiag", "bpmn", "bytefield", "c4plantuml", "d2", "dbml", "diagramsnet", "ditaa", "dot", "erd", "excalidraw", "graphviz", "nomnoml", "nwdiag", "packetdiag", "pikchr", "rackdiag",
+                                    "seqdiag", "structurizr", "svgbob", "symbolator", "tikz", "umlet", "vega", "vegalite", "wavedrom", "wireviz"]
 
     /// The source with its n-th task ticked or not.
     public static func tick(_ source: String, task: Int, _ on: Bool) -> String {
@@ -99,10 +146,10 @@ public struct Prose: Sendable, Hashable {
 
     /// Only what a person wrote, line by line: for a translator, which would make a mess of code and of marks around words.
     public static func words(_ source: String) -> String {
-        func words(_ i: [Inline]) -> String { i.filter { $0.picture == nil }.map(\.text).joined().trimmingCharacters(in: .whitespaces) }
+        func words(_ i: [Inline]) -> String { i.filter { $0.picture == nil && $0.note == nil }.map(\.text).joined().trimmingCharacters(in: .whitespaces) }
         func lines(_ b: Block) -> [String] {
             switch b {
-            case let .heading(_, i), let .paragraph(i): [words(i)]
+            case let .heading(_, i, _), let .paragraph(i): [words(i)]
             case let .list(items): items.map { "– " + $0.blocks.flatMap(lines).joined(separator: "\n") }
             case let .quote(b), let .centered(b), let .details(_, b), let .alert(_, _, b): b.flatMap(lines)
             default: []
@@ -113,11 +160,11 @@ public struct Prose: Sendable, Hashable {
 
     /// The first words, for a row in a list.
     public static func summary(_ source: String, most: Int = 200) -> String {
-        func words(_ i: [Inline]) -> String { i.filter { $0.picture == nil }.map(\.text).joined().trimmingCharacters(in: .whitespaces) }
+        func words(_ i: [Inline]) -> String { i.filter { $0.picture == nil && $0.note == nil }.map(\.text).joined().trimmingCharacters(in: .whitespaces) }
         func flat(_ b: Block) -> String {
             switch b {
             // a title and what follows it, and the lines of a list, don't run into one another
-            case let .heading(_, i): let title = words(i); return title.isEmpty || title.last?.isPunctuation == true ? title : title + ":"
+            case let .heading(_, i, _): let title = words(i); return title.isEmpty || title.last?.isPunctuation == true ? title : title + ":"
             case let .paragraph(i): return words(i)
             case let .list(items): return items.map { $0.blocks.map(flat).joined(separator: " ") }.filter { !$0.isEmpty }.joined(separator: "; ")
             case let .quote(b), let .centered(b), let .details(_, b), let .alert(_, _, b): return b.map(flat).joined(separator: " ")
@@ -127,6 +174,45 @@ public struct Prose: Sendable, Hashable {
         let text = Prose(String(source.prefix(most * 6))).blocks.map(flat).filter { !$0.isEmpty }.joined(separator: " ")
         let line = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
         return String((line.last == ":" ? line.dropLast() : line[...]).prefix(most))
+    }
+}
+
+/// Gives headings the anchors GitLab gives them: small letters, no signs, dashes for spaces, and a number when there is
+/// another one of the same words.
+struct Anchors {
+    var headings: [Prose.Heading] = []
+    private var seen: [String: Int] = [:]
+    private var folded = 0
+
+    static func anchor(_ text: String) -> String {
+        var out = String.UnicodeScalarView()
+        for c in text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased().unicodeScalars {
+            if c == " " || c == "-" { if out.last != "-" { out.append("-") } } else if c == "_" || c.properties.isAlphabetic || c.properties.numericType != nil || c.properties.generalCategory == .nonspacingMark { out.append(c) }
+        }
+        return String(out)
+    }
+
+    mutating func put(_ blocks: [Prose.Block]) -> [Prose.Block] { blocks.map { put($0) } }
+    private mutating func put(_ b: Prose.Block) -> Prose.Block {
+        switch b {
+        case let .heading(level, words, _):
+            let text = words.filter { $0.picture == nil && $0.note == nil }.map(\.text).joined().trimmingCharacters(in: .whitespacesAndNewlines)
+            var anchor = Self.anchor(text)
+            let n = seen[anchor, default: 0]
+            seen[anchor] = n + 1
+            if n > 0 { anchor += "-\(n)" }
+            if folded == 0, !text.isEmpty { headings.append(Prose.Heading(level: level, text: text, anchor: anchor)) }
+            return .heading(level, words, anchor: anchor)
+        case let .centered(inside): return .centered(put(inside))
+        case let .quote(inside): return .quote(put(inside))
+        case let .alert(kind, title, inside): return .alert(kind, title: title, put(inside))
+        case let .list(items): return .list(items.map { var i = $0; i.blocks = put(i.blocks); return i })
+        case let .details(summary, inside):
+            folded += 1
+            defer { folded -= 1 }
+            return .details(summary: summary, put(inside))
+        default: return b
+        }
     }
 }
 
@@ -188,10 +274,18 @@ struct Reader {
         case let h as Heading: return [.heading(h.level, inlines(h.children))]
         case let p as Paragraph:
             let words = inlines(p.children)
+            if words.count < 4, ["[[TOC]]", "[[_TOC_]]", "[TOC]"].contains(words.map(\.text).joined().trimmingCharacters(in: .whitespaces)) { return [.contents] }
             return words.allSatisfy { $0.picture == nil && $0.text.allSatisfy(\.isWhitespace) } ? [] : [.paragraph(words)]
         case let c as CodeBlock:
             let code = Dollars.back(c.code), text = code.hasSuffix("\n") ? String(code.dropLast()) : code
             let language = c.language?.split(whereSeparator: { $0 == " " || $0 == ":" || $0 == "{" }).first.map(String.init) ?? ""
+            if c.language?.hasPrefix("json:table") == true, let table = JSONTable.read(text) {
+                func cell(_ s: String) -> [Prose.Inline] {
+                    guard table.markdown, case let .paragraph(words)? = blocks(Document(parsing: s, options: [.disableSmartOpts]).children).first else { return s.isEmpty ? [] : [.init(s)] }
+                    return words
+                }
+                return [.table(columns: table.titles.map { _ in .leading }, head: table.titles.map { [.init($0)] }, rows: table.rows.map { $0.map(cell) })] + (table.caption.map { [.paragraph([.init($0, .italic)])] } ?? [])
+            }
             return [language == "math" ? .formula(text) : .code(language: language, text: text)]
         case let l as UnorderedList: return [.list(l.listItems.map { item($0, .dot) })]
         case let l as OrderedList:
@@ -253,6 +347,7 @@ struct Reader {
     private func inlines(_ children: MarkupChildren, soft: String = " ") -> [Prose.Inline] {
         var run = Run()
         for c in children { walk(c, [], nil, soft, &run) }
+        run.roll()
         return Self.settled(run.out)
     }
 
@@ -260,12 +355,23 @@ struct Reader {
     static func settled(_ out: [Prose.Inline]) -> [Prose.Inline] {
         var joined: [Prose.Inline] = []
         for i in out {
-            if let last = joined.last, last.marks == i.marks, last.link == i.link, last.reference == nil, i.reference == nil, last.picture == nil, i.picture == nil {
+            if let last = joined.last, last.marks == i.marks, last.link == i.link, last.isPlain, i.isPlain {
                 joined[joined.count - 1].text += i.text
+            } else if let picture = joined.last?.picture, i.isPlain, let m = i.text.prefixMatch(of: /\{\s*((?:width|height)=[^}\n]*)\}/) {
+                // `![shot](a.png){width=600 height=400}`: GitLab writes the size itself when a picture is pasted
+                var sized = picture
+                for part in m.1.split(separator: " ") {
+                    let pair = part.split(separator: "=", maxSplits: 1).map { $0.trimmingCharacters(in: ["\"", "'"]) }
+                    if pair.first == "width" { sized.width = Run.width(pair.last) } else if pair.first == "height" { sized.height = Run.points(pair.last) }
+                }
+                joined[joined.count - 1].picture = sized
+                var rest = i
+                rest.text = String(i.text[m.range.upperBound...])
+                if !rest.text.isEmpty { joined.append(rest) }
             } else { joined.append(i) }
         }
         for i in joined.indices where joined[i].marks.isDisjoint(with: [.code, .formula]) && joined[i].picture == nil { joined[i].text = Emoji.shown(joined[i].text) }
-        return joined.flatMap { $0.reference == nil && $0.picture == nil && $0.link == nil && !$0.marks.contains(.code) && !$0.marks.contains(.formula) ? plain($0.text, $0.marks, nil) : [$0] }
+        return joined.flatMap { $0.isPlain && $0.link == nil && !$0.marks.contains(.code) && !$0.marks.contains(.formula) ? plain($0.text, $0.marks, nil) : [$0] }
     }
 
     private func walk(_ m: any Markup, _ marks: Prose.Inline.Marks, _ link: String?, _ soft: String, _ run: inout Run) {
@@ -290,7 +396,7 @@ struct Reader {
     /// Plain words: addresses, short references and hidden formulas in them become what they are.
     static func plain(_ s: String, _ marks: Prose.Inline.Marks, _ link: String?) -> [Prose.Inline] {
         // most words have nothing of the kind, and this is asked of every paragraph
-        guard s.utf8.contains(where: { $0 == 35 || $0 == 33 || $0 == 38 || $0 == 64 || $0 == 126 || $0 == 37 || $0 == 0xEE }) || s.utf8.contains(58) && s.contains("://") else { return s.isEmpty ? [] : [.init(s, marks, link: link)] }
+        guard s.utf8.contains(where: { $0 == 35 || $0 == 33 || $0 == 38 || $0 == 64 || $0 == 126 || $0 == 37 || $0 == 58 || $0 == 91 || $0 == 123 || $0 == 0xEE }) else { return s.isEmpty ? [] : [.init(s, marks, link: link)] }
         var out: [Prose.Inline] = []
         let c = Array(s.unicodeScalars)
         var from = 0, i = 0
@@ -328,6 +434,19 @@ struct Reader {
                     guard !Self.isDigit(c[i + 1]), let end = Self.name(c, i + 1, more: "-.:?&", ascii: false) else { i += 1; continue }
                     put(Prose.Inline(text(i..<end), marks, reference: Prose.Reference(kind: kind, project: nil, name: text(i + 1..<end))), i..<end)
                 }
+            case ":":
+                // `:compass:` and not `10:30:45`
+                var end = i + 1
+                while end < c.count, c[end].value >= 97 && c[end].value <= 122 || Self.isDigit(c[end]) || c[end] == "_" || c[end] == "-" || c[end] == "+" { end += 1 }
+                guard end > i + 1, end < c.count, c[end] == ":", i == 0 || !Self.isWord(c[i - 1]) && c[i - 1] != ":", end + 1 == c.count || !Self.isWord(c[end + 1]) else { i = max(i + 1, end); continue }
+                put(Prose.Inline(text(i..<end + 1), marks, link: link, emoji: text(i + 1..<end)), i..<end + 1)
+            case "{", "[":
+                // `{+ added +}`, `[- taken away -]`
+                guard i + 1 < c.count, c[i + 1] == "+" || c[i + 1] == "-", let end = c[(i + 2)...].firstIndex(where: { $0 == (c[i] == "{" ? "}" : "]") || $0 == "\n" }), end > i + 3, c[end] != "\n", c[end - 1] == c[i + 1] else { i += 1; continue }
+                put(Prose.Inline(text(i + 2..<end - 1).trimmingCharacters(in: .whitespaces), marks.union(c[i + 1] == "+" ? .added : .removed), link: link), i..<end + 1)
+            case "\u{E002}":
+                guard let end = c[i...].firstIndex(of: "\u{E003}"), let n = Int(text(i + 1..<end)) else { i += 1; continue }
+                put(Prose.Inline(String(n), [], note: n), i..<end + 1)
             case "\u{E000}":
                 guard let end = c[i...].firstIndex(of: "\u{E001}"), end > i + 1 else { i += 1; continue }
                 put(Prose.Inline(Dollars.formula(text(i + 1..<end)[...]), marks.union(.formula)), i..<end + 1)
