@@ -425,6 +425,7 @@ private struct Shown: View {
     @State private var failed = false
     @State private var whole = false
 
+    private var said: String { inline.text.isEmpty ? T.commonPicture : inline.text }
     private var picture: Prose.Picture { inline.picture ?? Prose.Picture("") }
     private var url: URL? { place.picture(scheme == .dark ? picture.dark ?? picture.source : picture.source, on: session.instance) }
 
@@ -434,6 +435,7 @@ private struct Shown: View {
                 let width = picture.width(of: image, in: room), large = width > 140
                 let drawn = Image(uiImage: image).resizable().opacity(film == nil ? 1 : 0).overlay { if let film { FilmView(film: film, still: image, runs: runs && !whole) } }
                     .scaledToFit().frame(maxWidth: width, maxHeight: large ? 560 : nil).clipShape(.rect(cornerRadius: large ? 8 : 0))
+                    .accessibilityElement(children: .ignore).accessibilityLabel(said)
                 if let link = inline.link.flatMap({ place.link($0, on: session.instance) }) {
                     Button { openURL(link) } label: { drawn }.buttonStyle(.plain)
                 } else if large {
@@ -454,7 +456,7 @@ private struct Shown: View {
                 RoundedRectangle(cornerRadius: 6).fill(Theme.surface2).frame(width: wide, height: picture.height.map { min($0, 320) } ?? (wide > 140 ? wide * 0.4 : 20))
             }
         }
-        .accessibilityElement(children: film == nil ? .ignore : .contain).accessibilityLabel(inline.text.isEmpty ? T.commonPicture : inline.text)
+        .accessibilityElement(children: film == nil ? .ignore : .contain).accessibilityLabel(film == nil ? said : "")
         .task(id: url) { if let url { await load(url) } else { failed = true } }
     }
 

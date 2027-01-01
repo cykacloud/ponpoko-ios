@@ -172,7 +172,7 @@ struct NotebookFile: View {
                     case let .text(t): said(t, Theme.text2)
                     case let .trouble(t): said(t, Theme.bad.ink)
                     case let .markdown(t): ProseView(t, in: place)
-                    case let .picture(d): if let image = UIImage(data: d) { Image(uiImage: image).resizable().scaledToFit().frame(maxWidth: image.size.width).clipShape(.rect(cornerRadius: 8)) }
+                    case let .picture(d): if let image = UIImage(data: d) { Image(uiImage: image).resizable().scaledToFit().frame(maxWidth: image.size.width).clipShape(.rect(cornerRadius: 8)).accessibilityLabel(T.commonPicture) }
                     case let .drawing(svg): DrawnOutput(svg: svg)
                     }
                 }
@@ -191,7 +191,7 @@ struct NotebookFile: View {
         var svg: String
         @State private var image: UIImage?
         var body: some View {
-            SwiftUI.Group { if let image { Image(uiImage: image).resizable().scaledToFit().frame(maxWidth: image.size.width) } else { Color.clear.frame(height: 40) } }
+            SwiftUI.Group { if let image { Image(uiImage: image).resizable().scaledToFit().frame(maxWidth: image.size.width).accessibilityLabel(T.commonPicture) } else { Color.clear.frame(height: 40) } }
                 .task(id: scheme) { image = await Pictures.drawn(Data(svg.utf8), dark: scheme == .dark) }
         }
     }
